@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&family=Vazirmatn:wght@100..900&display=swap');
+
+:root {
+    --mild-orange: #FDE7BF
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    font-family: 'Vazirmatn';
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    width: 100vw;
+}
+
+input {
+    outline: none;
+    border: 1px solid gray;
+    border-radius: 20px;
+    padding: 10px 10px 10px ;
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+button {
+    outline: none;
+}
+
+main {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100vw;
+    background-image: url("background.png");
+}
+
+#sign-in-container {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    height: 90vh;
+    width: 35vw;
+    background: rgb(247, 247, 247);
+    border: 0;
+    border-radius: 15px;
+    box-shadow: 0 0 30px black;
+    padding: 16px;
+}
+
+#enter-coach {
+    padding: 4px 12px;
+    background-color: rgb(253, 231, 191);
+    color: orange;
+    border-radius: 20px;
+    width: fit-content;
+}
+
+#eye-icon {
+    position: absolute;
+    transform: translateY(2px);
+    left: 34.5%;
+    width: 40px;
+    height: 40px;
+
+    cursor: pointer;    
+}
+
+#sign-in {
+    width: 100%;
+    padding: 10px;
+    outline: none;
+    border: grey;
+    border-radius: 30px;
+    background-color: var(--mild-orange);
+    color: black;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color, font-size 0.3s ease ;
+}
+
+#sign-in:hover {
+    background-color: orange;
+    font-size: large;
+}
+
+#a-container {
+    display: flex;
+    direction: rtl;
+    height: 50px;
+    justify-content: space-between;
+}
+
+
+#remember-me-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+#remember-me {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+#forgot-password {
+    color: orange;
+    text-decoration: none;
+    margin-right: 20px;
+}
+
+#forgot-password:hover {
+    text-decoration: underline;
+}
+
