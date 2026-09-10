@@ -15,6 +15,7 @@ body {
     margin: 0;
     height: 100vh;
     width: 100vw;
+    color: #ffffff;
 }
 
 input {
@@ -24,6 +25,8 @@ input {
     padding: 10px 10px 10px ;
     margin-bottom: 20px;
     width: 100%;
+    color: #000000;
+    background-color: #ffffff;
 }
 
 button {
@@ -45,17 +48,16 @@ main {
     gap: 30px;
     height: 90vh;
     width: 35vw;
-    background: rgb(247, 247, 247);
-    border: 0;
+    background: transparent;
     border-radius: 15px;
-    box-shadow: 0 0 30px black;
     padding: 16px;
+    color: #ffffff;
 }
 
 #enter-coach {
     padding: 4px 12px;
     background-color: rgb(253, 231, 191);
-    color: orange;
+    color: black;
     border-radius: 20px;
     width: fit-content;
 }
@@ -81,6 +83,7 @@ main {
     cursor: pointer;
     font-weight: bold;
     transition: background-color, font-size 0.3s ease ;
+    text-shadow: none;
 }
 
 #sign-in:hover {
@@ -100,6 +103,7 @@ main {
     display: flex;
     justify-content: space-between;
     gap: 20px;
+    color: #ffffff;
 }
 
 #remember-me {
@@ -117,4 +121,3 @@ main {
 #forgot-password:hover {
     text-decoration: underline;
 }
-
