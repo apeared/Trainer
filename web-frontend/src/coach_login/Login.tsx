@@ -13,7 +13,7 @@ export default function Login() {
 
             <div id="sign-in-container">
                 <h4 id="enter-coach">ورود مربی</h4>
-                <h2>خوش اومدی!</h2>
+                <h2 >خوش اومدی!</h2>
                 <p>وارد حساب مربی‌گری ات بشو</p>
                 <form method="GET" className="form">
                     <label htmlFor="username">نام کاربری</label>

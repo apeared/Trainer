@@ -4,6 +4,10 @@
     --mild-orange: #FDE7BF
 }
 
+h1,h2,h3,h4,h5,h6,p,label {
+    user-select: none;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -29,6 +33,10 @@ input {
     background-color: #ffffff;
 }
 
+input:focus {
+    box-shadow: 0 0 10px orange;
+}
+
 button {
     outline: none;
 }
@@ -40,6 +48,8 @@ main {
     height: 100vh;
     width: 100vw;
     background-image: url("background.png");
+    background-repeat:no-repeat ;
+    background-size: cover;
 }
 
 #sign-in-container {
@@ -68,7 +78,6 @@ main {
     left: 34.5%;
     width: 40px;
     height: 40px;
-
     cursor: pointer;    
 }
 
