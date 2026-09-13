@@ -173,8 +173,8 @@ EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
-EMAIL_HOST_USER = "@gmail.com"
-EMAIL_HOST_PASSWORD = "password"
+EMAIL_HOST_USER = "braianafshar@gmail.com"
+EMAIL_HOST_PASSWORD = "luqv resg uaci Inwl"
 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 >>>>>>> 1897166 (backend added1)
