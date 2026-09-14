@@ -125,8 +125,16 @@ main {
     color: orange;
     text-decoration: none;
     margin-right: 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
 }
 
 #forgot-password:hover {
     text-decoration: underline;
 }
+
+.label-forget {
+    color: #000000;
+}
+
