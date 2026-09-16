@@ -16,7 +16,7 @@ from .serializers import (
 
 #APIview login
 class CoachLoginView(APIView):
-    #access
+
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -32,7 +32,12 @@ class CoachLoginView(APIView):
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
 
-        # username&password
+        remember_me = serializer.validated_data.get(
+            "remember_me",
+            False
+        )
+
+        # username & password
         user = authenticate(
             username=username,
             password=password
@@ -47,7 +52,6 @@ class CoachLoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-       
         if not user.is_active:
 
             return Response(
@@ -57,7 +61,7 @@ class CoachLoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Coach 
+        # Coach
         is_coach = user.groups.filter(
             name="Coach"
         ).exists()
@@ -94,23 +98,34 @@ class CoachLoginView(APIView):
             key="access_token",
             value=str(access),
             httponly=True,
-            secure=False,      
+            secure=False,
             samesite="Lax",
-            max_age=60 * 15     # 15 min
+            max_age=60 * 15
         )
 
         # Refresh Token Cookie
-        response.set_cookie(
-            key="refresh_token",
-            value=str(refresh),
-            httponly=True,
-            secure=False,      
-            samesite="Lax",
-            max_age=60 * 60 * 24 * 7  
-        )
+        if remember_me:
+
+            response.set_cookie(
+                key="refresh_token",
+                value=str(refresh),
+                httponly=True,
+                secure=False,
+                samesite="Lax",
+                max_age=60 * 60 * 24 * 30
+            )
+
+        else:
+
+            response.set_cookie(
+                key="refresh_token",
+                value=str(refresh),
+                httponly=True,
+                secure=False,
+                samesite="Lax"
+            )
 
         return response
-
 
 class CoachDashboardView(APIView):
 
@@ -161,15 +176,20 @@ class CoachForgotPasswordView(APIView):
             raise_exception=True
         )
 
-        username = serializer.validated_data["username"]
-        email = serializer.validated_data["email"]
+        username = serializer.validated_data.get("username")
+        email = serializer.validated_data.get("email")
 
         try:
 
-            user = User.objects.get(
-                username=username,
-                email=email
-            )
+            if username:
+                user = User.objects.get(
+                    username=username
+                )
+
+            else:
+                user = User.objects.get(
+                    email=email
+                )
 
         except User.DoesNotExist:
 
@@ -181,7 +201,7 @@ class CoachForgotPasswordView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Coach 
+        # Coach
         is_coach = user.groups.filter(
             name="Coach"
         ).exists()
@@ -196,7 +216,6 @@ class CoachForgotPasswordView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-      
         characters = (
             string.ascii_letters
             + string.digits
@@ -212,7 +231,6 @@ class CoachForgotPasswordView(APIView):
         user.set_password(new_password)
         user.save()
 
-      
         send_mail(
             subject="رمز عبور جدید حساب مربی",
 
