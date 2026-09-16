@@ -99,7 +99,7 @@ export default function LoginScreen({ navigation }: Props) {
           <ThemedButton title="Login" onPress={handleSubmit} loading={isLoggingIn} />
 
           <Text
-            onPress={() => navigation.navigate('ForgotPassword')}
+            onPress={() => navigation.navigate('ForgotPasswordUsername')}
             style={[styles.forgotLink, { color: theme.primary }]}
           >
             Forgot Password?
