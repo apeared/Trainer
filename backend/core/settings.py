@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
 load_dotenv(BASE_DIR / ".env")
 
 
@@ -78,6 +79,12 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 #postgres
 DATABASES = {
     "default": {
@@ -127,7 +134,6 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-
 REST_FRAMEWORK = {
 
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -155,6 +161,6 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
 EMAIL_HOST_USER = "braianafshar@gmail.com"
-EMAIL_HOST_PASSWORD = "luqv resg uaci Inwl"
+EMAIL_HOST_PASSWORD = "luqvresguacilnwl"
 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
