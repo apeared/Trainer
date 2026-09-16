@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
     textAlign: 'left',
+    writingDirection: 'ltr',
   },
   error: { marginTop: 6, fontSize: 12, fontWeight: '500' },
 });

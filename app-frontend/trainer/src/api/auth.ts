@@ -67,10 +67,15 @@ export async function changePasswordRequest(payload: ChangePasswordPayload) {
  * Forgot Password — چون کاربر هنوز Login نکرده، از apiClient معمولی استفاده می‌کنیم
  * (این Request نیازی به Access Token ندارد؛ نبودِ توکن مشکلی ایجاد نمی‌کند).
  */
-export async function requestPasswordReset(username: string, email: string) {
-  const { data } = await apiClient.post(ENDPOINTS.FORGOT_PASSWORD, {
-    username,
-    email,
-  });
+export interface ForgotPasswordPayload {
+  username?: string;
+  email?: string;
+}
+
+/**
+ * کاربر فقط یکی از این دو را وارد می‌کند (Username یا Email)، نه هر دو با هم.
+ */
+export async function requestPasswordReset(payload: ForgotPasswordPayload) {
+  const { data } = await apiClient.post(ENDPOINTS.FORGOT_PASSWORD, payload);
   return data;
 }
