@@ -22,6 +22,7 @@ export default function Login() {
     const [showPassword, setShowPassword] = useState<boolean>(false);
     const [error, setError] = useState<string>("");
     const [showModal, setShowModal] = useState(false)
+    const [rememberMe, setRememberMe] = useState(false);
 
     const handleSubmit = async (
         e: React.FormEvent<HTMLFormElement>
@@ -43,6 +44,7 @@ export default function Login() {
                 body: JSON.stringify({
                     username,
                     password,
+                    remember_me: rememberMe
                 }),
             });
 
@@ -165,6 +167,8 @@ export default function Login() {
                             <input
                                 type="checkbox"
                                 id="remember-me"
+                                checked={rememberMe}
+                                onChange={(e)=> setRememberMe(e.target.checked)} 
                             />
                         </div>
 

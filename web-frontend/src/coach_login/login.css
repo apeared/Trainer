@@ -132,6 +132,7 @@ main {
 
 #forgot-password:hover {
     text-decoration: underline;
+    transform: none !important;
 }
 
 .label-forget {
