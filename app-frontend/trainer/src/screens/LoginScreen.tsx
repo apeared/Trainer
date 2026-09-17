@@ -104,6 +104,13 @@ export default function LoginScreen({ navigation }: Props) {
           >
             Forgot Password?
           </Text>
+
+          <Text
+            onPress={() => navigation.navigate('Register')}
+            style={[styles.forgotLink, { color: theme.textSecondary }]}
+          >
+            حساب ندارید؟ ثبت‌نام کنید
+          </Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

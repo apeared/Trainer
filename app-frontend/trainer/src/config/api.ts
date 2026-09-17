@@ -12,6 +12,7 @@ export const ENDPOINTS = {
   LOGOUT: '/api/auth/logout/',
   CHANGE_PASSWORD: '/api/auth/change-password/',
   FORGOT_PASSWORD: '/api/auth/password-reset/', // اگر بک‌اند مسیر دیگری دارد اصلاح کنید
+  REGISTER: '/api/athletes/', // مطابق مدل Athlete - مسیر واقعی را با بک‌اند خودتان هماهنگ کنید
 };
 
 // نقشی که این اپ برای آن ساخته شده است. اگر role دیگری برگردد، ورود رد می‌شود.

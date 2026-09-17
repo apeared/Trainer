@@ -67,7 +67,7 @@ export default function ForgotPasswordEmailScreen({ navigation }: Props) {
         {sent && (
           <View style={[styles.msgBox, { backgroundColor: theme.success + '1A' }]}>
             <Text style={{ color: theme.success, fontWeight: '600', fontSize: 13, textAlign: 'center' }}>
-              اگر حساب یافت شود، لینک بازیابی ارسال می‌شود.
+              لینک بازیابی ارسال شد
             </Text>
           </View>
         )}

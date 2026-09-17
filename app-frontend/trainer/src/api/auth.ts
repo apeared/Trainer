@@ -79,3 +79,24 @@ export async function requestPasswordReset(payload: ForgotPasswordPayload) {
   const { data } = await apiClient.post(ENDPOINTS.FORGOT_PASSWORD, payload);
   return data;
 }
+
+export interface RegisterPayload {
+  username: string;
+  password: string;
+  email: string;
+  phoneNumber: string;
+}
+
+/**
+ * ثبت‌نام Athlete — دقیقاً مطابق مدل Django:
+ * username (CharField), password (CharField), email (EmailField), phone_number (CharField)
+ */
+export async function registerRequest(payload: RegisterPayload) {
+  const { data } = await apiClient.post(ENDPOINTS.REGISTER, {
+    username: payload.username,
+    password: payload.password,
+    email: payload.email,
+    phone_number: payload.phoneNumber,
+  });
+  return data;
+}
