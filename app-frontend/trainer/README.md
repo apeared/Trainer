@@ -67,6 +67,16 @@ npx expo start
 
 > توجه: تست‌های "Expired Token" و "Wrong Role" نیاز به هماهنگی با بک‌اند (توکن ساختگی منقضی، یا اکانت تستی با role=coach) دارند.
 
+## تست
+
+راهنمای کامل تست (خودکار با Jest + چک‌لیست دستی M-11) در فایل [`TESTING.md`](./TESTING.md) هست.
+
+اجرای سریع تست‌های خودکار:
+```bash
+npm install
+npm test
+```
+
 ## پکیج‌های اصلی استفاده‌شده
 
 `expo`, `expo-secure-store`, `@react-navigation/native` + `native-stack`, `axios`, `@expo/vector-icons`
