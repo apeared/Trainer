@@ -1,6 +1,7 @@
 import "./login.css";
 
 import { useState } from "react";
+import { ENDPOINTS } from "../APIendpoints.tsx"
 
 
 import openEye from "./eye-svgrepo-com.svg";
@@ -32,7 +33,7 @@ export default function Login() {
         setError("");
 
         try {
-            const response = await fetch("api/coach/login/", {
+            const response = await fetch(ENDPOINTS.login, {
                 method: "POST",
 
                 headers: {

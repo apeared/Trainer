@@ -1,6 +1,7 @@
 import "./ForgetPasswordModal.css";
 
 import { useState } from "react";
+import { ENDPOINTS } from "../APIendpoints";
 
 interface ForgetPasswordModalProps {
     onClose: () => void;
@@ -18,7 +19,7 @@ export default function ForgotPasswordModal({
         try {
 
             const response = await fetch(
-                "api/coach/forgot-password/",
+                ENDPOINTS.forgot_password,
                 {
                     method: "POST",
 
