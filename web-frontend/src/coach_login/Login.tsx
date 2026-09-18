@@ -3,6 +3,8 @@ import "./login.css";
 import { useState } from "react";
 import { ENDPOINTS } from "../APIendpoints.tsx"
 
+import { ToastStatus } from "../components/Toast.tsx";
+import { useToast } from "../components/ToastContext.tsx";
 
 import openEye from "./eye-svgrepo-com.svg";
 import closedEye from "./eye-close-svgrepo-com.svg";
@@ -18,10 +20,10 @@ interface LoginResponse {
 }
 
 export default function Login() {
+    const { showToast } = useToast();
     const [username, setUsername] = useState<string>("");
     const [password, setPassword] = useState<string>("");
     const [showPassword, setShowPassword] = useState<boolean>(false);
-    const [error, setError] = useState<string>("");
     const [showModal, setShowModal] = useState(false)
     const [rememberMe, setRememberMe] = useState(false);
 
@@ -30,7 +32,6 @@ export default function Login() {
     ) => {
         e.preventDefault();
 
-        setError("");
 
         try {
             const response = await fetch(ENDPOINTS.login, {
@@ -52,9 +53,7 @@ export default function Login() {
             const data: LoginResponse = await response.json();
 
             if (!response.ok) {
-                setError(
-                    data.message || "ورود ناموفق بود."
-                );
+                showToast(data.message || "صفحه پیدا نشد", ToastStatus.failed);
                 return;
             }
 
@@ -62,7 +61,7 @@ export default function Login() {
 
         } catch (error) {
             console.error("Login request failed:", error);
-            setError("ارتباط با سرور برقرار نشد.");
+            showToast("خطا در برقراری ارتباط با سرور.", ToastStatus.failed);
         }
     };
 
@@ -182,15 +181,6 @@ export default function Login() {
                         </button>
 
                     </div>
-
-
-                    {/* Error */}
-
-                    {error && (
-                        <p id="login-error">
-                            {error}
-                        </p>
-                    )}
 
 
                     {/* Submit */}

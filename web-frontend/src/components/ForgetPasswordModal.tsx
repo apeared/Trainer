@@ -1,49 +1,42 @@
 import "./ForgetPasswordModal.css";
-
 import { useState } from "react";
 import { ENDPOINTS } from "../APIendpoints";
+import { useToast } from "./ToastContext";
+import { ToastStatus } from "./Toast";
 
 interface ForgetPasswordModalProps {
     onClose: () => void;
 }
 
-export default function ForgotPasswordModal({
-    onClose
-}: ForgetPasswordModalProps) {
-
+export default function ForgotPasswordModal({ onClose }: ForgetPasswordModalProps) {
     const [isEmail, setIsEmail] = useState(false);
     const [inputValue, setInputValue] = useState("");
+    const { showToast } = useToast();
 
     async function handleSubmit() {
-
         try {
-
-            const response = await fetch(
-                ENDPOINTS.forgot_password,
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-
-                    credentials: "include",
-
-                    body: JSON.stringify({
-                        type: isEmail ? "email" : "username",
-                        value: inputValue,
-                    })
-                }
-            );
+            const response = await fetch(ENDPOINTS.forgot_password, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    type: isEmail ? "email" : "username",
+                    value: inputValue,
+                }),
+            });
 
             const data = await response.json();
 
-            console.log(data);
+            if (!response.ok) {
+                showToast(data.message || "بازیابی رمز عبور ناموفق بود.", ToastStatus.failed);
+                return;
+            }
+
+            showToast(data.message || "لینک بازیابی رمز عبور ارسال شد.", ToastStatus.success);
 
         } catch (error) {
-
             console.error(error);
-
+            showToast("خطا در برقراری ارتباط با سرور.", ToastStatus.failed);
         }
     }
 
