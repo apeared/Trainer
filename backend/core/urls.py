@@ -23,6 +23,11 @@ from django.urls import path , include
 urlpatterns = [
     path('admin/', admin.site.urls),
     #urls app accounts
+<<<<<<< Updated upstream
     path('',include('accounts.urls'))
+=======
+    path('api/',include('accounts.urls')),
+    path('api/',include('athlete.urls'))
+>>>>>>> Stashed changes
 
 ]
