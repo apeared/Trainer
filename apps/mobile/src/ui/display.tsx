@@ -432,3 +432,24 @@ export function SensitiveSection({ title, accessNote, footer, children }: { titl
     </View>
   );
 }
+
+/** Centered icon + title + description for empty and loading states (live data). */
+export function EmptyState({ icon, title, description, children }: { icon: IconRef; title: ReactNode; description?: ReactNode; children?: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 }}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c['surface-sunken'], alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={26} color="text-muted" />
+      </View>
+      <Txt size={18} lh={28} w={600} align="center" accessibilityRole="header">
+        {title}
+      </Txt>
+      {description ? (
+        <Txt size={14} lh={22} color="text-secondary" align="center">
+          {description}
+        </Txt>
+      ) : null}
+      {children}
+    </View>
+  );
+}

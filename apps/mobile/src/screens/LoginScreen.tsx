@@ -2,11 +2,14 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { forgotPassword, signIn as liveSignIn } from '../api/auth';
+import { LIVE } from '../api/config';
+import { faError } from '../api/http';
 import { session } from '../data/athlete';
 import { EMAIL } from '../lib';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { BRAND, BrandMark, Button, LoginBackdrop, Modal, TextField, Txt } from '../ui';
+import { Banner, BRAND, BrandMark, Button, LoginBackdrop, Modal, TextField, Txt } from '../ui';
 
 export function LoginScreen() {
   const nav = useNav();
@@ -16,6 +19,7 @@ export function LoginScreen() {
   const [pw, setPw] = useState('');
   const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
   const [fp, setFp] = useState<null | 'form' | 'sent'>(null);
   const [fpEmail, setFpEmail] = useState('');
   const [fpTried, setFpTried] = useState(false);
@@ -25,13 +29,18 @@ export function LoginScreen() {
   const signIn = () => {
     if (bad || !pw) return setTried(true);
     setLoading(true);
-    // TODO(backend): authenticate; the mock accepts any valid email + password.
-    setTimeout(() => session.set({ signedIn: true }), 700);
+    setErr('');
+    if (!LIVE) return void setTimeout(() => session.set({ signedIn: true }), 700);
+    liveSignIn(email, pw).catch((e) => {
+      setLoading(false);
+      setErr(faError(e));
+    });
   };
   // Forgot password only ever *emails* the link — it is never shown on screen.
   const fpSubmit = () => {
     if (fp === 'sent') return setFp(null);
     if (!fpOk) return setFpTried(true);
+    if (LIVE) void forgotPassword(fpEmail).catch(() => {});
     setFp('sent');
   };
 
@@ -54,6 +63,7 @@ export function LoginScreen() {
                 وارد شو تا تمرین امروزت از طرف مربی را ببینی.
               </Txt>
             </View>
+            {err ? <Banner tone="error" title={err} /> : null}
             <TextField
               label="ایمیل"
               placeholder="name@example.com"
@@ -92,7 +102,7 @@ export function LoginScreen() {
             </Pressable>
             <Txt size={12} lh={20} color="text-muted" align="center">
               {'تازه وارد شده‌ای؟ '}
-              <Txt size={12} lh={20} w={500} color="brand-primary-text" onPress={() => nav.navigate('Invite')} accessibilityRole="link">
+              <Txt size={12} lh={20} w={500} color="brand-primary-text" onPress={LIVE ? undefined : () => nav.navigate('Invite')} accessibilityRole={LIVE ? undefined : 'link'}>
                 ایمیل دعوت مربی‌ات
               </Txt>
               {' را باز کن و رمز بساز.'}

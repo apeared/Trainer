@@ -1,6 +1,7 @@
 // Design: project/M41 Athlete Recovery.dc.html
 import { View } from 'react-native';
 import { recovery, type RecoveryKey } from '../data/athlete';
+import { saveRecovery } from '../data/live';
 import { todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
@@ -18,8 +19,8 @@ export function RecoveryScreen() {
   const nav = useNav();
   const { c } = useTheme();
   const { sleep, v, saved } = recovery.use();
-  const save = () => {
-    recovery.set({ saved: true });
+  const save = async () => {
+    if (!(await saveRecovery())) return;
     // High soreness is flagged to the coach (see C30 Recovery analytics).
     toast('چک‌این ثبت شد', (v.o ?? 0) >= 8 ? 'کوفتگی زیاد گزارش شد؛ مربی مطلع می‌شود.' : 'مربی وضعیت امروزت را می‌بیند.');
   };

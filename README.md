@@ -16,7 +16,7 @@ packages/
 project/      Design handoff (HTML prototypes, screenshots, design system source) — reference only
               (original bundle note: project/HANDOFF_BUNDLE.md; design chat: chats/)
 tools/        convert-dc.mjs (one-off prototype → React porter), screenshots.mjs / mobile-shots.mjs /
-              design-shots.mjs (visual checks)
+              design-shots.mjs (visual checks), e2e/ (browser checks against a running API)
 ```
 
 ## Getting started
@@ -43,6 +43,19 @@ python manage.py runserver                          # http://localhost:8000/api/
 Start at `/` (screen index), `/admin/login` or `/coach/login`. Every button and link navigates, as in
 the prototype.
 
+### Live data vs. design mode
+
+Both apps run in one of two modes:
+
+| | Web (`apps/web`) | Athlete app (`apps/mobile`) |
+| --- | --- | --- |
+| **Live** — talks to the Django API | `VITE_API_URL` set. `pnpm dev` does this already (`.env.development`: `VITE_API_URL=/api`; Vite proxies `/api`, `/media` and `/ws` to `localhost:8000`). | `EXPO_PUBLIC_API_URL` set, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000/api pnpm mobile` (a phone needs your computer's LAN address; add it to `DJANGO_ALLOWED_HOSTS`). |
+| **Design** — built-in sample data, no server | `VITE_API_URL` unset (tests; `vite --mode design`). | `EXPO_PUBLIC_API_URL` unset (Expo Go demo, tests). |
+
+So for local development: start the API (`runserver`, above), then `pnpm dev` and sign in with a demo
+account from `backend/README.md` (password `baseline-demo`). For production builds see
+`apps/web/.env.production.example`.
+
 ## Architecture (web)
 
 | Layer | Where | Notes |
@@ -51,7 +64,7 @@ the prototype.
 | Design system | `apps/web/src/ds` | Typed React port of the handoff's `bundle.js` (~70 components: forms, tables, charts, overlays, domain cards…). Markup/class names match the prototype so `ds/styles/components.css` (the handoff CSS, verbatim) applies unchanged. |
 | App shell | `apps/web/src/app` | Router (code-split screens), `PanelLayout` (sticky collapsible sidebar + top bar), toasts, link interception, shared modals (`ChangePasswordModal`, `ShareLinkModal`), `AppearanceSettings`. |
 | Screens | `apps/web/src/screens/{admin,coach}` | One file per design screen. Each keeps the prototype's controller (`state` / `setState` / `renderVals()`) on the `Screen` base class and renders design-system components. |
-| Data | `apps/web/src/data` | `types.ts` (domain model), `api.ts` (async API over an in-memory mock DB), `hooks.ts` (`useQuery`, `useMutation`). Screens that list/create coaches, athletes and admins use a thin function container that loads data and passes it to the screen. |
+| Data | `apps/web/src/data` | `types.ts` (domain model); `api.ts` picks `remote.ts` (HTTP, adapters to `types.ts`) or `mock/api.ts` (in-memory DB) — both implement the same interface, checked at compile time. `http.ts` (bearer token, single-flight refresh, camelCase), `session.ts` (sign-in incl. two-factor step, remember me), `realtime.ts` (chat WebSocket with reconnect), `hooks.ts` / `useLiveQuery`. Screens are wrapped in thin containers that load data and pass it to the screen. |
 | Lib | `apps/web/src/lib` | Route map (`routes.ts`, keys such as `coach:athlete`), `go()`/`href()`/`param()`, toast store, theme mode store, Persian number/date formatting, Jalali conversion. |
 
 **Navigation** — screens navigate by *route key* (`go('coach:athletes')`, `href('admin:coach')`), so URLs
@@ -68,28 +81,25 @@ files Google Fonts serves) so the app has no runtime dependency on Google.
 
 ### Data layer status
 
-Backed by the API/mock DB: **A03** coaches (filters with live counts, sort, pagination, extend 30 days,
-deactivate/reactivate, auto-deactivation on expiry), **A04** create coach (draft), **A06** athletes
-(filters, bulk actions, transfer to another coach), **A08** admin users (invite, change role, remove),
-**C11** coach's athletes, **C13** add athlete (save / save & invite / copy invite link → saved as
-invited), exercise library store (**C14–C16**).
+In live mode every admin screen (A01–A08) and the coach screens C09–C24 and C31–C33 read and write the
+API: dashboards, athletes and profiles, exercise library (video upload), programs, builder, assignment
+and per-athlete customization, training history, nutrition plans, records, settings (branding, quiet
+hours, 2FA) and chat (live over the WebSocket, with read receipts and typing). `/account` has the
+signed-in user's security page (password, two-factor setup with QR code and recovery codes);
+`/invite/:token` and `/reset/:token` handle the emailed links.
 
-Still using per-screen fixtures copied from the prototypes (they render and behave as designed, but
-don't share one store yet): dashboards, athlete profile, programs & builder, history, nutrition,
-recovery, analytics, records, settings and chat. Moving them onto `api.ts` is mechanical: add the
-entity to `types.ts`/`mock/db.ts`, add an `api.*` call, wrap the screen in a data container.
-
-Swapping in a real backend only touches `data/api.ts` (every call is already async and returns
-`types.ts` shapes). Search for `TODO(backend)` for the mock session/identity spots.
+C25–C30 (recovery plan and the analytics boards) still show the design's sample data, marked with a
+banner in live mode, because the API has no aggregate endpoints for them yet.
 
 ## Architecture (mobile — `apps/mobile`)
 
 | Layer | Where | Notes |
 | --- | --- | --- |
-| Theme | `src/theme.tsx` | `ThemeProvider` / `useTheme()` → `{ c, mode, preference, setPreference }`. Colors come from `@baseline/tokens` `colors('ali-fitness', mode)`; Light/Dark/System is stored in AsyncStorage (`theme`). Vazirmatn + IBM Plex Mono via `@expo-google-fonts`. |
+| Theme | `src/theme.tsx` | `ThemeProvider` / `useTheme()` → `{ c, mode, preference, setPreference }`. Colors come from `@baseline/tokens` `colors(theme, mode)`, where `theme` is the signed-in athlete's coach branding (live) or `brand`; Light/Dark/System is stored in AsyncStorage (`theme`). Vazirmatn + IBM Plex Mono via `@expo-google-fonts`. |
 | UI kit | `src/ui` | React Native versions of the design-system parts the athlete screens use: `primitives` (Txt, Icon via react-native-svg, Surface, Row), `controls` (Button, IconButton, TextField, Switch, SegmentedControl, NumberStepper, ScaleInput…), `display` (Badge, ListRow, Banner, Avatar, BrandMark…), `domain` (WorkoutCard, SetRow, MealCard, MacroSummary, PRCard, VideoPlayer), `charts` (LineChart, ComparisonBar), `layout` (MobileHeader, Screen, Footer, BottomTabBar, LoginBackdrop), `overlays` (Modal, toast). |
 | Navigation | `src/navigation` | React Navigation 7: signed-out stack (Login, Invite) and signed-in stack (6 bottom tabs + detail screens). Typed params in `types.ts`; deep links `baseline://…`. |
-| Data | `src/data` | Tiny persisted stores (`createStore` → `use()` hook, AsyncStorage `bl:*`): workout session with set logging / PR detection / rest timer, nutrition, recovery, measurements, health profile, chat, profile, session. Mock data mirrors the prototypes; `TODO(backend)` marks the API seams. |
+| Data | `src/data` | Tiny stores (`createStore` → `use()` hook): workout session with set logging / PR detection / rest timer, nutrition, recovery, measurements, health profile, chat, profile, session. Design mode keeps the prototype data and persists it in AsyncStorage; live mode loads it from the API (`live.ts`, `workout.ts` `loadToday`) and each action writes through (sets, finish + RPE, meals, water, check-in, measurements, health, profile photo/phone, chat). |
+| API | `src/api` | `http.ts` (bearer token, refresh, Persian error messages), `tokens.ts` (Keychain/Keystore via expo-secure-store; AsyncStorage on web), `auth.ts` (sign-in as athlete, invite acceptance from `baseline://invite/<token>`, forgot password, session restore on launch, coach branding → theme), `realtime.ts` (chat WebSocket, reconnects when the app returns to the foreground), `push.ts` (Expo push token → `/api/devices/`; tapping a message notification opens the chat). |
 | Screens | `src/screens` | One file per design screen (see map below). |
 
 **RTL** — `I18nManager.forceRTL(true)` (native, needs one restart after the first install) and
@@ -98,7 +108,12 @@ Charts, steppers and LTR fields (email, phone, password) opt into `direction: 'l
 digits with separators use `faJoin()` (RLM-wrapped `·`) so Persian digit groups never reorder.
 
 **Try it on the web** — `pnpm --filter @baseline/mobile web` (dev) or
-`pnpm --filter @baseline/mobile export:web` then serve `apps/mobile/dist-web`.
+`pnpm --filter @baseline/mobile export:web` then serve `apps/mobile/dist-web` (the API allows
+`http://localhost:8081` by default; build with `EXPO_PUBLIC_API_URL=http://localhost:8000/api` for live data).
+
+**Push notifications** need a development or store build (Expo Go no longer receives remote push) and an
+EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`). Without them the app
+just skips registration.
 `node tools/mobile-shots.mjs <url> <outDir> [--dark] [--only=Home,Log]` screenshots every screen at
 390×844.
 
@@ -174,18 +189,15 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
 
 ## Known gaps / next steps
 
-1. **Connect the apps to the API.** `backend/` implements the handoff's domain (see its README for gaps); the web
-   (`apps/web/src/data/api.ts`) and mobile (`apps/mobile/src/data`) apps still use their mock data
-   layers. Swapping them for HTTP calls is the next step (the JSON is camelCase and matches `types.ts`).
-   **Athlete app**: native builds (EAS / `expo prebuild`) aren't configured yet;
-   run through Expo Go or the web target. The R1–R4 responsive boards and S1–S2 state boards are
-   design references and aren't separate routes.
-2. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are
+1. **Analytics boards** (C25–C30) need aggregate API endpoints; they show sample data in live mode.
+2. **Native builds** (EAS / `expo prebuild`) aren't configured yet — run the athlete app through Expo Go
+   or the web target. Push notifications need such a build (see above).
+3. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are
    checked by `tsconfig.screens.json` (non-strict); the design system, data layer, lib and app shell
-   are strict. Tighten screen by screen as they move onto the data layer.
-3. **Remaining screens onto the data layer** (see "Data layer status").
+   are strict.
 4. **Responsive layouts** — the web panels are desktop-first as designed (1440px canvases); the
-   tablet/mobile rules from R1–R4 are not implemented yet.
+   tablet/mobile rules from R1–R4 are not implemented yet. The R1–R4 responsive boards and S1–S2 state
+   boards are design references and aren't separate routes.
 5. The prototype's inline style objects are kept for fidelity; repeated patterns (e.g. the white
    "surface" card) are good candidates for small layout components.
 
@@ -196,3 +208,7 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
 - `node tools/screenshots.mjs http://localhost:4173 <outDir> [--dark] [--only=C13,A03]` — screenshots
   every route at 1440px for comparison with `project/design_handoff_baseline_coaching/screenshots`
   (run `pnpm --filter @baseline/web build && pnpm --filter @baseline/web preview` first).
+- `node tools/e2e/<name>.mjs` — browser walkthroughs against a running API (seeded demo data):
+  `web-screens` (every live coach/admin screen), `web-chat` (live chat + read receipts), `web-2fa`
+  (enable two-factor, sign in with a recovery code, disable), `mobile` (athlete app web export on :8081).
+  They use Playwright with the preinstalled Chromium (`CHROMIUM_PATH` to override).

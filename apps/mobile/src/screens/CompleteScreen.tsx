@@ -3,8 +3,10 @@ import { faDigits, faNumber, faTime } from '@baseline/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LIVE } from '../api/config';
 import { chat } from '../data/athlete';
-import { SEED, SESSION, stats, workout } from '../data/workout';
+import { sendChat } from '../data/live';
+import { finishLive, SEED, SESSION, stats, workout } from '../data/workout';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Button, Footer, Icon, PRCard, ScaleInput, Screen, Stat, TextField, toast, Txt } from '../ui';
@@ -15,11 +17,16 @@ export function CompleteScreen() {
   const insets = useSafeAreaInsets();
   const w = workout.use();
   const st = stats(w);
+  // Live: the server's PR list from finishing the workout (falls back to the sets flagged while logging).
+  const prs = LIVE && w.summaryPrs ? w.summaryPrs : st.prs;
   const [rpe, setRpe] = useState<number | null>(w.rpe);
   const [msg, setMsg] = useState('');
   const done = () => {
     workout.set({ rpe });
-    if (msg.trim())
+    if (LIVE) {
+      void finishLive(rpe, msg.trim());
+      if (msg.trim()) void sendChat(msg.trim(), { ref: SESSION.title });
+    } else if (msg.trim())
       chat.set((s) => ({
         msgs: [
           ...s.msgs,
@@ -40,18 +47,20 @@ export function CompleteScreen() {
           <Button size="lg" fullWidth onPress={done}>
             ثبت و بازگشت به خانه
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            fullWidth
-            icon="refresh"
-            onPress={() => {
-              workout.set(SEED);
-              nav.navigate('Tabs', { screen: 'Workout' });
-            }}
-          >
-            شروع دوباره تمرین (نمونه)
-          </Button>
+          {LIVE ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              fullWidth
+              icon="refresh"
+              onPress={() => {
+                workout.set(SEED);
+                nav.navigate('Tabs', { screen: 'Workout' });
+              }}
+            >
+              شروع دوباره تمرین (نمونه)
+            </Button>
+          )}
         </Footer>
       }
     >
@@ -69,17 +78,17 @@ export function CompleteScreen() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Stat center label="ست" value={faDigits(st.done) + '/' + faDigits(st.total)} />
         <Stat center label="حجم" value={faDigits((st.vol / 1000).toFixed(1), true) + ' t'} />
-        <Stat center label="رکورد جدید" value={faDigits(st.prs.length)} />
+        <Stat center label="رکورد جدید" value={faDigits(prs.length)} />
       </View>
-      {st.prs.slice(0, 2).map((p, i) => (
+      {prs.slice(0, 2).map((p, i) => (
         <PRCard
           key={i}
           exercise={p.ex}
-          type="حداکثر ۸ تکرار · امروز"
+          type={'حداکثر ' + faDigits(p.r || 8) + ' تکرار · امروز'}
           value={faNumber(p.w)}
           unit="kg"
-          previous={faNumber(p.prev) + ' kg'}
-          delta={+(((p.w - p.prev) / p.prev) * 100).toFixed(1)}
+          previous={p.prev ? faNumber(p.prev) + ' kg' : undefined}
+          delta={p.prev ? +(((p.w - p.prev) / p.prev) * 100).toFixed(1) : undefined}
           isNew
         />
       ))}

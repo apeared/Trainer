@@ -2,9 +2,12 @@
 import { faTime } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ATHLETE, chat, type ChatItem } from '../data/athlete';
+import { LIVE } from '../api/config';
+import { sendTyping } from '../api/realtime';
+import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
+import { chatMeta, markChatRead, sendChat } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
 import { Icon, IconButton, MobileHeader, Txt } from '../ui';
@@ -14,16 +17,36 @@ export function ChatScreen() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { msgs } = chat.use();
+  profile.use(); // coach name (ATHLETE) in live mode
   const [draft, setDraft] = useState('');
   const [attach, setAttach] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
+  const asset = useRef<ImagePicker.ImagePickerAsset | null>(null);
+  const [mockTyping, setTyping] = useState(false);
+  const meta = chatMeta.use();
+  const typing = LIVE ? meta.typing : mockTyping;
+  const [sending, setSending] = useState(false);
+  // Live: opening the chat (and each new coach message while open) marks the thread read.
+  useEffect(() => {
+    void markChatRead();
+  }, [msgs.length]);
+  const lastMine = LIVE ? msgs.reduce((k, m, i) => ('from' in m && m.from === 'a' ? i : k), -1) : -1;
   const scroll = useRef<ScrollView>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const send = () => {
+  const send = async () => {
     const t = draft.trim();
     if (!t && !attach) return;
+    if (LIVE) {
+      setSending(true);
+      const ok = await sendChat(t, asset.current ? { image: asset.current } : {});
+      setSending(false);
+      if (!ok) return;
+      setDraft('');
+      setAttach(null);
+      asset.current = null;
+      return;
+    }
     const m: ChatItem = { from: 'a', t, at: faTime(new Date()), ...(attach ? { file: attach } : {}) };
     chat.set((s) => ({ msgs: [...s.msgs, ...(s.msgs.some((x) => 'd' in x && x.d === 'امروز') ? [] : [{ d: 'امروز' }]), m] }));
     setDraft('');
@@ -39,7 +62,9 @@ export function ChatScreen() {
   };
   const pick = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (!res.canceled && res.assets[0]) setAttach(res.assets[0].fileName ?? 'عکس');
+    if (res.canceled || !res.assets[0]) return;
+    asset.current = res.assets[0];
+    setAttach(res.assets[0].fileName ?? 'عکس');
   };
 
   return (
@@ -97,7 +122,11 @@ export function ChatScreen() {
                     </Txt>
                   </Pressable>
                 ) : null}
-                {m.file ? (
+                {m.file && /^(https?|blob|file):/.test(m.file) ? (
+                  <Pressable accessibilityRole="imagebutton" accessibilityLabel="باز کردن پیوست" onPress={() => void Linking.openURL(m.file as string)}>
+                    <Image source={{ uri: m.file }} style={{ width: 200, height: 150, borderRadius: 8, backgroundColor: c['surface-sunken'] }} resizeMode="cover" />
+                  </Pressable>
+                ) : m.file ? (
                   <View
                     style={{
                       flexDirection: 'row',
@@ -124,7 +153,7 @@ export function ChatScreen() {
                 ) : null}
               </View>
               <Txt size={11} lh={16} color="text-muted" style={{ paddingHorizontal: 4 }}>
-                {(m.from === 'a' ? 'تو · ' : 'مربی · ') + m.at}
+                {(m.from === 'a' ? 'تو · ' : 'مربی · ') + m.at + (i === lastMine && meta.lastRead ? ' · دیده شد' : '')}
               </Txt>
             </View>
           ),
@@ -180,7 +209,10 @@ export function ChatScreen() {
           <TextInput
             accessibilityLabel="پیام به مربی"
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(v) => {
+              setDraft(v);
+              if (LIVE && v) sendTyping();
+            }}
             placeholder="پیام به مربی…"
             placeholderTextColor={c['text-muted']}
             multiline
@@ -203,7 +235,7 @@ export function ChatScreen() {
               writingDirection: 'rtl',
             }}
           />
-          <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={!draft.trim() && !attach} onPress={send} />
+          <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={sending || (!draft.trim() && !attach)} onPress={() => void send()} />
         </View>
       </View>
     </KeyboardAvoidingView>

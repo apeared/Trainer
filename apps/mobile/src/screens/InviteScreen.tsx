@@ -1,10 +1,14 @@
 // Design: project/M48 Athlete Invite.dc.html
-import { parseFaNumber } from '@baseline/core';
+import { fromJalali, parseFaNumber } from '@baseline/core';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { acceptInvite, enterApp, inviteInfo, type InviteInfo } from '../api/auth';
+import { LIVE } from '../api/config';
+import { ApiError, faError, http } from '../api/http';
 import { addMeasurement, ATHLETE, health, session } from '../data/athlete';
+import { addMeasurements, saveHealth } from '../data/live';
 import type { RootStackParamList } from '../navigation/types';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
@@ -18,7 +22,21 @@ export function InviteScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Invite'>>();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<Step>(route.params?.step ?? 'mail');
+  const token = route.params?.token;
+  const [step, setStep] = useState<Step>(route.params?.step ?? (LIVE && token ? 'accept' : 'mail'));
+  // Live: who the invite is for (null while loading). Without a token the screen shows the design preview.
+  const [info, setInfo] = useState<InviteInfo | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (!LIVE || !token) return;
+    inviteInfo(token)
+      .then((i) => {
+        setInfo(i);
+        if (i.expired || i.used || i.kind !== 'athlete') setStep('expired');
+      })
+      .catch(() => setStep('expired'));
+  }, [token]);
+  const who = info ? { first: info.name.split(' ')[0], coach: info.coachName || '', email: info.email } : ATHLETE;
   const [f, setF] = useState({ pw: '', pw2: '', terms: false, dob: '', height: '', weight: '', fat: '', inj: '', cond: '', notif: true });
   const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,15 +51,46 @@ export function InviteScreen() {
   const activate = () => {
     if (!(okLen && okNum && match && f.terms)) return setTried(true);
     setLoading(true);
-    // TODO(backend): accept invite token (single-use, 7 days) and set the password.
+    setErr('');
+    if (LIVE && token)
+      return void acceptInvite(token, f.pw)
+        .then(() => setStep('basics'))
+        .catch((e) => {
+          if (e instanceof ApiError && (e.code === 'invite_expired' || e.code === 'invite_unknown')) setStep('expired');
+          else setErr(e instanceof ApiError && e.fields.password ? e.fields.password : faError(e));
+        })
+        .finally(() => setLoading(false));
     setTimeout(() => {
       setLoading(false);
       setStep('basics');
     }, 600);
   };
+  /** Live: birth date (Jalali yyyy/mm/dd) goes to the athlete profile; height, weight and fat become the first measurement. */
+  const saveBasics = async () => {
+    const [jy, jm, jd] = f.dob.split(/[/-]/).map((x) => parseFaNumber(x) || 0);
+    const body: Record<string, unknown> = {};
+    if (jy > 1300 && jm >= 1 && jm <= 12 && jd >= 1 && jd <= 31) {
+      const d = fromJalali(jy, jm, jd, 12);
+      body.birthDate = d.toISOString().slice(0, 10);
+    }
+    if (Object.keys(body).length) await http.patch('/me/athlete/', body).catch(() => {});
+  };
   const finish = () => {
     const w = parseFaNumber(f.weight);
     const fat = parseFaNumber(f.fat);
+    const h = parseFaNumber(f.height);
+    if (LIVE && token) {
+      setLoading(true);
+      const extra = { ...(f.inj.trim() ? { inj: f.inj.trim() } : {}), ...(f.cond.trim() ? { cond: f.cond.trim() } : {}) };
+      return void Promise.all([
+        saveBasics(),
+        addMeasurements({ ...(h && h > 50 && h < 260 ? { h } : {}), ...(w && w > 0 ? { w } : {}), ...(fat && fat > 0 ? { f: fat } : {}) }),
+        Object.keys(extra).length ? saveHealth(extra) : null,
+      ]).finally(() => {
+        enterApp(true);
+        toast('حسابت فعال شد', 'به ' + BRAND.name + ' خوش آمدی.');
+      });
+    }
     // Weight and fat become the first measurement; health notes go to the private health profile.
     if (w && w > 0) addMeasurement(fat && fat > 0 ? { w, f: fat } : { w });
     if (f.inj.trim() || f.cond.trim())
@@ -75,8 +124,9 @@ export function InviteScreen() {
   if (step === 'accept')
     sheet = (
       <>
-        {heading('خوش آمدی، ' + ATHLETE.first, 'مربی‌ات ' + ATHLETE.coach + ' منتظرت است. یک رمز بساز تا وارد شوی.', true)}
-        <TextField label="ایمیل" value={ATHLETE.email} readOnly size="lg" ltr />
+        {heading('خوش آمدی، ' + who.first, (who.coach ? 'مربی‌ات ' + who.coach + ' منتظرت است. ' : '') + 'یک رمز بساز تا وارد شوی.', true)}
+        {err ? <Banner tone="error" title={err} /> : null}
+        <TextField label="ایمیل" value={who.email} readOnly size="lg" ltr />
         <TextField
           label="رمز عبور"
           type="password"
@@ -168,10 +218,12 @@ export function InviteScreen() {
             این لینک منقضی شده
           </Txt>
           <Txt size={14} lh={24} color="text-secondary" align="center">
-            {'لینک دعوت فقط ۷ روز و یک بار معتبر است. یک لینک تازه به ' + ATHLETE.email + ' می‌فرستیم.'}
+            {LIVE && token
+              ? 'لینک دعوت فقط ۷ روز و یک بار معتبر است. از مربی‌ات بخواه یک لینک تازه برایت بفرستد.'
+              : 'لینک دعوت فقط ۷ روز و یک بار معتبر است. یک لینک تازه به ' + ATHLETE.email + ' می‌فرستیم.'}
           </Txt>
         </View>
-        {!resent ? (
+        {LIVE && token ? null : !resent ? (
           <Button size="lg" fullWidth icon="mail" loading={loading} onPress={resend}>
             ارسال لینک جدید
           </Button>

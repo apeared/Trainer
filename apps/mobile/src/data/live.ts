@@ -1,0 +1,426 @@
+/**
+ * Live mode: loads the athlete's data from the API into the app's stores, and the actions screens call
+ * to change it. Every action falls back to the local sample behaviour when the app runs without an API
+ * (`LIVE` false: tests and design review).
+ */
+import { faDigits, faTime, toJalali, JALALI_MONTHS } from '@baseline/core';
+import { LIVE } from '../api/config';
+import { ApiError, faError, getAll, http } from '../api/http';
+import { toast } from '../ui/overlays';
+import type { MealStatus } from '../ui/domain';
+import {
+  ATHLETE,
+  chat,
+  health,
+  MEALS,
+  measures,
+  MEASURE_HISTORY,
+  METRICS,
+  nutrition,
+  profile,
+  recovery,
+  TARGETS,
+  type ChatItem,
+  type HealthKey,
+  type MeasureEntry,
+  type MetricKey,
+  type PlanMeal,
+  type RecoveryKey,
+} from './athlete';
+import { createStore } from './store';
+import { loadToday } from './workout';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Json = Record<string, any>;
+
+const iso = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const faDay = (isoDate: string) => {
+  const { jm, jd } = toJalali(new Date(isoDate + 'T12:00:00'));
+  return faDigits(jd) + ' ' + JALALI_MONTHS[jm - 1];
+};
+const GOAL: Record<string, string> = { gain: 'عضله‌سازی', loss: 'کاهش چربی', str: 'قدرت', gen: 'آمادگی عمومی' };
+
+/** Records (M44, Home) and progress (M43) — live-only data. */
+export const records = createStore<{ list: Json[]; loaded: boolean }>('records', { list: [], loaded: false }, { persist: false });
+export const progress = createStore<{ data: Json | null; days: number }>('progress', { data: null, days: 180 }, { persist: false });
+
+async function safe(fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 401)) console.warn('load failed', e);
+  }
+}
+
+/** Everything the tabs show; called after sign-in and on pull-to-refresh / app focus. */
+export async function loadAll(): Promise<void> {
+  await Promise.all([
+    safe(loadProfile),
+    safe(loadToday),
+    safe(loadNutrition),
+    safe(loadRecovery),
+    safe(loadMeasures),
+    safe(loadHealth),
+    safe(loadChat),
+    safe(loadRecords),
+    safe(() => loadProgress()),
+  ]);
+}
+
+/* ---------------- profile ---------------- */
+
+export async function loadProfile(): Promise<void> {
+  const [me, a] = await Promise.all([http.get<Json>('/auth/me/'), http.get<Json>('/me/athlete/')]);
+  const age = a.birthDate ? Math.floor((Date.now() - Date.parse(a.birthDate)) / (365.25 * 86400000)) : 0;
+  Object.assign(ATHLETE, {
+    name: me.name,
+    first: me.name.split(' ')[0],
+    email: me.email,
+    age,
+    heightCm: a.heightCm ?? 0,
+    goal: GOAL[a.goal] || '',
+    coach: a.coachName || '',
+    program: a.programName || 'بدون برنامه',
+    programWeek: a.programWeek || 0,
+    programWeeks: 0,
+  });
+  profile.set({ photo: me.photo || null, phone: faDigits(me.phone || '') });
+}
+
+/** Photo and phone (M45). */
+export async function saveProfile(photo: { uri: string; mimeType?: string; fileName?: string | null } | null, phone: string): Promise<boolean> {
+  if (!LIVE) {
+    profile.set({ photo: photo?.uri ?? profile.get().photo, phone });
+    return true;
+  }
+  try {
+    const en = phone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\s/g, '');
+    let me = await http.patch<Json>('/auth/me/', { phone: en });
+    if (photo && photo.uri !== profile.get().photo) {
+      const fd = new FormData();
+      const name = photo.fileName || 'photo.jpg';
+      if (photo.uri.startsWith('blob:') || photo.uri.startsWith('data:')) {
+        const blob = await (await fetch(photo.uri)).blob();
+        fd.append('photo', blob, name);
+      } else fd.append('photo', { uri: photo.uri, name, type: photo.mimeType || 'image/jpeg' } as unknown as Blob);
+      me = await http.patch<Json>('/auth/me/', fd);
+    }
+    profile.set({ photo: me.photo || null, phone: faDigits(me.phone || '') });
+    return true;
+  } catch (e) {
+    toast('ذخیره نشد', e instanceof ApiError && e.fields.phone ? 'شماره را به شکل ۰۹xxxxxxxxx وارد کن.' : faError(e), 'error');
+    return false;
+  }
+}
+
+/* ---------------- nutrition (M40) ---------------- */
+
+export async function loadNutrition(): Promise<void> {
+  const [plan, day] = await Promise.all([http.get<Json>('/nutrition-plans/me/'), http.get<Json>(`/me/nutrition/?date=${iso()}`)]);
+  const foods = new Map<number, string>(
+    (plan.meals || []).map((m: Json) => [m.id, (m.foods || []).map((f: Json) => f.name + ' ' + faDigits(Math.round(f.grams)) + ' گرم').join(' · ')]),
+  );
+  const meals: PlanMeal[] = (day.meals || []).map((m: Json) => ({
+    id: m.id,
+    meal: m.name,
+    time: m.time ? faDigits(String(m.time).slice(0, 5)) : '',
+    items: foods.get(m.id) || '',
+    k: [Math.round(m.totals.kcal), Math.round(m.totals.protein), Math.round(m.totals.carbs), Math.round(m.totals.fat)] as [number, number, number, number],
+  }));
+  MEALS.splice(0, MEALS.length, ...meals);
+  Object.assign(TARGETS, day.targets);
+  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0 });
+}
+
+export async function setMealStatus(i: number, st: MealStatus): Promise<void> {
+  const prev = nutrition.get().st;
+  nutrition.set((s) => ({ st: s.st.map((x, j) => (j === i ? st : x)) }));
+  if (!LIVE) return;
+  const meal = MEALS[i];
+  try {
+    if (st === 'unlogged') {
+      const rows = await getAll<Json>(`/meal-logs/?from=${iso()}&to=${iso()}`);
+      const row = rows.find((r) => r.mealId === meal.id);
+      if (row) await http.del(`/meal-logs/${row.id}/`);
+    } else await http.post('/meal-logs/', { mealId: meal.id, date: iso(), status: st });
+  } catch (e) {
+    nutrition.set({ st: prev });
+    toast('ثبت نشد', faError(e), 'error');
+  }
+}
+
+let waterTimer: ReturnType<typeof setTimeout> | null = null;
+export function setWater(liters: number): void {
+  nutrition.set({ water: liters });
+  if (!LIVE) return;
+  if (waterTimer) clearTimeout(waterTimer);
+  waterTimer = setTimeout(() => {
+    http.put('/me/water/', { date: iso(), liters }).catch((e) => toast('آب ثبت نشد', faError(e), 'error'));
+  }, 600);
+}
+
+/* ---------------- recovery (M41) ---------------- */
+
+const REC: Record<RecoveryKey, string> = { q: 'sleepQuality', e: 'energy', t: 'stress', o: 'soreness', f: 'fatigue' };
+
+export async function loadRecovery(): Promise<void> {
+  const rows = await getAll<Json>(`/recovery/?from=${iso()}&to=${iso()}`);
+  const r = rows[0];
+  if (!r) return recovery.set({ saved: false, sleep: 7, v: { q: null, e: null, t: null, o: null, f: null } });
+  recovery.set({
+    saved: true,
+    sleep: r.sleepHours ?? 7,
+    v: Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [k, r[REC[k]] ?? null])) as Record<RecoveryKey, number | null>,
+  });
+}
+
+export async function saveRecovery(): Promise<boolean> {
+  if (!LIVE) {
+    recovery.set({ saved: true });
+    return true;
+  }
+  const s = recovery.get();
+  try {
+    await http.post('/recovery/', { date: iso(), sleepHours: s.sleep, ...Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [REC[k], s.v[k]])) });
+    recovery.set({ saved: true });
+    return true;
+  } catch (e) {
+    toast('چک‌این ذخیره نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/* ---------------- measurements (M42) ---------------- */
+
+const METRIC_API: Record<MetricKey, string> = {
+  h: 'height',
+  w: 'weight',
+  f: 'bodyFat',
+  m: 'muscleMass',
+  ch: 'chest',
+  wa: 'waist',
+  ar: 'arm',
+  th: 'thigh',
+  hi: 'hip',
+  ca: 'calf',
+  ne: 'neck',
+};
+const METRIC_KEY = Object.fromEntries(Object.entries(METRIC_API).map(([k, v]) => [v, k])) as Record<string, MetricKey>;
+
+export async function loadMeasures(): Promise<void> {
+  const rows = await getAll<Json>('/measurements/?ordering=-date');
+  const byDate = new Map<string, MeasureEntry>();
+  const latest: Partial<Record<MetricKey, number>> = {};
+  for (const r of rows) {
+    const k = METRIC_KEY[r.metric];
+    if (!k) continue;
+    if (latest[k] == null) latest[k] = r.value;
+    const e: MeasureEntry = byDate.get(r.date) || { date: faDay(r.date), iso: r.date, by: r.recordedBy === 'coach' ? 'c' : 'a', v: {}, n: 0 };
+    if (e.v[k] == null) {
+      e.v[k] = r.value;
+      e.n++;
+    }
+    byDate.set(r.date, e);
+  }
+  MEASURE_HISTORY.splice(0, MEASURE_HISTORY.length, ...[...byDate.values()].sort((a, b) => (b.iso || '').localeCompare(a.iso || '')));
+  METRICS.forEach((m) => {
+    if (latest[m[0]] != null) m[3] = latest[m[0]] as number;
+  });
+  measures.set({ extra: [] });
+}
+
+export async function addMeasurements(v: Partial<Record<MetricKey, number>>): Promise<boolean> {
+  const n = Object.keys(v).length;
+  if (!n) return false;
+  if (!LIVE) {
+    measures.set((s) => ({ extra: [{ date: 'امروز', by: 'a', v, n }, ...s.extra] }));
+    return true;
+  }
+  try {
+    await http.post('/measurements/batch/', { date: iso(), values: Object.entries(v).map(([k, value]) => ({ metric: METRIC_API[k as MetricKey], value })) });
+    await loadMeasures();
+    return true;
+  } catch (e) {
+    toast('ثبت نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/* ---------------- health (M46) ---------------- */
+
+const HEALTH: Record<HealthKey, string> = { cond: 'conditions', inj: 'injuries', med: 'medications', alg: 'allergies', res: 'limitations', hist: 'history', note: 'note' };
+
+export async function loadHealth(): Promise<void> {
+  const h = await http.get<Json>('/me/health/');
+  health.set({
+    v: Object.fromEntries((Object.keys(HEALTH) as HealthKey[]).map((k) => [k, h[HEALTH[k]] || ''])) as Record<HealthKey, string>,
+    updated: h.updatedAt ? faDay(String(h.updatedAt).slice(0, 10)) : '',
+  });
+}
+
+export async function saveHealth(v: Partial<Record<HealthKey, string>>): Promise<boolean> {
+  const next = { ...health.get().v, ...v };
+  if (!LIVE) {
+    health.set({ v: next, updated: 'امروز' });
+    return true;
+  }
+  try {
+    await http.put('/me/health/', Object.fromEntries((Object.keys(HEALTH) as HealthKey[]).map((k) => [HEALTH[k], next[k] || ''])));
+    health.set({ v: next, updated: 'امروز' });
+    return true;
+  } catch (e) {
+    toast('ذخیره نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/* ---------------- chat (M47) ---------------- */
+
+interface ChatMessage {
+  id: number;
+  sender: 'coach' | 'athlete';
+  text: string;
+  attachment: string | null;
+  ref: string;
+  createdAt: string;
+  readAt: string | null;
+}
+let chatRaw: ChatMessage[] = [];
+export const chatMeta = createStore<{ unread: number; typing: boolean; lastRead: boolean }>('chat-meta', { unread: 0, typing: false, lastRead: false }, { persist: false });
+
+function dayLabel(isoDate: string): string {
+  const d = new Date(isoDate);
+  const t = new Date();
+  const y = new Date();
+  y.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return 'امروز';
+  if (d.toDateString() === y.toDateString()) return 'دیروز';
+  return faDay(iso(d));
+}
+
+function renderChat() {
+  const msgs: ChatItem[] = [];
+  let day = '';
+  for (const m of chatRaw) {
+    const d = dayLabel(m.createdAt);
+    if (d !== day) msgs.push({ d: (day = d) });
+    msgs.push({
+      from: m.sender === 'coach' ? 'c' : 'a',
+      t: m.text,
+      at: faTime(new Date(m.createdAt)),
+      ...(m.attachment ? { file: m.attachment } : {}),
+      ...(m.ref ? { ref: m.ref.replace(/^session:/, '') } : {}),
+    });
+  }
+  chat.set({ msgs });
+  const lastMine = [...chatRaw].reverse().find((m) => m.sender === 'athlete');
+  chatMeta.set({ unread: chatRaw.filter((m) => m.sender === 'coach' && !m.readAt).length, lastRead: !!lastMine?.readAt });
+}
+
+export async function loadChat(): Promise<void> {
+  chatRaw = await http.get<ChatMessage[]>('/messages/');
+  renderChat();
+}
+
+/** New message from the socket (or our own send): add once, in order. */
+export function receiveMessage(m: ChatMessage): void {
+  if (chatRaw.some((x) => x.id === m.id)) return;
+  chatRaw = [...chatRaw, m].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+  if (m.sender === 'coach') chatMeta.set({ typing: false });
+  renderChat();
+}
+
+export function receiveRead(reader: 'coach' | 'athlete', at: string): void {
+  if (reader !== 'coach') return;
+  chatRaw = chatRaw.map((m) => (m.sender === 'athlete' && !m.readAt ? { ...m, readAt: at } : m));
+  renderChat();
+}
+
+let typingTimer: ReturnType<typeof setTimeout> | null = null;
+export function receiveTyping(): void {
+  chatMeta.set({ typing: true });
+  if (typingTimer) clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => chatMeta.set({ typing: false }), 4000);
+}
+
+export async function markChatRead(): Promise<void> {
+  if (!LIVE || !chatRaw.some((m) => m.sender === 'coach' && !m.readAt)) return;
+  const now = new Date().toISOString();
+  chatRaw = chatRaw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: now } : m));
+  renderChat();
+  await http.post('/messages/read/').catch(() => {});
+}
+
+/** Send a message (optionally an image or a reference to today's session). */
+export async function sendChat(text: string, opts: { image?: { uri: string; mimeType?: string; fileName?: string | null }; ref?: string } = {}): Promise<boolean> {
+  if (!LIVE) return true;
+  try {
+    let m: ChatMessage;
+    if (opts.image) {
+      const fd = new FormData();
+      fd.append('text', text);
+      if (opts.ref) fd.append('ref', 'session:' + opts.ref);
+      const name = opts.image.fileName || 'photo.jpg';
+      if (opts.image.uri.startsWith('blob:') || opts.image.uri.startsWith('data:')) fd.append('attachment', await (await fetch(opts.image.uri)).blob(), name);
+      else fd.append('attachment', { uri: opts.image.uri, name, type: opts.image.mimeType || 'image/jpeg' } as unknown as Blob);
+      m = await http.post<ChatMessage>('/messages/', fd);
+    } else m = await http.post<ChatMessage>('/messages/', { text, ref: opts.ref ? 'session:' + opts.ref : '' });
+    receiveMessage(m);
+    return true;
+  } catch (e) {
+    toast('پیام ارسال نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/* ---------------- records & progress (M43, M44) ---------------- */
+
+export async function loadRecords(): Promise<void> {
+  const [prs, tests] = await Promise.all([getAll<Json>('/records/?ordering=-date'), getAll<Json>('/test-results/?ordering=-date')]);
+  const rows: Json[] = prs.map((r) => ({
+    ex: r.exerciseName,
+    type: /^\d+RM$/.test(r.type) ? 'حداکثر ' + faDigits(parseInt(r.type, 10)) + ' تکرار' : r.type,
+    date: faDay(r.date),
+    iso: r.date,
+    v: r.value,
+    p: r.previous,
+    u: r.unit,
+    d: r.previous ? Math.round(((r.value - r.previous) / r.previous) * 1000) / 10 : 0,
+    c: 'str',
+    isNew: Date.now() - Date.parse(r.date) < 7 * 86400000,
+  }));
+  const best = new Map<number, Json[]>();
+  tests.forEach((t) => best.set(t.testId, [...(best.get(t.testId) || []), t]));
+  best.forEach((list) => {
+    const lower = list[0].better === 'lower';
+    const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    let top = sorted[0];
+    let prev: Json | null = null;
+    sorted.slice(1).forEach((x) => {
+      if (lower ? x.value < top.value : x.value > top.value) {
+        prev = top;
+        top = x;
+      }
+    });
+    const p = prev as Json | null;
+    rows.push({
+      ex: top.testName,
+      type: lower ? 'بهترین زمان' : 'بهترین نتیجه',
+      date: faDay(top.date),
+      iso: top.date,
+      v: top.value,
+      p: p ? p.value : null,
+      u: top.unit,
+      d: p ? Math.round(((top.value - p.value) / p.value) * 1000) / 10 : 0,
+      c: lower ? 'spd' : 'pow',
+      lower,
+      isNew: Date.now() - Date.parse(top.date) < 7 * 86400000,
+    });
+  });
+  records.set({ list: rows.sort((a, b) => b.iso.localeCompare(a.iso)), loaded: true });
+}
+
+export async function loadProgress(days = progress.get().days): Promise<void> {
+  progress.set({ days });
+  progress.set({ data: await http.get<Json>(`/me/progress/?days=${days}`) });
+}

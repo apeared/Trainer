@@ -12,7 +12,8 @@ export type TabParamList = {
 
 export type RootStackParamList = {
   Login: undefined;
-  Invite: { step?: 'mail' | 'accept' | 'expired' } | undefined;
+  /** `token` from the invite link (`baseline://invite/<token>`); `step` previews a state of the design. */
+  Invite: { token?: string; step?: 'mail' | 'accept' | 'expired' } | undefined;
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Exercise: { e: number };
   Log: { e?: number } | undefined;

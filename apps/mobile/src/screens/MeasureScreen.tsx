@@ -3,7 +3,8 @@ import { faDigits, faJoin, faNumber, parseFaNumber } from '@baseline/core';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { addMeasurement, MEASURE_HISTORY, measures, METRICS, type MetricKey } from '../data/athlete';
+import { MEASURE_HISTORY, measures, METRICS, type MetricKey } from '../data/athlete';
+import { addMeasurements } from '../data/live';
 import { useNav, type RootStackParamList } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Badge, Button, Footer, Icon, MobileHeader, Screen, SegmentedControl, Surface, TextField, toast, Txt } from '../ui';
@@ -18,10 +19,10 @@ export function MeasureScreen() {
   const { extra } = measures.use();
   const vals = (Object.keys(draft) as MetricKey[]).filter((k) => (parseFaNumber(draft[k]) ?? 0) > 0);
   const all = [...extra, ...MEASURE_HISTORY];
-  const save = () => {
+  const save = async () => {
     const v: Partial<Record<MetricKey, number>> = {};
     vals.forEach((k) => (v[k] = parseFaNumber(draft[k]) as number));
-    addMeasurement(v);
+    if (!(await addMeasurements(v))) return;
     setDraft({});
     setTab('hist');
     toast('اندازه‌گیری ثبت شد', 'مربی‌ات آن را در بخش ترکیب بدن می‌بیند.');

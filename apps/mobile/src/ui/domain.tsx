@@ -1,6 +1,6 @@
 import { faClock, faDigits, faJoin, faNumber } from '@baseline/core';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { createElement, useEffect, useState, type ReactNode } from 'react';
+import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { fontFamily, useTheme } from '../theme';
 import { Button, SegmentedControl } from './controls';
 import { Badge, ProgressBar, TrendIndicator } from './display';
@@ -381,8 +381,38 @@ export function SetRow({
   );
 }
 
-/** Exercise video (coach's own upload). Playback is simulated until real media URLs exist. */
-export function VideoPlayer({ title, duration = '0:45' }: { title: string; duration?: string }) {
+/**
+ * Exercise video (coach's own upload). With `src` (live mode) the web build plays it inline and phones
+ * open it in the system player; without it playback is simulated (design review).
+ */
+export function VideoPlayer({ title, duration = '0:45', src }: { title: string; duration?: string; src?: string | null }) {
+  const { c } = useTheme();
+  if (src && Platform.OS === 'web')
+    return (
+      <View accessibilityLabel={'ویدیو: ' + title} style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: c['surface-inverse'], aspectRatio: 16 / 9 }}>
+        {createElement('video', { src, controls: true, playsInline: true, preload: 'metadata', title, style: { width: '100%', height: '100%', objectFit: 'contain' } })}
+      </View>
+    );
+  if (src)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={'پخش ویدیو: ' + title}
+        onPress={() => void Linking.openURL(src)}
+        style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: c['surface-inverse'], aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', paddingStart: 3 }}>
+          <Icon name="play" size={26} color="text-primary" />
+        </View>
+        <Txt size={13} lh={20} w={500} color={c['text-inverse']} style={{ position: 'absolute', start: 16, top: 12 }}>
+          {title}
+        </Txt>
+      </Pressable>
+    );
+  return <SimulatedVideo title={title} duration={duration} />;
+}
+
+function SimulatedVideo({ title, duration }: { title: string; duration: string }) {
   const { c } = useTheme();
   const [m, s] = duration.split(':').map(Number);
   const total = m * 60 + (s || 0);

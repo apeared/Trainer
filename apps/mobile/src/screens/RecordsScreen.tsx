@@ -2,9 +2,11 @@
 import { faNumber, faJoin } from '@baseline/core';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
+import { LIVE } from '../api/config';
+import { records } from '../data/live';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { MobileHeader, PRCard, Screen, Tag, Txt } from '../ui';
+import { EmptyState, MobileHeader, PRCard, Screen, Tag, Txt } from '../ui';
 
 const RECORDS = [
   { ex: 'پرس سینه', type: 'حداکثر ۸ تکرار', date: 'امروز', v: 67.5, p: 65, u: 'kg', d: 3.8, c: 'str', isNew: true },
@@ -21,6 +23,8 @@ export function RecordsScreen() {
   const nav = useNav();
   const { c } = useTheme();
   const [cat, setCat] = useState<keyof typeof CATS>('all');
+  const live = records.use();
+  const list = LIVE ? live.list : RECORDS;
   return (
     <Screen
       gap={10}
@@ -42,19 +46,22 @@ export function RecordsScreen() {
         </>
       }
     >
-      {RECORDS.filter((r) => cat === 'all' || r.c === cat).map((r, i) => (
-        <PRCard
-          key={i}
-          exercise={r.ex}
-          type={faJoin([r.type, r.date])}
-          value={faNumber(r.v)}
-          unit={r.u}
-          previous={faNumber(r.p) + ' ' + r.u}
-          delta={r.d}
-          lowerIsBetter={!!r.lower}
-          isNew={!!r.isNew}
-        />
-      ))}
+      {LIVE && live.loaded && !list.length ? <EmptyState icon="trophy" title="هنوز رکوردی ثبت نشده" description="با ثبت ست‌ها، رکوردهای جدیدت خودکار اینجا می‌آیند." /> : null}
+      {list
+        .filter((r) => cat === 'all' || r.c === cat)
+        .map((r, i) => (
+          <PRCard
+            key={i}
+            exercise={r.ex}
+            type={faJoin([r.type, r.date])}
+            value={faNumber(r.v)}
+            unit={r.u}
+            previous={r.p != null ? faNumber(r.p) + ' ' + r.u : undefined}
+            delta={r.p != null ? r.d : undefined}
+            lowerIsBetter={!!r.lower}
+            isNew={!!r.isNew}
+          />
+        ))}
       <Txt size={12} lh={18} color="text-muted" align="center">
         رکوردها هنگام ثبت ست خودکار شناسایی می‌شوند.
       </Txt>

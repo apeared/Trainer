@@ -13,15 +13,16 @@ export interface Store<T> {
 }
 
 /**
- * Tiny persisted store: state lives in memory, is mirrored to AsyncStorage under `key`, and is
- * read with `store.use()`. TODO(backend): sync with the athlete API once it exists.
+ * Tiny store: state lives in memory and is read with `store.use()`. In design mode it is mirrored to
+ * AsyncStorage under `key`; in live mode (`persist: false`) the API is the source of truth.
  */
-export function createStore<T extends object>(key: string, initial: T): Store<T> {
+export function createStore<T extends object>(key: string, initial: T, opts: { persist?: boolean } = {}): Store<T> {
+  const keep = opts.persist ?? true;
   let state = initial;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
-  const persist = () => AsyncStorage.setItem('bl:' + key, JSON.stringify(state)).catch(() => {});
-  const ready = AsyncStorage.getItem('bl:' + key)
+  const persist = () => (keep ? AsyncStorage.setItem('bl:' + key, JSON.stringify(state)).catch(() => {}) : undefined);
+  const ready = (keep ? AsyncStorage.getItem('bl:' + key) : Promise.resolve(null))
     .then((raw) => {
       if (raw) {
         state = { ...initial, ...(JSON.parse(raw) as Partial<T>) };

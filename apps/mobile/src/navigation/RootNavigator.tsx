@@ -1,5 +1,10 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
+import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { branding } from '../api/auth';
+import { LIVE } from '../api/config';
+import { onNotificationTap } from '../api/push';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { session } from '../data/athlete';
 import { ChatScreen } from '../screens/ChatScreen';
@@ -21,6 +26,8 @@ import { useTheme } from '../theme';
 import { BottomTabBar } from '../ui';
 import type { RootStackParamList, TabParamList } from './types';
 
+export const navRef = createNavigationContainerRef<RootStackParamList>();
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -30,7 +37,7 @@ const linking: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       Login: 'login',
-      Invite: 'invite/:step?',
+      Invite: 'invite/:token?',
       Tabs: { screens: { Home: 'home', Workout: 'workout', Nutrition: 'nutrition', Recovery: 'recovery', Progress: 'progress', Profile: 'profile' } },
       Exercise: 'exercise/:e',
       Log: 'log/:e?',
@@ -59,11 +66,27 @@ function Tabs() {
 /** Signed out: login & invite. Signed in: tabs + detail screens (M34–M48). */
 export function RootNavigator() {
   const { c, mode } = useTheme();
-  const { signedIn } = session.use();
+  const { signedIn, restoring } = session.use();
+  const { appName } = branding.use();
+  useEffect(() => {
+    if (!LIVE || !signedIn) return;
+    // A tapped chat notification opens the chat (once navigation is ready).
+    return onNotificationTap((data) => {
+      if (data.type !== 'message') return;
+      const go = () => (navRef.isReady() ? navRef.navigate('Chat') : setTimeout(go, 100));
+      go();
+    });
+  }, [signedIn]);
   const base = mode === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: c.background, card: c.surface, text: c['text-primary'], border: c.border, primary: c['brand-primary'] } };
+  if (restoring)
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.background }}>
+        <ActivityIndicator color={c['brand-primary']} accessibilityLabel="در حال بارگذاری" />
+      </View>
+    );
   return (
-    <NavigationContainer theme={navTheme} linking={linking} documentTitle={{ formatter: () => 'Ali Fitness' }}>
+    <NavigationContainer ref={navRef} theme={navTheme} linking={linking} documentTitle={{ formatter: () => appName }}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_left' }}>
         {signedIn ? (
           <>

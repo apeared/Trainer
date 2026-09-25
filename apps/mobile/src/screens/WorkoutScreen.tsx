@@ -2,9 +2,10 @@
 import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { LIVE } from '../api/config';
 import { EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
 import { useNav } from '../navigation/types';
-import { Button, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
+import { Button, EmptyState, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
 
 export function WorkoutScreen() {
   const nav = useNav();
@@ -17,6 +18,18 @@ export function WorkoutScreen() {
     finishWorkout();
     nav.navigate('Complete');
   };
+  if (LIVE && (!w.loaded || !EXERCISES.length))
+    return (
+      <Screen header={<MobileHeader title="تمرین امروز" back="خانه" onBack={() => nav.navigate('Tabs', { screen: 'Home' })} />}>
+        <EmptyState
+          icon={w.loaded ? 'moon' : 'clock'}
+          title={!w.loaded ? 'در حال بارگذاری…' : SESSION.program === 'بدون برنامه' ? 'هنوز برنامه‌ای نداری' : 'امروز روز استراحت است'}
+          description={
+            !w.loaded ? undefined : SESSION.program === 'بدون برنامه' ? 'مربی‌ات به‌زودی برنامه تمرینی را برایت می‌فرستد.' : 'ریکاوری بخشی از پیشرفت است. چک‌این صبح را فراموش نکن.'
+          }
+        />
+      </Screen>
+    );
   return (
     <>
       <Screen

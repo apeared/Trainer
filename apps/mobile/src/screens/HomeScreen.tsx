@@ -1,8 +1,10 @@
 // Design: project/M35 Athlete Home.dc.html
 import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { Pressable, View } from 'react-native';
-import { ATHLETE, measures, MEALS, nutrition, nutritionTotals, recovery } from '../data/athlete';
-import { SESSION, stats, workout } from '../data/workout';
+import { LIVE } from '../api/config';
+import { ATHLETE, measures, MEALS, MEASURE_HISTORY, nutrition, nutritionTotals, profile, recovery } from '../data/athlete';
+import { chatMeta, records } from '../data/live';
+import { EXERCISES, SESSION, stats, workout } from '../data/workout';
 import { greeting, todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
@@ -15,10 +17,16 @@ export function HomeScreen() {
   const n = nutrition.use();
   const r = recovery.use();
   const m = measures.use();
+  profile.use(); // re-render when the live profile (ATHLETE) loads
   const st = stats(w);
   const logged = n.st.filter((x) => x !== 'unlogged').length;
   const kcal = nutritionTotals(n.st)[0];
-  const measuredThisWeek = m.extra.length > 0;
+  const unread = chatMeta.use().unread;
+  const recs = records.use();
+  // Live: measured in the last 7 days; latest PR and the last two weigh-ins for «recent progress».
+  const measuredThisWeek = LIVE ? MEASURE_HISTORY.some((e) => e.iso && Date.now() - Date.parse(e.iso) < 7 * 86400000) : m.extra.length > 0;
+  const weighIns = MEASURE_HISTORY.filter((e) => e.v.w != null);
+  const pr = LIVE ? recs.list[0] : null;
   const tiles: Array<{ icon: IconRef; label: string; value: string; sub: string; go: () => void }> = [
     {
       icon: 'utensils',
@@ -43,8 +51,8 @@ export function HomeScreen() {
           eyebrow={todayLabel()}
           title={greeting() + '، ' + ATHLETE.first}
           actions={[
-            { icon: 'chat', label: 'گفتگو با مربی', onPress: () => nav.navigate('Chat'), dot: true },
-            { icon: 'bell', label: 'اعلان‌ها', onPress: () => toast('اعلان‌ها', 'مربی برنامه هفته ۴ را به‌روز کرد · دیروز ۲۱:۰۴') },
+            { icon: 'chat', label: 'گفتگو با مربی', onPress: () => nav.navigate('Chat'), dot: LIVE ? unread > 0 : true },
+            ...(LIVE ? [] : [{ icon: 'bell' as const, label: 'اعلان‌ها', onPress: () => toast('اعلان‌ها', 'مربی برنامه هفته ۴ را به‌روز کرد · دیروز ۲۱:۰۴') }]),
           ]}
         />
       }
@@ -80,11 +88,15 @@ export function HomeScreen() {
       <WorkoutCard
         eyebrow="تمرین امروز"
         title={SESSION.title}
-        meta={faJoin(['هفته ' + faDigits(SESSION.week), 'روز ' + faDigits(SESSION.day), '۴ حرکت', 'حدود ۶۰ دقیقه'])}
-        status={w.finished || st.cur < 0 ? 'completed' : st.done ? 'in-progress' : 'planned'}
+        meta={
+          LIVE && SESSION.rest
+            ? SESSION.program
+            : faJoin(['هفته ' + faDigits(SESSION.week), 'روز ' + faDigits(SESSION.day), faDigits(EXERCISES.length) + ' حرکت', 'حدود ' + faDigits(SESSION.minutes) + ' دقیقه'])
+        }
+        status={LIVE && SESSION.rest ? 'planned' : w.finished || st.cur < 0 ? 'completed' : st.done ? 'in-progress' : 'planned'}
         done={st.done}
         total={st.total}
-        ctaLabel={w.finished ? 'مشاهده تمرین' : st.done ? 'ادامه تمرین' : 'شروع تمرین'}
+        ctaLabel={LIVE && SESSION.rest ? 'جزئیات' : w.finished ? 'مشاهده تمرین' : st.done ? 'ادامه تمرین' : 'شروع تمرین'}
         onCta={() => nav.navigate('Tabs', { screen: 'Workout' })}
       />
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -121,26 +133,45 @@ export function HomeScreen() {
             </Txt>
           </Pressable>
         </View>
-        <PRCard exercise="پرس سینه" type="حداکثر ۸ تکرار · امروز" value="۶۷٫۵" unit="kg" previous="۶۵ kg" delta={3.8} isNew onPress={() => nav.navigate('Records')} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => nav.navigate('Measure', { tab: 'hist' })}
-          style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}
-        >
-          <View style={{ gap: 2 }}>
-            <Txt size={12} lh={18} color="text-muted">
-              وزن بدن · ۳۰ شهریور
-            </Txt>
-            <Txt size={20} lh={28} w={700}>
-              {'۸۲٫۴ '}
-              <Txt size={13} lh={28} w={500} color="text-muted">
-                kg
+        {!LIVE ? (
+          <PRCard exercise="پرس سینه" type="حداکثر ۸ تکرار · امروز" value="۶۷٫۵" unit="kg" previous="۶۵ kg" delta={3.8} isNew onPress={() => nav.navigate('Records')} />
+        ) : pr ? (
+          <PRCard
+            exercise={pr.ex}
+            type={pr.type + ' · ' + pr.date}
+            value={faNumber(pr.v)}
+            unit={pr.u}
+            previous={pr.p != null ? faNumber(pr.p) + ' ' + pr.u : undefined}
+            delta={pr.p != null ? pr.d : undefined}
+            isNew={pr.isNew}
+            onPress={() => nav.navigate('Records')}
+          />
+        ) : null}
+        {LIVE && !weighIns.length ? null : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => nav.navigate('Measure', { tab: 'hist' })}
+            style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}
+          >
+            <View style={{ gap: 2 }}>
+              <Txt size={12} lh={18} color="text-muted">
+                {'وزن بدن · ' + (LIVE ? weighIns[0].date : '۳۰ شهریور')}
               </Txt>
-            </Txt>
-          </View>
-          <View style={{ flex: 1 }} />
-          <TrendIndicator value={0.5} unit="kg" goodDirection="none" label="این هفته" />
-        </Pressable>
+              <Txt size={20} lh={28} w={700}>
+                {(LIVE ? faNumber(weighIns[0].v.w as number) : '۸۲٫۴') + ' '}
+                <Txt size={13} lh={28} w={500} color="text-muted">
+                  kg
+                </Txt>
+              </Txt>
+            </View>
+            <View style={{ flex: 1 }} />
+            {!LIVE ? (
+              <TrendIndicator value={0.5} unit="kg" goodDirection="none" label="این هفته" />
+            ) : weighIns[1] ? (
+              <TrendIndicator value={+((weighIns[0].v.w as number) - (weighIns[1].v.w as number)).toFixed(1)} unit="kg" goodDirection="none" label="از قبلی" />
+            ) : null}
+          </Pressable>
+        )}
       </View>
     </Screen>
   );

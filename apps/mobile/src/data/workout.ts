@@ -1,3 +1,7 @@
+import { faDigits } from '@baseline/core';
+import { LIVE } from '../api/config';
+import { faError, http } from '../api/http';
+import { toast } from '../ui/overlays';
 import { createStore } from './store';
 
 /** One exercise in today's session (from the coach's program). */
@@ -18,8 +22,12 @@ export interface WorkoutExercise {
   pr8?: number;
   cues: string[];
   note: string;
+  /** Live: API exercise id and the coach's video URL. */
+  exerciseId?: number;
+  video?: string | null;
 }
 
+/** Today's session (live mode rewrites it in place from `GET /me/today`). */
 export const SESSION = {
   title: 'سینه + پشت بازو',
   week: 4,
@@ -28,6 +36,7 @@ export const SESSION = {
   weeks: 8,
   minutes: 60,
   coachNote: 'روی پشت بازو ۱ تا ۲ تکرار در ذخیره نگه دار. اگر شانه چپ درد گرفت متوقف کن.',
+  rest: false,
 };
 
 export const EXERCISES: WorkoutExercise[] = [
@@ -112,6 +121,12 @@ export interface WorkoutState {
   logs: SetLog[][];
   finished: boolean;
   rpe: number | null;
+  /** Live: server log id, set ids by [exercise][set], server-detected PR flags, and the finish summary. */
+  logId?: number | null;
+  setIds?: number[][];
+  prFlags?: boolean[][];
+  summaryPrs?: PR[];
+  loaded?: boolean;
 }
 
 /** The design's mid-session state: 12 of 15 sets done, bench PR on the last set. */
@@ -140,7 +155,7 @@ export const SEED: WorkoutState = {
   rpe: null,
 };
 
-export const workout = createStore<WorkoutState>('workout', SEED);
+export const workout = createStore<WorkoutState>('workout', LIVE ? { logs: [], finished: false, rpe: null, loaded: false } : SEED, { persist: !LIVE });
 
 export interface PR {
   ex: string;
@@ -149,8 +164,9 @@ export interface PR {
   prev: number;
 }
 
+/** Preview of a PR (the server decides for real in live mode: best load for at least as many reps). */
 export function isPR(e: WorkoutExercise, [w, r]: SetLog): boolean {
-  return !!e.pr8 && r >= 8 && w > e.pr8;
+  return !!e.pr8 && (LIVE || r >= 8) && w > e.pr8;
 }
 
 export function stats(s: WorkoutState, ex: WorkoutExercise[] = EXERCISES) {
@@ -162,9 +178,10 @@ export function stats(s: WorkoutState, ex: WorkoutExercise[] = EXERCISES) {
     total += e.sets;
     const l = s.logs[i] || [];
     done += Math.min(l.length, e.sets);
-    l.forEach((x) => {
+    l.forEach((x, k) => {
       vol += x[0] * x[1];
-      if (e.pr8 && isPR(e, x)) prs.push({ ex: e.name, w: x[0], r: x[1], prev: e.pr8 });
+      const flagged = LIVE ? !!s.prFlags?.[i]?.[k] : !!e.pr8 && isPR(e, x);
+      if (flagged) prs.push({ ex: e.name, w: x[0], r: x[1], prev: e.pr8 || 0 });
     });
   });
   const cur = ex.findIndex((e, i) => (s.logs[i] || []).length < e.sets);
@@ -181,21 +198,149 @@ export function nextUnfinished(s: WorkoutState, from: number, ex: WorkoutExercis
 }
 
 export function logSet(e: number, set: SetLog): void {
+  const k = (workout.get().logs[e] || []).length;
   workout.set((s) => {
     const logs = s.logs.map((l) => l.slice());
     logs[e] = [...(logs[e] || []), set];
     return { logs };
   });
+  if (LIVE) void saveSet(e, k, set);
 }
 
 export function undoLastSet(e: number): void {
+  const k = (workout.get().logs[e] || []).length - 1;
   workout.set((s) => {
     const logs = s.logs.map((l) => l.slice());
     logs[e] = (logs[e] || []).slice(0, -1);
     return { logs };
   });
+  if (LIVE && k >= 0) void unsaveSet(e, k);
 }
 
-export function finishWorkout(rpe: number | null = null): void {
+export function finishWorkout(rpe: number | null = null, note = ''): void {
   workout.set({ finished: true, rpe });
+  if (LIVE) void finishLive(rpe, note);
+}
+
+/* ---------------------------------------------------------------- live mode (API) */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Json = Record<string, any>;
+
+const CAT: Record<string, string> = { chest: 'سینه', back: 'پشت', legs: 'پا', arms: 'بازو', shoulders: 'سرشانه', conditioning: 'هوازی', power: 'توان' };
+const EQUIP: Record<string, string> = { barbell: 'هالتر', dumbbell: 'دمبل', cable: 'سیم‌کش', bodyweight: 'وزن بدن', machine: 'دستگاه', box: 'جعبه' };
+const WEEKDAY_INDEX: Record<string, number> = { sat: 1, sun: 2, mon: 3, tue: 4, wed: 5, thu: 6, fri: 7 };
+const firstInt = (reps: string) =>
+  parseInt(
+    String(reps).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))),
+    10,
+  ) || 0;
+
+/** `GET /me/today` → today's session, exercises (targets as prefill) and what's been logged. */
+export async function loadToday(): Promise<void> {
+  const t = await http.get<Json>('/me/today/');
+  const items: Json[] = t.exercises || [];
+  const ex: WorkoutExercise[] = items.map((it) => {
+    const sets: Json[] = it.sets || [];
+    const first = sets[0] || {};
+    return {
+      id: String(it.exercise?.id ?? it.slot),
+      exerciseId: it.exercise?.id,
+      name: it.exercise?.name || 'حرکت',
+      cat: CAT[it.exercise?.cat] || it.exercise?.cat || '',
+      eq: EQUIP[it.exercise?.equip] || it.exercise?.equip || '',
+      sets: sets.length,
+      reps: faDigits(first.reps || ''),
+      w: first.value ?? 0,
+      rest: first.restSec ?? 60,
+      prev: sets.map((x) => [x.value ?? 0, firstInt(x.reps)] as SetLog),
+      pr8: it.bestKg ?? undefined,
+      cues: it.exercise?.cues || [],
+      note: it.note || '',
+      video: it.exercise?.videoSrc || null,
+    };
+  });
+  EXERCISES.splice(0, EXERCISES.length, ...ex);
+  Object.assign(SESSION, {
+    title: t.rest ? 'روز استراحت' : t.focus || 'تمرین امروز',
+    week: t.week || 0,
+    day: WEEKDAY_INDEX[t.weekday] || 0,
+    program: t.program?.name || 'بدون برنامه',
+    weeks: t.program?.durationWeeks || 0,
+    minutes: Math.max(20, Math.round(ex.reduce((a, e) => a + e.sets * (e.rest + 45), 0) / 60)),
+    coachNote:
+      ex
+        .map((e) => e.note)
+        .filter(Boolean)
+        .join(' · ') || 'یادداشتی برای امروز ثبت نشده.',
+    rest: !!t.rest,
+  });
+  const log = t.log;
+  const logs: SetLog[][] = [];
+  const setIds: number[][] = [];
+  const prFlags: boolean[][] = [];
+  items.forEach((it, i) => {
+    const logged = (it.sets || []).map((x: Json) => x.logged).filter(Boolean);
+    setIds[i] = logged.map((x: Json) => x.id);
+    const done = logged.filter((x: Json) => x.done);
+    logs[i] = done.map((x: Json) => [x.actualValue ?? x.targetValue ?? 0, firstInt(x.actualReps || x.targetReps)] as SetLog);
+    prFlags[i] = done.map((x: Json) => !!x.isPr);
+  });
+  const finished = !!log && ['completed', 'partial'].includes(log.status) && !!log.finishedAt;
+  workout.set({ logs, setIds, prFlags, logId: log?.id ?? null, finished, rpe: log?.rpe ?? null, loaded: true });
+}
+
+/** Opens today's server log (prefilled sets) on the first ticked set. */
+async function ensureStarted(): Promise<void> {
+  if (workout.get().logId && workout.get().setIds?.some((x) => x.length)) return;
+  const log = await http.post<Json>('/workouts/start/');
+  const setIds: number[][] = EXERCISES.map(() => []);
+  (log.sets as Json[]).forEach((x) => {
+    (setIds[x.slot] ||= [])[x.index] = x.id;
+  });
+  workout.set({ logId: log.id, setIds });
+}
+
+async function saveSet(e: number, k: number, [w, r]: SetLog): Promise<void> {
+  try {
+    await ensureStarted();
+    const id = workout.get().setIds?.[e]?.[k];
+    if (!id) return;
+    const res = await http.patch<Json>(`/sets/${id}/`, { done: true, actualValue: w, actualReps: String(r) });
+    workout.set((s) => {
+      const prFlags = (s.prFlags || []).map((x) => x.slice());
+      (prFlags[e] ||= [])[k] = !!res.isPr;
+      return { prFlags };
+    });
+  } catch (err) {
+    toast('ست ذخیره نشد', faError(err), 'error');
+  }
+}
+
+async function unsaveSet(e: number, k: number): Promise<void> {
+  const id = workout.get().setIds?.[e]?.[k];
+  if (!id) return;
+  try {
+    await http.patch(`/sets/${id}/`, { done: false });
+    workout.set((s) => {
+      const prFlags = (s.prFlags || []).map((x) => x.slice());
+      if (prFlags[e]) prFlags[e] = prFlags[e].slice(0, k);
+      return { prFlags };
+    });
+  } catch (err) {
+    toast('انجام نشد', faError(err), 'error');
+  }
+}
+
+/** `POST /workouts/{id}/finish/` (can be repeated to update the RPE / note). */
+export async function finishLive(rpe: number | null, note = ''): Promise<void> {
+  try {
+    await ensureStarted();
+    const id = workout.get().logId;
+    if (!id) return;
+    const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note });
+    workout.set({ summaryPrs: (r.prs || []).map((p: Json) => ({ ex: p.exerciseName, w: p.value, r: parseInt(p.type, 10) || 0, prev: p.previous || 0 })) });
+  } catch (err) {
+    toast('پایان تمرین ذخیره نشد', faError(err), 'error');
+  }
 }

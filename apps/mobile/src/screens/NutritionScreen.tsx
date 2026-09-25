@@ -1,10 +1,12 @@
 // Design: project/M40 Athlete Nutrition.dc.html
 import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { View } from 'react-native';
+import { LIVE } from '../api/config';
 import { MEALS, nutrition, nutritionTotals, TARGETS } from '../data/athlete';
+import { setMealStatus, setWater } from '../data/live';
 import { todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
-import { Icon, MacroSummary, MealCard, MobileHeader, NumberStepper, Screen, Surface, Txt } from '../ui';
+import { EmptyState, Icon, MacroSummary, MealCard, MobileHeader, NumberStepper, Screen, Surface, Txt } from '../ui';
 
 export function NutritionScreen() {
   const nav = useNav();
@@ -13,6 +15,9 @@ export function NutritionScreen() {
   const logged = st.filter((x) => x !== 'unlogged').length;
   return (
     <Screen gap={14} header={<MobileHeader large eyebrow={todayLabel()} title="تغذیه" actions={[{ icon: 'chat', label: 'گفتگو با مربی', onPress: () => nav.navigate('Chat') }]} />}>
+      {LIVE && !MEALS.length ? (
+        <EmptyState icon="utensils" title="هنوز برنامه غذایی نداری" description="وقتی مربی برنامه غذایی‌ات را بنویسد، وعده‌ها اینجا نمایش داده می‌شوند." />
+      ) : null}
       <Surface gap={6}>
         <Txt size={12} lh={18} color="text-muted">
           {faDigits(logged) + ' از ' + faDigits(MEALS.length) + ' وعده ثبت شده'}
@@ -36,7 +41,7 @@ export function NutritionScreen() {
             {'هدف ' + faNumber(TARGETS.waterL) + ' لیتر'}
           </Txt>
         </View>
-        <NumberStepper value={water} step={0.25} min={0} unit="L" size="md" onChange={(v) => nutrition.set({ water: v })} />
+        <NumberStepper value={water} step={0.25} min={0} unit="L" size="md" onChange={setWater} />
       </Surface>
       {MEALS.map((m, i) => (
         <MealCard
@@ -46,7 +51,7 @@ export function NutritionScreen() {
           items={m.items}
           macros={faJoin([faDigits(m.k[0]) + ' کالری', 'پروتئین ' + faDigits(m.k[1]) + ' گرم'])}
           status={st[i]}
-          onChange={(v) => nutrition.set((s) => ({ st: s.st.map((x, j) => (j === i ? v : x)) }))}
+          onChange={(v) => void setMealStatus(i, v)}
         />
       ))}
       <Txt size={12} lh={18} color="text-muted" align="center">

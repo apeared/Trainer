@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ATHLETE, health, HEALTH_FIELDS, type HealthKey } from '../data/athlete';
+import { saveHealth } from '../data/live';
 import { useNav } from '../navigation/types';
 import { Banner, Button, DescriptionList, Footer, MobileHeader, Screen, SensitiveSection, Surface, TextField, toast } from '../ui';
 
@@ -10,9 +11,8 @@ export function HealthScreen() {
   const nav = useNav();
   const { v, updated } = health.use();
   const [draft, setDraft] = useState<Record<HealthKey, string> | null>(null);
-  const save = () => {
-    if (!draft) return;
-    health.set({ v: draft, updated: 'امروز' });
+  const save = async () => {
+    if (!draft || !(await saveHealth(draft))) return;
     setDraft(null);
     toast('ذخیره شد', 'مربی‌ات از تغییر مطلع می‌شود.');
   };

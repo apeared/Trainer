@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { EXERCISES } from '../data/workout';
 import { useNav, type RootStackParamList } from '../navigation/types';
 import { useTheme } from '../theme';
+import { LIVE } from '../api/config';
 import { Button, Footer, MobileHeader, Screen, Stat, Tag, Txt, VideoPlayer } from '../ui';
 
 export function ExerciseScreen() {
@@ -25,7 +26,7 @@ export function ExerciseScreen() {
         </Footer>
       }
     >
-      <VideoPlayer title={'ویدیوی آموزشی ' + e.name} duration="0:45" />
+      {LIVE && !e.video ? null : <VideoPlayer title={'ویدیوی آموزشی ' + e.name} duration="0:45" src={e.video} />}
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
         <Tag>{e.cat}</Tag>
         <Tag>{e.eq}</Tag>

@@ -1,9 +1,11 @@
 // Design: project/M45 Athlete Profile.dc.html
 import { faDigits, toEnDigits } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { ATHLETE, profile, session } from '../data/athlete';
+import { signOut } from '../api/auth';
+import { ATHLETE, profile } from '../data/athlete';
+import { saveProfile } from '../data/live';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Avatar, Button, ListGroup, ListRow, MobileHeader, Modal, SegmentedControl, Screen, Switch, TextField, toast, Txt } from '../ui';
@@ -17,6 +19,8 @@ export function ProfileScreen() {
   const [edit, setEdit] = useState(false);
   const [dPhoto, setDPhoto] = useState<string | null>(null);
   const [dPhone, setDPhone] = useState('');
+  const asset = useRef<ImagePicker.ImagePickerAsset | null>(null);
+  const [saving, setSaving] = useState(false);
   const digits = toEnDigits(dPhone).replace(/\D/g, '');
   const badPhone = edit && digits.length > 0 && !/^09\d{9}$/.test(digits);
 
@@ -25,11 +29,16 @@ export function ProfileScreen() {
     if (res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
     if (a.fileSize && a.fileSize > MAX_PHOTO) return toast('حجم عکس زیاد است', 'حداکثر ۵ مگابایت', 'error');
+    asset.current = a;
     setDPhoto(a.uri);
   };
-  const save = () => {
+  const save = async () => {
     if (badPhone) return;
-    profile.set({ photo: dPhoto, phone: dPhone });
+    setSaving(true);
+    const ok = await saveProfile(dPhoto ? { uri: dPhoto, mimeType: asset.current?.mimeType, fileName: asset.current?.fileName ?? undefined } : null, dPhone);
+    setSaving(false);
+    if (!ok) return;
+    asset.current = null;
     setEdit(false);
     toast('ذخیره شد', 'اطلاعات شخصی به‌روز شد.');
   };
@@ -93,10 +102,18 @@ export function ProfileScreen() {
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="help" title="راهنما و حریم خصوصی" onPress={() => toast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
-          <ListRow icon="log-out" title="خروج از حساب" danger chevron={false} onPress={() => session.set({ signedIn: false })} />
+          <ListRow icon="log-out" title="خروج از حساب" danger chevron={false} onPress={() => void signOut()} />
         </View>
       </Screen>
-      <Modal open={edit} title="اطلاعات شخصی" primaryLabel="ذخیره" secondaryLabel="انصراف" primaryDisabled={badPhone} onPrimary={save} onClose={() => setEdit(false)}>
+      <Modal
+        open={edit}
+        title="اطلاعات شخصی"
+        primaryLabel="ذخیره"
+        secondaryLabel="انصراف"
+        primaryDisabled={badPhone || saving}
+        onPrimary={() => void save()}
+        onClose={() => setEdit(false)}
+      >
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Avatar name={ATHLETE.name} uri={dPhoto} size="xl" />
           <View style={{ gap: 6, minWidth: 0, flex: 1 }}>
