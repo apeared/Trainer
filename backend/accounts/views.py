@@ -13,7 +13,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import ADMIN_PERMISSIONS, AuditEvent, PlatformSettings, audit
 from core.permissions import AdminPerm, IsAdmin, admin_can
 
-from . import services
+from . import mfa, services
 from .models import Invite, User
 from .serializers import (
     AcceptInviteSerializer,
@@ -50,9 +50,13 @@ class LoginView(AuthThrottled, APIView):
 
     @extend_schema(request=LoginSerializer, responses=TokenPairSerializer)
     def post(self, request):
+        """With two-factor on, answers `{mfaRequired: true, mfaToken}` instead; finish at `auth/2fa/verify/`."""
         s = LoginSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)
-        return Response(token_response(s.validated_data["user"], {"request": request}))
+        user = s.validated_data["user"]
+        if user.two_factor:
+            return Response({"mfa_required": True, "mfa_token": mfa.login_token(user)})
+        return Response(token_response(user, {"request": request}))
 
 
 class LogoutView(APIView):
@@ -106,6 +110,7 @@ class ChangePasswordView(APIView):
         user.force_password_change = False
         user.session_epoch += 1
         user.save(update_fields=["password", "force_password_change", "session_epoch"])
+        user.notify_sessions_ended()
         audit(user, "password.change", user, self_service=True)
         return Response(token_response(user, {"request": request}))
 

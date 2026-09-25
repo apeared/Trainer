@@ -7,6 +7,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from accounts import mfa_views as mfa
 from accounts import views as accounts
 from coaching import views as coaching
 from messaging import views as messaging
@@ -42,15 +43,23 @@ api = [
     path("auth/forgot-password/", accounts.ForgotPasswordView.as_view(), name="forgot-password"),
     path("auth/reset-password/", accounts.ResetPasswordView.as_view(), name="reset-password"),
     path("auth/invites/<str:token>/", accounts.InviteView.as_view(), name="invite"),
+    path("auth/2fa/", mfa.MfaStatusView.as_view(), name="mfa-status"),
+    path("auth/2fa/setup/", mfa.MfaSetupView.as_view(), name="mfa-setup"),
+    path("auth/2fa/enable/", mfa.MfaEnableView.as_view(), name="mfa-enable"),
+    path("auth/2fa/disable/", mfa.MfaDisableView.as_view(), name="mfa-disable"),
+    path("auth/2fa/recovery-codes/", mfa.MfaRecoveryCodesView.as_view(), name="mfa-recovery-codes"),
+    path("auth/2fa/verify/", mfa.MfaVerifyView.as_view(), name="mfa-verify"),
     # admin
     path("admin/stats/", coaching.AdminStatsView.as_view(), name="admin-stats"),
     path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
     path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
     path("admin/users/<int:pk>/reset-link/", accounts.AdminResetLinkView.as_view(), name="admin-reset-link"),
+    path("admin/users/<int:pk>/2fa-reset/", mfa.AdminMfaResetView.as_view(), name="admin-mfa-reset"),
     # coach
     path("coach/profile/", coaching.CoachProfileView.as_view(), name="coach-profile"),
     path("coach/dashboard/", coaching.CoachDashboardView.as_view(), name="coach-dashboard"),
     path("coach/threads/", messaging.ThreadListView.as_view(), name="coach-threads"),
+    path("devices/", messaging.DeviceView.as_view(), name="devices"),
     path("nutrition-plans/<str:athlete_id>/", tracking.NutritionPlanView.as_view(), name="nutrition-plan"),
     # athlete app
     path("me/athlete/", coaching.MyAthleteView.as_view(), name="me-athlete"),

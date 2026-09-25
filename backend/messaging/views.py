@@ -11,7 +11,8 @@ from rest_framework.views import APIView
 from coaching.models import Athlete
 from core.permissions import IsCoach, IsCoachOrAthlete, is_athlete
 
-from .models import Message
+from . import push, realtime
+from .models import Device, Message
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -42,7 +43,9 @@ class MessageSerializer(serializers.ModelSerializer):
     ]
 )
 class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
-    """Coach ↔ athlete chat (C33, M47). One thread per athlete. Poll with `?after=<last id>`."""
+    """Coach ↔ athlete chat (C33, M47). One thread per athlete. New messages and read receipts are also
+    pushed live over the `/ws/` WebSocket; `?after=<last id>` catches up after a reconnect. The athlete's
+    phone gets a push notification for coach messages."""
 
     serializer_class = MessageSerializer
     permission_classes = [IsCoachOrAthlete]
@@ -76,14 +79,24 @@ class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.Ge
 
     def perform_create(self, serializer):
         athlete = self.thread(serializer.validated_data.pop("athlete", None))
-        serializer.save(athlete=athlete, sender=self.sender(), sender_user=self.request.user)
+        msg = serializer.save(athlete=athlete, sender=self.sender(), sender_user=self.request.user)
+        realtime.send_to_users(realtime.thread_users(athlete), {"type": "chat.message", "message": dict(serializer.data)})
+        if msg.sender == "coach":
+            body = msg.text or "📎 فایل پیوست"
+            push.notify([athlete.user_id], athlete.coach.user.name, body, {"type": "message", "athleteId": athlete.pk, "messageId": msg.pk})
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=False, methods=["post"])
     def read(self, request):
         """Mark the other side's messages in the thread as read."""
         other = "coach" if self.sender() == "athlete" else "athlete"
-        n = Message.objects.filter(athlete=self.thread(request.data.get("athlete")), sender=other, read_at=None).update(read_at=timezone.now())
+        athlete = self.thread(request.data.get("athlete"))
+        now = timezone.now()
+        n = Message.objects.filter(athlete=athlete, sender=other, read_at=None).update(read_at=now)
+        if n:
+            realtime.send_to_users(
+                realtime.thread_users(athlete), {"type": "chat.read", "athlete_id": athlete.pk, "reader": self.sender(), "at": now.isoformat()}
+            )
         return Response({"updated": n})
 
 
@@ -112,3 +125,32 @@ class ThreadListView(APIView):
                 for a in rows
             ]
         )
+
+
+class DeviceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Device
+        fields = ["token", "platform"]
+        extra_kwargs = {"token": {"validators": []}}
+
+    def validate_token(self, value):
+        if not (value.startswith("ExponentPushToken[") or value.startswith("ExpoPushToken[")):
+            raise ValidationError("Expected an Expo push token.")
+        return value
+
+
+class DeviceView(APIView):
+    """Register this install for push notifications (after sign-in) or unregister it (before sign-out).
+    A token moves to whoever signed in last on that device."""
+
+    @extend_schema(request=DeviceSerializer, responses=DeviceSerializer)
+    def post(self, request):
+        s = DeviceSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        Device.objects.update_or_create(token=s.validated_data["token"], defaults={"user": request.user, "platform": s.validated_data["platform"]})
+        return Response(s.data, status=201)
+
+    @extend_schema(request=DeviceSerializer, responses={204: None})
+    def delete(self, request):
+        Device.objects.filter(user=request.user, token=request.data.get("token", "")).delete()
+        return Response(status=204)

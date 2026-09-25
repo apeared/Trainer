@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from coaching.models import Athlete, Coach, HealthProfile, TestDefinition
+from core.models import PlatformSettings
 from messaging.models import Message
 from tracking.models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, TestResult, WaterLog
 from training import services
@@ -110,8 +111,10 @@ class Command(BaseCommand):
 
     def seed(self):
         now = timezone.now()
-        self.user("sina@baseline.app", "سینا توکلی", "admin", admin_role="super", two_factor=True, is_staff=True, is_superuser=True)
+        self.user("sina@baseline.app", "سینا توکلی", "admin", admin_role="super", is_staff=True, is_superuser=True)
         self.user("support@baseline.app", "مریم پشتیبان", "admin", admin_role="support")
+        # Demo convenience: don't force admins to set up an authenticator app (turn on in A08 › Security).
+        PlatformSettings.objects.update_or_create(pk=1, defaults={"require_admin_2fa": False})
 
         coaches = {}
         for email, name, app, theme, primary, sport, status, cap, days, left in COACHES:

@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import pyotp
 import pytest
 from django.core.cache import cache
 from django.utils import timezone
@@ -21,6 +22,20 @@ def _clean(settings, tmp_path):
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 
+@pytest.fixture(autouse=True)
+def pushes(settings, monkeypatch):
+    """Push notifications are captured here instead of calling Expo."""
+    sent: list[dict] = []
+    settings.PUSH_SYNC = True
+
+    def fake_post(messages):
+        sent.extend(messages)
+        return {"data": [{"status": "ok"} for _ in messages]}
+
+    monkeypatch.setattr("messaging.push._post", fake_post)
+    return sent
+
+
 class Api(APIClient):
     def as_user(self, user):
         self.credentials(HTTP_AUTHORIZATION="Bearer " + tokens_for(user)["access"])
@@ -37,7 +52,8 @@ def api():
 
 
 def make_admin(email="sina@baseline.app", role="super"):
-    return User.objects.create_user(email, PASSWORD, name="سینا توکلی", role="admin", admin_role=role)
+    # 2FA on, so the "admins must use 2FA" policy doesn't get in the way of the other tests.
+    return User.objects.create_user(email, PASSWORD, name="سینا توکلی", role="admin", admin_role=role, two_factor=True, totp_secret=pyotp.random_base32())
 
 
 def make_coach(email="ali@alifitness.app", **kw):

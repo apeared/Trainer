@@ -34,10 +34,12 @@ class MeSerializer(serializers.ModelSerializer):
     athlete_id = serializers.SerializerMethodField()
     branding = serializers.SerializerMethodField()
     pending = serializers.BooleanField(read_only=True)
+    mfa_setup_required = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
         fields = [
+            "mfa_setup_required",
             "id",
             "email",
             "name",
@@ -88,8 +90,6 @@ class LoginSerializer(serializers.Serializer):
         reason = user.sign_in_block_reason()
         if reason:
             raise PermissionDenied("Account is not active.", code=reason)
-        user.last_login = timezone.now()
-        user.save(update_fields=["last_login"])
         attrs["user"] = user
         return attrs
 
@@ -114,6 +114,9 @@ class TokenPairSerializer(serializers.Serializer):
 
 
 def token_response(user, context) -> dict:
+    """Signs the user in: token pair + the user (and records the login time)."""
+    user.last_login = timezone.now()
+    user.save(update_fields=["last_login"])
     return {**tokens_for(user), "user": MeSerializer(user, context=context).data}
 
 

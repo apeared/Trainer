@@ -48,6 +48,7 @@ def set_password(user: User, password: str, *, by, force_change: bool = False, e
     user.force_password_change = force_change
     user.session_epoch += 1
     user.save(update_fields=["password", "force_password_change", "session_epoch"])
+    user.notify_sessions_ended()
     if email_user:
         emails.send_new_password(user.email, user.name, password, force_change)
     audit(by, "password.change", user, force_change=force_change, emailed=email_user)
@@ -93,6 +94,7 @@ def reset_password(raw: str, password: str) -> User:
     user.force_password_change = False
     user.session_epoch += 1
     user.save(update_fields=["password", "force_password_change", "session_epoch"])
+    user.notify_sessions_ended()
     token.consume()
     audit(user, "password.reset", user)
     return user

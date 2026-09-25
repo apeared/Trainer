@@ -43,6 +43,7 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 
 INSTALLED_APPS = [
+    "daphne",  # `runserver` serves HTTP + WebSockets (ASGI)
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -55,6 +56,7 @@ INSTALLED_APPS = [
     "django_filters",
     "corsheaders",
     "drf_spectacular",
+    "channels",
     "core",
     "accounts",
     "coaching",
@@ -76,6 +78,19 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# Realtime (chat over WebSockets). Redis is required when running more than one server process.
+REDIS_URL = env("REDIS_URL")
+CHANNEL_LAYERS = {
+    "default": {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [REDIS_URL]}}
+    if REDIS_URL
+    else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+}
+
+# Push notifications to the athlete app through Expo's push service.
+EXPO_PUSH_ENABLED = env_bool("EXPO_PUSH_ENABLED", True)
+EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN")
 
 TEMPLATES = [
     {
@@ -177,6 +192,33 @@ if env("EMAIL_HOST"):
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# --- File storage ---
+# Local `media/` by default. Set S3_BUCKET to store uploads in any S3-compatible object storage
+# (AWS S3, Cloudflare R2, MinIO, ArvanCloud, …). Files are private and served through signed URLs
+# unless S3_PUBLIC=true (e.g. behind a CDN set with S3_CUSTOM_DOMAIN).
+S3_BUCKET = env("S3_BUCKET")
+if S3_BUCKET:
+    _public = env_bool("S3_PUBLIC", False)
+    _s3 = {
+        "bucket_name": S3_BUCKET,
+        "endpoint_url": env("S3_ENDPOINT_URL") or None,
+        "region_name": env("S3_REGION") or None,
+        "access_key": env("S3_ACCESS_KEY_ID") or None,
+        "secret_key": env("S3_SECRET_ACCESS_KEY") or None,
+        "custom_domain": env("S3_CUSTOM_DOMAIN") or None,
+        "location": env("S3_PREFIX", "media"),
+        "default_acl": "public-read" if _public else None,
+        "querystring_auth": not _public,
+        "querystring_expire": int(env("S3_URL_EXPIRE_SECONDS", "3600")),
+        "file_overwrite": False,
+        "addressing_style": env("S3_ADDRESSING_STYLE") or None,
+        "signature_version": "s3v4",
+    }
+    STORAGES = {
+        "default": {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {k: v for k, v in _s3.items() if v is not None}},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
 
 # Upload limits from the design (logo ≤ 2 MB; photos ≤ 5 MB; exercise videos ≤ 200 MB).
 MAX_LOGO_BYTES = 2 * 1024 * 1024

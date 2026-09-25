@@ -1,0 +1,53 @@
+import io
+
+import boto3
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from moto import mock_aws
+from PIL import Image
+
+pytestmark = pytest.mark.django_db
+
+
+def png(name="photo.png", size=(8, 8)) -> SimpleUploadedFile:
+    buf = io.BytesIO()
+    Image.new("RGB", size, "orange").save(buf, "PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+def test_profile_photo_local(api, athlete, settings):
+    r = api.as_user(athlete.user).patch("/api/auth/me/", {"photo": png()}, format="multipart")
+    assert r.status_code == 200 and r.json()["photo"].startswith("http://testserver/media/photos/")
+
+
+def test_upload_type_and_size_limits(api, athlete, admin, coach, settings):
+    bad = SimpleUploadedFile("x.exe", b"MZ", content_type="application/octet-stream")
+    assert api.as_user(athlete.user).patch("/api/auth/me/", {"photo": bad}, format="multipart").status_code == 400
+    settings.MAX_LOGO_BYTES = 10
+    r = api.as_user(admin).patch(f"/api/coaches/{coach.pk}/", {"logo": png("logo.png")}, format="multipart")
+    assert r.status_code == 400 and "logo" in r.data
+
+
+@mock_aws
+def test_uploads_go_to_s3_with_signed_urls(api, athlete, settings):
+    boto3.client("s3", region_name="us-east-1").create_bucket(Bucket="baseline-media")
+    settings.STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": "baseline-media",
+                "region_name": "us-east-1",
+                "location": "media",
+                "querystring_auth": True,
+                "file_overwrite": False,
+                "signature_version": "s3v4",
+            },
+        },
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+    r = api.as_user(athlete.user).patch("/api/auth/me/", {"photo": png()}, format="multipart")
+    assert r.status_code == 200, r.data
+    url = r.json()["photo"]
+    assert "baseline-media" in url and "X-Amz-Signature=" in url
+    keys = [o["Key"] for o in boto3.client("s3", region_name="us-east-1").list_objects_v2(Bucket="baseline-media")["Contents"]]
+    assert len(keys) == 1 and keys[0].startswith("media/photos/")

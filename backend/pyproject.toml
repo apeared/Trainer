@@ -16,3 +16,4 @@ ignore = ["E501", "DJ001", "DJ008"]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"

@@ -54,6 +54,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     photo = models.ImageField(upload_to=photo_upload_to, blank=True, validators=[validate_photo])
     theme = models.CharField(max_length=6, choices=Theme.choices, default=Theme.SYSTEM)
     two_factor = models.BooleanField(default=False)
+    # TOTP (RFC 6238). The pending secret holds a setup that hasn't been confirmed with a code yet.
+    totp_secret = models.CharField(max_length=64, blank=True)
+    totp_pending_secret = models.CharField(max_length=64, blank=True)
+    totp_last_step = models.BigIntegerField(null=True, blank=True, help_text="Last accepted time step (replay protection).")
+    recovery_codes = models.JSONField(default=list, blank=True, help_text="SHA-256 hashes of unused recovery codes.")
     force_password_change = models.BooleanField(default=False)
     # Incremented to end every session of the user (password change, deactivation). Tokens carry it.
     session_epoch = models.PositiveIntegerField(default=0)
@@ -80,6 +85,24 @@ class User(AbstractBaseUser, PermissionsMixin):
     def end_sessions(self) -> None:
         self.session_epoch += 1
         self.save(update_fields=["session_epoch"])
+        self.notify_sessions_ended()
+
+    def notify_sessions_ended(self) -> None:
+        """Close this user's open WebSockets and forget their push tokens."""
+        from messaging.models import Device
+        from messaging.realtime import send_to_users
+
+        Device.objects.filter(user=self).delete()
+        send_to_users([self.pk], {"type": "session.end"})
+
+    @property
+    def mfa_setup_required(self) -> bool:
+        """Admins must enable 2FA when the platform policy (A08 › Security) requires it."""
+        if self.role != self.Role.ADMIN or self.two_factor:
+            return False
+        from core.models import PlatformSettings
+
+        return PlatformSettings.load().require_admin_2fa
 
     def sign_in_block_reason(self) -> str | None:
         """Why this user may not use the API right now (None = allowed)."""
