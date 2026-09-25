@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="25 Coach · Recovery plan" style="width:1440px;min-height:1000px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="recovery" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="علی رستمی" back-to="coach:athlete" title="ریکاوری · علی رستمی" subtitle="اهداف برنامه و چک‌این روزانه‌ای که در اپ پر می‌کند" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save" disabled="{{ clean }}" loading="{{ saving }}" on-click="{{ save }}" hint-size="120px,40px">ذخیره برنامه</x-import>
+      </x-import>
+      <sc-if value="{{ alert }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="Baseline.Banner" tone="warning" title="{{ alertTitle }}" description="{{ alertDesc }}" hint-size="100%,72px"></x-import>
+      </sc-if>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0;">
+          <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">برنامه</h3>
+          <x-import component-from-global-scope="Baseline.Slider" label="هدف خواب" value="{{ sleep }}" min="{{ n5 }}" max="{{ n10 }}" step="{{ half }}" unit="ساعت" low-label="۵ ساعت" high-label="۱۰ ساعت" on-change="{{ setSleep }}" hint-size="100%,72px"></x-import>
+          <x-import component-from-global-scope="Baseline.Slider" label="آب" value="{{ water }}" min="{{ n1 }}" max="{{ n5 }}" step="{{ quarter }}" unit="لیتر" low-label="۱ لیتر" high-label="۵ لیتر" on-change="{{ setWater }}" hint-size="100%,72px"></x-import>
+          <x-import component-from-global-scope="Baseline.Slider" label="کشش" value="{{ stretch }}" min="{{ n0 }}" max="{{ n60 }}" step="{{ n5 }}" unit="دقیقه در روز" low-label="۰" high-label="۶۰ دقیقه" on-change="{{ setStretch }}" hint-size="100%,72px"></x-import>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <span style="font-size:14px;line-height:20px;font-weight:500;">روزهای استراحت</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+                <div onClick="{{ d.toggle }}" style="display:flex;cursor:pointer;">
+                  <x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{ d.on }}" hint-size="56px,28px">{{ d.label }}</x-import>
+                </div>
+              </sc-for>
+            </div>
+            <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ restNote }}</span>
+          </div>
+          <x-import component-from-global-scope="Baseline.TextField" label="یادداشت برای ورزشکار" multiline="{{ true }}" rows="{{ n2 }}" value="{{ note }}" placeholder="مثلاً جمعه استراحت کامل است؛ ۲۰ دقیقه پیاده‌روی اشکالی ندارد." on-change="{{ setNote }}" hint-size="100%,90px"></x-import>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;">
+          <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">چک‌این روزانه</h3>
+          <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);text-wrap:pretty;">انتخاب کنید علی هر صبح چه چیزهایی را امتیاز دهد. همه موارد برای او اختیاری است؛ پاسخ‌های خالی «ثبت نشده» نمایش داده می‌شوند.</p>
+          <sc-for list="{{ checks }}" as="c" hint-placeholder-count="6">
+            <x-import component-from-global-scope="Baseline.Switch" label="{{ c.label }}" checked="{{ c.on }}" on-change="{{ c.toggle }}" hint-size="100%,32px"></x-import>
+          </sc-for>
+          <div style="height:1px;background:var(--border-subtle);"></div>
+          <x-import component-from-global-scope="Baseline.Select" label="هشدار به من وقتی کوفتگی" value="{{ alertAt }}" options="{{ alertOpts }}" on-change="{{ setAlertAt }}" disabled="{{ noSoreness }}" hint-size="100%,64px"></x-import>
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ checkNote }}</span>
+        </div>
+        <x-import component-from-global-scope="Baseline.Card" title="آخرین چک‌این‌ها" subtitle="پایبندی ۸۰٪ · ۳۰ روز" action-label="تحلیل ریکاوری" on-action="{{ toAnalytics }}" padding="none" hint-size="100%,320px">
+          <x-import component-from-global-scope="Baseline.Table" columns="{{ cols }}" rows="{{ rows }}" dense="{{ true }}" hint-size="100%,280px"></x-import>
+        </x-import>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1000},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const plan = { sleep: 8, water: 2.5, stretch: 15, rest: ['fr'], note: 'جمعه استراحت کامل است. ۲۰ دقیقه پیاده‌روی اشکالی ندارد.', checks: { s: true, q: true, e: true, t: true, o: true, f: true }, alertAt: '8' };
+    this.state = { plan, saved: plan, saving: false };
+  }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const { plan, saved, saving } = this.state;
+    const set = patch => this.setState({ plan: { ...plan, ...patch } });
+    const DAYS = [['sa', 'شنبه'], ['su', 'یکشنبه'], ['mo', 'دوشنبه'], ['tu', 'سه‌شنبه'], ['we', 'چهارشنبه'], ['th', 'پنجشنبه'], ['fr', 'جمعه']];
+    const CH = [['s', 'ساعت خواب', 'خواب'], ['q', 'کیفیت خواب (۱–۱۰)', 'کیفیت'], ['e', 'انرژی (۱–۱۰)', 'انرژی'], ['t', 'استرس (۱–۱۰)', 'استرس'], ['o', 'کوفتگی (۱–۱۰)', 'کوفتگی'], ['f', 'خستگی (۱–۱۰)', 'خستگی']];
+    const DATA = [
+      { d: 'سه‌شنبه ۱ مهر', s: '۷٫۵ ساعت', q: '۷', e: '۸', t: '۳', o: '۴', f: '۳', ov: 4 },
+      { d: 'دوشنبه ۳۱ شهریور', s: '۶٫۵ ساعت', q: '۵', e: '۶', t: '۵', o: '۸', f: '۵', ov: 8 },
+      { d: 'یکشنبه ۳۰ شهریور', s: '۸٫۵ ساعت', q: '۸', e: '۸', t: '۲', o: '۸', f: '۲', ov: 8 },
+      { d: 'شنبه ۲۹ شهریور', s: '', q: '', e: '', t: '', o: '', f: '', ov: null },
+      { d: 'جمعه ۲۸ شهریور', s: '۷ ساعت', q: '۶', e: '۷', t: '۴', o: '۵', f: '۴', ov: 5 }
+    ];
+    const th = +plan.alertAt, on = plan.checks;
+    const hit = on.o && DATA[1].ov >= th && DATA[2].ov >= th;
+    const active = CH.filter(c => on[c[0]]);
+    const dirty = JSON.stringify(plan) !== JSON.stringify(saved);
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'ریکاوری'],
+      badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
+      clean: !dirty, saving,
+      save: () => { this.setState({ saving: true }); setTimeout(() => { this.setState({ saving: false, saved: plan }); window.blToast('برنامه ریکاوری ذخیره شد', 'چک‌این فردای علی با تنظیمات جدید است.'); }, 400); },
+      alert: hit,
+      alertTitle: 'علی دو روز پشت سر هم کوفتگی شدید گزارش کرده',
+      alertDesc: 'در چک‌این صبح ۳۰ و ۳۱ شهریور، به کوفتگی عضلاتش نمره ۸ از ۱۰ داده است. پیشنهاد: در جلسه پای هفته بعد تعداد ست‌ها را کمتر کنید تا بدنش ریکاوری شود.',
+      n0: 0, n1: 1, n2: 2, n5: 5, n10: 10, n60: 60, half: 0.5, quarter: 0.25,
+      sleep: plan.sleep, water: plan.water, stretch: plan.stretch,
+      setSleep: v => set({ sleep: v }), setWater: v => set({ water: v }), setStretch: v => set({ stretch: v }),
+      days: DAYS.map(([k, label]) => ({ label, on: plan.rest.includes(k), toggle: () => set({ rest: plan.rest.includes(k) ? plan.rest.filter(x => x !== k) : [...plan.rest, k] }) })),
+      restNote: plan.rest.length ? fa(plan.rest.length) + ' روز استراحت · ' + fa(7 - plan.rest.length) + ' روز تمرین در هفته' : 'هیچ روز استراحتی انتخاب نشده',
+      note: plan.note, setNote: v => set({ note: v }),
+      checks: CH.map(([k, label]) => ({ label, on: !!on[k], toggle: v => set({ checks: { ...on, [k]: v } }) })),
+      alertAt: plan.alertAt, noSoreness: !on.o,
+      alertOpts: ['6', '7', '8', '9'].map(v => ({ value: v, label: fa(v) + ' یا بیشتر، دو روز پشت سر هم' })),
+      setAlertAt: v => set({ alertAt: v }),
+      checkNote: active.length ? fa(active.length) + ' سؤال · حدود ' + fa(Math.max(1, Math.round(active.length * 0.25))) + ' دقیقه برای ورزشکار' : 'چک‌این خاموش است؛ علی سؤالی دریافت نمی‌کند.',
+      toAnalytics: () => window.blGo('coach:recovery-analytics'),
+      cols: [{ key: 'd', label: 'تاریخ' }, ...CH.filter(c => on[c[0]] && c[0] !== 'q' && c[0] !== 'f').map(c => ({ key: c[0], label: c[2], empty: c[0] === 's' ? 'ثبت نشده' : '—' }))],
+      rows: DATA.map((r, i) => ({ id: String(i), ...r, s: r.s, highlight: on.o && r.ov != null && r.ov >= th }))
+    };
+  }
+}
+</script>
+</body>
+</html>

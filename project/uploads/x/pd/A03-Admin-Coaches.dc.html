@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>03 Admin · Coaches list</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 960px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="coaches" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v194}}" unread="{{v195}}" search="{{v196}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Coaches" subtitle="18 coaches · 16 active"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download">Export</x-import><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus">Create coach</x-import></x-import><div style="display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="Baseline.SearchField" placeholder="Search by coach or app name" style="width: 320px; display: block;"></x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{v183}}" count="{{v184}}">All</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" count="{{v185}}">Active</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" count="{{v186}}">Draft</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" count="{{v187}}">Invited</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" count="{{v188}}">Inactive</x-import><div style="flex: 1;"></div><x-import component-from-global-scope="Baseline.Select" value="all" options="{{v189}}" style="width: 180px; display: block;"></x-import></div><x-import component-from-global-scope="Baseline.DataTable" sort="{{v190}}" columns="{{v191}}" rows="{{v192}}" pagination="{{v193}}"></x-import></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "base", "section": "White label"}, "$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v183": true, "v184": 18, "v185": 16, "v186": 1, "v187": 1, "v188": 1, "v189": [{"value": "all", "label": "All sports"}], "v190": {"key": "a", "dir": "asc"}, "v191": [{"key": "a", "label": "Coach · app", "type": "person", "sortable": true}, {"key": "s", "label": "Status", "type": "status"}, {"key": "n", "label": "Athletes", "type": "number", "align": "right", "sortable": true, "empty": "—"}, {"key": "l", "label": "Last signed in"}, {"key": "c", "label": "Created"}, {"key": "x", "label": "", "type": "actions", "width": 48}], "v192": [{"id": "1", "a": {"name": "Ali Ahmadi", "sub": "Ali Fitness"}, "s": "active", "n": 24, "l": "Today, 08:40", "c": "3 Mar 2026", "x": ""}, {"id": "2", "a": {"name": "Mina Shariati", "sub": "Northline Endurance"}, "s": "active", "n": 41, "l": "Today, 07:15", "c": "18 Jan 2026", "x": ""}, {"id": "3", "a": {"name": "Kaveh Nikpour", "sub": "Kova Athletics"}, "s": "draft", "n": null, "l": "—", "c": "22 Sep 2026", "x": ""}, {"id": "4", "a": {"name": "Arash Ebadi", "sub": "Apex Coaching"}, "s": "active", "n": 33, "l": "Yesterday", "c": "2 Feb 2026", "x": ""}, {"id": "5", "a": {"name": "Shirin Rahimi", "sub": "Stride Lab"}, "s": "active", "n": 28, "l": "Yesterday", "c": "9 Apr 2026", "x": ""}, {"id": "6", "a": {"name": "Farhad Jalali", "sub": "Iron Harbor"}, "s": "active", "n": 19, "l": "20 Sep", "c": "21 May 2026", "x": ""}, {"id": "7", "a": {"name": "Nasrin Kamali", "sub": "Core Studio"}, "s": "invited", "n": null, "l": "Never", "c": "17 Sep 2026", "x": ""}, {"id": "8", "a": {"name": "Babak Moein", "sub": "BM Performance"}, "s": "inactive", "n": 0, "l": "11 Sep", "c": "6 Feb 2026", "x": "", "muted": true}], "v193": {"label": "1–8 of 18", "prevDisabled": true}, "v194": ["Coaches"], "v195": true, "v196": true};
+    d.brand = this.props.brand ?? "base";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

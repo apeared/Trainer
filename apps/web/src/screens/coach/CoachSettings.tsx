@@ -1,0 +1,901 @@
+// Ported from design handoff: project/C32 Coach Settings.dc.html
+import { createElement, Fragment } from 'react';
+import { Button, Card, Checkbox, DescriptionList, IconButton, Modal, PageHeader, RadioGroup, SegmentedControl, Select, Sidebar, Switch, Tabs, Tag, TextField, TopBar } from '@/ds';
+import { AppearanceSettings } from '@/app/AppearanceSettings';
+import { PanelLayout } from '@/app/PanelLayout';
+import { param } from '@/lib/nav';
+import { toast } from '@/lib/toast';
+import { Screen } from '../Screen';
+
+export default class CoachSettings extends Screen {
+  constructor(p) {
+    super(p);
+    const load = (k, d) => {
+      try {
+        return JSON.parse(localStorage.getItem(k) || 'null') || d;
+      } catch (e) {
+        return d;
+      }
+    };
+    const base = [
+      { id: 'b100', name: 'دوی ۱۰۰ متر', cat: 'spd', unit: 's', dir: 'down' },
+      { id: 'b5k', name: 'دوی ۵ کیلومتر', cat: 'end', unit: 'min', dir: 'down' },
+      { id: 'bcoop', name: 'کوپر ۱۲ دقیقه', cat: 'end', unit: 'm', dir: 'up' },
+      { id: 'bvj', name: 'پرش عمودی', cat: 'pow', unit: 'cm', dir: 'up' },
+      { id: 'bsr', name: 'نشستن و رسیدن', cat: 'mob', unit: 'cm', dir: 'up' },
+      { id: 'btt', name: 'تی‌تست چابکی', cat: 'agi', unit: 's', dir: 'down' },
+    ];
+    const s = {
+      p: {
+        name: 'علی احمدی',
+        phone: '۰۹۱۲ ۵۵۵ ۰۱۴۲',
+        bio: 'مربی قدرتی و هایپرتروفی. ۹ سال سابقه مربیگری؛ دارای مدرک ISSA.',
+        wUnit: 'kg',
+        lUnit: 'cm',
+        date: 'j',
+        years: '۹',
+        city: 'تهران',
+        specs: ['hyp', 'str'],
+        insta: '',
+        site: '',
+        showPublic: true,
+        photo: null,
+        resume: null,
+        certs: [
+          { name: 'ISSA Certified Personal Trainer.pdf', ext: 'PDF', size: 842000 },
+          { name: 'مربیگری درجه ۲ فدراسیون بدنسازی.jpg', ext: 'JPG', size: 1260000 },
+        ],
+      },
+      n: { miss: true, pr: true, sore: true, nut: false, daily: true },
+      tests: load('bl-tests', base),
+      m: load('bl-measure-default', { freq: 'w1', n: 6, day: 'fr', remind: 'morning', req: ['w', 'f', 'wa'], applyAll: false }),
+    };
+    this.state = { tab: param('tab') || 'profile', s, saved: s, saving: false, draft: null };
+  }
+  renderVals() {
+    const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { tab, s, saved, saving, draft } = this.state;
+    const set = (k, patch) => this.setState({ s: { ...s, [k]: Array.isArray(patch) ? patch : { ...s[k], ...patch } } });
+    const CAT = { str: 'قدرت', spd: 'سرعت', end: 'استقامت', pow: 'توان', mob: 'تحرک', agi: 'چابکی', other: 'سایر' };
+    const UNIT = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'ضربان در دقیقه' };
+    const DAYN = { sa: 'شنبه', su: 'یکشنبه', mo: 'دوشنبه', tu: 'سه‌شنبه', we: 'چهارشنبه', th: 'پنجشنبه', fr: 'جمعه' };
+    const FREQ = { w1: 'هر هفته', w2: 'هر ۲ هفته', w3: 'هر ۳ هفته', m1: 'هر ماه', custom: 'سفارشی' };
+    const FL = { w: 'وزن', f: 'چربی', m: 'عضله', ch: 'سینه', wa: 'کمر', ar: 'بازو', th: 'ران', hi: 'باسن', ca: 'ساق', ne: 'گردن' };
+    const m = s.m,
+      dirty = JSON.stringify(s) !== JSON.stringify(saved);
+    const fl = m.freq === 'custom' ? 'هر ' + fa(m.n) + ' هفته' : FREQ[m.freq];
+    const fsz = (b) => (b >= 1048576 ? fa((b / 1048576).toFixed(1)).replace('.', '٫') + ' مگابایت' : fa(Math.max(1, Math.round(b / 1024))) + ' کیلوبایت');
+    const extOf = (n) => (String(n).split('.').pop() || '').toUpperCase().slice(0, 4);
+    const SPEC = {
+      hyp: 'هایپرتروفی',
+      str: 'قدرتی',
+      loss: 'کاهش وزن',
+      func: 'فانکشنال',
+      rehab: 'بازتوانی',
+      women: 'بانوان',
+      teen: 'نوجوانان',
+      nutr: 'تغذیه ورزشی',
+      run: 'دویدن',
+      cross: 'کراس‌فیت',
+    };
+    const P = s.p,
+      certs = P.certs || [];
+    return {
+      brand: this.props.brand ?? 'brand',
+      hasPhoto: !!P.photo,
+      noPhoto: !P.photo,
+      avatarImg: P.photo ? createElement('img', { src: P.photo, alt: 'عکس پروفایل', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }) : null,
+      initials: (P.name || 'م')
+        .trim()
+        .split(/\s+/)
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join(' '),
+      photoBtn: P.photo ? 'تغییر عکس' : 'بارگذاری عکس',
+      pickPhoto: (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.size > 5 * 1048576) return toast('عکس بزرگ است', 'حداکثر ۵ مگابایت.', 'error');
+        const r = new FileReader();
+        r.onload = () => set('p', { photo: r.result });
+        r.readAsDataURL(f);
+        e.target.value = '';
+      },
+      removePhoto: () => set('p', { photo: null }),
+      setYears: (v) => set('p', { years: v }),
+      setCity: (v) => set('p', { city: v }),
+      setInsta: (v) => set('p', { insta: v }),
+      setSite: (v) => set('p', { site: v }),
+      setShowPublic: (v) => set('p', { showPublic: v }),
+      specs: Object.keys(SPEC).map((k) => ({
+        label: SPEC[k],
+        on: (P.specs || []).includes(k),
+        toggle: () => set('p', { specs: (P.specs || []).includes(k) ? P.specs.filter((x) => x !== k) : [...(P.specs || []), k] }),
+      })),
+      certs: certs.map((c, i) => ({
+        name: c.name,
+        ext: c.ext,
+        meta: fsz(c.size) + ' · ' + (c.isNew ? 'امروز بارگذاری شد' : 'تأیید شده'),
+        remove: () => set('p', { certs: certs.filter((_, j) => j !== i) }),
+      })),
+      pickCert: (e) => {
+        const fs = [...(e.target.files || [])];
+        if (!fs.length) return;
+        set('p', { certs: [...certs, ...fs.map((f) => ({ name: f.name, ext: extOf(f.name), size: f.size, isNew: true }))] });
+        toast(fa(fs.length) + ' مدرک اضافه شد');
+        e.target.value = '';
+      },
+      hasResume: !!P.resume,
+      noResume: !P.resume,
+      resume: P.resume ? { name: P.resume.name, ext: extOf(P.resume.name), meta: fsz(P.resume.size) + ' · امروز بارگذاری شد' } : { name: '', ext: '', meta: '' },
+      pickResume: (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.size > 10 * 1048576) return toast('فایل بزرگ است', 'حداکثر ۱۰ مگابایت.', 'error');
+        set('p', { resume: { name: f.name, size: f.size } });
+        e.target.value = '';
+      },
+      removeResume: () => set('p', { resume: null }),
+      user: { name: s.p.name || 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: ['تنظیمات'],
+      badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
+      clean: !dirty,
+      saving,
+      save: () => {
+        this.setState({ saving: true });
+        try {
+          localStorage.setItem('bl-tests', JSON.stringify(s.tests));
+          localStorage.setItem('bl-measure-default', JSON.stringify(s.m));
+        } catch (e) {}
+        setTimeout(() => {
+          this.setState({ saving: false, saved: s });
+          toast('تنظیمات ذخیره شد');
+        }, 400);
+      },
+      tab,
+      setTab: (v) => this.setState({ tab: v }),
+      tabs: [
+        { id: 'profile', label: 'پروفایل و فضای کاری' },
+        { id: 'notif', label: 'اعلان‌ها' },
+        { id: 'units', label: 'واحدها' },
+        { id: 'appearance', label: 'ظاهر' },
+        { id: 'tests', label: 'آزمون‌ها و شاخص‌ها', count: fa(s.tests.length) },
+        { id: 'measure', label: 'اندازه‌گیری بدن' },
+        { id: 'security', label: 'امنیت' },
+      ],
+      tProfile: tab === 'profile',
+      tNotif: tab === 'notif',
+      tUnits: tab === 'units',
+      tAppearance: tab === 'appearance',
+      tTests: tab === 'tests',
+      tMeasure: tab === 'measure',
+      tSecurity: tab === 'security',
+      n1: 1,
+      n2: 2,
+      p: s.p,
+      setName: (v) => set('p', { name: v }),
+      setPhone: (v) => set('p', { phone: v }),
+      setBio: (v) => set('p', { bio: v }),
+      langs: [{ value: 'fa', label: 'فارسی' }],
+      brandItems: [
+        { label: 'رنگ اصلی', value: '\u2066#FF9A1F\u2069' },
+        { label: 'نام اپ', value: 'Ali Fitness' },
+      ],
+      notifs: [
+        ['miss', 'تمرین از دست رفته', 'وقتی ورزشکار جلسه برنامه‌ریزی‌شده را انجام ندهد'],
+        ['pr', 'رکورد شخصی جدید', ''],
+        ['sore', 'کوفتگی شدید', 'کوفتگی ۸ یا بیشتر، دو روز پشت سر هم'],
+        ['nut', 'پایبندی پایین تغذیه', 'کمتر از ۶۰٪ در ۷ روز'],
+        ['daily', 'ایمیل خلاصه روزانه ساعت ۷:۰۰', ''],
+      ].map(([k, label, desc]) => ({ label, desc, on: !!s.n[k], toggle: (v) => set('n', { [k]: v }) })),
+      wUnits: [
+        { value: 'kg', label: 'کیلوگرم' },
+        { value: 'lb', label: 'پوند' },
+      ],
+      lUnits: [
+        { value: 'cm', label: 'سانتی‌متر' },
+        { value: 'in', label: 'اینچ' },
+      ],
+      setWUnit: (v) => set('p', { wUnit: v }),
+      setLUnit: (v) => set('p', { lUnit: v }),
+      dateOpts: [
+        { value: 'j', label: 'شمسی · ۱ مهر ۱۴۰۵' },
+        { value: 'g', label: 'میلادی · 23 Sep 2026' },
+      ],
+      setDate: (v) => set('p', { date: v }),
+      tests: s.tests.map((t, i) => ({
+        name: t.name,
+        cat: CAT[t.cat] || '—',
+        unit: UNIT[t.unit] || t.unit,
+        dir: t.dir === 'down' ? 'کمتر' : 'بیشتر',
+        custom: !t.id.startsWith('b'),
+        src: t.id.startsWith('b') ? 'پیش‌فرض' : 'تعریف‌شده توسط شما',
+        edit: () => this.setState({ draft: { ...t, i } }),
+        remove: () => {
+          set(
+            'tests',
+            s.tests.filter((_, j) => j !== i),
+          );
+          toast('«' + t.name + '» حذف شد', 'نتایج ثبت‌شده قبلی حفظ می‌شوند.');
+        },
+      })),
+      newTest: () => this.setState({ draft: { id: 'c' + Date.now(), name: '', cat: 'end', unit: 'km', dir: 'down', i: -1 } }),
+      tOpen: !!draft,
+      d: draft || {},
+      tTitle: draft && draft.i >= 0 ? 'ویرایش آزمون' : 'آزمون جدید',
+      tInvalid: !draft || !draft.name.trim(),
+      dName: (v) => this.setState({ draft: { ...draft, name: v } }),
+      dCat: (v) => this.setState({ draft: { ...draft, cat: v } }),
+      dUnit: (v) => this.setState({ draft: { ...draft, unit: v, dir: ['s', 'min'].includes(v) ? 'down' : 'up' } }),
+      dDir: (v) => this.setState({ draft: { ...draft, dir: v } }),
+      catOpts: Object.keys(CAT).map((k) => ({ value: k, label: CAT[k] })),
+      unitOpts: Object.keys(UNIT).map((k) => ({ value: k, label: UNIT[k] })),
+      dirOpts: [
+        { value: 'up', label: 'بیشتر بهتر است', description: 'مثل وزنه، مسافت یا ارتفاع' },
+        { value: 'down', label: 'کمتر بهتر است', description: 'مثل زمان دویدن' },
+      ],
+      closeTest: () => this.setState({ draft: null }),
+      saveTest: () => {
+        const { i, ...t } = draft;
+        t.name = t.name.trim();
+        const list = [...s.tests];
+        if (i >= 0) list[i] = t;
+        else list.push(t);
+        this.setState({ s: { ...s, tests: list }, draft: null });
+      },
+      freqOpts: Object.keys(FREQ).map((k) => ({ value: k, label: FREQ[k] })),
+      m,
+      setFreq: (v) => set('m', { freq: v }),
+      isCustom: m.freq === 'custom',
+      nLabel: 'هر ' + fa(m.n) + ' هفته',
+      nDec: () => set('m', { n: Math.max(2, m.n - 1) }),
+      nInc: () => set('m', { n: Math.min(12, m.n + 1) }),
+      dayOpts: Object.keys(DAYN).map((k) => ({ value: k, label: DAYN[k] })),
+      setDay: (v) => set('m', { day: v }),
+      remindOpts: [
+        { value: 'eve', label: 'شب قبل' },
+        { value: 'morning', label: 'صبح همان روز' },
+        { value: 'both', label: 'هر دو' },
+        { value: 'off', label: 'بدون یادآوری' },
+      ],
+      setRemind: (v) => set('m', { remind: v }),
+      reqChips: Object.keys(FL).map((k) => ({
+        label: FL[k],
+        on: m.req.includes(k),
+        toggle: () => set('m', { req: m.req.includes(k) ? m.req.filter((x) => x !== k) : [...m.req, k] }),
+      })),
+      applyDesc: 'زمان‌بندی ۲۴ ورزشکار فعلی هم جایگزین می‌شود، مگر آن‌هایی که جداگانه تنظیم کرده‌اید.',
+      setApplyAll: (v) => set('m', { applyAll: v }),
+      measureSummary:
+        'ورزشکاران جدید ' +
+        fl +
+        '، ' +
+        DAYN[m.day] +
+        '، ' +
+        fa(m.req.length) +
+        ' شاخص اجباری را در اپ ثبت می‌کنند' +
+        (m.remind === 'off' ? ' و یادآوری نمی‌گیرند.' : ' و ' + { eve: 'شب قبل', morning: 'صبح همان روز', both: 'شب قبل و صبح همان روز' }[m.remind] + ' یادآوری می‌گیرند.'),
+      secItems: [
+        { label: 'آخرین ورود', value: 'امروز ۰۷:۴۲ · تهران' },
+        { label: 'ورود دومرحله‌ای', value: 'فعال · پیامک' },
+      ],
+      changePw: () => toast('لینک تغییر رمز ارسال شد', 'به ali@alifitness.app'),
+    };
+  }
+
+  render() {
+    const v = this.vals();
+    return (
+      <PanelLayout
+        theme={v.brand}
+        sidebar={<Sidebar app="coach" active="settings" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
+        overlays={
+          <>
+            {v.tOpen ? (
+              <>
+                <div style={{ position: 'absolute', inset: '0' }}>
+                  <Modal
+                    title={v.tTitle}
+                    description="نتایج این آزمون در تحلیل‌ها و رکوردهای شخصی حساب می‌شود."
+                    primaryLabel="ذخیره"
+                    primaryDisabled={v.tInvalid}
+                    secondaryLabel="انصراف"
+                    onPrimary={v.saveTest}
+                    onClose={v.closeTest}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <TextField label="نام آزمون" value={v.d?.name} placeholder="مثلاً دوی ۳ کیلومتر" onChange={v.dName} />
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '12px' }}>
+                        <Select label="دسته" value={v.d?.cat} options={v.catOpts} onChange={v.dCat} />
+                        <Select label="واحد" value={v.d?.unit} options={v.unitOpts} onChange={v.dUnit} />
+                      </div>
+                      <RadioGroup label="کدام بهتر است؟" value={v.d?.dir} options={v.dirOpts} onChange={v.dDir} />
+                    </div>
+                  </Modal>
+                </div>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <PageHeader title="تنظیمات" subtitle="پروفایل، فضای کاری، اعلان‌ها، آزمون‌ها و اندازه‌گیری‌ها" badges={v.badges}>
+            <Button variant="primary" icon="save" disabled={v.clean} loading={v.saving} onClick={v.save}>
+              ذخیره تغییرات
+            </Button>
+          </PageHeader>
+          <Tabs value={v.tab} tabs={v.tabs} onChange={v.setTab} />
+          {v.tProfile ? (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                <div
+                  style={{
+                    gridColumn: 'span 2',
+                    minWidth: '0',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '24px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '16px',
+                  }}
+                >
+                  <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>پروفایل</h3>
+                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        width: '88px',
+                        height: '88px',
+                        flexShrink: '0',
+                        borderRadius: '50%',
+                        overflow: 'hidden',
+                        background: 'var(--brand-primary-subtle)',
+                        color: 'var(--brand-primary-text)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        font: "600 28px/1 'Vazirmatn',sans-serif",
+                        border: '1px solid var(--border)',
+                      }}
+                    >
+                      {v.avatarImg}
+                      {v.noPhoto ? (
+                        <>
+                          <span>{v.initials}</span>
+                        </>
+                      ) : null}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                      <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>عکس پروفایل</span>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <label
+                          className="hv-border-brand"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            height: '32px',
+                            padding: '0 12px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--surface)',
+                            cursor: 'pointer',
+                            font: "500 13px/1 'Vazirmatn',sans-serif",
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <input type="file" accept="image/*" onChange={v.pickPhoto} style={{ display: 'none' }} />
+                          {v.photoBtn}
+                        </label>
+                        {v.hasPhoto ? (
+                          <>
+                            <button
+                              className="hv-danger-text"
+                              type="button"
+                              onClick={v.removePhoto}
+                              style={{
+                                height: '32px',
+                                padding: '0 10px',
+                                border: '0',
+                                background: 'none',
+                                color: 'var(--text-muted)',
+                                cursor: 'pointer',
+                                font: "500 13px/1 'Vazirmatn',sans-serif",
+                              }}
+                            >
+                              حذف
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                      <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>
+                        JPG یا PNG، مربع، حداکثر ۵ مگابایت. در اپ ورزشکاران نمایش داده می‌شود.
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                    <TextField label="نام و نام خانوادگی" value={v.p?.name} placeholder="مثلاً علی احمدی" onChange={v.setName} />
+                    <TextField label="ایمیل" value="ali@alifitness.app" readOnly hint="برای تغییر ایمیل ورود با مدیر پلتفرم تماس بگیرید." />
+                    <TextField label="تلفن" value={v.p?.phone} placeholder="۰۹۱۲ ۰۰۰ ۰۰۰۰" onChange={v.setPhone} />
+                    <Select label="زبان" value="fa" options={v.langs} />
+                  </div>
+                  <TextField label="معرفی برای ورزشکاران" multiline rows={v.n2} value={v.p?.bio} placeholder="چند خط درباره سابقه و تخصص شما" onChange={v.setBio} />
+                  <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+                  <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>سوابق حرفه‌ای</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                    <TextField label="سال‌های سابقه مربیگری" value={v.p?.years} suffix="سال" placeholder="مثلاً ۹" onChange={v.setYears} />
+                    <TextField label="شهر / باشگاه" value={v.p?.city} optional placeholder="مثلاً تهران · باشگاه آرمان" onChange={v.setCity} />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>تخصص‌ها</span>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {(v.specs || []).map((c: any, $index: number) => (
+                        <Fragment key={$index}>
+                          <div onClick={c?.toggle} style={{ display: 'flex', cursor: 'pointer' }}>
+                            <Tag variant="filter" selected={c?.on}>
+                              {c?.label}
+                            </Tag>
+                          </div>
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500', flex: '1' }}>مدارک و گواهی‌ها</span>
+                      <label
+                        className="hv-border-brand"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          height: '32px',
+                          padding: '0 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--surface)',
+                          cursor: 'pointer',
+                          font: "500 13px/1 'Vazirmatn',sans-serif",
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <input type="file" accept=".pdf,image/*" multiple onChange={v.pickCert} style={{ display: 'none' }} />+ افزودن مدرک
+                      </label>
+                    </div>
+                    {(v.certs || []).map((c: any, $index: number) => (
+                      <Fragment key={$index}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '12px',
+                            alignItems: 'center',
+                            padding: '10px 12px',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 'var(--radius-sm)',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              flexShrink: '0',
+                              borderRadius: '8px',
+                              background: 'var(--surface-sunken)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              font: "600 10px/1 'IBM Plex Mono',monospace",
+                              color: 'var(--text-muted)',
+                            }}
+                          >
+                            {c?.ext}
+                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                            <span style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {c?.name}
+                            </span>
+                            <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{c?.meta}</span>
+                          </div>
+                          <button
+                            className="hv-danger-soft"
+                            type="button"
+                            onClick={c?.remove}
+                            title="حذف"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              border: '0',
+                              borderRadius: '6px',
+                              background: 'none',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                              fontSize: '16px',
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </Fragment>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>
+                      {'فایل رزومه '}
+                      <span style={{ fontWeight: '400', color: 'var(--text-muted)' }}>(اختیاری)</span>
+                    </span>
+                    {v.noResume ? (
+                      <>
+                        <label
+                          className="hv-brand-soft"
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '20px',
+                            border: '1.5px dashed var(--border)',
+                            borderRadius: 'var(--radius-sm)',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                          }}
+                        >
+                          <input type="file" accept=".pdf,.doc,.docx" onChange={v.pickResume} style={{ display: 'none' }} />
+                          <span style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>برای انتخاب رزومه کلیک کنید</span>
+                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>PDF یا Word، حداکثر ۱۰ مگابایت</span>
+                        </label>
+                      </>
+                    ) : null}
+                    {v.hasResume ? (
+                      <>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '12px',
+                            alignItems: 'center',
+                            padding: '10px 12px',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 'var(--radius-sm)',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              flexShrink: '0',
+                              borderRadius: '8px',
+                              background: 'var(--brand-primary-subtle)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              font: "600 10px/1 'IBM Plex Mono',monospace",
+                              color: 'var(--brand-primary-text)',
+                            }}
+                          >
+                            {v.resume?.ext}
+                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                            <span style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {v.resume?.name}
+                            </span>
+                            <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.resume?.meta}</span>
+                          </div>
+                          <label
+                            className="hv-sunken"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              height: '28px',
+                              padding: '0 10px',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              font: "500 12px/1 'Vazirmatn',sans-serif",
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            <input type="file" accept=".pdf,.doc,.docx" onChange={v.pickResume} style={{ display: 'none' }} />
+                            جایگزینی
+                          </label>
+                          <button
+                            className="hv-danger-soft"
+                            type="button"
+                            onClick={v.removeResume}
+                            title="حذف"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              border: '0',
+                              borderRadius: '6px',
+                              background: 'none',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                              fontSize: '16px',
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                    <TextField label="اینستاگرام" value={v.p?.insta} optional prefix="@" placeholder="alifitness" onChange={v.setInsta} />
+                    <TextField label="وب‌سایت" value={v.p?.site} optional placeholder="alifitness.ir" onChange={v.setSite} />
+                  </div>
+                  <Switch
+                    label="نمایش سوابق و رزومه در اپ ورزشکاران"
+                    description="ورزشکاران در صفحه «مربی من» این اطلاعات را می‌بینند."
+                    checked={v.p?.showPublic}
+                    onChange={v.setShowPublic}
+                  />
+                </div>
+              </div>
+            </>
+          ) : null}
+          {v.tNotif ? (
+            <>
+              <div
+                style={{
+                  maxWidth: '720px',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
+                }}
+              >
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>اعلان‌ها</h3>
+                {(v.notifs || []).map((n: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <Switch label={n?.label} description={n?.desc} checked={n?.on} onChange={n?.toggle} />
+                  </Fragment>
+                ))}
+              </div>
+            </>
+          ) : null}
+          {v.tUnits ? (
+            <>
+              <div
+                style={{
+                  maxWidth: '560px',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>واحدها و قالب‌ها</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>واحد وزن</span>
+                  <SegmentedControl options={v.wUnits} value={v.p?.wUnit} label="واحد وزن" fullWidth onChange={v.setWUnit} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>واحد طول</span>
+                  <SegmentedControl options={v.lUnits} value={v.p?.lUnit} label="واحد طول" fullWidth onChange={v.setLUnit} />
+                </div>
+                <Select label="قالب تاریخ" value={v.p?.date} options={v.dateOpts} onChange={v.setDate} />
+              </div>
+            </>
+          ) : null}
+          {v.tAppearance ? <AppearanceSettings /> : null}
+          {v.tTests ? (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                <div
+                  style={{
+                    gridColumn: 'span 2',
+                    minWidth: '0',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-md)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '20px 24px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                      <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>آزمون‌ها و شاخص‌ها</h3>
+                      <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>در «ثبت آزمون» صفحه‌های تحلیل و اپ ورزشکار نمایش داده می‌شوند.</span>
+                    </div>
+                    <Button variant="secondary" icon="plus" onClick={v.newTest}>
+                      آزمون جدید
+                    </Button>
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr) 100px minmax(0,1fr) 80px',
+                      gap: '12px',
+                      padding: '8px 24px',
+                      background: 'var(--surface-sunken)',
+                      fontSize: '12px',
+                      lineHeight: '18px',
+                      fontWeight: '600',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <span>آزمون</span>
+                    <span>دسته</span>
+                    <span>واحد</span>
+                    <span>بهتر است</span>
+                    <span></span>
+                  </div>
+                  {(v.tests || []).map((t: any, $index: number) => (
+                    <Fragment key={$index}>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr) 100px minmax(0,1fr) 80px',
+                          gap: '12px',
+                          alignItems: 'center',
+                          padding: '12px 24px',
+                          borderTop: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0' }}>
+                          <span style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>{t?.name}</span>
+                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{t?.src}</span>
+                        </div>
+                        <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-secondary)' }}>{t?.cat}</span>
+                        <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-secondary)' }}>{t?.unit}</span>
+                        <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-secondary)' }}>{t?.dir}</span>
+                        <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+                          <IconButton icon="edit" label="ویرایش" size="sm" onClick={t?.edit} />
+                          {t?.custom ? (
+                            <>
+                              <IconButton icon="trash" label="حذف" size="sm" onClick={t?.remove} />
+                            </>
+                          ) : null}
+                        </div>
+                      </div>
+                    </Fragment>
+                  ))}
+                </div>
+                <Card title="جهت «بهتر»">
+                  <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                    برای زمان‌ها (مثل دوی ۵ کیلومتر) «کمتر بهتر است» را انتخاب کنید تا کاهش عدد، سبز و پیشرفت نشان داده شود. برای وزنه، مسافت و ارتفاع پرش «بیشتر بهتر است».
+                  </p>
+                </Card>
+              </div>
+            </>
+          ) : null}
+          {v.tMeasure ? (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                <div
+                  style={{
+                    gridColumn: 'span 2',
+                    minWidth: '0',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '24px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '16px',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>زمان‌بندی پیش‌فرض اندازه‌گیری بدن</h3>
+                    <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>
+                      برای ورزشکاران جدید اعمال می‌شود. برای هر ورزشکار در صفحه ترکیب بدن قابل تغییر است.
+                    </span>
+                  </div>
+                  <RadioGroup label="تناوب" value={v.m?.freq} options={v.freqOpts} onChange={v.setFreq} />
+                  {v.isCustom ? (
+                    <>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '220px' }}>
+                        <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>هر چند هفته یک‌بار</span>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '40px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--surface)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={v.nDec}
+                            aria-label="کاهش"
+                            style={{
+                              width: '40px',
+                              height: '100%',
+                              border: '0',
+                              background: 'var(--surface-sunken)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              font: "600 18px/1 'Vazirmatn',sans-serif",
+                            }}
+                          >
+                            −
+                          </button>
+                          <span style={{ flex: '1', textAlign: 'center', font: "600 15px/1 'Vazirmatn',sans-serif" }}>{v.nLabel}</span>
+                          <button
+                            type="button"
+                            onClick={v.nInc}
+                            aria-label="افزایش"
+                            style={{
+                              width: '40px',
+                              height: '100%',
+                              border: '0',
+                              background: 'var(--surface-sunken)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              font: "600 18px/1 'Vazirmatn',sans-serif",
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '12px' }}>
+                    <Select label="روز اندازه‌گیری" value={v.m?.day} options={v.dayOpts} onChange={v.setDay} />
+                    <Select label="یادآوری در اپ ورزشکار" value={v.m?.remind} options={v.remindOpts} onChange={v.setRemind} />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>شاخص‌های اجباری</span>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {(v.reqChips || []).map((c: any, $index: number) => (
+                        <Fragment key={$index}>
+                          <div onClick={c?.toggle} style={{ display: 'flex', cursor: 'pointer' }}>
+                            <Tag variant="filter" selected={c?.on}>
+                              {c?.label}
+                            </Tag>
+                          </div>
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                  <Checkbox label="اعمال روی ورزشکاران فعلی هم" description={v.applyDesc} checked={v.m?.applyAll} onChange={v.setApplyAll} />
+                </div>
+                <Card title="خلاصه">
+                  <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{v.measureSummary}</p>
+                </Card>
+              </div>
+            </>
+          ) : null}
+          {v.tSecurity ? (
+            <>
+              <div
+                style={{
+                  maxWidth: '560px',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>امنیت</h3>
+                <DescriptionList columns={v.n1} items={v.secItems} />
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <Button variant="secondary" icon="key" onClick={v.changePw}>
+                    تغییر رمز عبور
+                  </Button>
+                  <Button variant="ghost" icon="log-out" to="coach:login">
+                    خروج از حساب
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </PanelLayout>
+    );
+  }
+}

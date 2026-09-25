@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>22 Coach · Athlete program customization</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 1040px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" counts="{{v493}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v494}}" unread="{{v495}}" search="{{v496}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" back="Amir Hosseini" avatar="Amir Hosseini" title="Amir Hosseini&#x27;s program" subtitle="Muscle Gain — 8 Weeks · copied from template v3 on 1 Sep" badges="{{v489}}"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="layers">Compare with template</x-import><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save">Save changes</x-import></x-import><x-import component-from-global-scope="Baseline.Banner" tone="info" title="You are editing Amir’s copy only" description="The template and the 11 other athletes on it are not affected. Ali Rostami and Reza Karimi keep bench press at 60 kg."></x-import><div style="display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="Baseline.Tabs" variant="pill" value="w4" tabs="{{v490}}"></x-import></div><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.ProgramDay" day="Mon · Day 1" focus="Chest + Triceps" summary="2 changes from template" exercises="{{v491}}"></x-import><x-import component-from-global-scope="Baseline.ProgramDay" day="Tue · Day 2" focus="Back + Biceps" exercises="{{v492}}"></x-import><div style="grid-column: span 2; min-width: 0; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;"><x-import component-from-global-scope="Baseline.Card" title="Changes from template" subtitle="2 in week 4" padding="none"><div style="display: flex; flex-direction: column; gap: 0px; min-width: 0;"><x-import component-from-global-scope="Baseline.ListRow" icon="git-branch" title="Bench press · Week 4 Day 1" subtitle="Load 60 kg → 80 kg" value="Revert" chevron="{{v487}}"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="git-branch" title="Incline DB press · Week 4 Day 1" subtitle="Load 22 kg → 26 kg" value="Revert" chevron="{{v488}}"></x-import></div></x-import><x-import component-from-global-scope="Baseline.Card" title="Context"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0;"><x-import component-from-global-scope="Baseline.ValueDisplay" label="Amir&#x27;s bench 1RM" value="85" unit="kg" layout="row"></x-import><x-import component-from-global-scope="Baseline.ValueDisplay" label="Suggested working load (70–75%)" value="60–64" unit="kg" layout="row"></x-import><p class="caption" style="margin: 0;color: var(--text-muted);">Estimated 1RM trend −6% over 3 weeks. Consider holding at 75 kg next week.</p></div></x-import></div></div></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1440, "height": 1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v487": false, "v488": false, "v489": [{"label": "Customized", "tone": "brand", "icon": "git-branch"}], "v490": [{"id": "w1", "label": "Week 1"}, {"id": "w2", "label": "Week 2"}, {"id": "w3", "label": "Week 3"}, {"id": "w4", "label": "Week 4"}, {"id": "w5", "label": "Week 5"}, {"id": "w6", "label": "Week 6"}, {"id": "w7", "label": "Week 7"}, {"id": "w8", "label": "Week 8"}], "v491": [{"name": "Bench press", "sets": "4 × 8–10", "load": "80 kg", "loadFrom": "60 kg", "rest": "90 s", "changed": true, "selected": true}, {"name": "Incline DB press", "sets": "4 × 10", "load": "26 kg", "loadFrom": "22 kg", "rest": "75 s", "changed": true}, {"name": "Cable fly", "sets": "3 × 12", "rest": "60 s"}, {"name": "Triceps pushdown", "sets": "4 × 12", "load": "25 kg"}], "v492": [{"name": "Lat pulldown", "sets": "4 × 10", "load": "55 kg"}, {"name": "Barbell row", "sets": "4 × 8", "load": "60 kg"}, {"name": "EZ-bar curl", "sets": "3 × 10", "load": "25 kg"}], "v493": {"athletes": 24}, "v494": ["Athletes", "Amir Hosseini", "Program"], "v495": true, "v496": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,674 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-09-22T21:09:57Z"
+ },
+ "title": "Baseline — Coaching Platform Product Design",
+ "launch": {
+  "view": "canvas",
+  "page": "overview"
+ },
+ "pages": [
+  {
+   "id": "overview",
+   "name": "Architecture"
+  },
+  {
+   "id": "ds",
+   "name": "Design system"
+  },
+  {
+   "id": "admin",
+   "name": "Admin web"
+  },
+  {
+   "id": "coach",
+   "name": "Coach web"
+  },
+  {
+   "id": "athlete",
+   "name": "Athlete app"
+  },
+  {
+   "id": "responsive",
+   "name": "Responsive"
+  },
+  {
+   "id": "states",
+   "name": "UX states"
+  },
+  {
+   "id": "audit",
+   "name": "Audit"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1320,
+   "title": "UX architecture · IA & navigation",
+   "page": "overview"
+  },
+  "Flows.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1400,
+   "title": "User flows 1–6",
+   "page": "overview"
+  },
+  "Program-Model.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Program model · template and copies",
+   "page": "overview"
+  },
+  "DS-Foundations.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2240,
+   "title": "Design system · Foundations",
+   "page": "ds"
+  },
+  "DS-Components.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1900,
+   "title": "Design system · Components & states",
+   "page": "ds"
+  },
+  "DS-DataViz.dc.html": {
+   "x": 0,
+   "y": 2360,
+   "w": 1440,
+   "h": 1560,
+   "title": "Design system · Data visualisation",
+   "page": "ds"
+  },
+  "DS-WhiteLabel.dc.html": {
+   "x": 1520,
+   "y": 2360,
+   "w": 1440,
+   "h": 1340,
+   "title": "Design system · White label",
+   "page": "ds"
+  },
+  "A01-Admin-Login.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "01 Admin · Login",
+   "page": "admin"
+  },
+  "A02-Admin-Dashboard.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "02 Admin · Dashboard",
+   "page": "admin"
+  },
+  "A03-Admin-Coaches.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "03 Admin · Coaches list",
+   "page": "admin"
+  },
+  "A04-Admin-Create-Coach.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "04 Admin · Create coach",
+   "page": "admin"
+  },
+  "A05-Admin-Coach-Details.dc.html": {
+   "x": 0,
+   "y": 1080,
+   "w": 1440,
+   "h": 960,
+   "title": "05 Admin · Coach details",
+   "page": "admin"
+  },
+  "A06-Admin-Athletes.dc.html": {
+   "x": 1520,
+   "y": 1080,
+   "w": 1440,
+   "h": 960,
+   "title": "06 Admin · Athlete management",
+   "page": "admin"
+  },
+  "A07-Admin-Branding.dc.html": {
+   "x": 3040,
+   "y": 1080,
+   "w": 1440,
+   "h": 1040,
+   "title": "07 Admin · Branding configuration",
+   "page": "admin"
+  },
+  "A08-Admin-Access.dc.html": {
+   "x": 4560,
+   "y": 1080,
+   "w": 1440,
+   "h": 1000,
+   "title": "08 Admin · Account & access management",
+   "page": "admin"
+  },
+  "C09-Coach-Login.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "09 Coach · Login",
+   "page": "coach"
+  },
+  "C10-Coach-Dashboard.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "10 Coach · Dashboard",
+   "page": "coach"
+  },
+  "C11-Coach-Athletes.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "11 Coach · Athletes list",
+   "page": "coach"
+  },
+  "C12-Coach-Athlete-Profile.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "12 Coach · Athlete profile",
+   "page": "coach"
+  },
+  "C13-Coach-Create-Athlete.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "13 Coach · Create athlete",
+   "page": "coach"
+  },
+  "C14-Coach-Exercise-Library.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 1320,
+   "title": "14 Coach · Exercise library",
+   "page": "coach"
+  },
+  "C15-Coach-Create-Exercise.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 1240,
+   "title": "15 Coach · Create exercise",
+   "page": "coach"
+  },
+  "C16-Coach-Exercise-Details.dc.html": {
+   "x": 3040,
+   "y": 1300,
+   "w": 1440,
+   "h": 1160,
+   "title": "16 Coach · Exercise details",
+   "page": "coach"
+  },
+  "C17-Coach-Programs.dc.html": {
+   "x": 4560,
+   "y": 1300,
+   "w": 1440,
+   "h": 1000,
+   "title": "17 Coach · Program list",
+   "page": "coach"
+  },
+  "C18-Coach-Create-Program.dc.html": {
+   "x": 6080,
+   "y": 1300,
+   "w": 1440,
+   "h": 1040,
+   "title": "18 Coach · Create program",
+   "page": "coach"
+  },
+  "C19-Coach-Program-Builder.dc.html": {
+   "x": 0,
+   "y": 2740,
+   "w": 1440,
+   "h": 1000,
+   "title": "19 Coach · Program builder",
+   "page": "coach"
+  },
+  "C20-Coach-Program-Template.dc.html": {
+   "x": 1520,
+   "y": 2740,
+   "w": 1440,
+   "h": 1180,
+   "title": "20 Coach · Program template",
+   "page": "coach"
+  },
+  "C21-Coach-Assign-Program.dc.html": {
+   "x": 3040,
+   "y": 2740,
+   "w": 1440,
+   "h": 1040,
+   "title": "21 Coach · Assign program",
+   "page": "coach"
+  },
+  "C22-Coach-Program-Customization.dc.html": {
+   "x": 4560,
+   "y": 2740,
+   "w": 1440,
+   "h": 1040,
+   "title": "22 Coach · Athlete program customization",
+   "page": "coach"
+  },
+  "C23-Coach-Training-History.dc.html": {
+   "x": 6080,
+   "y": 2740,
+   "w": 1440,
+   "h": 1100,
+   "title": "23 Coach · Training history",
+   "page": "coach"
+  },
+  "C24-Coach-Nutrition-Plan.dc.html": {
+   "x": 0,
+   "y": 4040,
+   "w": 1440,
+   "h": 1120,
+   "title": "24 Coach · Nutrition plan",
+   "page": "coach"
+  },
+  "C25-Coach-Recovery-Plan.dc.html": {
+   "x": 1520,
+   "y": 4040,
+   "w": 1440,
+   "h": 1000,
+   "title": "25 Coach · Recovery plan",
+   "page": "coach"
+  },
+  "C26-Coach-Analytics-Overview.dc.html": {
+   "x": 3040,
+   "y": 4040,
+   "w": 1440,
+   "h": 1180,
+   "title": "26 Coach · Analytics overview",
+   "page": "coach"
+  },
+  "C27-Coach-Strength-Analytics.dc.html": {
+   "x": 4560,
+   "y": 4040,
+   "w": 1440,
+   "h": 1300,
+   "title": "27 Coach · Strength analytics",
+   "page": "coach"
+  },
+  "C28-Coach-Endurance-Speed.dc.html": {
+   "x": 6080,
+   "y": 4040,
+   "w": 1440,
+   "h": 1120,
+   "title": "28 Coach · Endurance & speed analytics",
+   "page": "coach"
+  },
+  "C29-Coach-Body-Composition.dc.html": {
+   "x": 0,
+   "y": 5460,
+   "w": 1440,
+   "h": 1080,
+   "title": "29 Coach · Body composition",
+   "page": "coach"
+  },
+  "C30-Coach-Recovery-Analytics.dc.html": {
+   "x": 1520,
+   "y": 5460,
+   "w": 1440,
+   "h": 1000,
+   "title": "30 Coach · Recovery analytics",
+   "page": "coach"
+  },
+  "C31-Coach-Personal-Records.dc.html": {
+   "x": 3040,
+   "y": 5460,
+   "w": 1440,
+   "h": 1080,
+   "title": "31 Coach · Personal records",
+   "page": "coach"
+  },
+  "C32-Coach-Settings.dc.html": {
+   "x": 4560,
+   "y": 5460,
+   "w": 1440,
+   "h": 1040,
+   "title": "32 Coach · Settings",
+   "page": "coach"
+  },
+  "C33-Coach-Chat-Locked.dc.html": {
+   "x": 6080,
+   "y": 5460,
+   "w": 1440,
+   "h": 960,
+   "title": "33 Coach · Chat (locked)",
+   "page": "coach"
+  },
+  "M34-Athlete-Login.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "34 Athlete · Login",
+   "page": "athlete"
+  },
+  "M35-Athlete-Home.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "35 Athlete · Home",
+   "page": "athlete"
+  },
+  "M36-Athlete-Todays-Workout.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "36 Athlete · Today's workout",
+   "page": "athlete"
+  },
+  "M37-Athlete-Exercise-Details.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 980,
+   "title": "37 Athlete · Exercise details",
+   "page": "athlete"
+  },
+  "M38-Athlete-Set-Logging.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "38 Athlete · Set logging",
+   "page": "athlete"
+  },
+  "M39-Athlete-Workout-Complete.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 1080,
+   "title": "39 Athlete · Workout completion",
+   "page": "athlete"
+  },
+  "M40-Athlete-Nutrition.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 1340,
+   "title": "40 Athlete · Nutrition",
+   "page": "athlete"
+  },
+  "M41-Athlete-Recovery.dc.html": {
+   "x": 0,
+   "y": 1460,
+   "w": 390,
+   "h": 1420,
+   "title": "41 Athlete · Recovery",
+   "page": "athlete"
+  },
+  "M42-Athlete-Measurements.dc.html": {
+   "x": 470,
+   "y": 1460,
+   "w": 390,
+   "h": 1060,
+   "title": "42 Athlete · Measurements",
+   "page": "athlete"
+  },
+  "M43-Athlete-Progress.dc.html": {
+   "x": 940,
+   "y": 1460,
+   "w": 390,
+   "h": 1120,
+   "title": "43 Athlete · Progress",
+   "page": "athlete"
+  },
+  "M44-Athlete-Personal-Records.dc.html": {
+   "x": 1410,
+   "y": 1460,
+   "w": 390,
+   "h": 1000,
+   "title": "44 Athlete · Personal records",
+   "page": "athlete"
+  },
+  "M45-Athlete-Profile.dc.html": {
+   "x": 1880,
+   "y": 1460,
+   "w": 390,
+   "h": 900,
+   "title": "45 Athlete · Profile",
+   "page": "athlete"
+  },
+  "M46-Athlete-Health-Profile.dc.html": {
+   "x": 2350,
+   "y": 1460,
+   "w": 390,
+   "h": 960,
+   "title": "46 Athlete · Health profile",
+   "page": "athlete"
+  },
+  "M47-Athlete-Chat-Locked.dc.html": {
+   "x": 2820,
+   "y": 1460,
+   "w": 390,
+   "h": 844,
+   "title": "47 Athlete · Chat (locked)",
+   "page": "athlete"
+  },
+  "R1-Tablet-Coach-Dashboard.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 1260,
+   "title": "Responsive · Coach dashboard · tablet 1024",
+   "page": "responsive"
+  },
+  "R2-Mobile-Coach-Athletes.dc.html": {
+   "x": 1104,
+   "y": 0,
+   "w": 390,
+   "h": 1060,
+   "title": "Responsive · Athletes list · coach on mobile",
+   "page": "responsive"
+  },
+  "R3-Tablet-Athlete-Profile.dc.html": {
+   "x": 1574,
+   "y": 0,
+   "w": 1024,
+   "h": 1160,
+   "title": "Responsive · Athlete profile · tablet 1024",
+   "page": "responsive"
+  },
+  "R4-Responsive-Rules.dc.html": {
+   "x": 2678,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Responsive · Rules",
+   "page": "responsive"
+  },
+  "S1-States-Desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1700,
+   "title": "UX states · Desktop",
+   "page": "states"
+  },
+  "S2-States-Mobile.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1800,
+   "h": 2000,
+   "title": "UX states · Athlete app",
+   "page": "states"
+  },
+  "Audit.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1400,
+   "title": "Consistency audit",
+   "page": "audit"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Flows.dc.html",
+  "Program-Model.dc.html",
+  "DS-Foundations.dc.html",
+  "DS-Components.dc.html",
+  "DS-DataViz.dc.html",
+  "DS-WhiteLabel.dc.html",
+  "A01-Admin-Login.dc.html",
+  "A02-Admin-Dashboard.dc.html",
+  "A03-Admin-Coaches.dc.html",
+  "A04-Admin-Create-Coach.dc.html",
+  "A05-Admin-Coach-Details.dc.html",
+  "A06-Admin-Athletes.dc.html",
+  "A07-Admin-Branding.dc.html",
+  "A08-Admin-Access.dc.html",
+  "C09-Coach-Login.dc.html",
+  "C10-Coach-Dashboard.dc.html",
+  "C11-Coach-Athletes.dc.html",
+  "C12-Coach-Athlete-Profile.dc.html",
+  "C13-Coach-Create-Athlete.dc.html",
+  "C14-Coach-Exercise-Library.dc.html",
+  "C15-Coach-Create-Exercise.dc.html",
+  "C16-Coach-Exercise-Details.dc.html",
+  "C17-Coach-Programs.dc.html",
+  "C18-Coach-Create-Program.dc.html",
+  "C19-Coach-Program-Builder.dc.html",
+  "C20-Coach-Program-Template.dc.html",
+  "C21-Coach-Assign-Program.dc.html",
+  "C22-Coach-Program-Customization.dc.html",
+  "C23-Coach-Training-History.dc.html",
+  "C24-Coach-Nutrition-Plan.dc.html",
+  "C25-Coach-Recovery-Plan.dc.html",
+  "C26-Coach-Analytics-Overview.dc.html",
+  "C27-Coach-Strength-Analytics.dc.html",
+  "C28-Coach-Endurance-Speed.dc.html",
+  "C29-Coach-Body-Composition.dc.html",
+  "C30-Coach-Recovery-Analytics.dc.html",
+  "C31-Coach-Personal-Records.dc.html",
+  "C32-Coach-Settings.dc.html",
+  "C33-Coach-Chat-Locked.dc.html",
+  "M34-Athlete-Login.dc.html",
+  "M35-Athlete-Home.dc.html",
+  "M36-Athlete-Todays-Workout.dc.html",
+  "M37-Athlete-Exercise-Details.dc.html",
+  "M38-Athlete-Set-Logging.dc.html",
+  "M39-Athlete-Workout-Complete.dc.html",
+  "M40-Athlete-Nutrition.dc.html",
+  "M41-Athlete-Recovery.dc.html",
+  "M42-Athlete-Measurements.dc.html",
+  "M43-Athlete-Progress.dc.html",
+  "M44-Athlete-Personal-Records.dc.html",
+  "M45-Athlete-Profile.dc.html",
+  "M46-Athlete-Health-Profile.dc.html",
+  "M47-Athlete-Chat-Locked.dc.html",
+  "R1-Tablet-Coach-Dashboard.dc.html",
+  "R2-Mobile-Coach-Athletes.dc.html",
+  "R3-Tablet-Athlete-Profile.dc.html",
+  "R4-Responsive-Rules.dc.html",
+  "S1-States-Desktop.dc.html",
+  "S2-States-Mobile.dc.html",
+  "Audit.dc.html"
+ ],
+ "notes": {
+  "t_overview": {
+   "x": 0,
+   "y": -300,
+   "text": "Phase 1 · UX architecture & flows",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "overview"
+  },
+  "t_ds": {
+   "x": 0,
+   "y": -300,
+   "text": "Phase 2 · Design system",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "ds"
+  },
+  "t_admin": {
+   "x": 0,
+   "y": -300,
+   "text": "Admin web · screens 01–08",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "admin"
+  },
+  "t_coach": {
+   "x": 0,
+   "y": -300,
+   "text": "Coach web · screens 09–33",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "coach"
+  },
+  "t_athlete": {
+   "x": 0,
+   "y": -300,
+   "text": "Athlete app · screens 34–47",
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "athlete"
+  },
+  "t_responsive": {
+   "x": 0,
+   "y": -300,
+   "text": "Phase 4 · Responsive",
+   "kind": "title1",
+   "maxW": 4118,
+   "page": "responsive"
+  },
+  "t_states": {
+   "x": 0,
+   "y": -300,
+   "text": "Phase 5 · UX states",
+   "kind": "title1",
+   "maxW": 3320,
+   "page": "states"
+  },
+  "t_audit": {
+   "x": 0,
+   "y": -300,
+   "text": "Phase 6 · Consistency audit",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "audit"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Baseline — Coaching Platform Design System",
+   "namespace": "baseline",
+   "artifact": "https://claude.ai/artifact/6ZRFr5xF3W1z5NTmRcekhj",
+   "version": "1790111390-f5a3",
+   "copiedAt": "2026-09-22T21:09:57Z"
+  }
+ ]
+}

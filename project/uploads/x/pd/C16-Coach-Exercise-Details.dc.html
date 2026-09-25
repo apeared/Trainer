@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>16 Coach · Exercise details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 1160px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="library" counts="{{v389}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v390}}" unread="{{v391}}" search="{{v392}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" back="Exercise library" title="Bench press" subtitle="Chest · Barbell · Fitness &amp; strength" badges="{{v383}}"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="copy">Duplicate</x-import><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit">Edit</x-import></x-import><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;"><div style="grid-column: span 2; min-width: 0; display: flex; flex-direction: column; gap: 16px;"><x-import component-from-global-scope="Baseline.VideoPlayer" title="Bench press · technique" duration="0:42"></x-import><x-import component-from-global-scope="Baseline.Card" title="Description &amp; coaching cues"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;"><p class="body" style="margin: 0;color: var(--text-secondary);">Lie on a flat bench with eyes under the bar. Lower the bar to the lower chest under control, touch, and press back to straight arms.</p><ul class="body" style="margin: 0; padding-left: 18px; color: var(--text-secondary);"><li style="margin: 0 0 6px;">Feet flat, shoulder blades pulled back and down</li><li style="margin: 0 0 6px;">Wrists stacked over elbows at the bottom</li><li style="margin: 0 0 6px;">Pause briefly on the chest; no bounce</li><li style="margin: 0 0 6px;">Exhale through the top half of the press</li></ul></div></x-import></div><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;"><x-import component-from-global-scope="Baseline.Card" title="Details"><x-import component-from-global-scope="Baseline.DescriptionList" columns="{{v384}}" items="{{v385}}"></x-import></x-import><x-import component-from-global-scope="Baseline.Card" title="Used in 6 programs" action-label="All" padding="none"><div style="display: flex; flex-direction: column; gap: 0px; min-width: 0;"><x-import component-from-global-scope="Baseline.ListRow" icon="layers" title="Muscle Gain — 8 Weeks" subtitle="Template v3 · Day 1, Day 5"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="layers" title="Strength Block A" subtitle="Template v1 · Day 2"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="git-branch" title="Amir Hosseini · customized copy" subtitle="80 kg working sets"></x-import></div></x-import><x-import component-from-global-scope="Baseline.Card" title="Best by athlete" padding="none"><x-import component-from-global-scope="Baseline.Table" columns="{{v386}}" rows="{{v387}}" dense="{{v388}}"></x-import></x-import></div></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1440, "height": 1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v383": [{"label": "Intermediate", "tone": "neutral", "icon": "gauge"}], "v384": 1, "v385": [{"label": "Primary muscles", "value": "Chest, front deltoids, triceps"}, {"label": "Equipment", "value": "Barbell, flat bench, rack"}, {"label": "Recorded metrics", "value": "Sets · Reps · Weight · Rest · RPE (optional)"}, {"label": "Created", "value": "3 Mar 2026 by Ali Ahmadi"}], "v386": [{"key": "a", "label": "Athlete", "type": "person"}, {"key": "v", "label": "Best", "align": "right"}, {"key": "d", "label": "Date"}], "v387": [{"id": "1", "a": {"name": "Amir Hosseini"}, "v": "85 kg", "t": "1RM", "d": "1 Sep"}, {"id": "2", "a": {"name": "Ali Rostami"}, "v": "82.5 kg", "t": "1RM", "d": "15 Sep"}, {"id": "3", "a": {"name": "Hamid Rezaei"}, "v": "≈ 78 kg", "t": "Estimated from 70 × 5", "d": "18 Sep"}, {"id": "4", "a": {"name": "Reza Karimi"}, "v": "70 kg", "t": "1RM", "d": "28 Aug"}], "v388": true, "v389": {"athletes": 24}, "v390": ["Exercise library", "Bench press"], "v391": true, "v392": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

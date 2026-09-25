@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="20 Coach · Program template" style="width:1440px;min-height:1180px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="برنامه‌ها" back-to="coach:programs" title="{{ title }}" subtitle="{{ subtitle }}" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="copy" on-click="{{ duplicate }}" hint-size="90px,40px">کپی</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="edit" to="coach:program-builder" hint-size="120px,40px">ویرایش قالب</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="users" to="{{ assignTo }}" hint-size="150px,40px">اختصاص به ورزشکاران</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Banner" tone="info" title="ویرایش این قالب فقط روی اختصاص‌های بعدی اثر دارد" description="هر ورزشکار نسخه مستقل خودش را دارد. با انتشار نسخه جدید، خودتان انتخاب می‌کنید کدام نسخه‌ها به‌روز شوند؛ نسخه‌های شخصی‌سازی‌شده هرگز بازنویسی نمی‌شوند." hint-size="100%,72px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <x-import component-from-global-scope="Baseline.Card" title="نسخه‌های اختصاص‌یافته" subtitle="{{ copiesSub }}" action-label="به‌روزرسانی نسخه‌ها" on-action="{{ openUpdate }}" padding="none" hint-size="100%,340px">
+            <x-import component-from-global-scope="Baseline.DataTable" bare="{{ true }}" columns="{{ copyCols }}" rows="{{ copies }}" hint-size="100%,300px"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="هفته به هفته" subtitle="روی هر هفته بزنید تا در برنامه‌ساز باز شود" padding="none" hint-size="100%,380px">
+            <x-import component-from-global-scope="Baseline.DataTable" bare="{{ true }}" dense="{{ true }}" columns="{{ weekCols }}" rows="{{ weekRows }}" hint-size="100%,340px"></x-import>
+          </x-import>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="درباره" hint-size="100%,200px">
+            <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ one }}" items="{{ about }}" hint-size="100%,160px"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="نسخه‌ها" padding="none" hint-size="100%,200px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <sc-for list="{{ versions }}" as="v" hint-placeholder-count="3">
+                <x-import component-from-global-scope="Baseline.ListRow" icon="{{ v.icon }}" title="{{ v.title }}" subtitle="{{ v.sub }}" badge="{{ v.badge }}" badge-tone="neutral" on-click="{{ v.open }}" chevron="{{ false }}" hint-size="100%,56px"></x-import>
+              </sc-for>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ updOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="به‌روزرسانی نسخه‌ها به v3" description="نسخه‌های انتخاب‌شده از هفته بعد با v3 جایگزین می‌شوند. سابقه تمرین ورزشکار حفظ می‌شود." primary-label="{{ updLabel }}" primary-disabled="{{ updNone }}" secondary-label="انصراف" on-primary="{{ doUpdate }}" on-close="{{ closeUpdate }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <sc-for list="{{ updList }}" as="u" hint-placeholder-count="4">
+          <x-import component-from-global-scope="Baseline.Checkbox" label="{{ u.label }}" description="{{ u.desc }}" checked="{{ u.on }}" disabled="{{ u.locked }}" on-change="{{ u.toggle }}" hint-size="100%,40px"></x-import>
+        </sc-for>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ verOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ verTitle }}" description="{{ verDesc }}" primary-label="{{ verPrimary }}" secondary-label="بستن" on-primary="{{ verAction }}" on-close="{{ closeVer }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ one }}" items="{{ verItems }}" hint-size="100%,120px"></x-import>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1180},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { upd: false, pick: ['pn'], updated: [], ver: null };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const P = {
+      mg: { name: 'عضله‌سازی — ۸ هفته', goal: 'عضله‌سازی', desc: 'هایپرتروفی', weeks: 8, s: 4, v: 'v3', n: 12 },
+      fl: { name: 'پایه‌های کاهش چربی', goal: 'کاهش چربی', desc: 'هوازی + قدرتی', weeks: 6, s: 3, v: 'v2', n: 5 },
+      sa: { name: 'بلوک قدرتی A', goal: 'قدرت', desc: 'تکرار کم روی حرکات اصلی', weeks: 6, s: 4, v: 'v1', n: 2 },
+      fd: { name: 'پایه — ۴ هفته', goal: 'آمادگی عمومی', desc: 'تازه‌کارها · اول تکنیک', weeks: 4, s: 3, v: 'v4', n: 2 },
+      dl: { name: 'هفته دیلود', goal: 'ریکاوری', desc: 'حجم کمتر', weeks: 1, s: 3, v: 'v1', n: 0 }
+    };
+    const id = (window.blParam && window.blParam('id')) || 'mg';
+    const p = P[id] || P.mg;
+    const { upd, pick, updated, ver } = this.state;
+    const link = { label: 'کپی از v3', tone: 'info', icon: 'link' };
+    const copies = [
+      { id: 'ar', a: { name: 'علی رستمی', sub: 'شروع ۱۰ شهریور' }, k: link, w: 'هفته ۴ از ۸', c: 96 },
+      { id: 'rk', a: { name: 'رضا کریمی', sub: 'شروع ۱۰ شهریور' }, k: link, w: 'هفته ۴ از ۸', c: 78 },
+      { id: 'ah', a: { name: 'امیر حسینی', sub: 'شروع ۱۰ شهریور' }, k: { label: 'شخصی‌سازی‌شده · ۲ تغییر', tone: 'brand', icon: 'git-branch' }, w: 'هفته ۴ از ۸', c: 88, custom: true },
+      { id: 'kt', a: { name: 'کیان تهرانی', sub: 'شروع ۳۰ شهریور' }, k: link, w: 'هفته ۱ از ۸', c: 100 },
+      { id: 'pn', a: { name: 'پریسا نوری', sub: 'شروع ۲۰ مرداد' }, k: updated.includes('pn') ? link : { label: 'کپی از v2 · v3 موجود است', tone: 'warning', icon: 'refresh' }, w: 'متوقف در هفته ۳', c: null, old: !updated.includes('pn') }
+    ];
+    const focus = ['تکنیک و حجم پایه', 'حجم پایه', 'افزایش', 'افزایش', 'اضافه‌بار', 'اضافه‌بار', 'اوج', 'دیلود و آزمون'];
+    const sets = [64, 68, 70, 72, 76, 78, 72, 40], rpe = ['۷', '۷', '۷–۸', '۸', '۸', '۸–۹', '۹', '۶ · آزمون 1RM'];
+    const vers = [
+      { key: 'v3', icon: 'layers', title: 'v3 · فعلی', sub: '۲۳ شهریور · هفته ۵–۶ سنگین‌تر، آزمون دیلود اضافه شد', badge: 'فعلی' },
+      { key: 'v2', icon: 'history', title: 'v2', sub: '۱۲ خرداد · ' + (updated.includes('pn') ? 'هیچ ورزشکاری روی آن نیست' : '۱ ورزشکار هنوز روی آن است') },
+      { key: 'v1', icon: 'history', title: 'v1', sub: '۲۲ دی · نسخه اولیه' }
+    ];
+    const updList = copies.filter(c => c.old || c.custom);
+    const vObj = vers.find(v => v.key === ver);
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, p.name],
+      title: p.name,
+      subtitle: p.desc + ' · ' + fa(p.weeks) + ' هفته · ' + fa(p.s) + ' جلسه در هفته · فیتنس و قدرتی',
+      badges: [{ label: 'قالب ' + p.v, tone: 'neutral', icon: 'layers' }],
+      assignTo: 'coach:assign?id=' + id,
+      duplicate: () => window.blGo('coach:programs', { title: 'قالب کپی شد', desc: '«' + p.name + ' (کپی)» در پیش‌نویس‌ها قرار گرفت.' }),
+      copiesSub: fa(p.n) + ' ورزشکار · ' + fa(copies.length) + ' نمایش داده شده',
+      openUpdate: () => this.setState({ upd: true }),
+      copyCols: [{ key: 'a', label: 'ورزشکار', type: 'person' }, { key: 'k', label: 'نسخه', type: 'badge' }, { key: 'w', label: 'پیشرفت' }, { key: 'c', label: 'انجام تمرین', type: 'progress' }],
+      copies: copies.map(c => ({ ...c, to: c.custom ? 'coach:customize' : 'coach:athlete' })),
+      weekCols: [{ key: 'w', label: 'هفته' }, { key: 'f', label: 'تمرکز' }, { key: 's', label: 'حجم', align: 'right' }, { key: 'r', label: 'شدت' }],
+      weekRows: focus.slice(0, p.weeks).map((f, i) => ({ id: String(i), w: 'هفته ' + fa(i + 1), f, s: fa(sets[i]) + ' ست', r: 'RPE ' + rpe[i], to: 'coach:program-builder' })),
+      one: 1,
+      about: [{ label: 'هدف', value: p.goal }, { label: 'سطح', value: 'متوسط' }, { label: 'تجهیزات', value: 'باشگاه کامل' }, { label: 'ایجاد', value: '۲۲ دی ۱۴۰۴' }],
+      versions: vers.map(v => ({ ...v, badge: v.badge || '', open: () => this.setState({ ver: v.key }) })),
+      updOpen: upd,
+      updList: updList.map(c => ({ label: c.a.name, desc: c.custom ? 'شخصی‌سازی‌شده — بازنویسی نمی‌شود' : c.k.label + ' · ' + c.w, on: !c.custom && pick.includes(c.id), locked: !!c.custom, toggle: () => this.setState({ pick: pick.includes(c.id) ? pick.filter(x => x !== c.id) : [...pick, c.id] }) })),
+      updNone: pick.filter(x => !updated.includes(x)).length === 0,
+      updLabel: 'به‌روزرسانی ' + fa(pick.filter(x => !updated.includes(x)).length) + ' نسخه',
+      doUpdate: () => { const n = pick.filter(x => !updated.includes(x)); this.setState({ updated: [...updated, ...n], upd: false, pick: [] }); window.blToast('نسخه‌ها به‌روز شد', fa(n.length) + ' ورزشکار از هفته بعد v3 را می‌گیرند.'); },
+      closeUpdate: () => this.setState({ upd: false }),
+      verOpen: !!vObj,
+      verTitle: vObj ? 'نسخه ' + vObj.title : '',
+      verDesc: vObj ? vObj.sub : '',
+      verPrimary: ver === 'v3' ? 'باز کردن در برنامه‌ساز' : 'بازگردانی به‌عنوان پیش‌نویس',
+      verItems: [{ label: 'هفته‌ها', value: fa(p.weeks) }, { label: 'جلسه در هفته', value: fa(p.s) }, { label: 'حجم کل', value: fa(sets.slice(0, p.weeks).reduce((a, b) => a + b, 0) - (ver === 'v3' ? 0 : ver === 'v2' ? 24 : 40)) + ' ست' }],
+      verAction: () => { if (ver === 'v3') return window.blGo('coach:program-builder'); this.setState({ ver: null }); window.blToast('پیش‌نویس ساخته شد', 'نسخه ' + ver + ' به‌عنوان پیش‌نویس جدید در برنامه‌ها قرار گرفت.'); },
+      closeVer: () => this.setState({ ver: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

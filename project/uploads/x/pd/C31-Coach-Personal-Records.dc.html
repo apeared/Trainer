@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>31 Coach · Personal records</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 1080px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="analytics" counts="{{v716}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v717}}" unread="{{v718}}" search="{{v719}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Personal records" subtitle="Detected automatically when a logged value beats the athlete’s previous best for the same exercise and rep range"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download">Export</x-import></x-import><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.PRCard" exercise="Ali Rostami · Bench press" type="8-rep max" date="Today, 08:31" value="67.5" unit="kg" previous="65 kg" delta="{{v705}}" is-new="{{v706}}"></x-import><x-import component-from-global-scope="Baseline.PRCard" exercise="Neda Jafari · Back squat" type="5-rep max" date="Mon 21 Sep" value="62.5" unit="kg" previous="60 kg" delta="{{v707}}" is-new="{{v708}}"></x-import><x-import component-from-global-scope="Baseline.PRCard" exercise="Hamid Rezaei · Deadlift" type="1-rep max" date="Sat 19 Sep" value="185" unit="kg" previous="180 kg" delta="{{v709}}" is-new="{{v710}}"></x-import></div><div style="display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="Baseline.SearchField" placeholder="Search athlete or exercise" style="width: 300px; display: block;"></x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{v711}}">All</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter">Strength</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter">Speed</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter">Power</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter">Endurance</x-import></div><x-import component-from-global-scope="Baseline.DataTable" columns="{{v712}}" rows="{{v713}}" sort="{{v714}}" pagination="{{v715}}"></x-import><p class="caption" style="margin: 0;color: var(--text-muted);">Times use “lower is better”: Sara’s 5 km change of −4.3% is an improvement.</p></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1440, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v705": 3.8, "v706": true, "v707": 4.2, "v708": true, "v709": 2.8, "v710": true, "v711": true, "v712": [{"key": "a", "label": "Athlete", "type": "person"}, {"key": "e", "label": "Exercise · record"}, {"key": "v", "label": "New best", "align": "right"}, {"key": "p", "label": "Previous", "align": "right"}, {"key": "d", "label": "Change", "type": "delta", "align": "right"}, {"key": "t", "label": "Date"}], "v713": [{"id": "1", "a": {"name": "Ali Rostami"}, "e": {"label": "Bench press", "sub": "8-rep max"}, "v": "67.5 kg", "p": "65 kg", "d": 3.8, "t": "Today", "highlight": true}, {"id": "2", "a": {"name": "Neda Jafari"}, "e": {"label": "Back squat", "sub": "5-rep max"}, "v": "62.5 kg", "p": "60 kg", "d": 4.2, "t": "Mon 21 Sep", "highlight": false}, {"id": "3", "a": {"name": "Hamid Rezaei"}, "e": {"label": "Deadlift", "sub": "1-rep max"}, "v": "185 kg", "p": "180 kg", "d": 2.8, "t": "Sat 19 Sep", "highlight": false}, {"id": "4", "a": {"name": "Ali Rostami"}, "e": {"label": "Bench press", "sub": "1-rep max"}, "v": "82.5 kg", "p": "80 kg", "d": 3.1, "t": "15 Sep", "highlight": false}, {"id": "5", "a": {"name": "Kian Tehrani"}, "e": {"label": "Vertical jump", "sub": "Best height"}, "v": "48 cm", "p": "45 cm", "d": 6.7, "t": "14 Sep", "highlight": false}, {"id": "6", "a": {"name": "Ali Rostami"}, "e": {"label": "Back squat", "sub": "1-rep max"}, "v": "110 kg", "p": "105 kg", "d": 4.8, "t": "8 Sep", "highlight": false}, {"id": "7", "a": {"name": "Sara Moradi"}, "e": {"label": "5 km run", "sub": "Best time"}, "v": "27:40", "p": "28:55", "d": -4.3, "t": "6 Sep", "highlight": false, "lowerIsBetter": true}], "v714": {"key": "t", "dir": "desc"}, "v715": {"label": "1–7 of 64 this year", "prevDisabled": true}, "v716": {"athletes": 24}, "v717": ["Analytics", "Personal records"], "v718": true, "v719": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

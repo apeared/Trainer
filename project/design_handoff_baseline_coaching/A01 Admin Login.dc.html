@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="01 Admin · Login" style="width:1440px;height:960px;position:relative;overflow:hidden;background-color:#0a0a0a;background-image:linear-gradient(135deg, rgba(10,10,10,0) 0%, rgba(10,10,10,0.6) 55%, #0a0a0a 90%), repeating-linear-gradient(45deg, transparent 0 38px, rgba(255,154,31,0.45) 38px 40px);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex:1 1 0;display:flex;align-items:center;justify-content:center;padding:48px;box-sizing:border-box;">
+    <div style="width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:32px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box;">
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <h2 style="margin:0;font-size:20px;line-height:32px;font-weight:600;">ورود به پنل مدیریت</h2>
+        <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">با حساب مدیر Baseline وارد شوید.</p>
+      </div>
+      <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" placeholder="name@example.com" type="email" on-change="{{ setEmail }}" error="{{ emailError }}" hint-size="100%,64px"></x-import>
+      <x-import component-from-global-scope="Baseline.TextField" label="رمز عبور" placeholder="رمز عبور خود را وارد کنید" type="password" on-change="{{ setPw }}" error="{{ pwError }}" hint-size="100%,64px"></x-import>
+      <x-import component-from-global-scope="Baseline.Checkbox" label="من را به خاطر بسپار" hint-size="100%,24px"></x-import>
+      <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" loading="{{ loading }}" on-click="{{ signIn }}" hint-size="100%,48px">ورود</x-import>
+      <a href="#" onClick="{{ forgot }}" style="font-size:14px;line-height:22px;font-weight:500;">رمز عبور را فراموش کرده‌اید؟</a>
+      <div style="height:1px;background:var(--border-subtle);"></div>
+      <div style="display:flex;gap:8px;align-items:flex-start;">
+        <x-import component-from-global-scope="Baseline.Icon" name="shield" size="{{ iconSize }}" color="text-muted" hint-size="16px,16px"></x-import>
+        <p style="margin:0;font-size:12px;line-height:20px;color:var(--text-muted);">دسترسی مدیر نیازمند تأیید دومرحله‌ای است. همه ورودها ثبت می‌شوند.</p>
+      </div>
+      <a href="C09%20Coach%20Login.dc.html" style="font-size:14px;line-height:22px;font-weight:500;">مربی هستید؟ ورود به فضای کاری مربی</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showError&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = { loading: false, email: '', pw: '', tried: false };
+  renderVals() {
+    const brand = this.props.brand ?? 'brand';
+    const { email, pw, tried } = this.state;
+    const emailBad = !/^\S+@\S+\.\S+$/.test(email);
+    return {
+      brand,
+      loading: this.state.loading,
+      setEmail: v => this.setState({ email: v }),
+      setPw: v => this.setState({ pw: v }),
+      emailError: tried && emailBad ? 'یک ایمیل معتبر وارد کنید.' : undefined,
+      pwError: this.props.showError ? 'ایمیل یا رمز عبور درست نیست. دوباره تلاش کنید.' : (tried && !pw ? 'رمز عبور را وارد کنید.' : undefined),
+      iconSize: 16,
+      forgot: e => { e.preventDefault(); window.blToast && window.blToast('لینک بازیابی ارسال شد', 'اگر این ایمیل ثبت شده باشد، لینک تغییر رمز برایتان ارسال می‌شود.'); },
+      signIn: () => {
+        if (emailBad || !pw) return this.setState({ tried: true });
+        this.setState({ loading: true });
+        setTimeout(() => window.blGo('admin:dashboard'), 700);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

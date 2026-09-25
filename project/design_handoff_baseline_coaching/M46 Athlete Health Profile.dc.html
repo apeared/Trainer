@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="46 Athlete · Health profile" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+  <x-import component-from-global-scope="Baseline.MobileHeader" back="پروفایل" back-to="m:profile" title="پروفایل سلامت" hint-size="100%,56px" style="display:block;"></x-import>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px;">
+    <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+      <x-import component-from-global-scope="Baseline.SensitiveSection" title="اطلاعات سلامت تو" access-note="فقط تو و مربی‌ات علی احمدی این را می‌بینید. هر بار مشاهده ثبت می‌شود." footer="{{ footer }}" hint-size="100%,360px">
+        <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ n1 }}" items="{{ items }}" hint-size="100%,300px"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Banner" tone="info" title="چرا مربی می‌پرسد" description="تا حرکات و وزنه‌ها را برایت ایمن تنظیم کند. فقط چیزی را بنویس که راحتی به اشتراک بگذاری." hint-size="100%,80px"></x-import>
+    </sc-if>
+    <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <sc-for list="{{ fields }}" as="f" hint-placeholder-count="7">
+          <x-import component-from-global-scope="Baseline.TextField" label="{{ f.label }}" value="{{ f.value }}" placeholder="{{ f.ph }}" optional="{{ true }}" on-change="{{ f.set }}" hint-size="100%,64px"></x-import>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+  <div style="padding:12px 16px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:8px;">
+    <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+      <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="lg" full-width="{{ true }}" icon="edit" on-click="{{ startEdit }}" hint-size="100%,52px">ویرایش اطلاعات سلامت</x-import>
+    </sc-if>
+    <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:8px;width:100%;">
+        <div style="flex:1;"><x-import component-from-global-scope="Baseline.Button" variant="ghost" size="lg" full-width="{{ true }}" on-click="{{ cancel }}" hint-size="100%,52px">انصراف</x-import></div>
+        <div style="flex:2;"><x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" on-click="{{ save }}" hint-size="100%,52px">ذخیره</x-import></div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const def = { cond: 'گزارش نشده', inj: 'گیرافتادگی شانه چپ (۱۴۰۳) · الان درد ندارد', med: 'هیچ', alg: '', res: 'پرس پشت گردن ممنوع', hist: 'آرتروسکوپی زانوی راست، ۱۳۹۸', note: '' };
+    let v = null; try { v = JSON.parse(localStorage.getItem('bl-m-health')); } catch (e) {}
+    this.state = { v: v || def, draft: null, updated: v ? 'امروز' : '۱۱ شهریور ۱۴۰۵' };
+  }
+  renderVals() {
+    const K = [['cond', 'بیماری‌ها', 'مثلاً آسم، دیابت'], ['inj', 'آسیب‌دیدگی‌ها', 'آسیب فعلی یا قبلی'], ['med', 'داروها', 'داروهای مصرفی'], ['alg', 'حساسیت‌ها', 'غذایی یا دارویی'], ['res', 'محدودیت‌های حرکتی', 'حرکاتی که نباید انجام دهی'], ['hist', 'سابقه پزشکی', 'جراحی یا بستری'], ['note', 'یادداشت', 'هر چیز دیگری برای مربی']];
+    const { v, draft, updated } = this.state;
+    return {
+      brand: this.props.brand ?? 'brand',
+      viewing: !draft, editing: !!draft, n1: 1,
+      footer: 'آخرین به‌روزرسانی توسط تو · ' + updated,
+      items: K.map(([k, label]) => ({ label, value: v[k] })),
+      fields: K.map(([k, label, ph]) => ({ label, ph, value: draft ? draft[k] : '', set: x => this.setState(s => ({ draft: { ...s.draft, [k]: x } })) })),
+      startEdit: () => this.setState({ draft: { ...v } }), cancel: () => this.setState({ draft: null }),
+      save: () => { try { localStorage.setItem('bl-m-health', JSON.stringify(draft)); } catch (e) {} this.setState({ v: draft, draft: null, updated: 'امروز' }); window.blToast('ذخیره شد', 'مربی‌ات از تغییر مطلع می‌شود.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

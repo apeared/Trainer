@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#ecedf0}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="S2 · Athlete app states" style="width:1760px;padding:48px;box-sizing:border-box;background:#ecedf0;color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;display:flex;flex-direction:column;gap:32px;">
+  <div style="display:flex;flex-direction:column;gap:4px;">
+    <span style="font-size:13px;line-height:20px;color:var(--text-muted);font-weight:600;">حالت‌های UX · اپ ورزشکار</span>
+    <h1 style="margin:0;font-size:32px;line-height:44px;font-weight:700;">حالت‌های اپ موبایل</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:var(--text-secondary);max-width:760px;">هر حالت روی همان اندازه واقعی صفحه طراحی شده. با «باز کردن صفحه» به صفحه زنده مربوط بروید.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,390px);gap:32px 40px;">
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">آفلاین حین ثبت ست</span><a href="{{ hLog }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">ثبت ادامه دارد؛ بعداً همگام می‌شود</span>
+      <div style="width:390px;height:760px;background:var(--surface);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" back="تمرین" back-to="m:workout" title="ثبت ست‌ها" hint-size="100%,56px" style="display:block;"></x-import>
+        <div style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.Banner" tone="warning" icon="wifi-off" title="اینترنت قطع است" description="ست‌ها روی همین گوشی ذخیره می‌شوند و با وصل شدن اینترنت همگام می‌شوند." hint-size="100%,80px"></x-import>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <x-import component-from-global-scope="Baseline.SetRow" header="{{ true }}" hint-size="100%,28px"></x-import>
+            <x-import component-from-global-scope="Baseline.SetRow" index="{{ n1 }}" previous="۶۰ × ۱۰" weight="60" reps="10" state="done" hint-size="100%,52px"></x-import>
+            <x-import component-from-global-scope="Baseline.SetRow" index="{{ n2 }}" previous="۶۰ × ۱۰" weight="60" reps="10" state="done" hint-size="100%,52px"></x-import>
+            <x-import component-from-global-scope="Baseline.SetRow" index="{{ n3 }}" previous="۶۲٫۵ × ۸" weight="62.5" reps="8" state="active" hint-size="100%,52px"></x-import>
+          </div>
+        </div>
+        <div style="padding:12px 16px 16px;border-top:1px solid var(--border);">
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" icon="check" on-click="{{ offlineSave }}" hint-size="100%,52px">ثبت ست ۳</x-import>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">همگام شد</span><a href="{{ hHome }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">تأیید آرام، بدون قطع کار</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" title="صبح بخیر، علی" hint-size="100%,100px" style="display:block;"></x-import>
+        <div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.Toast" tone="success" title="۳ ست همگام شد" description="مربی‌ات الان آن‌ها را می‌بیند." hint-size="100%,64px"></x-import>
+          <x-import component-from-global-scope="Baseline.WorkoutCard" variant="hero" eyebrow="تمرین امروز" title="سینه + پشت بازو" subtitle="هفته ۴ · روز ۲" exercises="{{ n4 }}" status="in-progress" sets-done="{{ n12 }}" sets-total="{{ n15 }}" cta-label="ادامه تمرین" cta-to="m:workout" hint-size="100%,200px"></x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="home" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">در حال بارگذاری</span><a href="{{ hHome }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">اسکلت به اندازه واقعی محتوا</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" title="صبح بخیر، علی" hint-size="100%,100px" style="display:block;"></x-import>
+        <div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.Skeleton" variant="rect" height="{{ n210 }}" hint-size="100%,210px"></x-import>
+          <x-import component-from-global-scope="Baseline.Skeleton" variant="card" hint-size="100%,120px"></x-import>
+          <x-import component-from-global-scope="Baseline.Skeleton" variant="list" lines="{{ n2 }}" hint-size="100%,100px"></x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="home" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">غیرفعال با دلیل</span><a href="{{ hWorkout }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">پایان تمرین حداقل یک ست ثبت‌شده می‌خواهد</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" back="خانه" back-to="m:home" title="تمرین امروز" hint-size="100%,56px" style="display:block;"></x-import>
+        <div style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.ProgressBar" label="پیشرفت" value="{{ n0 }}" max="{{ n15 }}" value-label="۰ از ۱۵ ست" size="lg" hint-size="100%,40px"></x-import>
+          <x-import component-from-global-scope="Baseline.Banner" tone="info" description="برای پایان تمرین حداقل یک ست ثبت کن، یا تمرین امروز را «رد شده» علامت بزن." hint-size="100%,64px"></x-import>
+        </div>
+        <div style="padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" disabled="{{ true }}" hint-size="100%,52px">پایان تمرین</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="lg" full-width="{{ true }}" on-click="{{ skipToday }}" hint-size="100%,52px">امروز را رد کن</x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="workout" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">خالی · هنوز برنامه‌ای نیست</span><a href="{{ hNutrition }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">می‌گوید چه کسی آن را می‌سازد</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" title="تغذیه" hint-size="100%,100px" style="display:block;"></x-import>
+        <div style="flex:1;padding:24px 16px;display:flex;flex-direction:column;justify-content:center;">
+          <x-import component-from-global-scope="Baseline.EmptyState" icon="utensils" title="هنوز برنامه غذایی نداری" description="مربی‌ات علی احمدی هنوز برنامه غذایی برایت اضافه نکرده. به محض اضافه شدن، اینجا نمایش داده می‌شود." action-label="پیام به مربی" on-action="{{ toChat }}" hint-size="100%,260px"></x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="nutrition" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">روز استراحت</span><a href="{{ hRecovery }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">خانه باز هم می‌گوید امروز چه کنم</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" title="صبح بخیر، علی" hint-size="100%,100px" style="display:block;"></x-import>
+        <div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.WorkoutCard" status="rest" eyebrow="جمعه · هفته ۴" title="روز استراحت" subtitle="خواب ۸ ساعت · آب ۲٫۵ لیتر · ۱۵ دقیقه کشش" hint-size="100%,140px"></x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="lg" full-width="{{ true }}" icon="moon" to="m:recovery" hint-size="100%,52px">ثبت چک‌این صبح</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="lg" full-width="{{ true }}" icon="ruler" to="m:measure" hint-size="100%,52px">اندازه‌گیری هفتگی</x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="home" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">خطا</span><a href="{{ hWorkout }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">آنچه ثبت شده حفظ می‌شود</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" back="خانه" back-to="m:home" title="تمرین امروز" hint-size="100%,56px" style="display:block;"></x-import>
+        <div style="flex:1;padding:24px 16px;display:flex;flex-direction:column;justify-content:center;">
+          <x-import component-from-global-scope="Baseline.ErrorState" title="تمرین امروز بارگذاری نشد" description="اتصال اینترنت را بررسی کن. هر چه ثبت کرده‌ای روی همین گوشی امن است." action-label="تلاش دوباره" on-action="{{ retry }}" hint-size="100%,240px"></x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.BottomNav" active="workout" hint-size="100%,72px" style="display:block;"></x-import>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">پیام ارسال نشد</span><a href="{{ hChat }}" style="font-size:13px;">باز کردن صفحه</a></div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-muted);">پیام حذف نمی‌شود؛ ارسال دوباره با یک لمس</span>
+      <div style="width:390px;height:760px;background:var(--background);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateZ(0);">
+        <x-import component-from-global-scope="Baseline.MobileHeader" back="خانه" back-to="m:home" title="مربی · علی احمدی" hint-size="100%,56px" style="display:block;"></x-import>
+        <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;">
+          <div style="align-self:flex-end;max-width:280px;padding:9px 13px;border-radius:14px 14px 4px 14px;background:var(--surface);border:1px solid var(--border);font-size:14px;line-height:23px;">امروز چک‌این صبح یادت نره.</div>
+          <div style="align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+            <div style="max-width:280px;padding:9px 13px;border-radius:14px 14px 14px 4px;background:var(--brand-primary-subtle);opacity:.7;font-size:14px;line-height:23px;">کوفتگی پا امروز ۷ بود.</div>
+            <button type="button" onClick="{{ resend }}" style="border:0;background:none;padding:4px;display:flex;gap:4px;align-items:center;color:var(--danger-text, #c0392b);font:500 12px/18px 'Vazirmatn',sans-serif;cursor:pointer;min-height:32px;white-space:nowrap;">
+              <x-import component-from-global-scope="Baseline.Icon" name="refresh" size="14" hint-size="14px,14px"></x-import>
+              <span>{{ resendLabel }}</span>
+            </button>
+          </div>
+        </div>
+        <div style="padding:10px 12px 14px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:6px;">
+          <div style="flex:1;min-height:44px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;box-sizing:border-box;font-size:14px;color:var(--text-muted);">پیام به مربی…</div>
+          <x-import component-from-global-scope="Baseline.IconButton" icon="send" label="ارسال" variant="primary" disabled="{{ true }}" hint-size="44px,44px"></x-import>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1760,&quot;height&quot;:1800},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { resent: false };
+  renderVals() {
+    const H = k => window.blHref ? window.blHref(k) : '#';
+    return {
+      brand: this.props.brand ?? 'brand',
+      n0: 0, n1: 1, n2: 2, n3: 3, n4: 4, n12: 12, n15: 15, n210: 210,
+      hLog: H('m:log'), hHome: H('m:home'), hWorkout: H('m:workout'), hNutrition: H('m:nutrition'), hRecovery: H('m:recovery'), hChat: H('m:chat'),
+      offlineSave: () => window.blToast('روی گوشی ذخیره شد', 'ست ۳ بعد از وصل شدن اینترنت همگام می‌شود.'),
+      skipToday: () => window.blToast('تمرین امروز رد شد', 'مربی‌ات مطلع می‌شود.'),
+      toChat: () => window.blGo('m:chat'),
+      retry: () => window.blGo('m:workout'),
+      resendLabel: this.state.resent ? 'در حال ارسال…' : 'ارسال نشد · تلاش دوباره',
+      resend: () => { this.setState({ resent: true }); setTimeout(() => { this.setState({ resent: false }); window.blToast('پیام ارسال شد', 'کوفتگی پا امروز ۷ بود.'); }, 900); }
+    };
+  }
+}
+</script>
+</body>
+</html>

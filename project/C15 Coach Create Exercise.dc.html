@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/exercises.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="15 Coach · Create exercise" style="width:1440px;min-height:1240px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="library" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="ایجاد حرکت" subtitle="در کتابخانه شما ذخیره می‌شود و در همه برنامه‌ها قابل استفاده است." back="کتابخانه حرکات" back-to="coach:library" hint-size="100%,80px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">اطلاعات پایه</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.TextField" label="نام حرکت" placeholder="مثلاً پرس سینه دست جمع" on-change="{{ setName }}" error="{{ nameErr }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="رشته" value="{{ sport }}" options="{{ sports }}" on-change="{{ setSport }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="دسته" placeholder="انتخاب کنید" options="{{ catOpts }}" on-change="{{ setCat }}" error="{{ catErr }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="تجهیزات" placeholder="انتخاب کنید" options="{{ equipOpts }}" on-change="{{ setEquip }}" error="{{ equipErr }}" hint-size="100%,64px"></x-import>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.Select" label="نوع اندازه‌گیری" value="{{ measure }}" options="{{ measureOpts }}" on-change="{{ setMeasure }}" hint="{{ measureHint }}" hint-size="100%,84px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="واحد" value="{{ unit }}" options="{{ unitOpts }}" on-change="{{ setUnit }}" hint-size="100%,64px"></x-import>
+            </div>
+            <x-import component-from-global-scope="Baseline.RadioGroup" label="سطح" direction="row" value="intermediate" options="{{ diffOpts }}" on-change="{{ setDiff }}" hint-size="100%,56px"></x-import>
+            <x-import component-from-global-scope="Baseline.TextField" label="توضیحات" multiline="{{ true }}" rows="{{ three }}" optional="{{ true }}" placeholder="مثلاً دست‌ها به عرض شانه تا فشار به پشت بازو منتقل شود. آرنج‌ها نزدیک بدن بماند." hint-size="100%,110px"></x-import>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">رسانه</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.FileUpload" label="ویدیوی آموزشی" optional="{{ true }}" state="{{ videoState }}" progress="{{ videoProgress }}" file-name="close-grip-bench.mp4" file-meta="MP4 · ۰:۴۰ · ۱۸ MB" hint="MP4 یا MOV، حداکثر ۶۰ ثانیه" on-browse="{{ uploadVideo }}" on-replace="{{ uploadVideo }}" on-remove="{{ removeVideo }}" hint-size="100%,120px"></x-import>
+              <x-import component-from-global-scope="Baseline.FileUpload" label="تصویر" optional="{{ true }}" state="{{ imageState }}" file-name="close-grip.jpg" file-meta="JPG · ۴:۳ · ۲۴۰ KB" hint="JPG یا PNG، نسبت ۴:۳" on-browse="{{ uploadImage }}" on-replace="{{ uploadImage }}" on-remove="{{ removeImage }}" hint-size="100%,120px"></x-import>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">آنچه ورزشکار ثبت می‌کند</h3>
+            <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">شاخص‌هایی را که هنگام ثبت این حرکت نمایش داده می‌شوند انتخاب کنید. شاخص‌های اختیاری هرگز مانع تکمیل تمرین نمی‌شوند.</p>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+              <sc-for list="{{ metricBoxes }}" as="m" hint-placeholder-count="9">
+                <x-import component-from-global-scope="Baseline.Checkbox" label="{{ m.label }}" description="{{ m.desc }}" checked="{{ m.on }}" on-change="{{ m.toggle }}" hint-size="100%,40px"></x-import>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+            <x-import component-from-global-scope="Baseline.Button" variant="ghost" to="coach:library" hint-size="80px,40px">انصراف</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="primary" disabled="{{ saveDisabled }}" loading="{{ saving }}" on-click="{{ save }}" hint-size="120px,40px">ذخیره حرکت</x-import>
+          </div>
+          <sc-if value="{{ uploadingNote }}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);text-align:left;">پس از پایان بارگذاری ویدیو، ذخیره فعال می‌شود.</p>
+          </sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+          <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">پیش‌نمایش کارت</h3>
+          <x-import component-from-global-scope="Baseline.ExerciseCard" name="{{ previewName }}" category="{{ previewCat }}" equipment="{{ previewEquip }}" sport="{{ sportLabel }}" difficulty="{{ previewDiff }}" has-video="{{ hasVideo }}" duration="۰:۴۰" metrics="{{ previewMetrics }}" usage="هنوز استفاده نشده" hint-size="100%,260px"></x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1240},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { name: '', sport: 'fitness', measure: 'load', unit: 'kg', cat: null, equip: null, diff: 'intermediate', video: 'idle', progress: 0, image: 'idle', metrics: ['sets', 'reps', 'weight', 'rest', 'rpe'], tried: false, saving: false };
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const CATS = window.BL_EX_CATS || {}, EQ = window.BL_EX_EQUIP || {}, DF = window.BL_EX_DIFF || {};
+    const { name, sport, measure, unit, cat, equip, diff, video, progress, image, metrics, tried, saving } = this.state;
+    const MEAS = {
+      load: { label: 'وزنه و تکرار', units: [['kg', 'کیلوگرم (kg)'], ['lb', 'پوند (lb)']], metrics: ['sets', 'reps', 'weight', 'rest', 'rpe'], hint: 'ورزشکار ست، تکرار و وزنه را ثبت می‌کند.' },
+      reps: { label: 'وزن بدن (فقط تکرار)', units: [['rep', 'تکرار']], metrics: ['sets', 'reps', 'rest'], hint: 'بدون وزنه؛ ست و تکرار ثبت می‌شود.' },
+      distance: { label: 'مسافت', units: [['m', 'متر (m)'], ['km', 'کیلومتر (km)']], metrics: ['distance', 'duration', 'pace', 'hr'], hint: 'ورزشکار مسافت، زمان و پیس را ثبت می‌کند.' },
+      time: { label: 'زمان', units: [['s', 'ثانیه'], ['min', 'دقیقه']], metrics: ['sets', 'duration', 'rest'], hint: 'مثلاً پلانک یا اینتروال؛ مدت هر ست ثبت می‌شود.' }
+    };
+    const SPORT_DEF = { fitness: 'load', running: 'distance', swimming: 'distance', cycling: 'distance' };
+    const M = [
+      ['sets', 'ست'], ['reps', 'تکرار'], ['weight', 'وزنه', 'kg'], ['rest', 'استراحت', 'ثانیه'], ['rpe', 'RPE', 'اختیاری، ۱ تا ۱۰'],
+      ['tempo', 'تمپو'], ['duration', 'مدت'], ['distance', 'مسافت', unit === 'km' ? 'km' : 'm'], ['pace', 'پیس', unit === 'km' ? 'دقیقه/km' : 'ثانیه/۱۰۰m'], ['hr', 'ضربان قلب', 'اختیاری']
+    ];
+    const labelOf = id => (M.find(m => m[0] === id) || [])[1];
+    const toggle = id => this.setState(s => ({ metrics: s.metrics.includes(id) ? s.metrics.filter(x => x !== id) : [...s.metrics, id] }));
+    const bad = { name: !name.trim(), cat: !cat, equip: !equip };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, 'حرکت جدید'],
+      three: 3,
+      setName: v => this.setState({ name: v }),
+      nameErr: tried && bad.name ? 'نام حرکت را وارد کنید.' : undefined,
+      sports: [{ value: 'fitness', label: 'فیتنس و قدرتی' }, { value: 'running', label: 'دویدن' }, { value: 'swimming', label: 'شنا' }, { value: 'cycling', label: 'دوچرخه‌سواری' }],
+      sport, sportLabel: { fitness: 'فیتنس', running: 'دویدن', swimming: 'شنا', cycling: 'دوچرخه‌سواری' }[sport],
+      setSport: v => { const m = SPORT_DEF[v] || 'load'; this.setState({ sport: v, measure: m, unit: MEAS[m].units[0][0], metrics: MEAS[m].metrics }); },
+      measure, measureOpts: Object.keys(MEAS).map(k => ({ value: k, label: MEAS[k].label })), measureHint: MEAS[measure].hint,
+      setMeasure: v => this.setState({ measure: v, unit: MEAS[v].units[0][0], metrics: MEAS[v].metrics }),
+      unit, unitOpts: MEAS[measure].units.map(([v, l]) => ({ value: v, label: l })), setUnit: v => this.setState({ unit: v }),
+      catOpts: Object.keys(CATS).map(k => ({ value: k, label: CATS[k] })), setCat: v => this.setState({ cat: v }),
+      catErr: tried && bad.cat ? 'دسته را انتخاب کنید.' : undefined,
+      equipOpts: Object.keys(EQ).map(k => ({ value: k, label: EQ[k] })), setEquip: v => this.setState({ equip: v }),
+      equipErr: tried && bad.equip ? 'تجهیزات را انتخاب کنید.' : undefined,
+      diffOpts: [{ value: 'beginner', label: 'مبتدی' }, { value: 'intermediate', label: 'متوسط' }, { value: 'advanced', label: 'پیشرفته' }],
+      setDiff: v => this.setState({ diff: v }),
+      videoState: video, videoProgress: progress,
+      uploadVideo: () => {
+        clearInterval(this.timer); this.setState({ video: 'uploading', progress: 0 });
+        this.timer = setInterval(() => this.setState(s => {
+          const p = Math.min(100, s.progress + 12);
+          if (p >= 100) { clearInterval(this.timer); window.blToast('ویدیو بارگذاری شد'); return { progress: 100, video: 'done' }; }
+          return { progress: p };
+        }), 250);
+      },
+      removeVideo: () => this.setState({ video: 'idle', progress: 0 }),
+      imageState: image,
+      uploadImage: () => { this.setState({ image: 'uploading' }); setTimeout(() => this.setState({ image: 'done' }), 700); },
+      removeImage: () => this.setState({ image: 'idle' }),
+      metricBoxes: M.map(([id, label, desc]) => ({ label, desc, on: metrics.includes(id), toggle: () => toggle(id) })),
+      saveDisabled: video === 'uploading',
+      uploadingNote: video === 'uploading',
+      saving,
+      save: () => {
+        if (bad.name || bad.cat || bad.equip) return this.setState({ tried: true });
+        if (!metrics.length) return window.blToast('شاخصی انتخاب نشده', 'حداقل یک شاخص برای ثبت انتخاب کنید.', 'error');
+        this.setState({ saving: true });
+        window.blAddExercise && window.blAddExercise({ id: 'new' + Date.now(), name: name.trim(), cat, equip, diff, sport, measure, unit, video: video === 'done', dur: video === 'done' ? '0:40' : undefined, metrics: metrics.map(labelOf), used: 0 });
+        setTimeout(() => window.blGo('coach:library', { title: 'حرکت ذخیره شد', desc: '«' + name.trim() + '» به کتابخانه اضافه شد.' }), 500);
+      },
+      previewName: name.trim() || 'نام حرکت',
+      previewCat: cat ? CATS[cat] : 'دسته',
+      previewEquip: equip ? EQ[equip] : 'تجهیزات',
+      previewDiff: DF[diff],
+      hasVideo: video === 'done',
+      previewMetrics: metrics.map(labelOf)
+    };
+  }
+}
+</script>
+</body>
+</html>

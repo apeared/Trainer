@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="47 Athlete · Chat" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+  <x-import component-from-global-scope="Baseline.MobileHeader" back="خانه" back-to="m:home" title="مربی · علی احمدی" hint-size="100%,56px" style="display:block;"></x-import>
+  <div style="padding:6px 16px;font-size:12px;line-height:18px;color:var(--text-muted);background:var(--surface);border-bottom:1px solid var(--border-subtle);">معمولاً ظرف چند ساعت پاسخ می‌دهد · ساعات سکوت ۲۲ تا ۷</div>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;">
+    <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="5">
+      <sc-if value="{{ m.isDay }}" hint-placeholder-val="{{ false }}">
+        <div style="align-self:center;font-size:11px;line-height:16px;color:var(--text-muted);background:var(--surface-sunken);padding:2px 10px;border-radius:10px;">{{ m.text }}</div>
+      </sc-if>
+      <sc-if value="{{ m.isMsg }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;align-items:{{ m.align }};gap:3px;">
+          <div style="max-width:280px;padding:9px 13px;border-radius:{{ m.radius }};background:{{ m.bg }};border:{{ m.border }};display:flex;flex-direction:column;gap:6px;">
+            <sc-if value="{{ m.hasRef }}" hint-placeholder-val="{{ false }}">
+              <a href="{{ m.refHref }}" style="display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--border-subtle);color:var(--text-primary);text-decoration:none;">
+                <x-import component-from-global-scope="Baseline.Icon" name="dumbbell" size="16" hint-size="16px,16px"></x-import>
+                <span style="font-size:12px;line-height:18px;font-weight:600;">{{ m.refTitle }}</span>
+              </a>
+            </sc-if>
+            <sc-if value="{{ m.hasFile }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--border-subtle);">
+                <x-import component-from-global-scope="Baseline.Icon" name="image" size="16" hint-size="16px,16px"></x-import>
+                <span style="font-size:12px;line-height:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ m.fileName }}</span>
+              </div>
+            </sc-if>
+            <sc-if value="{{ m.hasText }}" hint-placeholder-val="{{ true }}">
+              <span style="font-size:14px;line-height:23px;white-space:pre-wrap;">{{ m.text }}</span>
+            </sc-if>
+          </div>
+          <span style="font-size:11px;line-height:16px;color:var(--text-muted);padding:0 4px;">{{ m.meta }}</span>
+        </div>
+      </sc-if>
+    </sc-for>
+    <sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}">
+      <span style="align-self:flex-end;font-size:12px;line-height:18px;color:var(--text-muted);">مربی در حال نوشتن…</span>
+    </sc-if>
+  </div>
+  <div style="padding:10px 12px 14px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+    <sc-if value="{{ hasAttach }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:8px;align-items:center;padding:4px 10px;border-radius:8px;background:var(--surface-sunken);align-self:flex-start;max-width:100%;">
+        <span style="font-size:12px;line-height:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ attachLabel }}</span>
+        <button type="button" onClick="{{ clearAttach }}" title="حذف" style="border:0;background:none;color:var(--text-muted);cursor:pointer;font-size:16px;min-width:24px;">×</button>
+      </div>
+    </sc-if>
+    <div style="display:flex;gap:6px;align-items:flex-end;">
+      <label title="پیوست عکس" style="width:44px;height:44px;flex-shrink:0;border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);">
+        <input type="file" accept="image/*,.pdf" onChange="{{ pickFile }}" style="display:none;"></input>
+        <x-import component-from-global-scope="Baseline.Icon" name="image" size="20" hint-size="20px,20px"></x-import>
+      </label>
+      <textarea value="{{ draft }}" onChange="{{ setDraft }}" rows="1" placeholder="پیام به مربی…" style="flex:1;min-width:0;min-height:44px;max-height:110px;resize:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font:400 14px/22px 'Vazirmatn',sans-serif;color:var(--text-primary);background:var(--surface);outline:none;box-sizing:border-box;" style-focus="border-color:var(--brand-primary);"></textarea>
+      <x-import component-from-global-scope="Baseline.IconButton" icon="send" label="ارسال" variant="primary" disabled="{{ cantSend }}" on-click="{{ send }}" hint-size="44px,44px"></x-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('bl-m-chat')); } catch (e) {}
+    this.state = { msgs: saved || [{ d: 'دیروز' }, { from: 'c', t: 'سلام علی، برنامه هفته ۴ آپدیت شد. پرس سینه ست آخر رو ۶۷٫۵ بزن.', at: '۲۱:۰۴' }, { from: 'a', t: 'چشم مربی 💪', at: '۲۱:۱۲' }, { d: 'امروز' }, { from: 'c', t: 'امروز چک‌این صبح یادت نره. کوفتگی پا رو هم بنویس.', at: '۰۷:۰۵' }], draft: '', attach: null, typing: false };
+  }
+  componentWillUnmount() { clearTimeout(this.t1); clearTimeout(this.t2); }
+  persist(msgs) { try { localStorage.setItem('bl-m-chat', JSON.stringify(msgs)); } catch (e) {} }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const now = () => { const d = new Date(); return fa(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')); };
+    const { msgs, draft, attach, typing } = this.state;
+    const send = () => {
+      const t = draft.trim(); if (!t && !attach) return;
+      const m = { from: 'a', t, at: now() }; if (attach) m.file = attach;
+      const nm = [...msgs]; if (!nm.some(x => x.d === 'امروز')) nm.push({ d: 'امروز' }); nm.push(m);
+      this.setState({ msgs: nm, draft: '', attach: null }); this.persist(nm);
+      this.t1 = setTimeout(() => this.setState({ typing: true }), 1000);
+      this.t2 = setTimeout(() => this.setState(s => { const r = [...s.msgs, { from: 'c', t: 'دریافت شد 👍 بعد از تمرین جزئیاتش رو بررسی می‌کنم.', at: now() }]; this.persist(r); return { typing: false, msgs: r }; }), 2800);
+    };
+    return {
+      brand: this.props.brand ?? 'brand',
+      msgs: msgs.map(m => m.d ? { isDay: true, isMsg: false, text: m.d } : { isDay: false, isMsg: true, text: m.t, hasText: !!m.t, align: m.from === 'a' ? 'flex-start' : 'flex-end', bg: m.from === 'a' ? 'var(--brand-primary-subtle)' : 'var(--surface)', border: m.from === 'a' ? '1px solid transparent' : '1px solid var(--border)', radius: m.from === 'a' ? '14px 14px 14px 4px' : '14px 14px 4px 14px', meta: (m.from === 'a' ? 'تو · ' : 'مربی · ') + m.at, hasRef: !!m.ref, refTitle: m.ref || '', refHref: window.blHref ? window.blHref('m:workout') : '#', hasFile: !!m.file, fileName: m.file || '' }),
+      typing, draft, setDraft: e => this.setState({ draft: e.target.value }),
+      hasAttach: !!attach, attachLabel: attach ? 'فایل: ' + attach : '', clearAttach: () => this.setState({ attach: null }),
+      pickFile: e => { const f = e.target.files && e.target.files[0]; if (f) this.setState({ attach: f.name }); e.target.value = ''; },
+      cantSend: !draft.trim() && !attach, send
+    };
+  }
+}
+</script>
+</body>
+</html>

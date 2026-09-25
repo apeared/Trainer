@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="42 Athlete · Measurements" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+  <x-import component-from-global-scope="Baseline.MobileHeader" back="پیشرفت" back-to="m:progress" title="اندازه‌گیری بدن" hint-size="100%,56px" style="display:block;"></x-import>
+  <div style="padding:4px 16px 8px;">
+    <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ tabs }}" value="{{ tab }}" full-width="{{ true }}" label="بخش" on-change="{{ setTab }}" hint-size="100%,36px"></x-import>
+  </div>
+  <sc-if value="{{ isNew }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--border);">
+        <x-import component-from-global-scope="Baseline.Icon" name="calendar" size="18" hint-size="18px,18px"></x-import>
+        <div style="display:flex;flex-direction:column;flex:1;min-width:0;">
+          <span style="font-size:13px;line-height:20px;font-weight:600;">برنامه مربی: هر هفته، جمعه‌ها</span>
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ dueLabel }}</span>
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">صبح، ناشتا و قبل از تمرین اندازه بگیر. هر فیلدی را نداری خالی بگذار.</p>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+        <sc-for list="{{ fields }}" as="f" hint-placeholder-count="10">
+          <x-import component-from-global-scope="Baseline.TextField" label="{{ f.label }}" value="{{ f.value }}" suffix="{{ f.unit }}" placeholder="{{ f.ph }}" input-mode="decimal" size="sm" on-change="{{ f.set }}" hint-size="100%,60px"></x-import>
+        </sc-for>
+      </div>
+    </div>
+    <div style="padding:12px 16px 16px;background:var(--surface);border-top:1px solid var(--border);">
+      <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" disabled="{{ empty }}" on-click="{{ save }}" hint-size="100%,52px">{{ saveLabel }}</x-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isHist }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:10px;">
+      <sc-for list="{{ hist }}" as="h" hint-placeholder-count="5">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 14px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span style="font-size:14px;line-height:22px;font-weight:600;flex:1;">{{ h.date }}</span>
+            <x-import component-from-global-scope="Baseline.Badge" tone="{{ h.tone }}" icon="{{ h.icon }}" size="sm" hint-size="100px,24px">{{ h.by }}</x-import>
+          </div>
+          <span style="font-size:13px;line-height:20px;color:var(--text-secondary);">{{ h.summary }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    let extra = []; try { extra = JSON.parse(localStorage.getItem('bl-m-measures')) || []; } catch (e) {}
+    this.state = { tab: 'new', draft: {}, extra };
+  }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const en = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.').replace(/[^\d.]/g, '');
+    const F = [['h', 'قد', 'cm', 181], ['w', 'وزن', 'kg', 82.4], ['f', 'چربی بدن', '٪', 14.8], ['m', 'توده عضلانی', 'kg', 39.6], ['ch', 'سینه', 'cm', 104], ['wa', 'دور کمر', 'cm', 82], ['ar', 'بازو', 'cm', 37.5], ['th', 'ران', 'cm', 60], ['hi', 'باسن', 'cm', 98], ['ca', 'ساق', 'cm', 38.5], ['ne', 'گردن', 'cm', 39]];
+    const { tab, draft, extra } = this.state;
+    const base = [
+      { date: '۳۰ شهریور', by: 'a', v: { w: 82.4, f: 14.8, wa: 82 }, n: 9 },
+      { date: '۲۲ شهریور', by: 'c', v: { w: 81.9, f: 15.3, wa: 82.5 }, n: 10 },
+      { date: '۸ شهریور', by: 'a', v: { w: 81.2, f: 15.5, wa: 82.5 }, n: 10 },
+      { date: '۱۱ مرداد', by: 'a', v: { w: 80.4, f: 15.7, wa: 82.5 }, n: 10 },
+      { date: '۲۸ تیر', by: 'c', v: { w: 79.8, f: 16.0, wa: 82.5 }, n: 10 }
+    ];
+    const all = [...extra, ...base];
+    const vals = Object.keys(draft).filter(k => +en(draft[k]) > 0);
+    const done = extra.length > 0;
+    return {
+      brand: this.props.brand ?? 'brand',
+      tabs: [{ value: 'new', label: 'ثبت جدید' }, { value: 'hist', label: 'سابقه' }], tab, setTab: v => this.setState({ tab: v }),
+      isNew: tab === 'new', isHist: tab === 'hist',
+      dueLabel: done ? 'اندازه‌گیری این هفته ثبت شد · بعدی جمعه ۱۱ مهر' : 'موعد این هفته: جمعه ۴ مهر · یادآوری ۸ صبح',
+      fields: F.map(([k, label, unit, last]) => ({ label, unit, value: draft[k] || '', ph: 'قبلی ' + fa(last), set: v => this.setState(s => ({ draft: { ...s.draft, [k]: v } })) })),
+      empty: vals.length === 0, saveLabel: vals.length ? 'ثبت ' + fa(vals.length) + ' شاخص' : 'ثبت اندازه‌گیری',
+      save: () => {
+        const v = {}; vals.forEach(k => v[k] = +en(draft[k]));
+        const ne = [{ date: 'امروز', by: 'a', v, n: vals.length }, ...extra];
+        try { localStorage.setItem('bl-m-measures', JSON.stringify(ne)); localStorage.setItem('bl-m-measured', '1'); } catch (e) {}
+        this.setState({ extra: ne, draft: {}, tab: 'hist' });
+        window.blToast('اندازه‌گیری ثبت شد', 'مربی‌ات آن را در بخش ترکیب بدن می‌بیند.');
+      },
+      hist: all.map(h => ({ date: h.date, by: h.by === 'a' ? 'ثبت توسط تو' : 'ثبت توسط مربی', tone: h.by === 'a' ? 'neutral' : 'info', icon: h.by === 'a' ? 'user' : 'shield',
+        summary: [h.v.w != null ? 'وزن ' + fa(h.v.w) + ' kg' : null, h.v.f != null ? 'چربی ' + fa(h.v.f) + '٪' : null, h.v.wa != null ? 'کمر ' + fa(h.v.wa) + ' cm' : null].filter(Boolean).join(' · ') + ' · ' + fa(h.n) + ' از ۱۱ شاخص' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

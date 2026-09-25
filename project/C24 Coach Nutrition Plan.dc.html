@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="24 Coach · Nutrition plan" style="width:1440px;min-height:1120px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="nutrition" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="تغذیه · علی رستمی" subtitle="عضله‌سازی · به‌روزرسانی ۱۰ شهریور · کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود" back="علی رستمی" back-to="coach:athlete" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="copy" on-click="{{ openCopy }}" hint-size="130px,40px">کپی برنامه برای…</x-import>
+        <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit" on-click="{{ startEdit }}" hint-size="120px,40px">ویرایش برنامه</x-import>
+        </sc-if>
+        <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" on-click="{{ cancelEdit }}" hint-size="80px,40px">انصراف</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save" loading="{{ saving }}" on-click="{{ saveEdit }}" hint-size="100px,40px">ذخیره</x-import>
+        </sc-if>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <div style="display:flex;gap:16px;align-items:center;">
+              <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">اهداف روزانه</h3>
+              <div style="flex:1;"></div>
+              <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ kcalCheck }}</p>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:start;">
+              <sc-for list="{{ targets }}" as="t" hint-placeholder-count="5">
+                <x-import component-from-global-scope="Baseline.TextField" label="{{ t.label }}" value="{{ t.value }}" suffix="{{ t.unit }}" disabled="{{ viewing }}" on-change="{{ t.set }}" hint-size="100%,64px"></x-import>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <sc-for list="{{ meals }}" as="m" hint-placeholder-count="4">
+              <article style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px 20px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+                <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <span style="font-size:16px;line-height:24px;font-weight:600;">{{ m.meal }}</span>
+                    <span style="font-size:13px;line-height:20px;color:var(--text-muted);">{{ m.time }}</span>
+                    <div style="flex:1;"></div>
+                    <x-import component-from-global-scope="Baseline.Badge" tone="{{ m.tone }}" icon="{{ m.icon }}" size="sm" hint-size="80px,22px">{{ m.stLabel }}</x-import>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 32px;gap:8px;align-items:end;">
+                    <x-import component-from-global-scope="Baseline.TextField" label="وعده" value="{{ m.meal }}" placeholder="مثلاً میان‌وعده" on-change="{{ m.setMeal }}" size="sm" hint-size="100%,56px"></x-import>
+                    <x-import component-from-global-scope="Baseline.TextField" label="ساعت" value="{{ m.time }}" placeholder="۰۷:۳۰" on-change="{{ m.setTime }}" size="sm" hint-size="100%,56px"></x-import>
+                    <button type="button" onClick="{{ m.remove }}" title="حذف وعده" style="width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--text-muted);cursor:pointer;font-size:18px;" style-hover="background:var(--surface-sunken);color:var(--error, #c62828);">×</button>
+                  </div>
+                </sc-if>
+                <div style="display:flex;flex-direction:column;border:1px solid var(--border-subtle, var(--border));border-radius:var(--radius-sm);overflow:hidden;">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 130px 100px 32px;gap:12px;align-items:center;padding:8px 12px;background:var(--surface-sunken);">
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);font-weight:500;">غذا</span>
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);font-weight:500;">مقدار (گرم)</span>
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);font-weight:500;">کالری در ۱۰۰ گرم</span>
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);font-weight:500;">کالری</span>
+                    <span></span>
+                  </div>
+                  <sc-for list="{{ m.foods }}" as="f" hint-placeholder-count="3">
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 130px 100px 32px;gap:12px;align-items:center;min-height:44px;padding:4px 12px;border-top:1px solid var(--border-subtle, var(--border));">
+                      <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+                        <span style="font-size:14px;line-height:22px;min-width:0;">{{ f.name }}</span>
+                        <span style="font:400 14px/22px 'Vazirmatn',sans-serif;color:var(--text-secondary);">{{ f.gFa }}</span>
+                        <span style="font:400 14px/22px 'Vazirmatn',sans-serif;color:var(--text-secondary);">{{ f.k100Fa }}</span>
+                        <span style="font:600 14px/22px 'Vazirmatn',sans-serif;">{{ f.kcalFa }}</span>
+                        <span></span>
+                      </sc-if>
+                      <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+                        <input value="{{ f.name }}" onChange="{{ f.setName }}" placeholder="مثلاً سینه مرغ" style="width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);font:400 14px/20px 'Vazirmatn',sans-serif;">
+                        <input value="{{ f.g }}" onChange="{{ f.setG }}" inputMode="decimal" placeholder="۱۵۰" style="width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);font:400 14px/20px 'Vazirmatn',sans-serif;">
+                        <input value="{{ f.k100 }}" onChange="{{ f.setK }}" inputMode="decimal" placeholder="۱۶۵" style="width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);font:400 14px/20px 'Vazirmatn',sans-serif;">
+                        <span style="font:600 14px/22px 'Vazirmatn',sans-serif;">{{ f.kcalFa }}</span>
+                        <button type="button" onClick="{{ f.remove }}" title="حذف غذا" style="width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--text-muted);cursor:pointer;font-size:16px;" style-hover="background:var(--surface-sunken);color:var(--error, #c62828);">×</button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 100px 32px;gap:12px;align-items:center;min-height:44px;padding:4px 12px;border-top:1px solid var(--border);background:var(--surface-sunken);">
+                    <div style="display:flex;align-items:center;min-width:0;">
+                      <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+                        <button type="button" onClick="{{ m.addFood }}" style="border:0;background:none;padding:4px 0;color:var(--brand-primary-text);font:600 13px/20px 'Vazirmatn',sans-serif;cursor:pointer;">+ افزودن غذا</button>
+                      </sc-if>
+                      <sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+                        <span style="font-size:13px;line-height:20px;font-weight:600;">جمع {{ m.meal }}</span>
+                      </sc-if>
+                    </div>
+                    <span style="font:700 15px/22px 'Vazirmatn',sans-serif;white-space:nowrap;">{{ m.totalFa }}</span>
+                    <span></span>
+                  </div>
+                </div>
+              </article>
+            </sc-for>
+            <div style="display:flex;gap:12px;align-items:center;padding:14px 20px;border-radius:var(--radius-md);background:var(--brand-primary-subtle);">
+              <span style="font-size:15px;line-height:22px;font-weight:600;">کالری کل روز</span>
+              <div style="flex:1;"></div>
+              <span style="font-size:13px;line-height:20px;color:var(--text-secondary);">{{ dayCheck }}</span>
+              <span style="font:700 18px/26px 'Vazirmatn',sans-serif;white-space:nowrap;">{{ dayTotalFa }}</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;">
+            <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="plus" on-click="{{ addMeal }}" hint-size="120px,40px">افزودن وعده</x-import>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">ورزشکار هر وعده را «رعایت شد»، «تا حدی» یا «رد شد» علامت می‌زند.</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="پایبندی" subtitle="{{ todaySub }}" hint-size="100%,300px">
+            <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+              <x-import component-from-global-scope="Baseline.ProgressBar" label="وعده‌های رعایت‌شده، ۳۰ روز" value="{{ adh }}" value-label="۸۷٪" target="{{ adhTarget }}" hint-size="100%,40px"></x-import>
+              <x-import component-from-global-scope="Baseline.BarChart" labels="{{ chartLabels }}" stacked="{{ true }}" height="{{ chartH }}" width="{{ chartW }}" series="{{ series }}" target="{{ chartTarget }}" hint-size="100%,160px"></x-import>
+              <x-import component-from-global-scope="Baseline.ChartLegend" items="{{ legend }}" hint-size="100%,20px"></x-import>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="امروز تا این لحظه" subtitle="از وعده‌های رعایت‌شده" hint-size="100%,180px">
+            <x-import component-from-global-scope="Baseline.MacroSummary" items="{{ today }}" hint-size="100%,140px"></x-import>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ copyOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="کپی برنامه تغذیه" description="اهداف و وعده‌ها برای ورزشکاران انتخاب‌شده کپی می‌شود. برنامه فعلی آن‌ها جایگزین خواهد شد." primary-label="{{ copyLabel }}" primary-disabled="{{ copyNone }}" secondary-label="انصراف" on-primary="{{ doCopy }}" on-close="{{ closeCopy }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <sc-for list="{{ copyList }}" as="c" hint-placeholder-count="5">
+          <x-import component-from-global-scope="Baseline.Checkbox" label="{{ c.name }}" description="{{ c.desc }}" checked="{{ c.on }}" on-change="{{ c.toggle }}" hint-size="100%,40px"></x-import>
+        </sc-for>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1120},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const plan = {
+      t: { kcal: '۲۶۰۰', p: '۱۶۰', c: '۳۰۰', f: '۷۵', w: '۲٫۵' },
+      meals: [
+        { id: 1, meal: 'صبحانه', time: '۰۷:۳۰', st: 'followed', foods: [['تخم‌مرغ', 150, 155], ['نان سبوس‌دار', 60, 250], ['شیر کم‌چرب', 250, 42], ['عسل', 15, 304]] },
+        { id: 2, meal: 'ناهار', time: '۱۳:۰۰', st: 'partial', foods: [['سینه مرغ گریل', 200, 165], ['برنج پخته', 200, 130], ['سالاد', 150, 20], ['روغن زیتون', 10, 884]] },
+        { id: 3, meal: 'میان‌وعده', time: '۱۶:۳۰', st: 'followed', foods: [['ماست یونانی', 200, 97], ['موز', 120, 89], ['آجیل مخلوط', 30, 607]] },
+        { id: 4, meal: 'شام', time: '۲۰:۳۰', st: 'unlogged', foods: [['ماهی سالمون', 180, 208], ['سیب‌زمینی آب‌پز', 250, 87], ['سبزیجات بخارپز', 150, 35]] }
+      ].map(m => ({ ...m, foods: m.foods.map(([name, g, k], i) => ({ id: m.id * 100 + i, name, g: String(g).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), k100: String(k).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) })) }))
+    };
+    this.state = { plan, draft: null, saving: false, copy: false, pick: [] };
+  }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const en = s => +String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.').replace(/[^\d.]/g, '') || 0;
+    const { plan, draft, saving, copy, pick } = this.state;
+    const cur = draft || plan, editing = !!draft;
+    const upd = fn => { const d = JSON.parse(JSON.stringify(draft)); fn(d); this.setState({ draft: d }); };
+    const ST = { followed: ['رعایت شد', 'success', 'check'], partial: ['تا حدی', 'warning', 'minus-circle'], skipped: ['رد شد', 'error', 'x'], unlogged: ['ثبت نشده', 'neutral', 'clock'] };
+    const macroKcal = en(cur.t.p) * 4 + en(cur.t.c) * 4 + en(cur.t.f) * 9, kcal = en(cur.t.kcal);
+    const diff = Math.round(macroKcal - kcal);
+    const ATH = [['rk', 'رضا کریمی', 'عضله‌سازی'], ['ah', 'امیر حسینی', 'عضله‌سازی'], ['kt', 'کیان تهرانی', 'عضله‌سازی'], ['sm', 'سارا مرادی', 'کاهش چربی'], ['nj', 'ندا جعفری', 'کاهش چربی']];
+    const fk = f => Math.round(en(f.g) * en(f.k100) / 100);
+    const ev = e => e && e.target ? e.target.value : e;
+    const mealRows = cur.meals.map((m, i) => {
+      const s = ST[m.st || 'unlogged'];
+      const total = m.foods.reduce((a, f) => a + fk(f), 0);
+      return { ...m, stLabel: s[0], tone: s[1], icon: s[2], totalFa: fa(total) + ' kcal', total,
+        foods: m.foods.map((f, j) => ({ ...f, gFa: f.g ? f.g + ' g' : '—', k100Fa: f.k100 || '—', kcalFa: fa(fk(f)),
+          setName: e => upd(d => { d.meals[i].foods[j].name = ev(e); }), setG: e => upd(d => { d.meals[i].foods[j].g = ev(e); }), setK: e => upd(d => { d.meals[i].foods[j].k100 = ev(e); }),
+          remove: () => upd(d => { d.meals[i].foods.splice(j, 1); }) })),
+        setMeal: v => upd(d => { d.meals[i].meal = v; }), setTime: v => upd(d => { d.meals[i].time = v; }),
+        addFood: () => upd(d => { d.meals[i].foods.push({ id: Date.now(), name: '', g: '', k100: '' }); }),
+        remove: () => upd(d => { d.meals.splice(i, 1); }) };
+    });
+    const dayTotal = mealRows.reduce((a, m) => a + m.total, 0);
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'تغذیه'],
+      badges: editing ? [{ label: 'در حال ویرایش', tone: 'info', icon: 'edit' }] : [],
+      viewing: !editing, editing, saving, two: 2,
+      startEdit: () => this.setState({ draft: JSON.parse(JSON.stringify(plan)) }),
+      cancelEdit: () => this.setState({ draft: null }),
+      saveEdit: () => { this.setState({ saving: true }); setTimeout(() => { this.setState({ plan: { ...draft, meals: draft.meals.map(m => ({ ...m, foods: m.foods.filter(f => f.name.trim()) })).filter(m => m.meal.trim() || m.foods.length) }, draft: null, saving: false }); window.blToast('برنامه تغذیه ذخیره شد', 'علی در اپ نسخه جدید را می‌بیند.'); }, 400); },
+      kcalCheck: Math.abs(diff) <= 50 ? 'ماکروها با کالری هدف هماهنگ است' : 'ماکروها ' + fa(macroKcal) + ' kcal می‌شود (' + (diff > 0 ? fa(diff) + '+' : fa(-diff) + '−') + ')',
+      targets: [['kcal', 'کالری', 'kcal'], ['p', 'پروتئین', 'g'], ['c', 'کربوهیدرات', 'g'], ['f', 'چربی', 'g'], ['w', 'آب', 'L']].map(([k, label, unit]) => ({ label, unit, value: cur.t[k], set: v => editing && upd(d => { d.t[k] = v; }) })),
+      meals: mealRows,
+      dayTotalFa: fa(dayTotal) + ' kcal',
+      dayCheck: 'هدف ' + fa(kcal) + ' kcal · ' + (Math.abs(dayTotal - kcal) <= 50 ? 'هماهنگ با هدف' : (dayTotal > kcal ? fa(dayTotal - kcal) + ' kcal بیشتر از هدف' : fa(kcal - dayTotal) + ' kcal کمتر از هدف')),
+      addMeal: () => { const nm = { id: Date.now(), meal: '', time: '', st: 'unlogged', foods: [{ id: Date.now() + 1, name: '', g: '', k100: '' }] }; if (editing) upd(d => d.meals.push(nm)); else this.setState({ draft: { ...JSON.parse(JSON.stringify(plan)), meals: [...plan.meals, nm] } }); },
+      todaySub: 'امروز: ' + fa(plan.meals.filter(m => m.st !== 'unlogged').length) + ' از ' + fa(plan.meals.length) + ' وعده ثبت شده',
+      adh: 87, adhTarget: 80,
+      chartLabels: ['چ', 'پ', 'ج', 'ش', 'ی', 'د', 'س'], chartH: 160, chartW: 360,
+      series: [{ name: 'رعایت شد', values: [4, 3, 4, 3, 2, 4, 2], color: 'success' }, { name: 'تا حدی', values: [0, 1, 0, 1, 1, 0, 1], color: 'warning' }, { name: 'رد شد', values: [0, 0, 0, 0, 1, 0, 0], color: 'error' }],
+      chartTarget: { value: 4, label: '۴ وعده' },
+      legend: [{ label: 'رعایت شد', color: 'success', shape: 'bar' }, { label: 'تا حدی', color: 'warning', shape: 'bar' }, { label: 'رد شد', color: 'error', shape: 'bar' }],
+      today: [{ label: 'کالری', value: 1840, target: en(plan.t.kcal), unit: 'kcal' }, { label: 'پروتئین', value: 118, target: en(plan.t.p), unit: 'g' }, { label: 'آب', value: 1.5, target: en(plan.t.w), unit: 'L' }],
+      copyOpen: copy,
+      openCopy: () => this.setState({ copy: true }),
+      closeCopy: () => this.setState({ copy: false, pick: [] }),
+      copyList: ATH.map(([id, name, goal]) => ({ name, desc: goal, on: pick.includes(id), toggle: () => this.setState({ pick: pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id] }) })),
+      copyNone: pick.length === 0, copyLabel: 'کپی برای ' + fa(pick.length) + ' ورزشکار',
+      doCopy: () => { const n = ATH.filter(a => pick.includes(a[0])).map(a => a[1]); this.setState({ copy: false, pick: [] }); window.blToast('برنامه کپی شد', n.join('، ')); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="18 Coach · Create program" style="width:1440px;min-height:1040px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="ایجاد برنامه" subtitle="ساختار کلی را مشخص کنید، سپس هفته‌ها و روزها را بسازید." back="برنامه‌ها" back-to="coach:programs" hint-size="100%,80px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:20px;">
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+            <x-import component-from-global-scope="Baseline.TextField" label="نام برنامه" placeholder="مثلاً هایپرتروفی — بالاتنه / پایین‌تنه" on-change="{{ setName }}" error="{{ nameErr }}" hint-size="100%,64px"></x-import>
+            <x-import component-from-global-scope="Baseline.Select" label="هدف" value="gain" options="{{ goals }}" on-change="{{ setGoal }}" hint-size="100%,64px"></x-import>
+            <x-import component-from-global-scope="Baseline.Select" label="رشته" value="fitness" options="{{ sports }}" hint-size="100%,64px"></x-import>
+            <x-import component-from-global-scope="Baseline.NumberStepper" label="مدت (هفته)" value="{{ weeks }}" min="{{ one }}" max="{{ maxWeeks }}" unit="هفته" size="md" on-change="{{ setWeeks }}" hint-size="100%,64px"></x-import>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <span style="font-size:14px;line-height:20px;font-weight:500;">جلسه در هفته</span>
+            <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ sessionOpts }}" value="4" on-change="{{ setSessions }}" label="جلسه در هفته" hint-size="300px,40px"></x-import>
+          </div>
+          <x-import component-from-global-scope="Baseline.TextField" label="توضیحات" multiline="{{ true }}" rows="{{ two }}" optional="{{ true }}" placeholder="این برنامه برای چه هدفی است و مناسب چه کسانی است" hint-size="100%,90px"></x-import>
+          <div style="height:1px;background:var(--border-subtle);"></div>
+          <x-import component-from-global-scope="Baseline.RadioGroup" label="شروع از" value="blank" options="{{ fromOpts }}" on-change="{{ setFrom }}" hint-size="100%,150px"></x-import>
+          <sc-if value="{{ fromTpl }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.Select" label="قالب مبدأ" value="mg" options="{{ tplOpts }}" on-change="{{ setSrc }}" hint="برنامه جدید از این قالب مستقل است." hint-size="100%,84px"></x-import>
+          </sc-if>
+          <sc-if value="{{ fromAth }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.Select" label="برنامه ورزشکار مبدأ" value="c2" options="{{ athOpts }}" on-change="{{ setSrc }}" hint-size="100%,64px"></x-import>
+          </sc-if>
+          <x-import component-from-global-scope="Baseline.RadioGroup" label="ذخیره به‌عنوان" value="template" options="{{ saveOpts }}" on-change="{{ setSaveAs }}" hint-size="100%,120px"></x-import>
+          <sc-if value="{{ forOne }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.Select" label="ورزشکار" placeholder="انتخاب ورزشکار" options="{{ athletes }}" on-change="{{ setAthlete }}" error="{{ athErr }}" hint-size="100%,64px"></x-import>
+          </sc-if>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+            <x-import component-from-global-scope="Baseline.Button" variant="ghost" to="coach:programs" hint-size="80px,40px">انصراف</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="primary" icon-right="arrow-left" loading="{{ saving }}" on-click="{{ next }}" hint-size="170px,40px">ادامه به برنامه‌ساز</x-import>
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+          <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">ساختار</h3>
+          <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);text-wrap:pretty;">برنامه ← هفته‌ها ← روزها ← حرکات. هر حرکت نسخه خودش را دارد: ست، تکرار، وزنه، استراحت و RPE اختیاری.</p>
+          <p style="margin:0;font-size:13px;line-height:20px;font-weight:600;">{{ outline }}</p>
+          <x-import component-from-global-scope="Baseline.ProgramDay" day="نمونه · روز ۱" focus="بالاتنه A" read-only="{{ true }}" compact="{{ true }}" exercises="{{ sample }}" hint-size="100%,140px"></x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1040},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { name: '', goal: 'gain', weeks: 10, sessions: '4', from: 'blank', src: null, saveAs: 'template', athlete: null, tried: false, saving: false };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { name, goal, weeks, sessions, from, src, saveAs, athlete, tried, saving } = this.state;
+    const athletes = [{ value: 'ar', label: 'علی رستمی' }, { value: 'rk', label: 'رضا کریمی' }, { value: 'sm', label: 'سارا مرادی' }, { value: 'nj', label: 'ندا جعفری' }, { value: 'hr', label: 'حمید رضایی' }];
+    const bad = { name: !name.trim(), ath: saveAs === 'one' && !athlete };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, 'برنامه جدید'],
+      one: 1, two: 2, maxWeeks: 52,
+      setName: v => this.setState({ name: v }),
+      nameErr: tried && bad.name ? 'نام برنامه را وارد کنید.' : undefined,
+      goals: [{ value: 'gain', label: 'عضله‌سازی' }, { value: 'loss', label: 'کاهش چربی' }, { value: 'str', label: 'قدرت' }, { value: 'gen', label: 'آمادگی عمومی' }],
+      setGoal: v => this.setState({ goal: v }),
+      sports: [{ value: 'fitness', label: 'فیتنس و قدرتی' }],
+      weeks, setWeeks: v => this.setState({ weeks: v }),
+      sessionOpts: ['2', '3', '4', '5', '6'].map(v => ({ value: v, label: fa(v) })),
+      setSessions: v => this.setState({ sessions: v }),
+      fromOpts: [
+        { value: 'blank', label: 'برنامه خالی' },
+        { value: 'tpl', label: 'کپی از یک قالب موجود', description: 'برنامه جدید از قالب مبدأ مستقل است.' },
+        { value: 'ath', label: 'کپی از برنامه یک ورزشکار', description: 'برای تبدیل یک نسخه شخصی‌سازی‌شده به قالب جدید مفید است.' }
+      ],
+      setFrom: v => this.setState({ from: v, src: v === 'tpl' ? 'mg' : v === 'ath' ? 'c2' : null }),
+      fromTpl: from === 'tpl', fromAth: from === 'ath',
+      tplOpts: [{ value: 'mg', label: 'عضله‌سازی — ۸ هفته (v3)' }, { value: 'fl', label: 'پایه‌های کاهش چربی (v2)' }, { value: 'sa', label: 'بلوک قدرتی A (v1)' }, { value: 'fd', label: 'پایه — ۴ هفته (v4)' }],
+      athOpts: [{ value: 'c2', label: 'امیر حسینی · عضله‌سازی شخصی‌سازی‌شده' }, { value: 'c1', label: 'علی رستمی · عضله‌سازی' }, { value: 'c3', label: 'سارا مرادی · کاهش چربی' }],
+      setSrc: v => this.setState({ src: v }),
+      saveOpts: [
+        { value: 'template', label: 'قالب', description: 'قابل استفاده مجدد. به هر تعداد ورزشکار اختصاص دهید؛ هر کدام نسخه خودش را می‌گیرد.' },
+        { value: 'one', label: 'برنامه برای یک ورزشکار', description: 'مستقیم برای یک ورزشکار ساخته می‌شود و در قالب‌ها نمایش داده نمی‌شود.' }
+      ],
+      setSaveAs: v => this.setState({ saveAs: v }),
+      forOne: saveAs === 'one',
+      athletes, setAthlete: v => this.setState({ athlete: v }),
+      athErr: tried && bad.ath ? 'ورزشکار را انتخاب کنید.' : undefined,
+      outline: fa(weeks) + ' هفته × ' + fa(sessions) + ' جلسه = ' + fa(weeks * +sessions) + ' روز تمرین',
+      sample: [{ name: 'پرس سینه هالتر', sets: '۴ × ۸–۱۰', load: '۶۰ kg', rest: '۹۰ ث' }, { name: 'زیربغل هالتر', sets: '۴ × ۱۰', load: '۵۵ kg' }],
+      saving,
+      next: () => {
+        if (bad.name || bad.ath) return this.setState({ tried: true });
+        this.setState({ saving: true });
+        try { sessionStorage.setItem('bl-new-program', JSON.stringify({ name: name.trim(), goal, weeks, sessions: +sessions, from, src, saveAs, athlete: (athletes.find(a => a.value === athlete) || {}).label || null })); } catch (e) {}
+        setTimeout(() => window.blGo('coach:program-builder'), 400);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="11 Coach · Athletes" style="width:1440px;min-height:1040px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="ورزشکاران" subtitle="۲۴ ورزشکار · ۲۱ فعال" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download" on-click="{{ exportCsv }}" hint-size="100px,40px">خروجی</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus" to="coach:create-athlete" hint-size="130px,40px">افزودن ورزشکار</x-import>
+      </x-import>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <x-import component-from-global-scope="Baseline.SearchField" placeholder="جستجو با نام" on-change="{{ setQ }}" hint-size="260px,40px" style="width:260px;display:block;"></x-import>
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5">
+          <div onClick="{{ f.pick }}" style="display:flex;cursor:pointer;">
+            <x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{ f.on }}" count="{{ f.count }}" hint-size="80px,32px">{{ f.label }}</x-import>
+          </div>
+        </sc-for>
+        <div style="flex:1;"></div>
+        <x-import component-from-global-scope="Baseline.Select" value="all" options="{{ programOpts }}" on-change="{{ setProgram }}" hint-size="200px,40px" style="width:200px;display:block;"></x-import>
+        <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ views }}" value="list" on-change="{{ setView }}" label="نما" hint-size="160px,40px"></x-import>
+      </div>
+      <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="Baseline.DataTable" sort="{{ sort }}" on-sort="{{ onSort }}" columns="{{ columns }}" rows="{{ rows }}" pagination="{{ pagination }}" empty-title="ورزشکاری یافت نشد" empty-description="عبارت جستجو یا فیلتر را تغییر دهید." hint-size="100%,700px"></x-import>
+      </sc-if>
+      <sc-if value="{{ isGrid }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-content:start;">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <div onClick="{{ r.open }}" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;" style-hover="border-color:var(--brand-primary);box-shadow:var(--shadow-1);">
+              <div style="display:flex;gap:10px;align-items:center;min-width:0;">
+                <x-import component-from-global-scope="Baseline.Avatar" name="{{ r.a.name }}" size="md" hint-size="40px,40px"></x-import>
+                <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                  <span style="font-size:14px;line-height:22px;font-weight:600;">{{ r.a.name }}</span>
+                  <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ r.a.sub }}</span>
+                </div>
+                <x-import component-from-global-scope="Baseline.Badge" status="{{ r.s }}" size="sm" hint-size="60px,22px"></x-import>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:2px;">
+                <span style="font-size:13px;line-height:20px;">{{ r.progName }}</span>
+                <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ r.progSub }}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;line-height:18px;color:var(--text-secondary);">
+                <span>آخرین تمرین: {{ r.l }}</span>
+                <span style="font-weight:600;color:var(--text-primary);">{{ r.adhLabel }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1040},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { filter: 'all', q: '', program: 'all', view: 'list', sort: { key: 'adh', dir: 'asc' } };
+  renderVals() {
+    const mg = 'عضله‌سازی — ۸ هفته', fl = 'پایه‌های کاهش چربی';
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const all = [
+      { id: '1', a: { name: 'علی رستمی', sub: 'عضله‌سازی' }, p: { label: mg, sub: 'هفته ۴ از ۸' }, s: 'active', adh: 96, l: 'امروز', d: 6.8, f: { label: 'رکورد جدید', tone: 'record', icon: 'trophy' }, attn: true },
+      { id: '2', a: { name: 'رضا کریمی', sub: 'عضله‌سازی' }, p: { label: mg, sub: 'هفته ۴ از ۸' }, s: 'active', adh: 78, l: 'شنبه ۲۹ شهریور', d: -4.2, f: { label: 'غیبت در تمرین', tone: 'error', icon: 'x-circle' }, attn: true },
+      { id: '3', a: { name: 'امیر حسینی', sub: 'عضله‌سازی' }, p: { label: mg, sub: 'هفته ۴ از ۸ · شخصی‌سازی‌شده' }, s: 'active', adh: 88, l: 'دیروز', d: -6.0, f: { label: 'افت عملکرد', tone: 'warning', icon: 'trend-down' }, attn: true },
+      { id: '4', a: { name: 'سارا مرادی', sub: 'کاهش چربی' }, p: { label: fl, sub: 'هفته ۲ از ۶' }, s: 'active', adh: 90, l: 'دیروز', d: 1.2, f: { label: 'کوفتگی شدید', tone: 'warning', icon: 'activity' }, attn: true },
+      { id: '5', a: { name: 'ندا جعفری', sub: 'کاهش چربی' }, p: { label: fl, sub: 'هفته ۵ از ۶' }, s: 'active', adh: 84, l: 'امروز', d: 2.4, f: { label: 'تغذیه ۵۲٪', tone: 'warning', icon: 'utensils' }, attn: true },
+      { id: '6', a: { name: 'حمید رضایی', sub: 'قدرتی' }, p: { label: 'بلوک قدرتی A', sub: 'هفته ۶ از ۶' }, s: 'active', adh: 95, l: 'امروز', d: 3.9, f: null },
+      { id: '7', a: { name: 'مریم صادقی', sub: 'آمادگی عمومی' }, p: { label: 'پایه — ۴ هفته', sub: 'هفته ۳ از ۴' }, s: 'active', adh: 71, l: 'پنجشنبه ۲۷ شهریور', d: 0.8, f: null },
+      { id: '8', a: { name: 'کیان تهرانی', sub: 'عضله‌سازی' }, p: { label: mg, sub: 'هفته ۱ از ۸' }, s: 'active', adh: 100, l: 'امروز', d: null, f: null },
+      { id: '9', a: { name: 'پریسا نوری', sub: 'عضله‌سازی' }, p: { label: mg, sub: 'متوقف در هفته ۳' }, s: 'paused', adh: null, l: '۱۱ شهریور', d: null, f: null, muted: true },
+      { id: '10', a: { name: 'ساناز احمدی', sub: 'کاهش چربی' }, p: null, s: 'invited', adh: null, l: 'هرگز', d: null, f: null }
+    ];
+    const { filter, q, program, view, sort } = this.state;
+    const match = r => filter === 'all' || (filter === 'attn' ? r.attn : r.s === filter);
+    let rows = all.filter(r => match(r) && (program === 'all' || (r.p && r.p.label === program)) && (!q.trim() || r.a.name.includes(q.trim())));
+    const key = sort.key, dir = sort.dir === 'desc' ? -1 : 1;
+    rows = rows.slice().sort((x, y) => {
+      const a = key === 'a' ? x.a.name : x[key], b = key === 'a' ? y.a.name : y[key];
+      if (a == null) return 1; if (b == null) return -1;
+      return (typeof a === 'string' ? a.localeCompare(b, 'fa') : a - b) * dir;
+    });
+    const count = id => id === 'all' ? 24 : id === 'attn' ? 5 : id === 'active' ? 21 : id === 'invited' ? 1 : 2;
+    const defs = [['all', 'همه'], ['attn', 'نیازمند توجه'], ['active', 'فعال'], ['invited', 'دعوت‌شده'], ['paused', 'متوقف']];
+    const filtered = filter !== 'all' || q.trim() || program !== 'all';
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'ورزشکاران'],
+      exportCsv: () => window.blToast('خروجی آماده شد', 'فایل CSV فهرست ورزشکاران دانلود شد.'),
+      setQ: v => this.setState({ q: v }),
+      filters: defs.map(([id, label]) => ({ label, count: fa(count(id)), on: id === filter, pick: () => this.setState({ filter: id }) })),
+      programOpts: [{ value: 'all', label: 'همه برنامه‌ها' }, { value: mg, label: mg }, { value: fl, label: fl }, { value: 'بلوک قدرتی A', label: 'بلوک قدرتی A' }, { value: 'پایه — ۴ هفته', label: 'پایه — ۴ هفته' }],
+      setProgram: v => this.setState({ program: v }),
+      views: [{ value: 'list', label: 'فهرست', icon: 'list' }, { value: 'grid', label: 'کارت', icon: 'grid' }],
+      setView: v => this.setState({ view: v }),
+      isList: view === 'list', isGrid: view === 'grid',
+      sort, onSort: (k, d) => this.setState({ sort: { key: k, dir: d } }),
+      columns: [
+        { key: 'a', label: 'ورزشکار', type: 'person', sortable: true },
+        { key: 'p', label: 'برنامه' },
+        { key: 's', label: 'وضعیت', type: 'status' },
+        { key: 'adh', label: 'تمرین‌ها، ۳۰ روز', type: 'progress', sortable: true },
+        { key: 'd', label: 'قدرت، ۴ هفته', type: 'delta', align: 'right', sortable: true },
+        { key: 'f', label: 'هشدار', type: 'badge' },
+        { key: 'l', label: 'آخرین تمرین' },
+        { key: 'x', label: '', type: 'actions', width: 48 }
+      ],
+      rows: rows.map(r => ({ ...r, x: '', to: r.s === 'invited' ? undefined : 'coach:athlete',
+        progName: r.p ? r.p.label : 'بدون برنامه', progSub: r.p ? r.p.sub : 'هنوز وارد نشده',
+        adhLabel: r.adh == null ? '—' : '٪' + fa(r.adh),
+        open: () => r.s === 'invited' ? window.blToast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : window.blGo('coach:athlete') })),
+      pagination: { label: filtered ? fa(rows.length) + ' مورد' : '۱–۱۰ از ۲۴', prevDisabled: true, nextDisabled: !!filtered, onNext: () => window.blToast('صفحه ۲', 'در این نمونه فقط صفحه اول داده دارد.') }
+    };
+  }
+}
+</script>
+</body>
+</html>

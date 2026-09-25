@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>36 Athlete · Today&#x27;s workout</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 390px; height: 900px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--background);"><x-import component-from-global-scope="Baseline.MobileHeader" back="Home" title="Today&#x27;s workout" actions="{{v760}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;"><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.ProgressBar" label="Progress" value="{{v757}}" max="{{v758}}" value-label="12 of 15 sets · 80%" size="lg"></x-import><div style="display: flex; gap: 32px; align-items: center;"><x-import component-from-global-scope="Baseline.ValueDisplay" label="Elapsed" value="46" unit="min"></x-import><x-import component-from-global-scope="Baseline.ValueDisplay" label="Planned" value="~60" unit="min"></x-import></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;"><p class="overline" style="margin: 0;color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;">Exercises</p><div style="border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden;"><x-import component-from-global-scope="Baseline.ListRow" icon="check-circle" title="Bench press" subtitle="4 × 8–10 · 60 kg · rest 90 s" value="4/4"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="check-circle" title="Incline dumbbell press" subtitle="4 × 10 · 22 kg" value="4/4"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="check-circle" title="Cable fly" subtitle="3 × 12 · 15 kg" value="3/3"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="circle-half" title="Triceps pushdown" subtitle="4 × 12 · 25 kg · in progress" value="1/4"></x-import></div></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0;"><div style="display: flex; gap: 6px; align-items: center;"><x-import component-from-global-scope="Baseline.Icon" name="file-text" size="{{v759}}" color="text-muted"></x-import><span class="label" style="margin: 0;">Coach note</span></div><p class="body" style="margin: 0;color: var(--text-secondary);">Keep 1–2 reps in reserve on pushdowns. Stop if the left shoulder aches.</p></div></div></div><div style="padding: 12px 16px 16px; background: var(--surface); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;"><x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{v761}}" icon-right="arrow-right">Continue: Triceps pushdown</x-import><x-import component-from-global-scope="Baseline.Button" variant="ghost" size="lg" full-width="{{v762}}">Finish workout</x-import></div><x-import component-from-global-scope="Baseline.BottomNav" active="workout" style="display: block;"></x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 390, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v757": 12, "v758": 15, "v759": 16, "v760": [{"icon": "more", "label": "Workout options"}], "v761": true, "v762": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/m-workout.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="36 Athlete · Today's workout" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;transform:translateZ(0);">
+  <x-import component-from-global-scope="Baseline.MobileHeader" back="خانه" back-to="m:home" title="تمرین امروز" actions="{{ actions }}" hint-size="100%,56px" style="display:block;"></x-import>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span style="font-size:18px;line-height:28px;font-weight:700;">سینه + پشت بازو</span>
+        <span style="font-size:12px;line-height:18px;color:var(--text-muted);">هفته ۴ · روز ۲ · عضله‌سازی ۸ هفته</span>
+      </div>
+      <x-import component-from-global-scope="Baseline.ProgressBar" label="پیشرفت" value="{{ done }}" max="{{ total }}" value-label="{{ progLabel }}" size="lg" hint-size="100%,40px"></x-import>
+      <div style="display:flex;gap:32px;align-items:center;">
+        <x-import component-from-global-scope="Baseline.ValueDisplay" label="حجم تا الان" value="{{ vol }}" unit="kg" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="Baseline.ValueDisplay" label="زمان برنامه" value="~۶۰" unit="دقیقه" hint-size="100px,48px"></x-import>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:12px;line-height:18px;color:var(--text-muted);font-weight:600;">حرکات · برای ثبت ست روی هر حرکت بزن</span>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);">
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+          <x-import component-from-global-scope="Baseline.ListRow" icon="{{ r.icon }}" title="{{ r.title }}" subtitle="{{ r.sub }}" value="{{ r.value }}" on-click="{{ r.open }}" hint-size="100%,60px"></x-import>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;gap:6px;align-items:center;color:var(--text-muted);">
+        <x-import component-from-global-scope="Baseline.Icon" name="file-text" size="16" hint-size="16px,16px"></x-import>
+        <span style="font-size:13px;line-height:20px;font-weight:500;">یادداشت مربی</span>
+      </div>
+      <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">روی پشت بازو ۱ تا ۲ تکرار در ذخیره نگه دار. اگر شانه چپ درد گرفت متوقف کن.</p>
+    </div>
+  </div>
+  <div style="padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+    <sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}">
+      <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" icon-right="arrow-left" on-click="{{ goNext }}" hint-size="100%,52px">{{ nextLabel }}</x-import>
+    </sc-if>
+    <x-import component-from-global-scope="Baseline.Button" variant="{{ finishVariant }}" size="lg" full-width="{{ true }}" on-click="{{ finish }}" hint-size="100%,52px">پایان تمرین</x-import>
+  </div>
+  <x-import component-from-global-scope="Baseline.BottomNav" active="workout" hint-size="100%,72px" style="display:block;"></x-import>
+  <sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="تمرین را تمام می‌کنی؟" description="{{ confirmDesc }}" primary-label="پایان تمرین" secondary-label="ادامه تمرین" on-primary="{{ doFinish }}" on-close="{{ closeConfirm }}" hint-size="100%,100%" style="position:absolute;inset:0;"></x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { s: window.BLW ? window.BLW.load() : null, confirm: false };
+  renderVals() {
+    const W = window.BLW; const s = this.state.s || (W && W.load());
+    if (!W || !s) return { brand: this.props.brand ?? 'brand' };
+    const st = W.stats(s), fa = W.fa;
+    const go = i => window.blGo('m:log?e=' + i);
+    return {
+      brand: this.props.brand ?? 'brand',
+      actions: [{ icon: 'play', label: 'ویدیوی حرکت فعلی', onClick: () => window.blGo('m:exercise?e=' + Math.max(0, st.cur)) }],
+      done: st.done, total: st.total, progLabel: fa(st.done) + ' از ' + fa(st.total) + ' ست · ٪' + fa(Math.round(st.done / st.total * 100)), vol: fa(Math.round(st.vol).toLocaleString('en').replace(/,/g, '٬')),
+      rows: W.EX.map((e, i) => { const n = (s.logs[i] || []).length; const full = n >= e.sets; return { icon: full ? 'check-circle' : n ? 'circle-half' : 'circle', title: e.name, sub: fa(e.sets) + ' × ' + e.reps + ' · ' + fa(e.w) + ' kg · استراحت ' + fa(e.rest) + ' ثانیه' + (n && !full ? ' · در حال انجام' : ''), value: fa(n) + '/' + fa(e.sets), open: () => go(i) }; }),
+      hasNext: st.cur > -1, nextLabel: st.cur > -1 ? 'ادامه: ' + W.EX[st.cur].name : '', goNext: () => go(st.cur),
+      finishVariant: st.cur > -1 ? 'ghost' : 'primary',
+      finish: () => st.cur > -1 ? this.setState({ confirm: true }) : this.doFinish(),
+      confirm: this.state.confirm, confirmDesc: fa(st.total - st.done) + ' ست باقی مانده است. ست‌های انجام‌نشده «رد شده» ثبت می‌شوند و مربی آن را می‌بیند.',
+      closeConfirm: () => this.setState({ confirm: false }), doFinish: () => this.doFinish()
+    };
+  }
+  doFinish() { const s = window.BLW.load(); s.finished = true; window.BLW.save(s); window.blGo('m:complete'); }
+}
+</script>
+</body>
+</html>

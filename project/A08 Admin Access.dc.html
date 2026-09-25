@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="08 Admin · Access" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);box-sizing:border-box;display:flex;--font-sans:'Vazirmatn',system-ui,sans-serif;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="access" brand-sub="مدیریت پلتفرم" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" search-placeholder="جستجوی مربی، ورزشکار" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:16px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="دسترسی و نقش‌ها" subtitle="چه کسی در پلتفرم چه کاری می‌تواند انجام دهد" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="mail" on-click="{{ openInvite }}" hint-size="120px,40px">دعوت مدیر</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Tabs" value="{{ tab }}" tabs="{{ tabs }}" on-change="{{ setTab }}" hint-size="100%,44px"></x-import>
+
+      <sc-if value="{{ isUsers }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="Baseline.Card" title="کاربران مدیر" subtitle="{{ usersSub }}" padding="none" hint-size="100%,260px">
+          <x-import component-from-global-scope="Baseline.DataTable" bare="{{ true }}" columns="{{ adminCols }}" rows="{{ admins }}" hint-size="100%,200px"></x-import>
+        </x-import>
+      </sc-if>
+
+      <sc-if value="{{ isRoles }}" hint-placeholder-val="{{ true }}">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;min-width:0;">
+          <div style="display:flex;gap:16px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);">
+            <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
+              <span style="font-size:16px;line-height:24px;font-weight:600;">مجوزهای نقش‌ها</span>
+              <span style="font-size:13px;line-height:20px;color:var(--text-muted);">تیک بزنید تا مجوز داده شود. ستون‌های قفل‌دار توسط سیستم تعیین می‌شوند.</span>
+            </div>
+            <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}">
+              <x-import component-from-global-scope="Baseline.Button" variant="ghost" on-click="{{ resetPerm }}" hint-size="80px,36px">انصراف</x-import>
+              <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save" on-click="{{ savePerm }}" hint-size="130px,36px">ذخیره تغییرات</x-import>
+            </sc-if>
+          </div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(4,150px);align-items:center;padding:10px 20px;background:var(--surface-sunken);font-size:12px;line-height:18px;font-weight:600;color:var(--text-secondary);">
+            <span>قابلیت</span>
+            <sc-for list="{{ roleHeads }}" as="r" hint-placeholder-count="4">
+              <span style="display:flex;gap:4px;align-items:center;justify-content:center;">{{ r.label }}<sc-if value="{{ r.locked }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Baseline.Icon" name="lock" size="12" hint-size="12px,12px"></x-import></sc-if></span>
+            </sc-for>
+          </div>
+          <sc-for list="{{ perm }}" as="p" hint-placeholder-count="8">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(4,150px);align-items:center;min-height:48px;padding:0 20px;border-top:1px solid var(--border-subtle, var(--border));">
+              <span style="font-size:14px;line-height:22px;">{{ p.cap }}</span>
+              <sc-for list="{{ p.cells }}" as="c" hint-placeholder-count="4">
+                <div style="display:flex;justify-content:center;align-items:center;">
+                  <sc-if value="{{ c.edit }}" hint-placeholder-val="{{ false }}">
+                    <x-import component-from-global-scope="Baseline.Checkbox" checked="{{ c.on }}" on-change="{{ c.toggle }}" aria-label="{{ c.aria }}" hint-size="20px,20px"></x-import>
+                  </sc-if>
+                  <sc-if value="{{ c.ro }}" hint-placeholder-val="{{ true }}">
+                    <x-import component-from-global-scope="Baseline.Badge" tone="{{ c.tone }}" icon="{{ c.icon }}" size="sm" hint-size="80px,22px">{{ c.label }}</x-import>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+          <div style="padding:12px 20px;border-top:1px solid var(--border);font-size:12px;line-height:18px;color:var(--text-muted);">اطلاعات سلامت ورزشکاران هرگز برای نقش‌های مدیر قابل فعال شدن نیست.</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isSecurity }}" hint-placeholder-val="{{ false }}">
+        <div style="max-width:640px;">
+          <x-import component-from-global-scope="Baseline.Card" title="امنیت" hint-size="100%,360px">
+            <div style="display:flex;flex-direction:column;gap:20px;min-width:0;">
+              <x-import component-from-global-scope="Baseline.Switch" on-change="{{ sw1 }}" label="الزام تأیید دومرحله‌ای برای همه مدیران" description="مدیرانی که آن را فعال نکرده‌اند هنگام ورود مسدود می‌شوند." checked="{{ true }}" hint-size="100%,48px"></x-import>
+              <x-import component-from-global-scope="Baseline.Switch" on-change="{{ sw2 }}" label="الزام تأیید دومرحله‌ای برای مربیان" description="توصیه می‌شود. مربیان اطلاعات سلامت را می‌بینند." checked="{{ true }}" hint-size="100%,48px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" on-change="{{ saved }}" label="پایان نشست مدیر" value="8" options="{{ timeout }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" on-change="{{ saved }}" label="مدت نگهداری گزارش رویدادها" value="24" options="{{ retention }}" hint-size="100%,64px"></x-import>
+            </div>
+          </x-import>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ inviteOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="دعوت مدیر" description="لینک دعوت به این ایمیل فرستاده می‌شود و ۷ روز معتبر است. مدیر جدید باید تأیید دومرحله‌ای را فعال کند." primary-label="ارسال دعوت" primary-disabled="{{ inviteBad }}" secondary-label="انصراف" on-primary="{{ sendInvite }}" on-close="{{ closeInvite }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" dir="ltr" required="{{ true }}" value="{{ invEmail }}" placeholder="name@example.com" error="{{ invErr }}" on-change="{{ setInvEmail }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="نام" optional="{{ true }}" value="{{ invName }}" placeholder="مثلاً هدی کریمی" on-change="{{ setInvName }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Select" label="نقش" value="{{ invRole }}" options="{{ roleOpts }}" on-change="{{ setInvRole }}" hint-size="100%,64px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+<sc-if value="{{ lkOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ lkTitle }}" description="{{ lkDesc }}" primary-label="ارسال به ایمیل" primary-disabled="{{ lkBad }}" secondary-label="بستن" on-primary="{{ lkSend }}" on-close="{{ lkClose }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" dir="ltr" value="{{ lkEmail }}" placeholder="name@example.com" error="{{ lkErr }}" on-change="{{ setLkEmail }}" hint-size="100%,64px"></x-import>
+        <div style="display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;line-height:18px;">
+          <div style="flex:1;height:1px;background:var(--border);"></div><span>یا لینک را خودتان بفرستید</span><div style="flex:1;height:1px;background:var(--border);"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div style="flex:1;min-width:0;">
+            <x-import component-from-global-scope="Baseline.TextField" label="لینک" dir="ltr" read-only="{{ true }}" value="{{ lkUrl }}" hint-size="100%,64px"></x-import>
+          </div>
+          <x-import component-from-global-scope="Baseline.Button" variant="{{ lkCopyVariant }}" icon="{{ lkCopyIcon }}" on-click="{{ lkCopy }}" hint-size="110px,40px">{{ lkCopyLabel }}</x-import>
+        </div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ lkNote }}</p>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const base = { cm: [1, 0], br: [1, 1], ath: [1, 1], rep: [1, 1], audit: [1, 0], adm: [1, 0] };
+    this.state = { tab: 'roles', perm: base, saved: base, invite: false, invEmail: '', invName: '', invRole: 'sp', tried: false,
+      admins: [
+        { id: '1', name: 'سینا توکلی', email: 'sina.tavakoli@baseline.app', role: 'sa', mfa: true, l: 'اکنون' },
+        { id: '2', name: 'هدی کریمی', email: 'hoda.karimi@baseline.app', role: 'sp', mfa: true, l: 'دیروز' },
+        { id: '3', name: 'نیما قربانی', email: 'nima.ghorbani@baseline.app', role: 'sp', mfa: false, pending: true, l: '۲ روز پیش دعوت شد' }
+      ] };
+  }
+
+  lkVals() {
+    const s = this.state, lk = s.lk, e = (s.lkEmail || '').trim(), ok = /^\S+@\S+\.\S+$/.test(e);
+    const inv = lk && lk.kind === 'invite';
+    return {
+      lkOpen: !!lk, lkTitle: lk ? (inv ? 'لینک دعوت · ' : 'لینک بازنشانی رمز · ') + lk.name : '',
+      lkDesc: inv ? 'لینک دعوت را به ایمیل بفرستید یا کپی کنید و از پیام‌رسان برای خود کاربر بفرستید.' : 'لینک تغییر رمز را به ایمیل بفرستید یا کپی کنید و مستقیم برای کاربر بفرستید.',
+      lkEmail: s.lkEmail || '', setLkEmail: v => this.setState({ lkEmail: v }),
+      lkErr: e && !ok ? 'این ایمیل معتبر نیست.' : undefined, lkBad: !ok,
+      lkUrl: lk ? lk.url : '',
+      lkCopied: !!s.lkCopied, lkCopyLabel: s.lkCopied ? 'کپی شد' : 'کپی لینک', lkCopyIcon: s.lkCopied ? 'check' : 'copy', lkCopyVariant: s.lkCopied ? 'secondary' : 'primary',
+      lkNote: inv ? 'لینک دعوت ۷ روز و فقط یک بار معتبر است.' : 'لینک ۲۴ ساعت و فقط یک بار معتبر است. کپی کردن لینک در گزارش رویدادها ثبت می‌شود.',
+      lkCopy: () => { try { navigator.clipboard.writeText(lk.url); } catch (x) {} this.setState({ lkCopied: true }); window.blToast('لینک کپی شد', 'آن را در پیام‌رسان برای ' + lk.name + ' بفرستید.'); },
+      lkClose: () => this.setState({ lk: null }),
+      lkSend: () => { if (!ok) return; const n = lk.name; this.setState({ lk: null }); window.blToast(inv ? 'دعوت ارسال شد' : 'لینک بازنشانی ارسال شد', n + ' · ' + e); }
+    };
+  }
+  openLink(kind, name, email) {
+    const t = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+    this.setState({ lk: { kind, name, url: 'https://app.baseline.fit/' + (kind === 'invite' ? 'invite/' : 'reset/') + t }, lkEmail: email || '', lkCopied: false });
+  }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { tab, perm, saved, invite, invEmail, invName, invRole, tried, admins } = this.state;
+    const T = (a, b) => window.blToast(a, b);
+    const ROLE = { sa: 'مدیر ارشد', sp: 'مدیر پشتیبانی' };
+    const Y = { label: 'مجاز', tone: 'success', icon: 'check' }, N = { label: 'بدون دسترسی', tone: 'neutral', icon: 'minus' }, O = { label: 'داده خود', tone: 'info', icon: 'user' };
+    const rows = [
+      ['cm', 'ایجاد، فعال‌سازی و غیرفعال‌سازی مربیان', N, N],
+      ['br', 'پیکربندی برندینگ مربی', N, N],
+      ['ath', 'مدیریت حساب ورزشکاران', O, N],
+      ['health', 'مشاهده اطلاعات سلامت', O, O],
+      ['prog', 'ایجاد برنامه و حرکت', Y, N],
+      ['log', 'ثبت تمرین، تغذیه و ریکاوری', N, O],
+      ['rep', 'مشاهده گزارش‌ها و آمار پلتفرم', N, N],
+      ['audit', 'مشاهده گزارش رویدادها', N, N],
+      ['adm', 'مدیریت کاربران مدیر', N, N]
+    ];
+    const dirty = JSON.stringify(perm) !== JSON.stringify(saved);
+    const ro = b => ({ edit: false, ro: true, ...b });
+    const emailOk = /^\S+@\S+\.\S+$/.test(invEmail.trim());
+    const dup = admins.some(a => a.email.toLowerCase() === invEmail.trim().toLowerCase());
+    const ON = { label: 'دومرحله‌ای فعال', tone: 'success', icon: 'shield' }, WAIT = { label: 'در انتظار راه‌اندازی', tone: 'warning', icon: 'alert-triangle' };
+    return {
+      ...this.lkVals(),
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      crumbs: ['دسترسی و نقش‌ها'],
+      tab, setTab: v => this.setState({ tab: v }), isUsers: tab === 'users', isRoles: tab === 'roles', isSecurity: tab === 'security',
+      tabs: [{ id: 'users', label: 'کاربران مدیر', count: fa(admins.length) }, { id: 'roles', label: 'نقش‌ها و مجوزها' }, { id: 'security', label: 'امنیت' }],
+      roleHeads: [{ label: 'مدیر ارشد', locked: false }, { label: 'مدیر پشتیبانی', locked: false }, { label: 'مربی', locked: true }, { label: 'ورزشکار', locked: true }],
+      perm: rows.map(([k, cap, co, at]) => {
+        const pr = perm[k];
+        const cell = idx => {
+          if (!pr) return ro(N);
+          if (idx === 0 && k === 'adm') return ro(Y);
+          return { edit: true, ro: false, on: !!pr[idx], aria: cap + ' · ' + (idx ? 'مدیر پشتیبانی' : 'مدیر ارشد'), toggle: () => this.setState(s => { const n = { ...s.perm, [k]: [...s.perm[k]] }; n[k][idx] = n[k][idx] ? 0 : 1; return { perm: n }; }) };
+        };
+        return { cap, cells: [cell(0), cell(1), ro(co), ro(at)] };
+      }),
+      dirty,
+      resetPerm: () => this.setState({ perm: saved }),
+      savePerm: () => { this.setState({ saved: perm }); T('مجوزها ذخیره شد', 'تغییرات از ورود بعدی مدیران اعمال می‌شود.'); },
+      usersSub: fa(admins.filter(a => !a.pending).length) + ' فعال · ' + fa(admins.filter(a => a.pending).length) + ' دعوت در انتظار',
+      adminCols: [
+        { key: 'a', label: 'مدیر', type: 'person' },
+        { key: 'r', label: 'نقش', type: 'badge' },
+        { key: 'f', label: 'تأیید دومرحله‌ای', type: 'badge' },
+        { key: 'l', label: 'آخرین فعالیت' },
+        { key: 'x', label: '', type: 'actions', width: 48 }
+      ],
+      admins: admins.map(a => {
+        const me = a.id === '1';
+        const acts = [];
+        if (!me) acts.push({ label: a.role === 'sa' ? 'تغییر به مدیر پشتیبانی' : 'تغییر به مدیر ارشد', icon: 'key', onClick: () => { this.setState(s => ({ admins: s.admins.map(x => x.id === a.id ? { ...x, role: x.role === 'sa' ? 'sp' : 'sa' } : x) })); T('نقش تغییر کرد', a.name || a.email); } });
+        if (a.pending) acts.push({ label: 'لینک دعوت', icon: 'link', onClick: () => this.openLink('invite', a.name || a.email, a.email) });
+        else acts.push({ label: 'بازنشانی تأیید دومرحله‌ای', icon: 'shield', onClick: () => T('بازنشانی ارسال شد', a.email) });
+        if (!me) { acts.push({ divider: true }); acts.push({ label: a.pending ? 'لغو دعوت' : 'حذف دسترسی', icon: 'trash', destructive: true, onClick: () => { this.setState(s => ({ admins: s.admins.filter(x => x.id !== a.id) })); T(a.pending ? 'دعوت لغو شد' : 'دسترسی حذف شد', a.email); } }); }
+        return { id: a.id, a: { name: a.name || a.email, sub: a.email }, r: { label: ROLE[a.role], tone: a.role === 'sa' ? 'brand' : 'neutral', icon: a.role === 'sa' ? 'key' : 'user' }, f: a.mfa ? ON : WAIT, l: a.l, x: '', actions: acts };
+      }),
+      inviteOpen: invite,
+      openInvite: () => this.setState({ invite: true, invEmail: '', invName: '', invRole: 'sp', tried: false }),
+      closeInvite: () => this.setState({ invite: false }),
+      invEmail, setInvEmail: v => this.setState({ invEmail: v, tried: true }), invName, setInvName: v => this.setState({ invName: v }),
+      invRole, setInvRole: v => this.setState({ invRole: v }),
+      roleOpts: [{ value: 'sp', label: 'مدیر پشتیبانی' }, { value: 'sa', label: 'مدیر ارشد' }],
+      invErr: tried && invEmail.trim() && !emailOk ? 'یک ایمیل معتبر وارد کنید.' : dup ? 'این ایمیل قبلاً دعوت شده است.' : undefined,
+      inviteBad: !emailOk || dup,
+      sendInvite: () => {
+        if (!emailOk || dup) return;
+        const e = invEmail.trim();
+        this.setState(s => ({ invite: false, tab: 'users', admins: [...s.admins, { id: String(Date.now()), name: invName.trim(), email: e, role: invRole, mfa: false, pending: true, l: 'همین حالا دعوت شد' }] }));
+        T('دعوت‌نامه ارسال شد', 'لینک دعوت به ' + e + ' فرستاده شد.');
+      },
+      sw1: v => T(v ? 'تأیید دومرحله‌ای برای مدیران الزامی شد' : 'الزام تأیید دومرحله‌ای مدیران برداشته شد'),
+      sw2: v => T(v ? 'تأیید دومرحله‌ای برای مربیان الزامی شد' : 'الزام تأیید دومرحله‌ای مربیان برداشته شد'),
+      saved: () => T('تنظیمات ذخیره شد'),
+      timeout: [{ value: '1', label: '۱ ساعت' }, { value: '4', label: '۴ ساعت' }, { value: '8', label: '۸ ساعت' }],
+      retention: [{ value: '12', label: '۱۲ ماه' }, { value: '24', label: '۲۴ ماه' }, { value: '36', label: '۳۶ ماه' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

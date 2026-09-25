@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Responsive · Athletes list · coach on mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 390px; height: 1060px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--background);"><x-import component-from-global-scope="Baseline.MobileHeader" title="Athletes" actions="{{v857}}" back="Menu" back-icon="list" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.SearchField" placeholder="Search athletes"></x-import><div style="display: flex; gap: 6px; align-items: center;"><x-import component-from-global-scope="Baseline.Tag" variant="filter">All 24</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{v856}}">Needs attention 5</x-import><x-import component-from-global-scope="Baseline.Tag" variant="filter">Invited 1</x-import></div><x-import component-from-global-scope="Baseline.AthleteCard" name="Reza Karimi" goal="Muscle gain" program="Muscle Gain — 8 Weeks" week="Wk 4/8" workouts="78%" nutrition="81%" recovery="70%" status="active" flags="{{v853}}"></x-import><x-import component-from-global-scope="Baseline.AthleteCard" name="Amir Hosseini" goal="Muscle gain" program="Muscle Gain — 8 Weeks" week="Wk 4/8" workouts="88%" nutrition="90%" recovery="84%" status="active" flags="{{v854}}"></x-import><x-import component-from-global-scope="Baseline.AthleteCard" name="Ali Rostami" goal="Muscle gain" program="Muscle Gain — 8 Weeks" week="Wk 4/8" workouts="96%" nutrition="88%" recovery="82%" status="active" flags="{{v855}}"></x-import></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 390, "height": 1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v853": [{"label": "Missed workout", "tone": "error", "icon": "x-circle"}], "v854": [{"label": "Performance down", "tone": "warning", "icon": "trend-down"}], "v855": [{"label": "New record", "tone": "record", "icon": "trophy"}], "v856": true, "v857": [{"icon": "plus", "label": "Add athlete"}]};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

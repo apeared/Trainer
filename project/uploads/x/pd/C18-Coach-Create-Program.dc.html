@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>18 Coach · Create program</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 1040px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" counts="{{v412}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v413}}" unread="{{v414}}" search="{{v415}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Create program" subtitle="Set the outline, then build weeks and days." back="Programs"></x-import><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;"><div style="grid-column: span 2; min-width: 0; display: flex; flex-direction: column; gap: 16px;"><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0;"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.TextField" label="Program name" value="Hypertrophy — Upper / Lower"></x-import><x-import component-from-global-scope="Baseline.Select" label="Goal" value="gain" options="{{v400}}"></x-import><x-import component-from-global-scope="Baseline.Select" label="Sport" value="fitness" options="{{v401}}"></x-import><x-import component-from-global-scope="Baseline.NumberStepper" label="Length" value="{{v402}}" unit="weeks" size="md"></x-import></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;"><span class="label" style="margin: 0;">Sessions per week</span><x-import component-from-global-scope="Baseline.SegmentedControl" options="{{v403}}" value="4" label="Sessions per week"></x-import></div><x-import component-from-global-scope="Baseline.TextField" label="Description" multiline="{{v404}}" rows="{{v405}}" optional="{{v406}}" placeholder="What this program is for and who it suits"></x-import><div style="height: 1px; background: var(--border-subtle);"></div><x-import component-from-global-scope="Baseline.RadioGroup" label="Start from" value="tpl" options="{{v407}}"></x-import><x-import component-from-global-scope="Baseline.RadioGroup" label="Save as" value="template" options="{{v408}}"></x-import><div style="display: flex; gap: 8px; align-items: center;"><div style="flex: 1;"></div><x-import component-from-global-scope="Baseline.Button" variant="ghost">Cancel</x-import><x-import component-from-global-scope="Baseline.Button" variant="primary" icon-right="arrow-right">Continue to builder</x-import></div></div></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><h3 class="heading-4" style="margin: 0;">Structure</h3><p class="body" style="margin: 0;color: var(--text-secondary);">Program → weeks → days → exercises. Each exercise carries its own prescription: sets, reps, load, rest and optional RPE.</p><x-import component-from-global-scope="Baseline.ProgramDay" day="Example · Day 1" focus="Upper A" read-only="{{v409}}" compact="{{v410}}" exercises="{{v411}}"></x-import></div></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1440, "height": 1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v400": [{"value": "gain", "label": "Muscle gain"}], "v401": [{"value": "fitness", "label": "Fitness & strength"}], "v402": 10, "v403": ["2", "3", "4", "5", "6"], "v404": true, "v405": 2, "v406": true, "v407": [{"value": "blank", "label": "Blank program"}, {"value": "tpl", "label": "Copy an existing template", "description": "Muscle Gain — 8 Weeks (v3). The new program is independent of it."}, {"value": "ath", "label": "Copy an athlete's program", "description": "Useful to turn a customized copy into a new template."}], "v408": [{"value": "template", "label": "Template", "description": "Reusable. Assign to any number of athletes; each gets its own copy."}, {"value": "one", "label": "Program for one athlete", "description": "Built directly on an athlete; not listed with templates."}], "v409": true, "v410": true, "v411": [{"name": "Bench press", "sets": "4 × 8–10", "load": "60 kg", "rest": "90 s"}, {"name": "Barbell row", "sets": "4 × 10", "load": "55 kg"}], "v412": {"athletes": 24}, "v413": ["Programs", "New program"], "v414": true, "v415": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

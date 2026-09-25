@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/exercises.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="19 Coach · Program builder" style="width:1440px;min-height:1000px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" collapsed="{{ true }}" brand-name="Ali Fitness" brand-initials="AF" counts="{{ counts }}" user="{{ user }}" hint-size="72px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="{{ backLabel }}" back-to="{{ backTo }}" title="{{ title }}" subtitle="{{ subtitle }}" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.IconButton" icon="undo" label="واگرد" variant="secondary" disabled="{{ noUndo }}" on-click="{{ undo }}" hint-size="40px,40px"></x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="eye" on-click="{{ preview }}" hint-size="150px,40px">پیش‌نمایش ورزشکار</x-import>
+        <sc-if value="{{ hasReturn }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="arrow-right" on-click="{{ saveReturn }}" hint-size="190px,40px">{{ returnLabel }}</x-import>
+        </sc-if>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save" loading="{{ saving }}" on-click="{{ save }}" hint-size="120px,40px">{{ saveLabel }}</x-import>
+      </x-import>
+
+      <div style="display:flex;gap:8px;align-items:center;min-width:0;">
+        <div style="min-width:0;overflow-x:auto;flex:0 1 auto;">
+          <x-import component-from-global-scope="Baseline.Tabs" variant="pill" value="{{ weekId }}" tabs="{{ weekTabs }}" on-change="{{ pickWeek }}" hint-size="600px,36px"></x-import>
+        </div>
+        <div style="flex:1;"></div>
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="sm" icon="copy" on-click="{{ dupWeek }}" hint-size="110px,32px">کپی هفته</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" icon="plus" on-click="{{ addWeek }}" hint-size="110px,32px">افزودن هفته</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" icon="trash" disabled="{{ oneWeek }}" on-click="{{ removeWeek }}" hint-size="110px,32px">حذف هفته</x-import>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:stretch;min-width:0;flex:1 1 auto;">
+        <div style="width:280px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;align-self:flex-start;position:sticky;top:16px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">کتابخانه</h3>
+            <div style="flex:1;"></div>
+            <a href="{{ libHref }}" style="font-size:12px;line-height:18px;font-weight:500;">مدیریت</a>
+          </div>
+          <x-import component-from-global-scope="Baseline.SearchField" placeholder="{{ libPh }}" size="sm" on-change="{{ setLibQ }}" hint-size="100%,32px"></x-import>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <sc-for list="{{ catChips }}" as="c" hint-placeholder-count="4">
+              <div onClick="{{ c.toggle }}" style="display:flex;cursor:pointer;">
+                <x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{ c.on }}" hint-size="60px,28px">{{ c.label }}</x-import>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0;max-height:560px;overflow:auto;">
+            <sc-for list="{{ libItems }}" as="x" hint-placeholder-count="8">
+              <div draggable="true" onDragStart="{{ x.dragStart }}" onDragEnd="{{ dragEnd }}" style="display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:var(--radius-sm);cursor:grab;min-width:0;" style-hover="background:var(--surface-sunken);">
+                <span style="width:28px;height:28px;flex-shrink:0;border-radius:6px;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px;">{{ x.icon }}</span>
+                <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                  <span style="font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ x.name }}</span>
+                  <span style="font-size:11px;line-height:16px;color:var(--text-muted);">{{ x.meta }}</span>
+                </div>
+                <button type="button" onClick="{{ x.add }}" title="{{ x.addTitle }}" style="width:28px;height:28px;flex-shrink:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-primary);cursor:pointer;font:600 16px/1 'Vazirmatn',sans-serif;" style-hover="border-color:var(--brand-primary);background:var(--brand-primary-subtle);">+</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ libEmpty }}" hint-placeholder-val="{{ false }}">
+              <p style="margin:0;padding:8px;font-size:13px;line-height:20px;color:var(--text-muted);">حرکتی یافت نشد.</p>
+            </sc-if>
+          </div>
+          <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);text-wrap:pretty;">{{ libHint }}</p>
+        </div>
+
+        <div style="flex:1 1 0;min-width:0;overflow-x:auto;padding-bottom:4px;">
+          <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;align-items:start;">
+            <sc-for list="{{ days }}" as="d" hint-placeholder-count="4">
+              <section onClick="{{ d.select }}" onDragOver="{{ d.dragOver }}" onDragLeave="{{ d.dragLeave }}" onDrop="{{ d.drop }}" style="background:var(--surface);border:{{ d.border }};border-radius:var(--radius-md);display:flex;flex-direction:column;min-width:0;box-shadow:{{ d.shadow }};">
+                <header style="display:flex;gap:8px;align-items:flex-start;padding:12px 12px 8px;border-bottom:1px solid var(--border-subtle);">
+                  <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                    <span style="font-size:12px;line-height:16px;color:var(--text-muted);">{{ d.label }}</span>
+                    <input value="{{ d.focus }}" onChange="{{ d.setFocus }}" onClick="{{ stop }}" placeholder="عنوان روز" style="border:0;outline:none;background:transparent;padding:2px 0;font:600 15px/22px 'Vazirmatn',sans-serif;color:var(--text-primary);width:100%;min-width:0;" style-focus="box-shadow:inset 0 -2px 0 var(--brand-primary);"></input>
+                  </div>
+                  <button type="button" onClick="{{ d.remove }}" title="حذف روز" style="width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--text-muted);cursor:pointer;font-size:16px;" style-hover="background:var(--surface-sunken);color:var(--text-primary);">×</button>
+                </header>
+                <ol style="list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:64px;">
+                  <sc-for list="{{ d.ex }}" as="e" hint-placeholder-count="3">
+                    <li draggable="true" onDragStart="{{ e.dragStart }}" onDragEnd="{{ dragEnd }}" onDragOver="{{ e.dragOver }}" onDrop="{{ e.drop }}" onClick="{{ e.edit }}" style="display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface);cursor:grab;min-width:0;box-shadow:{{ e.dropLine }};opacity:{{ e.opacity }};" style-hover="border-color:var(--brand-primary);">
+                      <span style="width:20px;height:20px;flex-shrink:0;border-radius:4px;background:var(--brand-primary-subtle);color:var(--brand-primary-text);font:600 11px/20px 'IBM Plex Mono',monospace;text-align:center;">{{ e.code }}</span>
+                      <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                        <span style="font-size:13px;line-height:20px;font-weight:500;">{{ e.name }}</span>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">
+                          <sc-for list="{{ e.rxParts }}" as="r" hint-placeholder-count="3">
+                            <span dir="{{ r.dir }}" style="unicode-bidi:isolate;font-size:11px;line-height:16px;padding:1px 6px;border-radius:4px;background:var(--surface-sunken);color:var(--text-secondary);white-space:nowrap;">{{ r.t }}</span>
+                          </sc-for>
+                        </div>
+                        <sc-if value="{{ e.hasNote }}" hint-placeholder-val="{{ false }}">
+                          <span style="font-size:11px;line-height:16px;color:var(--text-muted);">{{ e.note }}</span>
+                        </sc-if>
+                      </div>
+                      <button type="button" onClick="{{ e.remove }}" title="حذف حرکت" aria-label="حذف حرکت" style="width:24px;height:24px;flex-shrink:0;border:0;border-radius:6px;background:none;color:var(--text-muted);cursor:pointer;font-size:16px;line-height:1;" style-hover="background:var(--error-subtle, #fdecec);color:var(--error, #c62828);">×</button>
+                    </li>
+                  </sc-for>
+                  <sc-if value="{{ d.empty }}" hint-placeholder-val="{{ false }}">
+                    <li style="padding:16px 8px;border:1.5px dashed var(--border);border-radius:var(--radius-sm);text-align:center;font-size:12px;line-height:18px;color:var(--text-muted);">حرکتی را اینجا رها کنید یا از کتابخانه + بزنید</li>
+                  </sc-if>
+                </ol>
+                <footer style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px 12px;">
+                  <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ d.summary }}</span>
+                  <span style="font-size:11px;line-height:16px;font-weight:600;color:var(--brand-primary-text);">{{ d.selTag }}</span>
+                </footer>
+              </section>
+            </sc-for>
+            <button type="button" onClick="{{ addDay }}" disabled="{{ maxDays }}" style="min-height:160px;border:1.5px dashed var(--border);border-radius:var(--radius-md);background:transparent;color:var(--text-secondary);cursor:pointer;font:500 14px/22px 'Vazirmatn',sans-serif;" style-hover="border-color:var(--brand-primary);color:var(--text-primary);">+ افزودن روز تمرین</button>
+          </div>
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ restNote }}</p>
+    </div>
+  </div>
+
+  <sc-if value="{{ modalOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ mTitle }}" description="{{ mDesc }}" primary-label="ذخیره" secondary-label="حذف از روز" on-secondary="{{ mRemove }}" on-primary="{{ mSave }}" on-close="{{ mClose }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
+          <span style="font-size:14px;line-height:20px;font-weight:500;">ست</span>
+          <div style="display:flex;align-items:center;height:40px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);overflow:hidden;">
+            <button type="button" onClick="{{ mSetsDec }}" aria-label="کاهش ست" style="width:40px;height:100%;flex-shrink:0;border:0;background:var(--surface-sunken);color:var(--text-primary);cursor:pointer;font:600 18px/1 'Vazirmatn',sans-serif;" style-hover="background:var(--border-subtle);">−</button>
+            <span style="flex:1;text-align:center;font:600 16px/1 'Vazirmatn',sans-serif;">{{ mSetsLabel }}</span>
+            <button type="button" onClick="{{ mSetsInc }}" aria-label="افزایش ست" style="width:40px;height:100%;flex-shrink:0;border:0;background:var(--surface-sunken);color:var(--text-primary);cursor:pointer;font:600 18px/1 'Vazirmatn',sans-serif;" style-hover="background:var(--border-subtle);">+</button>
+          </div>
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="تکرار" value="{{ mReps }}" placeholder="مثلاً ۸–۱۰" on-change="{{ mSetReps }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="وزنه" value="{{ mLoad }}" suffix="kg" optional="{{ true }}" placeholder="۶۰" on-change="{{ mSetLoad }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="استراحت" value="{{ mRest }}" suffix="ثانیه" optional="{{ true }}" placeholder="۹۰" on-change="{{ mSetRest }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Select" label="RPE" value="{{ mRpe }}" options="{{ rpeOpts }}" on-change="{{ mSetRpe }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Select" label="انتقال به روز" value="{{ mDay }}" options="{{ dayOpts }}" on-change="{{ mSetDay }}" hint-size="100%,64px"></x-import>
+      </div>
+      <div style="margin-top:12px;">
+        <x-import component-from-global-scope="Baseline.TextField" label="یادداشت برای ورزشکار" value="{{ mNote }}" optional="{{ true }}" placeholder="مثلاً فاز منفی آهسته" on-change="{{ mSetNote }}" hint-size="100%,64px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1000},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const read = k => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    const np = read('bl-new-program'), ret = read('bl-builder-return'), saved = read('bl-builder');
+    const EX = window.BL_EXERCISES || [];
+    const mk = (id, sets, reps, load, rest, rpe, note) => { const x = EX.find(e => e.id === id) || { name: id }; return { uid: Math.random().toString(36).slice(2), exId: id, name: x.name, sets, reps, load, rest, rpe, note }; };
+    let meta, weeks;
+    if (np) {
+      meta = { name: np.name, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, version: 'پیش‌نویس', isNew: true };
+      const n = Math.max(1, Math.min(6, np.sessions || 3));
+      const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
+      weeks = Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) }));
+      sessionStorage.removeItem('bl-new-program');
+    } else if (saved) { meta = saved.meta; weeks = saved.weeks; }
+    else {
+      meta = { name: 'عضله‌سازی — ۸ هفته', kind: 'template', version: 'v3' };
+      const wk = () => ({ days: [
+        { focus: 'سینه + پشت بازو', ex: [mk('bench', 4, '۸–۱۰', '۶۰', '۹۰', '8'), mk('incline', 4, '۱۰', '۲۲', '۷۵'), mk('fly', 3, '۱۲', '', '۶۰', '', 'فاز منفی آهسته'), mk('pushdown', 4, '۱۲', '۲۵', '۶۰')] },
+        { focus: 'پشت + جلو بازو', ex: [mk('lat', 4, '۱۰', '۵۵', '۹۰'), mk('row', 4, '۸', '۲۶', '۹۰'), mk('curl', 3, '۱۰', '۱۲', '')] },
+        { focus: 'پا', ex: [mk('squat', 4, '۶–۸', '۹۰', '۱۲۰', '8'), mk('rdl', 4, '۸', '۸۰', '۱۲۰'), mk('lunge', 3, '۱۲', '۱۶', '')] },
+        { focus: 'سرشانه + بازو', ex: [mk('ohp', 4, '۸', '۱۸', '۱۲۰'), mk('lateral', 4, '۱۵', '۸', '')] }
+      ] });
+      weeks = Array.from({ length: 8 }, wk);
+    }
+    this.state = { meta, weeks, w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, dirty: !!np, saving: false, ret };
+  }
+  renderVals() {
+    const EX = window.BL_EXERCISES || [], CATS = window.BL_EX_CATS || {}, EQ = window.BL_EX_EQUIP || {};
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { meta, weeks, w, sel, hist, libQ, libCats, modal, dropDay, dropAt, dragging, dirty, saving, ret } = this.state;
+    const week = weeks[w] || weeks[0];
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const commit = (fn, extra) => { const nw = clone(weeks); fn(nw); this.setState({ weeks: nw, hist: [...hist.slice(-29), weeks], dirty: true, ...(extra || {}) }); };
+    const newEx = x => ({ uid: Math.random().toString(36).slice(2), exId: x.id, name: x.name, sets: 3, reps: '۱۰', load: '', rest: '۶۰', rpe: '', note: '' });
+    const addTo = (di, x) => { commit(nw => nw[w].days[di].ex.push(newEx(x)), { sel: di }); window.blToast('«' + x.name + '» اضافه شد', week.days[di] ? 'به روز ' + fa(di + 1) + ' · ' + (week.days[di].focus || '') : ''); };
+    const dayNames = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const rx = e => [{ t: fa(e.sets) + ' ست × ' + (e.reps || '—') + ' تکرار', dir: 'rtl' }, e.load ? { t: e.load + ' kg', dir: 'ltr' } : null, e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null, e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null].filter(Boolean);
+    const lib = EX.filter(x => (!libCats.length || libCats.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())));
+    const totalSets = d => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
+    const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
+    const persist = () => { try { sessionStorage.setItem('bl-builder', JSON.stringify({ meta: { ...meta, isNew: false }, weeks })); } catch (e) {} };
+    const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, meta.name, 'هفته ' + fa(w + 1)],
+      backLabel: ret ? ret.label : 'برنامه‌ها', backTo: ret ? ret.to : 'coach:programs',
+      title: meta.name,
+      subtitle: (meta.kind === 'one' ? 'برنامه اختصاصی' + (meta.athlete ? ' · ' + meta.athlete : '') : 'قالب ' + meta.version) + ' · ' + fa(weeks.length) + ' هفته · ' + fa(nDaysTotal) + ' روز تمرین' + (dirty ? ' · تغییرات ذخیره‌نشده' : ' · همه تغییرات ذخیره شده'),
+      badges: [meta.kind === 'one' ? { label: 'برنامه شخصی', tone: 'brand', icon: 'git-branch' } : { label: 'قالب ' + meta.version, tone: 'neutral', icon: 'layers' }, ...(dirty ? [{ label: 'در حال ویرایش', tone: 'info', icon: 'edit' }] : [])],
+      noUndo: hist.length === 0,
+      undo: () => { if (!hist.length) return; this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true }); },
+      preview: () => window.blToast('پیش‌نمایش ورزشکار', 'روز ' + fa(sel + 1) + ' هفته ' + fa(w + 1) + ': ' + fa((week.days[sel] || { ex: [] }).ex.length) + ' حرکت · نمای اپ ورزشکار در صفحات موبایل ساخته می‌شود.'),
+      hasReturn: !!ret, returnLabel: ret ? 'ذخیره و ' + ret.label : '',
+      saveReturn: () => { persist(); try { sessionStorage.removeItem('bl-builder-return'); } catch (e) {} window.blGo(ret.to, { title: 'برنامه شخصی ذخیره شد', desc: '«' + meta.name + '» آماده اختصاص است.' }); },
+      saving, saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
+      save: () => { this.setState({ saving: true }); persist(); setTimeout(() => { this.setState({ saving: false, dirty: false }); window.blToast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.'); }, 500); },
+      weekId: 'w' + w,
+      weekTabs: weeks.map((_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1) })),
+      pickWeek: id => this.setState({ w: +id.slice(1), sel: 0 }),
+      dupWeek: () => { commit(nw => nw.splice(w + 1, 0, clone(nw[w])), { w: w + 1 }); window.blToast('هفته کپی شد', 'هفته ' + fa(w + 2) + ' از روی هفته ' + fa(w + 1) + ' ساخته شد.'); },
+      addWeek: () => commit(nw => nw.push({ days: nw[nw.length - 1].days.map(d => ({ focus: d.focus, ex: [] })) }), { w: weeks.length }),
+      oneWeek: weeks.length <= 1,
+      removeWeek: () => { if (weeks.length <= 1) return; commit(nw => nw.splice(w, 1), { w: Math.max(0, w - 1) }); window.blToast('هفته ' + fa(w + 1) + ' حذف شد', 'با «واگرد» برمی‌گردد.'); },
+      libHref: window.blHref ? window.blHref('coach:library') : '#',
+      libPh: 'جستجو در ' + fa(EX.length) + ' حرکت',
+      setLibQ: v => this.setState({ libQ: v }),
+      catChips: Object.keys(CATS).map(k => ({ label: CATS[k], on: libCats.includes(k), toggle: () => this.setState({ libCats: libCats.includes(k) ? libCats.filter(x => x !== k) : [...libCats, k] }) })),
+      libEmpty: lib.length === 0,
+      libItems: lib.map(x => ({ name: x.name, meta: [CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '), icon: x.video ? '▶' : '▢',
+        addTitle: 'افزودن به روز ' + fa(sel + 1),
+        add: () => week.days.length ? addTo(Math.min(sel, week.days.length - 1), x) : window.blToast('روزی وجود ندارد', 'اول یک روز تمرین اضافه کنید.', 'error'),
+        dragStart: e => { e.dataTransfer.setData('text/plain', JSON.stringify({ lib: x.id })); e.dataTransfer.effectAllowed = 'copy'; } })),
+      libHint: 'حرکت را روی یک روز بکشید، یا + بزنید تا به روز انتخاب‌شده (روز ' + fa(sel + 1) + ') اضافه شود.',
+      dragEnd: () => this.setState({ dropDay: null, dropAt: null, dragging: null }),
+      stop: e => e.stopPropagation(),
+      days: week.days.map((d, di) => {
+        const on = di === sel, drop = di === dropDay;
+        return {
+          label: dayNames[di] + ' · روز ' + fa(di + 1), focus: d.focus || '',
+          border: drop ? '2px dashed var(--brand-primary)' : on ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
+          shadow: on ? 'var(--shadow-1)' : 'none',
+          selTag: on ? 'انتخاب‌شده' : '',
+          select: () => { if (sel !== di) this.setState({ sel: di }); },
+          setFocus: e => { const v = e.target.value; const nw = clone(weeks); nw[w].days[di].focus = v; this.setState({ weeks: nw, dirty: true }); },
+          remove: e => { e.stopPropagation(); commit(nw => nw[w].days.splice(di, 1), { sel: Math.max(0, Math.min(sel, week.days.length - 2)) }); window.blToast('روز ' + fa(di + 1) + ' حذف شد', 'با «واگرد» برمی‌گردد.'); },
+          dragOver: e => { e.preventDefault(); if (dropDay !== di) this.setState({ dropDay: di }); },
+          dragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) this.setState({ dropDay: null }); },
+          drop: e => {
+            e.preventDefault(); this.setState({ dropDay: null, dropAt: null, dragging: null });
+            let data; try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (er) { return; }
+            if (data.lib) { const x = EX.find(y => y.id === data.lib); if (x) addTo(di, x); }
+            else if (data.from != null) { commit(nw => { const [it] = nw[w].days[data.from].ex.splice(data.i, 1); nw[w].days[di].ex.push(it); }, { sel: di }); }
+          },
+          empty: d.ex.length === 0,
+          summary: d.ex.length ? fa(d.ex.length) + ' حرکت · ' + fa(totalSets(d)) + ' ست · حدود ' + fa(Math.round(totalSets(d) * 2.8)) + ' دقیقه' : 'بدون حرکت',
+          ex: d.ex.map((e, i) => ({
+            code: String.fromCharCode(65 + i), name: e.name, rxParts: rx(e), note: e.note, hasNote: !!e.note,
+            edit: ev => { ev.stopPropagation(); this.setState({ sel: di, modal: { d: di, i, draft: {} } }); },
+            remove: ev => { ev.stopPropagation(); commit(nw => nw[w].days[di].ex.splice(i, 1)); window.blToast('«' + e.name + '» حذف شد', 'با «واگرد» برمی‌گردد.'); },
+            dropLine: dropAt && dropAt.d === di && dropAt.i === i ? '0 -3px 0 0 var(--brand-primary)' : 'none',
+            opacity: dragging && dragging.d === di && dragging.i === i ? 0.4 : 1,
+            dragStart: ev => { ev.stopPropagation(); ev.dataTransfer.setData('text/plain', JSON.stringify({ from: di, i })); ev.dataTransfer.effectAllowed = 'move'; setTimeout(() => this.setState({ dragging: { d: di, i } }), 0); },
+            dragOver: ev => { ev.preventDefault(); ev.stopPropagation(); if (!dropAt || dropAt.d !== di || dropAt.i !== i || dropDay !== di) this.setState({ dropAt: { d: di, i }, dropDay: di }); },
+            drop: ev => {
+              ev.preventDefault(); ev.stopPropagation(); this.setState({ dropDay: null, dropAt: null, dragging: null });
+              let data; try { data = JSON.parse(ev.dataTransfer.getData('text/plain')); } catch (er) { return; }
+              if (data.lib) { const x = EX.find(y => y.id === data.lib); if (!x) return; commit(nw => nw[w].days[di].ex.splice(i, 0, newEx(x)), { sel: di }); window.blToast('«' + x.name + '» اضافه شد'); return; }
+              if (data.from == null) return;
+              commit(nw => { const src = nw[w].days[data.from].ex; const [it] = src.splice(data.i, 1); let at = i; if (data.from === di && data.i < i) at = i - 1; nw[w].days[di].ex.splice(at, 0, it); }, { sel: di });
+            }
+          }))
+        };
+      }),
+      addDay: () => commit(nw => nw[w].days.push({ focus: '', ex: [] }), { sel: week.days.length }),
+      maxDays: week.days.length >= 7,
+      restNote: 'روزهای استراحت این هفته: ' + (['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].slice(week.days.length).join('، ') || 'ندارد') + ' · با «افزودن روز تمرین» روز جدید بسازید.',
+      one: 1, ten: 10,
+      modalOpen: !!m,
+      mTitle: m ? m.name : '', mDesc: m ? 'هفته ' + fa(w + 1) + ' · ' + dayNames[modal.d] + ' · ' + (week.days[modal.d].focus || '') : '',
+      mSets: m ? +m.sets : 3, mReps: m ? m.reps : '', mLoad: m ? m.load : '', mRest: m ? m.rest : '', mRpe: m ? (m.rpe || 'none') : 'none', mNote: m ? m.note : '',
+      mDay: m ? String(modal.d) : '0',
+      rpeOpts: [{ value: 'none', label: 'بدون RPE' }, ...[6, 7, 8, 9, 10].map(v => ({ value: String(v), label: 'RPE ' + fa(v) }))],
+      dayOpts: week.days.map((d, i) => ({ value: String(i), label: dayNames[i] + ' · ' + (d.focus || 'بدون عنوان') })),
+      mSetsLabel: m ? fa(m.sets) : '',
+      mSetsDec: () => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, sets: Math.max(1, (+m.sets || 1) - 1) } } })),
+      mSetsInc: () => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, sets: Math.min(10, (+m.sets || 0) + 1) } } })),
+      mSetReps: v => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, reps: v } } })),
+      mSetLoad: v => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, load: v } } })),
+      mSetRest: v => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, rest: v } } })),
+      mSetRpe: v => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, rpe: v === 'none' ? '' : v } } })),
+      mSetNote: v => this.setState(s => ({ modal: { ...s.modal, draft: { ...s.modal.draft, note: v } } })),
+      mSetDay: v => this.setState(s => ({ modal: { ...s.modal, moveTo: +v } })),
+      mClose: () => this.setState({ modal: null }),
+      mRemove: () => { const { d, i } = modal; commit(nw => nw[w].days[d].ex.splice(i, 1), { modal: null }); window.blToast('«' + m.name + '» حذف شد', 'با «واگرد» برمی‌گردد.'); },
+      mSave: () => {
+        const { d, i, draft, moveTo } = modal;
+        commit(nw => { const a = nw[w].days[d].ex; a[i] = { ...a[i], ...draft }; if (moveTo != null && moveTo !== d) { const [it] = a.splice(i, 1); nw[w].days[moveTo].ex.push(it); } }, { modal: null, sel: moveTo != null ? moveTo : d });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

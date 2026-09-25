@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="23 Coach · Training history" style="width:1440px;min-height:1100px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="علی رستمی" back-to="coach:athlete" title="سابقه تمرین" subtitle="علی رستمی · ۴۲ جلسه از ۲۲ دی · ۹۳٪ انجام در ۳۰ روز اخیر" hint-size="100%,80px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download" on-click="{{ exportCsv }}" hint-size="130px,40px">خروجی CSV</x-import>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:15px;line-height:22px;font-weight:600;">مهر ۱۴۰۵</span>
+              <div style="flex:1;"></div>
+              <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ monthStat }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;">
+              <sc-for list="{{ weekdays }}" as="wd" hint-placeholder-count="7">
+                <span style="font-size:11px;line-height:16px;color:var(--text-muted);padding-bottom:4px;">{{ wd }}</span>
+              </sc-for>
+              <sc-for list="{{ cal }}" as="c" hint-placeholder-count="30">
+                <button type="button" onClick="{{ c.pick }}" disabled="{{ c.blank }}" title="{{ c.title }}" style="aspect-ratio:1;border:{{ c.border }};border-radius:8px;background:{{ c.bg }};color:{{ c.fg }};cursor:{{ c.cursor }};font:500 13px/1 'Vazirmatn',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;visibility:{{ c.vis }};">
+                  <span>{{ c.n }}</span>
+                  <span style="width:5px;height:5px;border-radius:50%;background:{{ c.dot }};"></span>
+                </button>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+                <span style="display:flex;gap:4px;align-items:center;font-size:11px;line-height:16px;color:var(--text-secondary);"><span style="width:8px;height:8px;border-radius:50%;background:{{ l.c }};"></span>{{ l.t }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <x-import component-from-global-scope="Baseline.Card" title="جلسات اخیر" padding="none" hint-size="100%,300px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <sc-for list="{{ recent }}" as="r" hint-placeholder-count="5">
+                <button type="button" onClick="{{ r.pick }}" style="display:flex;gap:12px;align-items:center;padding:12px 16px;border:0;border-top:1px solid var(--border-subtle);background:{{ r.bg }};cursor:pointer;text-align:right;font-family:'Vazirmatn',sans-serif;color:var(--text-primary);" style-hover="background:var(--surface-sunken);">
+                  <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:{{ r.dot }};"></span>
+                  <span style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                    <span style="font-size:14px;line-height:22px;font-weight:500;">{{ r.title }}</span>
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ r.sub }}</span>
+                  </span>
+                  <x-import component-from-global-scope="Baseline.Badge" status="{{ r.status }}" size="sm" hint-size="70px,22px"></x-import>
+                </button>
+              </sc-for>
+            </div>
+          </x-import>
+        </div>
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <div style="display:flex;gap:16px;align-items:center;">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600;">{{ s.title }}</h2>
+                <p style="margin:0;font-size:13px;line-height:20px;color:var(--text-muted);">{{ s.sub }}</p>
+              </div>
+              <div style="flex:1;"></div>
+              <x-import component-from-global-scope="Baseline.Badge" status="{{ s.status }}" hint-size="80px,24px"></x-import>
+            </div>
+            <sc-if value="{{ s.hasData }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+                <x-import component-from-global-scope="Baseline.ValueDisplay" label="مدت" icon="clock" value="{{ s.dur }}" unit="{{ s.durUnit }}" hint-size="100%,56px"></x-import>
+                <x-import component-from-global-scope="Baseline.ValueDisplay" label="ست‌ها" icon="check-circle" value="{{ s.sets }}" unit="{{ s.setsOf }}" hint-size="100%,56px"></x-import>
+                <x-import component-from-global-scope="Baseline.ValueDisplay" label="میانگین ضربان" icon="heart" value="{{ s.hr }}" unit="bpm" not-recorded="{{ s.noHr }}" hint-size="100%,56px"></x-import>
+                <x-import component-from-global-scope="Baseline.ValueDisplay" label="RPE جلسه" icon="gauge" value="{{ s.rpe }}" not-recorded="{{ s.noRpe }}" hint-size="100%,56px"></x-import>
+              </div>
+              <x-import component-from-global-scope="Baseline.Table" caption="ست‌های ثبت‌شده" columns="{{ cols }}" rows="{{ s.rows }}" dense="{{ true }}" hint-size="100%,300px"></x-import>
+              <sc-if value="{{ s.hasPr }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <x-import component-from-global-scope="Baseline.Badge" tone="record" icon="trophy" size="sm" hint-size="60px,22px">رکورد</x-import>
+                  <p style="margin:0;font-size:13px;line-height:20px;color:var(--text-muted);">{{ s.pr }}</p>
+                  <a href="{{ recordsHref }}" style="font-size:13px;line-height:20px;font-weight:500;">همه رکوردها</a>
+                </div>
+              </sc-if>
+            </sc-if>
+            <sc-if value="{{ s.empty }}" hint-placeholder-val="{{ false }}">
+              <x-import component-from-global-scope="Baseline.EmptyState" icon="{{ s.emptyIcon }}" title="{{ s.emptyTitle }}" description="{{ s.emptyDesc }}" hint-size="100%,160px"></x-import>
+            </sc-if>
+            <div style="height:1px;background:var(--border-subtle);"></div>
+            <sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+                <span style="font-size:13px;line-height:20px;font-weight:600;">یادداشت ورزشکار</span>
+                <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">{{ s.note }}</p>
+              </div>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <span style="font-size:13px;line-height:20px;font-weight:600;">بازخورد مربی</span>
+              <sc-for list="{{ s.feedback }}" as="f" hint-placeholder-count="0">
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--brand-primary-subtle);font-size:14px;line-height:22px;">{{ f }}</div>
+              </sc-for>
+              <div style="display:flex;gap:8px;align-items:flex-start;">
+                <div style="flex:1;min-width:0;">
+                  <x-import component-from-global-scope="Baseline.TextField" placeholder="مثلاً عالی بود، هفته بعد ست آخر را ۷۰ کیلو بزن" value="{{ draft }}" on-change="{{ setDraft }}" hint-size="100%,40px"></x-import>
+                </div>
+                <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="send" disabled="{{ noDraft }}" on-click="{{ send }}" hint-size="90px,40px">ارسال</x-import>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1100},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { day: 22, draft: '', fb: {} };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const { day, draft, fb } = this.state;
+    const ST = { 1: 'completed', 2: 'completed', 3: 'rest', 4: 'completed', 5: 'partial', 6: 'rest', 7: 'rest', 8: 'completed', 9: 'completed', 10: 'rest', 11: 'completed', 12: 'completed', 13: 'rest', 14: 'rest', 15: 'completed', 16: 'missed', 17: 'rest', 18: 'completed', 19: 'completed', 20: 'rest', 21: 'rest', 22: 'in-progress', 23: 'rest', 24: 'planned', 25: 'planned', 26: 'planned', 27: 'rest', 28: 'planned', 29: 'planned', 30: 'rest' };
+    const COL = { completed: 'var(--success, #2e7d32)', partial: 'var(--warning, #ed8a00)', missed: 'var(--error, #c62828)', 'in-progress': 'var(--brand-primary)', planned: 'var(--border)', rest: 'transparent' };
+    const FOCUS = ['سینه + پشت بازو', 'پشت + جلو بازو', 'پا', 'سرشانه + بازو'];
+    const wdn = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const offset = 2; // ۱ مهر ۱۴۰۵ = دوشنبه
+    const trainIdx = {}; let t = 0; Object.keys(ST).forEach(k => { if (ST[k] !== 'rest') trainIdx[k] = t++; });
+    const bench = [['پرس سینه هالتر', '۱', '۶۰ kg', '۱۰', '۷'], ['پرس سینه هالتر', '۲', '۶۰ kg', '۱۰', ''], ['پرس سینه هالتر', '۳', '۶۵ kg', '۸', '۸'], ['پرس سینه هالتر', '۴', '۶۷٫۵ kg', '۸', '۹', true], ['پرس بالاسینه دمبل', '۱–۴', '۲۲ kg', '۱۰، ۱۰، ۹، ۸', ''], ['قفسه سینه کابل', '۱–۳', '۱۵ kg', '۱۲، ۱۲، ۱۲', ''], ['پشت بازو سیم‌کش', '۱', '۲۵ kg', '۱۲', '']];
+    const back = [['لت پول‌داون', '۱–۴', '۵۵ kg', '۱۰، ۱۰، ۱۰، ۹', '۸'], ['زیربغل هالتر', '۱–۴', '۶۰ kg', '۸، ۸، ۸، ۷', '۸'], ['جلو بازو هالتر EZ', '۱–۳', '۲۵ kg', '۱۰، ۱۰، ۹', '']];
+    const legs = [['اسکوات هالتر', '۱–۴', '۹۰ kg', '۸، ۸، ۷، ۶', '۸'], ['ددلیفت رومانیایی', '۱–۴', '۸۰ kg', '۸، ۸، ۸، ۸', '۷'], ['لانج دمبل', '۱–۳', '۱۶ kg', '۱۲، ۱۲، ۱۰', '']];
+    const sh = [['پرس سرشانه دمبل', '۱–۴', '۱۸ kg', '۸، ۸، ۸، ۷', '۸'], ['نشر جانب', '۱–۴', '۸ kg', '۱۵، ۱۵، ۱۲، ۱۲', '']];
+    const LOGS = [bench, back, legs, sh];
+    const toRows = (L, cut) => L.slice(0, cut || L.length).map((r, i) => ({ id: String(i), e: r[0], s: r[1], w: r[2], r: r[3], p: r[4], highlight: !!r[5] }));
+    const session = d => {
+      const st = ST[d], idx = trainIdx[d], f = idx != null ? idx % 4 : 0;
+      const wk = Math.floor((d + offset - 1) / 7);
+      const dateLbl = wdn[(d + offset - 1) % 7] + ' ' + fa(d) + ' مهر';
+      const base = { title: st === 'rest' ? 'روز استراحت' : FOCUS[f], status: st, feedback: fb[d] || [] };
+      if (st === 'rest') return { ...base, sub: dateLbl, hasData: false, empty: true, emptyIcon: 'moon', emptyTitle: 'استراحت برنامه‌ریزی‌شده', emptyDesc: 'تمرینی برای این روز در برنامه نیست.', hasNote: false };
+      if (st === 'planned') return { ...base, sub: dateLbl + ' · برنامه‌ریزی‌شده', hasData: false, empty: true, emptyIcon: 'calendar', emptyTitle: 'هنوز انجام نشده', emptyDesc: 'این جلسه در آینده است. می‌توانید از برنامه‌ساز آن را تغییر دهید.', hasNote: false };
+      if (st === 'missed') return { ...base, sub: dateLbl + ' · هفته ' + fa(wk + 1), hasData: false, empty: true, emptyIcon: 'x-circle', emptyTitle: 'جلسه انجام نشد', emptyDesc: 'علی این جلسه را ثبت نکرده است.', hasNote: true, note: 'سر کار ماندم، جبران می‌کنم.' };
+      const L = LOGS[f], live = st === 'in-progress', part = st === 'partial';
+      const rows = toRows(L, live ? 5 : part ? 2 : 0);
+      const total = f === 0 ? 15 : 12, done = live ? 12 : part ? 6 : total;
+      return { ...base, sub: dateLbl + ' · هفته ' + fa(wk + 1) + (live ? ' · شروع ۰۸:۱۴' : ''), hasData: true, empty: false,
+        dur: fa(live ? 46 : part ? 31 : 58 + (d % 7)), durUnit: live ? 'دقیقه تا الان' : 'دقیقه', sets: fa(done), setsOf: '/ ' + fa(total),
+        hr: fa(128 + (d % 9)), noHr: live, rpe: fa(7 + (d % 2)), noRpe: live, rows,
+        hasPr: f === 0 && live, pr: 'ست ۴ پرس سینه رکورد جدید ۸ تکراری است (قبلی ۶۵ kg × ۸، ۳ شهریور).',
+        hasNote: f === 0 || part, note: part ? 'درد مچ داشتم، نصفه ول کردم.' : 'روی پرس سینه حس قوی بودن داشتم. شانه چپ امروز مشکلی نداشت.' };
+    };
+    const s = session(day);
+    const cells = [...Array(offset).fill(null), ...Array.from({ length: 30 }, (_, i) => i + 1)];
+    const done = Object.values(ST).filter(x => x === 'completed').length, planned = Object.keys(ST).filter(k => +k <= 22 && ST[k] !== 'rest').length;
+    const recentDays = [22, 19, 18, 16, 15, 12];
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'سابقه تمرین'],
+      exportCsv: () => window.blToast('خروجی آماده شد', 'سابقه-تمرین-علی-رستمی.csv · ۴۲ جلسه'),
+      monthStat: fa(done) + ' از ' + fa(planned) + ' جلسه انجام شد',
+      weekdays: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
+      cal: cells.map((d, i) => {
+        if (!d) return { blank: true, vis: 'hidden', n: '', dot: 'transparent', border: '0', bg: 'none', fg: 'inherit', cursor: 'default', pick: null, title: '' };
+        const st = ST[d], on = d === day;
+        return { blank: false, vis: 'visible', n: fa(d), dot: COL[st], title: fa(d) + ' مهر',
+          border: on ? '2px solid var(--brand-primary)' : d === 22 ? '1px solid var(--brand-primary)' : '1px solid transparent',
+          bg: on ? 'var(--brand-primary-subtle)' : 'var(--surface-sunken)', fg: st === 'planned' ? 'var(--text-muted)' : 'var(--text-primary)', cursor: 'pointer',
+          pick: () => this.setState({ day: d, draft: '' }) };
+      }),
+      legend: [{ t: 'انجام شد', c: COL.completed }, { t: 'ناقص', c: COL.partial }, { t: 'از دست رفت', c: COL.missed }, { t: 'در حال انجام', c: COL['in-progress'] }, { t: 'برنامه‌ریزی‌شده', c: COL.planned }],
+      recent: recentDays.map(d => { const x = session(d); return { title: x.title, sub: x.sub.split(' · ')[0], status: x.status, dot: COL[x.status], bg: d === day ? 'var(--brand-primary-subtle)' : 'transparent', pick: () => this.setState({ day: d, draft: '' }) }; }),
+      s,
+      cols: [{ key: 'e', label: 'حرکت' }, { key: 's', label: 'ست' }, { key: 'w', label: 'وزنه' }, { key: 'r', label: 'تکرار' }, { key: 'p', label: 'RPE' }],
+      recordsHref: window.blHref ? window.blHref('coach:records') : '#',
+      draft, setDraft: v => this.setState({ draft: v }), noDraft: !draft.trim(),
+      send: () => { if (!draft.trim()) return; this.setState({ fb: { ...fb, [day]: [...(fb[day] || []), draft.trim()] }, draft: '' }); window.blToast('بازخورد ارسال شد', 'علی در اپ اعلان می‌گیرد.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

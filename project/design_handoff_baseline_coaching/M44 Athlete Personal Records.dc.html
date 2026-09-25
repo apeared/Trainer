@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="44 Athlete · Personal records" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+  <x-import component-from-global-scope="Baseline.MobileHeader" back="پیشرفت" back-to="m:progress" title="رکوردهای شخصی" hint-size="100%,56px" style="display:block;"></x-import>
+  <div style="display:flex;gap:6px;padding:4px 16px 8px;overflow-x:auto;">
+    <sc-for list="{{ cats }}" as="c" hint-placeholder-count="4">
+      <div onClick="{{ c.pick }}" style="display:flex;cursor:pointer;flex-shrink:0;">
+        <x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{ c.on }}" hint-size="60px,28px">{{ c.label }}</x-import>
+      </div>
+    </sc-for>
+  </div>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:10px;">
+    <sc-for list="{{ rows }}" as="p" hint-placeholder-count="6">
+      <x-import component-from-global-scope="Baseline.PRCard" exercise="{{ p.ex }}" type="{{ p.type }}" date="{{ p.date }}" value="{{ p.v }}" unit="{{ p.u }}" previous="{{ p.prev }}" delta="{{ p.d }}" lower-is-better="{{ p.lower }}" is-new="{{ p.isNew }}" size="sm" hint-size="100%,96px"></x-import>
+    </sc-for>
+    <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);text-align:center;">رکوردها هنگام ثبت ست خودکار شناسایی می‌شوند.</p>
+  </div>
+  <x-import component-from-global-scope="Baseline.BottomNav" active="progress" hint-size="100%,72px" style="display:block;"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { cat: 'all' };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const R = [
+      { ex: 'پرس سینه', type: 'حداکثر ۸ تکرار', date: 'امروز', v: 67.5, p: 65, u: 'kg', d: 3.8, c: 'str', isNew: true },
+      { ex: 'پرس سینه', type: 'حداکثر ۱ تکرار', date: '۲۴ شهریور', v: 82.5, p: 80, u: 'kg', d: 3.1, c: 'str' },
+      { ex: 'اسکوات', type: 'حداکثر ۱ تکرار', date: '۱۷ شهریور', v: 110, p: 105, u: 'kg', d: 4.8, c: 'str' },
+      { ex: 'ددلیفت', type: 'حداکثر ۱ تکرار', date: '۱۰ شهریور', v: 150, p: 145, u: 'kg', d: 3.4, c: 'str' },
+      { ex: 'پرس سرشانه', type: 'حداکثر ۵ تکرار', date: '۳ شهریور', v: 45, p: 42.5, u: 'kg', d: 5.9, c: 'str' },
+      { ex: 'پرش عمودی', type: 'بهترین ارتفاع', date: '۲۷ مرداد', v: 51, p: 48, u: 'cm', d: 6.3, c: 'pow' },
+      { ex: 'دوی ۱۰۰ متر', type: 'بهترین زمان', date: '۱۲ مرداد', v: 12.8, p: 13.2, u: 'ثانیه', d: -3.0, c: 'spd', lower: true }
+    ];
+    const C = { all: 'همه', str: 'قدرت', pow: 'توان', spd: 'سرعت' };
+    const { cat } = this.state;
+    return {
+      brand: this.props.brand ?? 'brand',
+      cats: Object.keys(C).map(k => ({ label: C[k], on: k === cat, pick: () => this.setState({ cat: k }) })),
+      rows: R.filter(r => cat === 'all' || r.c === cat).map(r => ({ ex: r.ex, type: r.type, date: r.date, v: fa(r.v), u: r.u, prev: fa(r.p) + ' ' + r.u, d: r.d, lower: !!r.lower, isNew: !!r.isNew }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>05 Admin · Coach details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 960px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="coaches" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v212}}" unread="{{v213}}" search="{{v214}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 24px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" back="Coaches" title="Ali Ahmadi" avatar="Ali Ahmadi" subtitle="Ali Fitness · Fitness &amp; strength · coach since 3 Mar 2026" badges="{{v207}}"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="minus-circle">Deactivate</x-import><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit">Edit coach</x-import></x-import><x-import component-from-global-scope="Baseline.Tabs" value="overview" tabs="{{v208}}"></x-import><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.MetricCard" label="Athletes" value="24" caption="21 active" icon="users"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Programs" value="9" caption="templates · 21 assigned copies" icon="clipboard"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Workouts this week" value="58" delta="{{v209}}" caption="vs last week" icon="dumbbell"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Last signed in" value="08:40" caption="Today · web" icon="clock"></x-import></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;"><div style="grid-column: span 2; min-width: 0; display: flex; flex-direction: column; gap: 16px;"><x-import component-from-global-scope="Baseline.Card" title="Account" action-label="Edit"><x-import component-from-global-scope="Baseline.DescriptionList" columns="{{v210}}" items="{{v211}}"></x-import></x-import></div><div style="display: contents;" data-theme="ali-fitness"><x-import component-from-global-scope="Baseline.Card" title="Branding" action-label="Configure"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;"><x-import component-from-global-scope="Baseline.BrandMark" name="Ali Fitness" initials="AF" sub="Athlete app" size="lg"></x-import><div style="display: flex; gap: 10px; align-items: center;"><div style="width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--brand-primary);"></div><div style="display: flex; flex-direction: column; gap: 0px; min-width: 0;"><p class="caption" style="margin: 0;color: var(--text-muted);">Primary</p><span class="mono" style="margin: 0;">#0F6B5B</span></div><div style="width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--brand-secondary); margin-left: 16px;"></div><div style="display: flex; flex-direction: column; gap: 0px; min-width: 0;"><p class="caption" style="margin: 0;color: var(--text-muted);">Secondary</p><span class="mono" style="margin: 0;">#C98404</span></div></div><x-import component-from-global-scope="Baseline.Badge" tone="success" icon="check-circle" size="sm">Contrast AA on all surfaces</x-import></div></x-import></div></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "base", "section": "White label"}, "$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v207": [{"status": "active"}], "v208": [{"id": "overview", "label": "Overview"}, {"id": "branding", "label": "Branding"}, {"id": "athletes", "label": "Athletes", "count": 24}, {"id": "access", "label": "Access"}, {"id": "activity", "label": "Activity"}], "v209": 4.0, "v210": 2, "v211": [{"label": "Email", "value": "ali@alifitness.app"}, {"label": "Phone", "value": "+98 912 555 0142"}, {"label": "App name", "value": "Ali Fitness"}, {"label": "Sport", "value": "Fitness & strength"}, {"label": "Athlete limit", "value": "24 of 40 used"}, {"label": "Language", "value": "English"}, {"label": "Two-factor", "value": "On"}, {"label": "Created by", "value": "Sina Tavakoli"}], "v212": ["Coaches", "Ali Ahmadi"], "v213": true, "v214": true};
+    d.brand = this.props.brand ?? "base";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

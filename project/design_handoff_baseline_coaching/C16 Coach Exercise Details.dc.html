@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/exercises.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="16 Coach · Exercise details" style="width:1440px;min-height:1160px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="library" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="کتابخانه حرکات" back-to="coach:library" title="{{ title }}" subtitle="{{ subtitle }}" badges="{{ badges }}" hint-size="100%,96px">
+        <sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="copy" on-click="{{ duplicate }}" hint-size="100px,40px">کپی</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit" on-click="{{ toggleEdit }}" hint-size="100px,40px">ویرایش</x-import>
+        </sc-if>
+        <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" on-click="{{ cancelEdit }}" hint-size="80px,40px">انصراف</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="check" on-click="{{ saveEdit }}" hint-size="130px,40px">ذخیره تغییرات</x-import>
+        </sc-if>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <input type="file" accept="video/mp4,video/quicktime,video/webm,video/*" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none;">
+          <sc-if value="{{ hasCustom }}" hint-placeholder-val="{{ false }}">
+            {{ customVideo }}
+          </sc-if>
+          <sc-if value="{{ noCustom }}" hint-placeholder-val="{{ true }}">
+            <x-import component-from-global-scope="Baseline.VideoPlayer" state="{{ videoState }}" title="{{ videoTitle }}" duration="{{ duration }}" empty-action="بارگذاری ویدیو" on-empty-action="{{ pickFile }}" hint-size="100%,400px"></x-import>
+          </sc-if>
+          <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+            <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; ">
+              <x-import component-from-global-scope="Baseline.FileUpload" label="ویدیوی آموزشی شما" state="{{ uploadState }}" progress="{{ progress }}" file-name="{{ fileName }}" file-meta="{{ fileMeta }}" hint="MP4، MOV یا WebM · فقط برای ورزشکاران شما نمایش داده می‌شود" on-browse="{{ pickFile }}" on-replace="{{ pickFile }}" on-remove="{{ removeVideo }}" hint-size="100%,96px"></x-import>
+            </div>
+          </sc-if>
+          <x-import component-from-global-scope="Baseline.Card" title="توضیحات و نکات مربیگری" hint-size="100%,220px">
+            <sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+                <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);text-wrap:pretty;">{{ desc }}</p>
+                <ul style="margin:0;padding-inline-start:18px;font-size:14px;line-height:24px;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
+                  <sc-for list="{{ cues }}" as="c" hint-placeholder-count="4">
+                    <li>{{ c }}</li>
+                  </sc-for>
+                </ul>
+              </div>
+            </sc-if>
+            <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+                <x-import component-from-global-scope="Baseline.TextField" label="توضیحات" multiline="{{ true }}" rows="{{ three }}" value="{{ desc }}" on-change="{{ setDesc }}" hint-size="100%,100px"></x-import>
+                <x-import component-from-global-scope="Baseline.TextField" label="نکات مربیگری" hint="هر نکته در یک خط" multiline="{{ true }}" rows="{{ four }}" value="{{ cuesText }}" on-change="{{ setCues }}" hint-size="100%,140px"></x-import>
+              </div>
+            </sc-if>
+          </x-import>
+          
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="جزئیات" hint-size="100%,220px">
+            <sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ one }}" items="{{ details }}" hint-size="100%,180px"></x-import>
+            </sc-if>
+            <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+                <x-import component-from-global-scope="Baseline.TextField" label="نام حرکت" value="{{ dName }}" on-change="{{ setDName }}" error="{{ nameErr }}" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.Select" label="دسته" value="{{ dCat }}" options="{{ catOpts }}" on-change="{{ setDCat }}" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.Select" label="تجهیزات" value="{{ dEquip }}" options="{{ equipOpts }}" on-change="{{ setDEquip }}" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.RadioGroup" label="سطح" direction="row" value="{{ dDiff }}" options="{{ diffOpts }}" on-change="{{ setDDiff }}" hint-size="100%,56px"></x-import>
+                <x-import component-from-global-scope="Baseline.TextField" label="عضلات اصلی" value="{{ dMuscles }}" placeholder="مثلاً سینه، سرشانه جلو" on-change="{{ setDMuscles }}" hint-size="100%,64px"></x-import>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <span style="font-size:14px;line-height:20px;font-weight:500;">شاخص‌های ثبت</span>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                    <sc-for list="{{ metricBoxes }}" as="m" hint-placeholder-count="9">
+                      <x-import component-from-global-scope="Baseline.Checkbox" label="{{ m.label }}" checked="{{ m.on }}" on-change="{{ m.toggle }}" hint-size="100%,24px"></x-import>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+            </sc-if>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="{{ usedTitle }}" action-label="همه" action-to="coach:programs" padding="none" hint-size="100%,200px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <x-import component-from-global-scope="Baseline.ListRow" icon="layers" title="عضله‌سازی — ۸ هفته" subtitle="قالب نسخه ۳ · روز ۱، روز ۵" to="coach:programs" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="Baseline.ListRow" icon="layers" title="بلوک قدرتی A" subtitle="قالب نسخه ۱ · روز ۲" to="coach:programs" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="Baseline.ListRow" icon="git-branch" title="امیر حسینی · نسخه شخصی‌سازی‌شده" subtitle="ست‌های کاری ۸۰ کیلوگرم" to="coach:customize" hint-size="100%,56px"></x-import>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="بهترین رکورد ورزشکاران" padding="none" hint-size="100%,240px">
+            <x-import component-from-global-scope="Baseline.DataTable" bare="{{ true }}" dense="{{ true }}" columns="{{ bestCols }}" rows="{{ best }}" hint-size="100%,200px"></x-import>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1160},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { edit: false, desc: null, cues: null, draftDesc: '', draftCues: '', saved: null, draft: null, videoUrl: null, fileName: '', fileMeta: '', uploading: false, progress: 0 };
+  fileRef = React.createRef();
+  componentWillUnmount() { clearInterval(this.timer); if (this.state.videoUrl) URL.revokeObjectURL(this.state.videoUrl); }
+  renderVals() {
+    const EX = window.BL_EXERCISES || [], CATS = window.BL_EX_CATS || {}, EQ = window.BL_EX_EQUIP || {}, DF = window.BL_EX_DIFF || {};
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const id = (window.blParam && window.blParam('id')) || 'bench';
+    const ex = EX.find(e => e.id === id) || EX[0] || { name: 'حرکت', cat: 'chest', equip: 'barbell', diff: 'intermediate', metrics: [], used: 0 };
+    const defDesc = ex.id === 'bench' ? 'روی نیمکت صاف دراز بکشید و چشم‌ها زیر میله باشد. میله را کنترل‌شده تا پایین سینه پایین بیاورید، لمس کنید و تا صاف شدن دست‌ها فشار دهید.' : 'حرکت را با دامنه کامل و کنترل‌شده اجرا کنید. در فاز منفی ۲ تا ۳ ثانیه زمان بگذارید و فرم را در همه تکرارها حفظ کنید.';
+    const defCues = ex.id === 'bench' ? ['پاها صاف روی زمین، کتف‌ها عقب و پایین', 'در پایین حرکت مچ‌ها دقیقاً بالای آرنج‌ها', 'مکث کوتاه روی سینه؛ بدون ضربه زدن', 'در نیمه بالایی فشار، بازدم کنید'] : ['گرم کردن با ۲ ست سبک', 'ستون فقرات در حالت خنثی', 'تنفس منظم در تمام حرکت'];
+    const desc = this.state.desc ?? defDesc, cues = this.state.cues ?? defCues;
+    const base = this.state.saved || { name: ex.name, cat: ex.cat, equip: ex.equip, diff: ex.diff, muscles: ex.id === 'bench' ? 'سینه، سرشانه جلو، پشت بازو' : CATS[ex.cat], metrics: ex.metrics || [] };
+    const dr = this.state.draft || base;
+    const ALLM = ['ست', 'تکرار', 'وزنه', 'استراحت', 'RPE', 'تمپو', 'مدت', 'مسافت', 'ضربان قلب'];
+    const setD = patch => this.setState(s => ({ draft: { ...(s.draft || base), ...patch } }));
+    const hasVideo = ex.video;
+    const { edit, videoUrl, fileName, fileMeta, uploading, progress } = this.state;
+    const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, base.name],
+      title: base.name,
+      subtitle: [CATS[base.cat], EQ[base.equip], 'فیتنس و قدرتی'].filter(Boolean).join(' · '),
+      badges: [{ label: DF[base.diff], tone: 'neutral', icon: 'gauge' }],
+      dName: dr.name, dCat: dr.cat, dEquip: dr.equip, dDiff: dr.diff, dMuscles: dr.muscles,
+      nameErr: dr.name.trim() ? undefined : 'نام حرکت را وارد کنید.',
+      setDName: v => setD({ name: v }), setDCat: v => setD({ cat: v }), setDEquip: v => setD({ equip: v }), setDDiff: v => setD({ diff: v }), setDMuscles: v => setD({ muscles: v }),
+      catOpts: Object.keys(CATS).map(k => ({ value: k, label: CATS[k] })),
+      equipOpts: Object.keys(EQ).map(k => ({ value: k, label: EQ[k] })),
+      diffOpts: [{ value: 'beginner', label: 'مبتدی' }, { value: 'intermediate', label: 'متوسط' }, { value: 'advanced', label: 'پیشرفته' }],
+      metricBoxes: ALLM.map(m => ({ label: m, on: dr.metrics.includes(m), toggle: () => setD({ metrics: dr.metrics.includes(m) ? dr.metrics.filter(x => x !== m) : [...dr.metrics, m] }) })),
+      duplicate: () => { window.blAddExercise && window.blAddExercise({ ...ex, id: ex.id + '-copy' + Date.now(), name: ex.name + ' (کپی)', used: 0 }); window.blGo('coach:library', { title: 'حرکت کپی شد', desc: '«' + ex.name + ' (کپی)» به کتابخانه اضافه شد.' }); },
+      toggleEdit: () => this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n'), draft: base }),
+      viewMode: !edit, editMode: edit,
+      one: 1, three: 3, four: 4,
+      desc, cues, cuesText: cues.join('\n'),
+      setDesc: v => this.setState({ draftDesc: v }),
+      setCues: v => this.setState({ draftCues: v }),
+      cancelEdit: () => this.setState({ edit: false, draft: null }),
+      saveEdit: () => { if (!dr.name.trim()) return; if (!dr.metrics.length) return window.blToast('شاخصی انتخاب نشده', 'حداقل یک شاخص ثبت انتخاب کنید.', 'error'); this.setState(s => ({ edit: false, saved: { ...dr, name: dr.name.trim() }, draft: null, desc: s.draftDesc.trim() || desc, cues: s.draftCues.split('\n').map(x => x.trim()).filter(Boolean) })); window.blToast('تغییرات ذخیره شد', 'ورزشکاران نسخه جدید را در تمرین بعدی می‌بینند.'); },
+      videoState: hasVideo ? 'idle' : 'empty',
+      videoTitle: base.name + ' · تکنیک',
+      duration: ex.dur || '0:45',
+      fileRef: this.fileRef,
+      pickFile: () => { if (!edit) this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n') }); this.fileRef.current && this.fileRef.current.click(); },
+      onFile: e => {
+        const f = e.target.files && e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        if (!/^video\//.test(f.type)) return window.blToast('فرمت پشتیبانی نمی‌شود', 'یک فایل ویدیویی MP4، MOV یا WebM انتخاب کنید.', 'error');
+        if (f.size > 200 * 1024 * 1024) return window.blToast('فایل خیلی بزرگ است', 'حداکثر حجم ۲۰۰ مگابایت است.', 'error');
+        const url = URL.createObjectURL(f);
+        const mb = f.size / 1024 / 1024;
+        const ext = (f.name.split('.').pop() || '').toUpperCase();
+        clearInterval(this.timer);
+        if (this.state.videoUrl) URL.revokeObjectURL(this.state.videoUrl);
+        this.setState({ uploading: true, progress: 0, fileName: f.name, fileMeta: ext + ' · ' + faNum(mb.toFixed(1)) + ' MB' });
+        this.timer = setInterval(() => this.setState(s => {
+          const p = Math.min(100, s.progress + 20);
+          if (p >= 100) { clearInterval(this.timer); window.blToast('ویدیو بارگذاری شد', 'این ویدیو جایگزین ویدیوی پیش‌فرض برای ورزشکاران شما می‌شود.'); return { progress: 100, uploading: false, videoUrl: url }; }
+          return { progress: p };
+        }), 200);
+      },
+      removeVideo: () => { if (videoUrl) URL.revokeObjectURL(videoUrl); this.setState({ videoUrl: null, fileName: '', fileMeta: '' }); window.blToast('ویدیو حذف شد', 'ویدیوی پیش‌فرض کتابخانه دوباره نمایش داده می‌شود.'); },
+      hasCustom: !!videoUrl, noCustom: !videoUrl,
+      customVideo: videoUrl ? React.createElement('video', { key: videoUrl, src: videoUrl, controls: true, playsInline: true, style: { width: '100%', height: 400, display: 'block', borderRadius: 'var(--radius-md)', background: '#000', objectFit: 'contain' } }) : null,
+      uploadState: uploading ? 'uploading' : videoUrl ? 'done' : 'idle', progress,
+      fileName, fileMeta,
+      details: [
+        { label: 'عضلات اصلی', value: base.muscles || '—' },
+        { label: 'تجهیزات', value: ex.id === 'bench' && base.equip === 'barbell' ? 'هالتر، نیمکت صاف، رک' : EQ[base.equip] },
+        { label: 'شاخص‌های ثبت', value: base.metrics.join(' · ') || '—' },
+        { label: 'ایجاد', value: ex.used ? '۱۲ اسفند ۱۴۰۴ توسط علی احمدی' : 'همین حالا توسط علی احمدی' }
+      ],
+      usedTitle: ex.used ? 'استفاده در ' + fa(ex.used) + ' برنامه' : 'هنوز در برنامه‌ای استفاده نشده',
+      bestCols: [{ key: 'a', label: 'ورزشکار', type: 'person' }, { key: 'v', label: 'بهترین', align: 'right' }, { key: 'd', label: 'تاریخ' }],
+      best: [
+        { id: '1', a: { name: 'امیر حسینی', sub: '1RM' }, v: '۸۵ kg', d: '۱۰ شهریور', to: 'coach:athlete' },
+        { id: '2', a: { name: 'علی رستمی', sub: '1RM' }, v: '۸۲٫۵ kg', d: '۲۴ شهریور', to: 'coach:athlete' },
+        { id: '3', a: { name: 'حمید رضایی', sub: 'تخمینی از ۷۰ × ۵' }, v: '≈ ۷۸ kg', d: '۲۷ شهریور', to: 'coach:athlete' },
+        { id: '4', a: { name: 'رضا کریمی', sub: '1RM' }, v: '۷۰ kg', d: '۶ شهریور', to: 'coach:athlete' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

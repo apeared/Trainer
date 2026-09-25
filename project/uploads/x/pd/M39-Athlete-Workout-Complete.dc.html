@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>39 Athlete · Workout completion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 390px; height: 1080px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--background);"><x-import component-from-global-scope="Baseline.MobileHeader" title="Summary" actions="{{v786}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0;align-items: flex-start; padding-top: 8px;"><div style="width: 56px; height: 56px; border-radius: var(--radius-full); background: var(--success-subtle); color: var(--success); display: flex; align-items: center; justify-content: center;"><x-import component-from-global-scope="Baseline.Icon" name="check" size="{{v777}}"></x-import></div><h1 class="heading-1" style="margin: 0;">Workout complete</h1><p class="body" style="margin: 0;color: var(--text-secondary);">Chest + Triceps · Week 4 · Day 2 · 22 Sep</p></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start;"><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.ValueDisplay" label="Duration" value="58" unit="min"></x-import></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.ValueDisplay" label="Sets" value="15" unit="/ 15"></x-import></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.ValueDisplay" label="Volume" value="6.1" unit="t"></x-import></div></div><x-import component-from-global-scope="Baseline.PRCard" exercise="Bench press" type="New 8-rep max" value="67.5" unit="kg" previous="65 kg" delta="{{v778}}" is-new="{{v779}}" size="sm"></x-import><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0;"><div style="display: flex; gap: 16px; align-items: center;"><p class="overline" style="margin: 0;color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;">Optional details</p><div style="flex: 1;"></div><p class="caption" style="margin: 0;color: var(--text-muted);">Add now or later</p></div><x-import component-from-global-scope="Baseline.ValueDisplay" label="Average heart rate" icon="heart" not-recorded="{{v780}}" add-label="Add" layout="row"></x-import><x-import component-from-global-scope="Baseline.ValueDisplay" label="Calories" icon="flame" not-recorded="{{v781}}" add-label="Add" layout="row"></x-import><x-import component-from-global-scope="Baseline.ScaleInput" label="Session effort (RPE)" value="{{v782}}" low-label="Very easy" high-label="Max effort" size="sm"></x-import><x-import component-from-global-scope="Baseline.TextField" label="Note for your coach" multiline="{{v783}}" rows="{{v784}}" placeholder="How did it feel?" optional="{{v785}}"></x-import></div></div></div><div style="padding: 12px 16px 16px; background: var(--surface); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;"><x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{v787}}">Save and finish</x-import><p class="caption" style="margin: 0;color: var(--text-muted);text-align: center;">Your workout is already saved. Details are optional.</p></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 390, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v777": 28, "v778": 3.8, "v779": true, "v780": true, "v781": true, "v782": 8, "v783": true, "v784": 2, "v785": true, "v786": [{"icon": "x", "label": "Close"}], "v787": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

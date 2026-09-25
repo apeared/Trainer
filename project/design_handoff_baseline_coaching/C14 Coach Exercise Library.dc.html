@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/exercises.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="14 Coach · Exercise library" style="width:1440px;min-height:1320px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="library" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="کتابخانه حرکات" subtitle="{{ subtitle }}" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="upload" on-click="{{ importCsv }}" hint-size="100px,40px">ورود فایل</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus" to="coach:create-exercise" hint-size="130px,40px">ایجاد حرکت</x-import>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">فیلترها</h3>
+            <sc-if value="{{ hasFilters }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ clearAll }}" style="border:0;background:none;padding:0;font:500 13px/20px 'Vazirmatn',sans-serif;color:var(--brand-primary-text);cursor:pointer;">پاک کردن همه</button>
+            </sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);font-weight:600;">رشته</p>
+            <x-import component-from-global-scope="Baseline.Checkbox" label="فیتنس و قدرتی" checked="{{ true }}" hint-size="100%,24px"></x-import>
+            <x-import component-from-global-scope="Baseline.Checkbox" label="دویدن" description="به‌زودی" disabled="{{ true }}" hint-size="100%,40px"></x-import>
+            <x-import component-from-global-scope="Baseline.Checkbox" label="شنا" description="به‌زودی" disabled="{{ true }}" hint-size="100%,40px"></x-import>
+          </div>
+          <div style="height:1px;background:var(--border-subtle);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);font-weight:600;">دسته</p>
+            <sc-for list="{{ catBoxes }}" as="c" hint-placeholder-count="7">
+              <x-import component-from-global-scope="Baseline.Checkbox" label="{{ c.label }}" checked="{{ c.on }}" on-change="{{ c.toggle }}" hint-size="100%,24px"></x-import>
+            </sc-for>
+          </div>
+          <div style="height:1px;background:var(--border-subtle);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);font-weight:600;">تجهیزات</p>
+            <x-import component-from-global-scope="Baseline.Select" value="{{ equip }}" options="{{ equipOpts }}" on-change="{{ setEquip }}" hint-size="100%,40px"></x-import>
+          </div>
+          <div style="height:1px;background:var(--border-subtle);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+            <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);font-weight:600;">سطح</p>
+            <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ diffOpts }}" value="{{ diff }}" on-change="{{ setDiff }}" size="sm" full-width="{{ true }}" hint-size="100%,32px"></x-import>
+          </div>
+        </div>
+        <div style="grid-column:span 3;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <x-import component-from-global-scope="Baseline.SearchField" placeholder="جستجوی حرکت" on-change="{{ setQ }}" hint-size="100%,40px" style="flex:1;display:block;"></x-import>
+            <x-import component-from-global-scope="Baseline.Select" value="used" options="{{ sortOpts }}" on-change="{{ setSort }}" hint-size="200px,40px" style="width:200px;display:block;"></x-import>
+            <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ views }}" value="grid" on-change="{{ setView }}" label="نما" hint-size="160px,40px"></x-import>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:32px;">
+            <sc-for list="{{ activeTags }}" as="t" hint-placeholder-count="1">
+              <x-import component-from-global-scope="Baseline.Tag" removable="{{ true }}" on-remove="{{ t.remove }}" hint-size="80px,28px">{{ t.label }}</x-import>
+            </sc-for>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ shownLabel }}</p>
+          </div>
+          <sc-if value="{{ isGrid }}" hint-placeholder-val="{{ true }}">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+              <sc-for list="{{ items }}" as="e" hint-placeholder-count="9">
+                <x-import component-from-global-scope="Baseline.ExerciseCard" name="{{ e.name }}" category="{{ e.catLabel }}" equipment="{{ e.equipLabel }}" sport="فیتنس" difficulty="{{ e.diffLabel }}" has-video="{{ e.video }}" duration="{{ e.dur }}" metrics="{{ e.metrics }}" usage="{{ e.usage }}" to="{{ e.to }}" hint-size="100%,260px"></x-import>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.DataTable" columns="{{ columns }}" rows="{{ rows }}" empty-title="حرکتی یافت نشد" hint-size="100%,600px"></x-import>
+          </sc-if>
+          <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.EmptyState" icon="search" title="حرکتی یافت نشد" description="فیلترها را تغییر دهید یا حرکت جدیدی بسازید." action-label="ایجاد حرکت" action-to="coach:create-exercise" hint-size="100%,200px"></x-import>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1320},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { cats: ['chest'], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  renderVals() {
+    const EX = window.BL_EXERCISES || [], CATS = window.BL_EX_CATS || {}, EQ = window.BL_EX_EQUIP || {}, DF = window.BL_EX_DIFF || {};
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { cats, equip, diff, q, sort, view, rk } = this.state;
+    let items = EX.filter(e => (!cats.length || cats.includes(e.cat)) && (equip === 'any' || e.equip === equip) && (diff === 'all' || e.diff === diff) && (!q.trim() || e.name.includes(q.trim())));
+    items = items.slice().sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'fa') : sort === 'video' ? (b.video - a.video) : b.used - a.used);
+    const mapped = items.map(e => ({ ...e, catLabel: CATS[e.cat], equipLabel: EQ[e.equip], diffLabel: DF[e.diff], dur: e.dur ? fa(e.dur) : undefined, usage: 'در ' + fa(e.used) + ' برنامه استفاده شده', to: 'coach:exercise?id=' + e.id }));
+    const toggleCat = id => this.setState(s => ({ cats: s.cats.includes(id) ? s.cats.filter(x => x !== id) : [...s.cats, id] }));
+    const tags = [
+      ...cats.map(c => ({ label: CATS[c], remove: () => toggleCat(c) })),
+      ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
+      ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : [])
+    ];
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'کتابخانه حرکات'],
+      subtitle: fa(EX.length) + ' حرکت · ' + fa(EX.filter(e => e.video).length) + ' با ویدیو · قابل استفاده در همه برنامه‌ها',
+      importCsv: () => window.blToast('ورود فایل', 'فایل CSV یا Excel حرکات را انتخاب کنید؛ ستون‌ها خودکار تطبیق داده می‌شوند.'),
+      catBoxes: Object.keys(CATS).map(id => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
+      equip, equipKey: 'eq' + rk, setEquip: v => this.setState({ equip: v }),
+      equipOpts: [{ value: 'any', label: 'همه تجهیزات' }, ...Object.keys(EQ).map(k => ({ value: k, label: EQ[k] }))],
+      diff, diffKey: 'df' + rk, setDiff: v => this.setState({ diff: v }),
+      diffOpts: [{ value: 'all', label: 'همه' }, { value: 'beginner', label: 'مبتدی' }, { value: 'intermediate', label: 'متوسط' }, { value: 'advanced', label: 'پیشرفته' }],
+      hasFilters: tags.length > 0,
+      clearAll: () => this.setState({ cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      setQ: v => this.setState({ q: v }),
+      sortOpts: [{ value: 'used', label: 'مرتب‌سازی: پرکاربردترین' }, { value: 'name', label: 'مرتب‌سازی: الفبا' }, { value: 'video', label: 'مرتب‌سازی: دارای ویدیو' }],
+      setSort: v => this.setState({ sort: v }),
+      views: [{ value: 'grid', label: 'شبکه', icon: 'grid' }, { value: 'list', label: 'فهرست', icon: 'list' }],
+      setView: v => this.setState({ view: v }),
+      activeTags: tags,
+      shownLabel: fa(items.length) + ' از ' + fa(EX.length) + ' نمایش داده شده',
+      empty: items.length === 0,
+      isGrid: view === 'grid' && items.length > 0, isList: view === 'list' && items.length > 0,
+      items: mapped,
+      columns: [
+        { key: 'n', label: 'حرکت' }, { key: 'c', label: 'دسته' }, { key: 'eq', label: 'تجهیزات' },
+        { key: 'd', label: 'سطح' }, { key: 'v', label: 'ویدیو', type: 'badge' }, { key: 'u', label: 'استفاده', type: 'number', align: 'right' }
+      ],
+      rows: mapped.map(e => ({ id: e.id, n: e.name, c: e.catLabel, eq: e.equipLabel, d: e.diffLabel, v: e.video ? { label: 'دارد', tone: 'success', icon: 'play' } : null, u: e.used, to: 'coach:exercise?id=' + e.id }))
+    };
+  }
+}
+</script>
+</body>
+</html>

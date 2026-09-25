@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Responsive · Athlete profile · tablet 1024</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1024px; height: 1160px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 72px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" collapsed="{{v874}}" counts="{{v875}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v876}}" unread="{{v877}}" search="{{v878}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 24px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" back="Athletes" avatar="Ali Rostami" title="Ali Rostami" subtitle="Muscle gain · week 4 of 8" badges="{{v858}}"><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit">Edit program</x-import></x-import><div style="overflow: hidden; margin-right: -24px;"><div style="width: 1180px;"><x-import component-from-global-scope="Baseline.Tabs" value="overview" tabs="{{v859}}"></x-import></div></div><p class="caption" style="margin: 0;color: var(--text-muted);">Tabs scroll horizontally on tablet; the active tab is kept in view.</p><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.WorkoutCard" eyebrow="Today" title="Chest + Triceps" subtitle="Week 4 · Day 2" exercises="{{v860}}" status="in-progress" sets-done="{{v861}}" sets-total="{{v862}}"></x-import><x-import component-from-global-scope="Baseline.Card" title="Consistency · 30 days"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.ProgressBar" label="Workouts" value="{{v863}}" value-label="93%"></x-import><x-import component-from-global-scope="Baseline.ProgressBar" label="Nutrition" value="{{v864}}" value-label="87%"></x-import><x-import component-from-global-scope="Baseline.ProgressBar" label="Recovery" value="{{v865}}" value-label="80%"></x-import></div></x-import></div><x-import component-from-global-scope="Baseline.ChartContainer" title="Bench press · 1RM" summary="82.5 kg · +37.5% since January"><x-import component-from-global-scope="Baseline.LineChart" labels="{{v866}}" series="{{v867}}" unit="kg" height="{{v868}}" width="{{v869}}" annotations="{{v870}}"></x-import></x-import><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.StatCard" label="Body weight" current="82.4" unit="kg" date="20 Sep" previous="81.9" previous-date="13 Sep" change="{{v871}}"></x-import><x-import component-from-global-scope="Baseline.PRCard" exercise="Bench press" type="8-rep max" date="Today" value="67.5" unit="kg" previous="65 kg" delta="{{v872}}" is-new="{{v873}}"></x-import></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1024, "height": 1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v858": [{"status": "active"}], "v859": ["Overview", "Personal", "Health", "Measurements", "Programs", "Training history", "Performance", "Nutrition", "Recovery", "Progress", "Records", "Notes"], "v860": 4, "v861": 12, "v862": 15, "v863": 93, "v864": 87, "v865": 80, "v866": ["Jan", "Mar", "May", "Jul", "Sep"], "v867": [{"values": [60, 66.5, 72.5, 77.5, 82.5]}], "v868": 180, "v869": 840, "v870": [{"index": 4}], "v871": 0.5, "v872": 3.8, "v873": true, "v874": true, "v875": {"athletes": 24}, "v876": ["Athletes", "Ali Rostami"], "v877": true, "v878": false};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

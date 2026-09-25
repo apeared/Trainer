@@ -1,9 +1,6 @@
-.env
-__pycache__/
-*.pyc
 node_modules/
-.venv/
-venv/
-.expo/
 dist/
-build/
+.expo/
+*.tsbuildinfo
+.DS_Store
+.env*.local

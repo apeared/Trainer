@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="03 Admin · Coaches" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);box-sizing:border-box;display:flex;--font-sans:'Vazirmatn',system-ui,sans-serif;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="coaches" brand-sub="مدیریت پلتفرم" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" search-placeholder="جستجوی مربی، ورزشکار" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:32px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="مربیان" subtitle="۱۸ مربی · ۱۶ فعال" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download" on-click="{{ exportCsv }}" hint-size="100px,40px">خروجی</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus" to="admin:create-coach" hint-size="120px,40px">ایجاد مربی</x-import>
+      </x-import>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <x-import component-from-global-scope="Baseline.SearchField" placeholder="جستجو با نام مربی یا اپ" on-change="{{ setQ }}" hint-size="320px,40px" style="width:320px;display:block;"></x-import>
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5">
+          <div onClick="{{ f.pick }}" style="display:flex;cursor:pointer;">
+            <x-import component-from-global-scope="Baseline.Tag" variant="filter" selected="{{ f.on }}" count="{{ f.count }}" hint-size="72px,32px">{{ f.label }}</x-import>
+          </div>
+        </sc-for>
+        <div style="flex:1;"></div>
+        <x-import component-from-global-scope="Baseline.Select" value="all" options="{{ sportOpts }}" hint-size="180px,40px" style="width:180px;display:block;"></x-import>
+      </div>
+      <x-import component-from-global-scope="Baseline.DataTable" sort="{{ sort }}" columns="{{ columns }}" rows="{{ rows }}" pagination="{{ pagination }}" empty-title="مربی‌ای یافت نشد" empty-description="عبارت جستجو یا فیلتر را تغییر دهید." hint-size="100%,560px"></x-import>
+    </div>
+  </div>
+<sc-if value="{{ pwOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ pwTitle }}" description="{{ pwDesc }}" primary-label="تغییر رمز" primary-disabled="{{ pwBad }}" secondary-label="انصراف" on-primary="{{ pwSave }}" on-close="{{ pwClose }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div style="flex:1;min-width:0;">
+            <x-import key="{{ pwKey }}" component-from-global-scope="Baseline.TextField" label="رمز جدید" type="password" dir="ltr" value="{{ pw1 }}" placeholder="حداقل ۸ نویسه" error="{{ pw1Err }}" on-change="{{ setPw1 }}" hint-size="100%,64px"></x-import>
+          </div>
+          <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="refresh" on-click="{{ pwGen }}" hint-size="110px,40px">ساخت خودکار</x-import>
+        </div>
+        <x-import key="{{ pwKey }}" component-from-global-scope="Baseline.TextField" label="تکرار رمز" type="password" dir="ltr" value="{{ pw2 }}" placeholder="رمز را دوباره وارد کنید" error="{{ pw2Err }}" on-change="{{ setPw2 }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Checkbox" label="الزام تغییر رمز در ورود بعدی" description="کاربر بعد از ورود با این رمز باید رمز خودش را بسازد." checked="{{ pwForce }}" on-change="{{ setPwForce }}" hint-size="100%,44px"></x-import>
+        <x-import component-from-global-scope="Baseline.Checkbox" label="ارسال رمز جدید به ایمیل کاربر" checked="{{ pwMail }}" on-change="{{ setPwMail }}" hint-size="100%,28px"></x-import>
+        <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">همه نشست‌های فعال کاربر بسته می‌شود و این اقدام در گزارش رویدادها ثبت می‌شود.</p>
+      </div>
+    </x-import>
+  </sc-if>
+<sc-if value="{{ lkOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ lkTitle }}" description="{{ lkDesc }}" primary-label="ارسال به ایمیل" primary-disabled="{{ lkBad }}" secondary-label="بستن" on-primary="{{ lkSend }}" on-close="{{ lkClose }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" dir="ltr" value="{{ lkEmail }}" placeholder="name@example.com" error="{{ lkErr }}" on-change="{{ setLkEmail }}" hint-size="100%,64px"></x-import>
+        <div style="display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;line-height:18px;">
+          <div style="flex:1;height:1px;background:var(--border);"></div><span>یا لینک را خودتان بفرستید</span><div style="flex:1;height:1px;background:var(--border);"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div style="flex:1;min-width:0;">
+            <x-import component-from-global-scope="Baseline.TextField" label="لینک" dir="ltr" read-only="{{ true }}" value="{{ lkUrl }}" hint-size="100%,64px"></x-import>
+          </div>
+          <x-import component-from-global-scope="Baseline.Button" variant="{{ lkCopyVariant }}" icon="{{ lkCopyIcon }}" on-click="{{ lkCopy }}" hint-size="110px,40px">{{ lkCopyLabel }}</x-import>
+        </div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ lkNote }}</p>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { filter: 'all', q: '' };
+
+  pwVals(label) {
+    const s = this.state, pw = s.pw, p1 = s.pw1 || '', p2 = s.pw2 || '';
+    const short = p1.length > 0 && p1.length < 8, mism = p2.length > 0 && p1 !== p2;
+    return {
+      pwOpen: !!pw, pwTitle: pw ? 'تغییر رمز · ' + pw.name : '', pwDesc: pw ? label + ' · ' + pw.email : '', pwKey: 'k' + (s.pwK || 0),
+      pw1: p1, pw2: p2, setPw1: v => this.setState({ pw1: v }), setPw2: v => this.setState({ pw2: v }),
+      pw1Err: short ? 'رمز باید حداقل ۸ نویسه باشد.' : undefined, pw2Err: mism ? 'رمزها یکسان نیستند.' : undefined,
+      pwBad: p1.length < 8 || p1 !== p2,
+      pwForce: s.pwForce !== false, setPwForce: v => this.setState({ pwForce: v }),
+      pwMail: s.pwMail !== false, setPwMail: v => this.setState({ pwMail: v }),
+      pwGen: () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%'; let r = ''; for (let i = 0; i < 12; i++) r += c[Math.floor(Math.random() * c.length)]; this.setState(x => ({ pw1: r, pw2: r, pwK: (x.pwK || 0) + 1 })); try { navigator.clipboard.writeText(r); } catch (e) {} window.blToast('رمز ساخته شد', r + ' · در کلیپ‌بورد کپی شد'); },
+      pwClose: () => this.setState({ pw: null }),
+      pwSave: () => { if (p1.length < 8 || p1 !== p2) return; const n = pw.name, m = s.pwMail !== false; this.setState({ pw: null }); window.blToast('رمز تغییر کرد', n + (m ? ' · رمز جدید به ایمیل فرستاده شد' : '')); }
+    };
+  }
+  openPw(name, email) { this.setState(x => ({ pw: { name, email }, pw1: '', pw2: '', pwForce: true, pwMail: true, pwK: (x.pwK || 0) + 1 })); }
+
+  lkVals() {
+    const s = this.state, lk = s.lk, e = (s.lkEmail || '').trim(), ok = /^\S+@\S+\.\S+$/.test(e);
+    const inv = lk && lk.kind === 'invite';
+    return {
+      lkOpen: !!lk, lkTitle: lk ? (inv ? 'لینک دعوت · ' : 'لینک بازنشانی رمز · ') + lk.name : '',
+      lkDesc: inv ? 'لینک دعوت را به ایمیل بفرستید یا کپی کنید و از پیام‌رسان برای خود کاربر بفرستید.' : 'لینک تغییر رمز را به ایمیل بفرستید یا کپی کنید و مستقیم برای کاربر بفرستید.',
+      lkEmail: s.lkEmail || '', setLkEmail: v => this.setState({ lkEmail: v }),
+      lkErr: e && !ok ? 'این ایمیل معتبر نیست.' : undefined, lkBad: !ok,
+      lkUrl: lk ? lk.url : '',
+      lkCopied: !!s.lkCopied, lkCopyLabel: s.lkCopied ? 'کپی شد' : 'کپی لینک', lkCopyIcon: s.lkCopied ? 'check' : 'copy', lkCopyVariant: s.lkCopied ? 'secondary' : 'primary',
+      lkNote: inv ? 'لینک دعوت ۷ روز و فقط یک بار معتبر است.' : 'لینک ۲۴ ساعت و فقط یک بار معتبر است. کپی کردن لینک در گزارش رویدادها ثبت می‌شود.',
+      lkCopy: () => { try { navigator.clipboard.writeText(lk.url); } catch (x) {} this.setState({ lkCopied: true }); window.blToast('لینک کپی شد', 'آن را در پیام‌رسان برای ' + lk.name + ' بفرستید.'); },
+      lkClose: () => this.setState({ lk: null }),
+      lkSend: () => { if (!ok) return; const n = lk.name; this.setState({ lk: null }); window.blToast(inv ? 'دعوت ارسال شد' : 'لینک بازنشانی ارسال شد', n + ' · ' + e); }
+    };
+  }
+  openLink(kind, name, email) {
+    const t = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+    this.setState({ lk: { kind, name, url: 'https://app.baseline.fit/' + (kind === 'invite' ? 'invite/' : 'reset/') + t }, lkEmail: email || '', lkCopied: false });
+  }
+  renderVals() {
+    const all = [
+      { id: '1', e: 42, a: { name: 'علی احمدی', sub: 'Ali Fitness' }, s: 'active', n: 24, l: 'امروز، ۰۸:۴۰', c: '۱۲ اسفند ۱۴۰۴', x: '' },
+      { id: '2', e: null, a: { name: 'مینا شریعتی', sub: 'Northline Endurance' }, s: 'active', n: 41, l: 'امروز، ۰۷:۱۵', c: '۲۸ دی ۱۴۰۴', x: '' },
+      { id: '3', e: "d", a: { name: 'کاوه نیک‌پور', sub: 'Kova Athletics' }, s: 'draft', n: null, l: '—', c: '۳۱ شهریور ۱۴۰۵', x: '' },
+      { id: '4', e: 2, a: { name: 'آرش عبادی', sub: 'Apex Coaching' }, s: 'active', n: 33, l: 'دیروز', c: '۱۳ بهمن ۱۴۰۴', x: '' },
+      { id: '5', e: 118, a: { name: 'شیرین رحیمی', sub: 'Stride Lab' }, s: 'active', n: 28, l: 'دیروز', c: '۲۰ فروردین ۱۴۰۵', x: '' },
+      { id: '6', e: 6, a: { name: 'فرهاد جلالی', sub: 'Iron Harbor' }, s: 'active', n: 19, l: '۲۹ شهریور', c: '۳۱ اردیبهشت ۱۴۰۵', x: '' },
+      { id: '7', e: "i", a: { name: 'نسرین کمالی', sub: 'Core Studio' }, s: 'invited', n: null, l: 'هرگز', c: '۲۶ شهریور ۱۴۰۵', x: '' },
+      { id: '8', e: -5, a: { name: 'بابک معین', sub: 'BM Performance' }, s: 'inactive', n: 0, l: '۲۰ شهریور', c: '۱۷ بهمن ۱۴۰۴', x: '', muted: true }
+    ];
+    const cur = this.state.filter;
+    const defs = [['all', 'همه', 18], ['active', 'فعال', 16], ['draft', 'پیش‌نویس', 1], ['invited', 'دعوت‌شده', 1], ['inactive', 'غیرفعال', 1]];
+    const q = this.state.q.trim().toLowerCase();
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const T = (t, d) => window.blToast(t, d);
+    const rows = all.filter(r => (cur === 'all' || r.s === cur) && (!q || (r.a.name + ' ' + r.a.sub).toLowerCase().includes(q))).map(r => {
+      const nm = r.a.name, ext = (this.state.ext || {})[r.id] || 0;
+      const left = typeof r.e === 'number' ? r.e + ext : r.e;
+      const expired = typeof left === 'number' && left < 0;
+      const off = (this.state.off || {})[r.id], st = off || (expired && off !== false) ? 'inactive' : (r.s === 'inactive' && typeof left === 'number' && left >= 0 ? 'active' : r.s);
+      const pd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }); };
+      const exp = left === null ? { label: 'نامحدود', tone: 'neutral', icon: 'check' }
+        : left === 'd' ? { label: 'پس از فعال‌سازی', tone: 'neutral', icon: 'clock' }
+        : left === 'i' ? { label: '۶۰ روز از فعال‌سازی', tone: 'neutral', icon: 'clock' }
+        : expired ? { label: 'منقضی · ' + pd(left), tone: 'error', icon: 'x' }
+        : { label: fa(left) + ' روز · تا ' + pd(left), tone: left <= 7 ? 'warning' : 'success', icon: left <= 7 ? 'alert-triangle' : 'calendar' };
+      const actions = [
+        { label: 'مشاهده جزئیات', icon: 'eye', onClick: () => window.blGo('admin:coach') },
+        { label: 'تنظیم برندینگ', icon: 'palette', onClick: () => window.blGo('admin:branding') },
+        { label: 'تغییر رمز', icon: 'key', onClick: () => this.openPw(nm, 'coach' + r.id + '@mail.com') },
+        { label: 'تمدید ۳۰ روز', icon: 'calendar', onClick: () => { this.setState(x => ({ ext: { ...(x.ext || {}), [r.id]: ((x.ext || {})[r.id] || 0) + 30 }, off: { ...(x.off || {}), [r.id]: false } })); T('اعتبار تمدید شد', nm + ' · ۳۰ روز'); } },
+        { label: 'ورود به‌جای مربی', icon: 'user', onClick: () => T('ورود به‌جای مربی', 'این اقدام در گزارش فعالیت ثبت می‌شود.') }
+      ];
+      if (st === 'invited') actions.push({ label: 'لینک دعوت', icon: 'link', onClick: () => this.openLink('invite', nm, 'coach' + r.id + '@mail.com') });
+      if (st !== 'draft') actions.push({ label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.openLink('reset', nm, 'coach' + r.id + '@mail.com') });
+      actions.push({ divider: true });
+      actions.push(st === 'inactive'
+        ? { label: 'فعال‌سازی دوباره', icon: 'check', onClick: () => { this.setState(x => ({ off: { ...(x.off || {}), [r.id]: false } })); T('حساب فعال شد', nm); } }
+        : { label: 'غیرفعال کردن', icon: 'x', destructive: true, onClick: () => { this.setState(x => ({ off: { ...(x.off || {}), [r.id]: true } })); T('حساب غیرفعال شد', nm + ' و ورزشکارانش دیگر نمی‌توانند وارد شوند.'); } });
+      return { ...r, s: st, exp, muted: st === 'inactive', actions, to: r.s === 'draft' ? 'admin:branding' : 'admin:coach' };
+    });
+    return {
+      ...this.pwVals('مربی'),
+      ...this.lkVals(),
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      crumbs: ['مربیان'],
+      setQ: v => this.setState({ q: v }),
+      exportCsv: () => window.blToast('خروجی آماده شد', 'فایل CSV فهرست مربیان دانلود شد.'),
+      filters: defs.map(([id, label, count]) => ({ label, count: fa(count), on: id === cur, pick: () => this.setState({ filter: id }) })),
+      sportOpts: [{ value: 'all', label: 'همه رشته‌ها' }, { value: 'fit', label: 'فیتنس و قدرتی' }],
+      sort: { key: 'a', dir: 'asc' },
+      columns: [
+        { key: 'a', label: 'مربی · اپ', type: 'person', sortable: true },
+        { key: 's', label: 'وضعیت', type: 'status' },
+        { key: 'n', label: 'ورزشکاران', type: 'number', align: 'right', sortable: true, empty: '—' },
+        { key: 'exp', label: 'اعتبار حساب', type: 'badge' },
+        { key: 'l', label: 'آخرین ورود' },
+        { key: 'c', label: 'تاریخ ایجاد' },
+        { key: 'x', label: '', type: 'actions', width: 48 }
+      ],
+      rows,
+      pagination: { label: cur === 'all' && !q ? '۱–۸ از ۱۸' : fa(rows.length) + ' مورد', prevDisabled: true, nextDisabled: cur !== 'all' || !!q, onNext: () => window.blToast('صفحه ۲', 'در این نمونه فقط صفحه اول داده دارد.') }
+    };
+  }
+}
+</script>
+</body>
+</html>

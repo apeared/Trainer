@@ -1,0 +1,231 @@
+// Ported from design handoff: project/C14 Coach Exercise Library.dc.html
+import { Fragment } from 'react';
+import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
+import { PanelLayout } from '@/app/PanelLayout';
+import { toast } from '@/lib/toast';
+import { EXERCISES, EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { Screen, type ScreenState } from '../Screen';
+
+export default class CoachExerciseLibrary extends Screen {
+  state: ScreenState = { cats: ['chest'], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  renderVals() {
+    const EX = EXERCISES || [],
+      CATS = EX_CATS || {},
+      EQ = EX_EQUIP || {},
+      DF = EX_DIFF || {};
+    const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { cats, equip, diff, q, sort, view, rk } = this.state;
+    let items = EX.filter(
+      (e) => (!cats.length || cats.includes(e.cat)) && (equip === 'any' || e.equip === equip) && (diff === 'all' || e.diff === diff) && (!q.trim() || e.name.includes(q.trim())),
+    );
+    items = items.slice().sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fa') : sort === 'video' ? Number(b.video) - Number(a.video) : b.used - a.used));
+    const mapped = items.map((e) => ({
+      ...e,
+      catLabel: CATS[e.cat],
+      equipLabel: EQ[e.equip],
+      diffLabel: DF[e.diff],
+      dur: e.dur ? fa(e.dur) : undefined,
+      usage: 'در ' + fa(e.used) + ' برنامه استفاده شده',
+      to: 'coach:exercise?id=' + e.id,
+    }));
+    const toggleCat = (id) => this.setState((s) => ({ cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
+    const tags = [
+      ...cats.map((c) => ({ label: CATS[c], remove: () => toggleCat(c) })),
+      ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
+      ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : []),
+    ];
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'کتابخانه حرکات'],
+      subtitle: fa(EX.length) + ' حرکت · ' + fa(EX.filter((e) => e.video).length) + ' با ویدیو · قابل استفاده در همه برنامه‌ها',
+      importCsv: () => toast('ورود فایل', 'فایل CSV یا Excel حرکات را انتخاب کنید؛ ستون‌ها خودکار تطبیق داده می‌شوند.'),
+      catBoxes: Object.keys(CATS).map((id) => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
+      equip,
+      equipKey: 'eq' + rk,
+      setEquip: (v) => this.setState({ equip: v }),
+      equipOpts: [{ value: 'any', label: 'همه تجهیزات' }, ...Object.keys(EQ).map((k) => ({ value: k, label: EQ[k] }))],
+      diff,
+      diffKey: 'df' + rk,
+      setDiff: (v) => this.setState({ diff: v }),
+      diffOpts: [
+        { value: 'all', label: 'همه' },
+        { value: 'beginner', label: 'مبتدی' },
+        { value: 'intermediate', label: 'متوسط' },
+        { value: 'advanced', label: 'پیشرفته' },
+      ],
+      hasFilters: tags.length > 0,
+      clearAll: () => this.setState({ cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      setQ: (v) => this.setState({ q: v }),
+      sortOpts: [
+        { value: 'used', label: 'مرتب‌سازی: پرکاربردترین' },
+        { value: 'name', label: 'مرتب‌سازی: الفبا' },
+        { value: 'video', label: 'مرتب‌سازی: دارای ویدیو' },
+      ],
+      setSort: (v) => this.setState({ sort: v }),
+      views: [
+        { value: 'grid', label: 'شبکه', icon: 'grid' },
+        { value: 'list', label: 'فهرست', icon: 'list' },
+      ],
+      setView: (v) => this.setState({ view: v }),
+      activeTags: tags,
+      shownLabel: fa(items.length) + ' از ' + fa(EX.length) + ' نمایش داده شده',
+      empty: items.length === 0,
+      isGrid: view === 'grid' && items.length > 0,
+      isList: view === 'list' && items.length > 0,
+      items: mapped,
+      columns: [
+        { key: 'n', label: 'حرکت' },
+        { key: 'c', label: 'دسته' },
+        { key: 'eq', label: 'تجهیزات' },
+        { key: 'd', label: 'سطح' },
+        { key: 'v', label: 'ویدیو', type: 'badge' },
+        { key: 'u', label: 'استفاده', type: 'number', align: 'right' },
+      ],
+      rows: mapped.map((e) => ({
+        id: e.id,
+        n: e.name,
+        c: e.catLabel,
+        eq: e.equipLabel,
+        d: e.diffLabel,
+        v: e.video ? { label: 'دارد', tone: 'success', icon: 'play' } : null,
+        u: e.used,
+        to: 'coach:exercise?id=' + e.id,
+      })),
+    };
+  }
+
+  render() {
+    const v = this.vals();
+    return (
+      <PanelLayout
+        theme={v.brand}
+        sidebar={<Sidebar app="coach" active="library" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
+      >
+        <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <PageHeader title="کتابخانه حرکات" subtitle={v.subtitle}>
+            <Button variant="secondary" icon="upload" onClick={v.importCsv}>
+              ورود فایل
+            </Button>
+            <Button variant="primary" icon="plus" to="coach:create-exercise">
+              ایجاد حرکت
+            </Button>
+          </PageHeader>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+            <div
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                minWidth: '0',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>فیلترها</h3>
+                {v.hasFilters ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={v.clearAll}
+                      style={{ border: '0', background: 'none', padding: '0', font: "500 13px/20px 'Vazirmatn',sans-serif", color: 'var(--brand-primary-text)', cursor: 'pointer' }}
+                    >
+                      پاک کردن همه
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>رشته</p>
+                <Checkbox label="فیتنس و قدرتی" checked />
+                <Checkbox label="دویدن" description="به‌زودی" disabled />
+                <Checkbox label="شنا" description="به‌زودی" disabled />
+              </div>
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>دسته</p>
+                {(v.catBoxes || []).map((c: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <Checkbox label={c?.label} checked={c?.on} onChange={c?.toggle} />
+                  </Fragment>
+                ))}
+              </div>
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>تجهیزات</p>
+                <Select value={v.equip} options={v.equipOpts} onChange={v.setEquip} />
+              </div>
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>سطح</p>
+                <SegmentedControl options={v.diffOpts} value={v.diff} onChange={v.setDiff} size="sm" fullWidth />
+              </div>
+            </div>
+            <div style={{ gridColumn: 'span 3', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <SearchField placeholder="جستجوی حرکت" onChange={v.setQ} />
+                <div style={{ width: '200px' }}>
+                  <Select value="used" options={v.sortOpts} onChange={v.setSort} />
+                </div>
+                <SegmentedControl options={v.views} value="grid" onChange={v.setView} label="نما" />
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', minHeight: '32px' }}>
+                {(v.activeTags || []).map((t: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <Tag removable onRemove={t?.remove}>
+                      {t?.label}
+                    </Tag>
+                  </Fragment>
+                ))}
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.shownLabel}</p>
+              </div>
+              {v.isGrid ? (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                    {(v.items || []).map((e: any, $index: number) => (
+                      <Fragment key={$index}>
+                        <ExerciseCard
+                          name={e?.name}
+                          category={e?.catLabel}
+                          equipment={e?.equipLabel}
+                          sport="فیتنس"
+                          difficulty={e?.diffLabel}
+                          hasVideo={e?.video}
+                          duration={e?.dur}
+                          metrics={e?.metrics}
+                          usage={e?.usage}
+                          to={e?.to}
+                        />
+                      </Fragment>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {v.isList ? (
+                <>
+                  <DataTable columns={v.columns} rows={v.rows} emptyTitle="حرکتی یافت نشد" />
+                </>
+              ) : null}
+              {v.empty ? (
+                <>
+                  <EmptyState
+                    icon="search"
+                    title="حرکتی یافت نشد"
+                    description="فیلترها را تغییر دهید یا حرکت جدیدی بسازید."
+                    actionLabel="ایجاد حرکت"
+                    actionTo="coach:create-exercise"
+                  />
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </PanelLayout>
+    );
+  }
+}

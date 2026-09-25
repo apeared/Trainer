@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#ecedf0}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="Program model" style="width:1440px;padding:48px;box-sizing:border-box;background:#ecedf0;color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;display:flex;flex-direction:column;gap:28px;">
+  <div style="display:flex;flex-direction:column;gap:4px;">
+    <span style="font-size:13px;line-height:20px;color:var(--text-muted);font-weight:600;">مدل اصلی</span>
+    <h1 style="margin:0;font-size:32px;line-height:44px;font-weight:700;">قالب اصلی است؛ ورزشکاران نسخه می‌گیرند</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:var(--text-secondary);max-width:820px;">رابط کاربری همیشه می‌گوید به قالب نگاه می‌کنید یا به نسخه یک ورزشکار، و قبل از ذخیره می‌گوید تغییر روی چه کسانی اثر دارد.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:0;">
+    <a href="{{ hTemplate }}" style="width:340px;background:var(--surface);border:2px solid var(--brand-primary);border-radius:var(--radius-md);padding:16px 18px;display:flex;flex-direction:column;gap:6px;color:var(--text-primary);text-decoration:none;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">عضله‌سازی ۸ هفته</span>
+        <x-import component-from-global-scope="Baseline.Badge" tone="{{ tplTone }}" size="sm" hint-size="70px,24px">{{ tplBadge }}</x-import>
+      </div>
+      <span style="font-size:13px;line-height:20px;color:var(--text-secondary);">قالب · پرس سینه {{ tplBench }} کیلو</span>
+      <span style="font-size:12px;line-height:18px;color:var(--text-muted);">ویرایش قالب فقط روی اختصاص‌های بعدی اثر دارد.</span>
+    </a>
+    <div style="width:2px;height:24px;background:var(--border-strong, #bbb);"></div>
+    <div style="width:880px;height:2px;background:var(--border-strong, #bbb);"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,280px);gap:20px;">
+      <sc-for list="{{ copies }}" as="c" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div style="width:2px;height:24px;background:var(--border-strong, #bbb);"></div>
+          <a href="{{ c.href }}" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid {{ c.bd }};border-radius:var(--radius-md);padding:14px 16px;display:flex;flex-direction:column;gap:6px;color:var(--text-primary);text-decoration:none;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <x-import component-from-global-scope="Baseline.Avatar" name="{{ c.name }}" size="sm" hint-size="28px,28px"></x-import>
+              <span style="font-size:15px;line-height:22px;font-weight:600;flex:1;">{{ c.name }}</span>
+              <x-import component-from-global-scope="Baseline.Badge" tone="{{ c.tone }}" size="sm" hint-size="80px,24px">{{ c.badge }}</x-import>
+            </div>
+            <span style="font-size:13px;line-height:20px;color:var(--text-secondary);">پرس سینه <span style="text-decoration:line-through;color:var(--text-muted);">{{ c.old }}</span> {{ c.bench }} کیلو · {{ c.ver }}</span>
+            <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ c.note }}</span>
+          </a>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+    <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="edit" on-click="{{ customize }}" disabled="{{ isCustom }}" hint-size="180px,40px">شخصی‌سازی نسخه امیر</x-import>
+    <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="upload" on-click="{{ publish }}" disabled="{{ isV4 }}" hint-size="180px,40px">انتشار نسخه ۴ قالب</x-import>
+    <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="refresh" on-click="{{ update }}" disabled="{{ noUpdate }}" hint-size="200px,40px">به‌روزرسانی نسخه‌ها به ۴</x-import>
+    <x-import component-from-global-scope="Baseline.Button" variant="ghost" on-click="{{ reset }}" hint-size="100px,40px">شروع دوباره</x-import>
+  </div>
+  <p style="margin:-12px 0 0;text-align:center;font-size:13px;line-height:20px;color:var(--text-muted);">{{ status }}</p>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;">
+    <sc-for list="{{ rules }}" as="r" hint-placeholder-count="3">
+      <a href="{{ r.href }}" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px;color:var(--text-primary);text-decoration:none;">
+        <div style="display:flex;gap:8px;align-items:baseline;">
+          <span style="font-size:16px;line-height:24px;font-weight:700;flex:1;">{{ r.title }}</span>
+          <span style="font:600 11px/16px 'IBM Plex Mono',monospace;color:var(--text-muted);">{{ r.code }}</span>
+        </div>
+        <sc-for list="{{ r.items }}" as="i" hint-placeholder-count="3">
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            <span style="width:6px;height:6px;border-radius:50%;background:var(--brand-primary);margin-top:9px;flex-shrink:0;"></span>
+            <span style="font-size:14px;line-height:24px;color:var(--text-secondary);">{{ i }}</span>
+          </div>
+        </sc-for>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1100},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { custom: false, v: 3, updated: false };
+  renderVals() {
+    const H = k => window.blHref ? window.blHref(k) : '#';
+    const { custom, v, updated } = this.state;
+    const tplBench = v === 4 ? 62.5 : 60;
+    const mk = (name, isAmir) => {
+      const cust = isAmir && custom;
+      const ver = updated && !cust ? 4 : 3;
+      const bench = cust ? 80 : (ver === 4 ? 62.5 : 60);
+      return { name, bench: String(bench).replace('.', '٫').replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), old: cust ? '۶۰' : '', ver: 'از نسخه ' + (ver === 4 ? '۴' : '۳'),
+        badge: cust ? 'شخصی‌شده' : (v === 4 && ver === 3 ? 'نسخه ۴ آماده' : 'نسخه'), tone: cust ? 'warning' : (v === 4 && ver === 3 ? 'info' : 'neutral'), bd: cust ? 'var(--brand-primary)' : 'var(--border)',
+        note: cust ? 'فقط برای امیر ویرایش شده؛ به‌روزرسانی قالب روی آن نوشته نمی‌شود.' : ver === 4 ? 'به نسخه ۴ به‌روز شد.' : 'نسخه بدون تغییر از قالب.',
+        href: H(isAmir ? 'coach:customize' : 'coach:athlete') };
+    };
+    return {
+      brand: this.props.brand ?? 'brand',
+      hTemplate: H('coach:program'),
+      tplBadge: v === 4 ? 'نسخه ۴' : 'نسخه ۳', tplTone: 'success', tplBench: tplBench === 62.5 ? '۶۲٫۵' : '۶۰',
+      copies: [mk('علی رستمی'), mk('رضا کریمی'), mk('امیر حسینی', true)],
+      isCustom: custom, isV4: v === 4, noUpdate: v !== 4 || updated,
+      customize: () => { this.setState({ custom: true }); window.blToast('نسخه امیر شخصی شد', 'قالب، علی و رضا بدون تغییر ماندند.'); },
+      publish: () => { this.setState({ v: 4 }); window.blToast('نسخه ۴ قالب منتشر شد', 'نسخه‌های ورزشکاران خودکار عوض نمی‌شوند.'); },
+      update: () => { this.setState({ updated: true }); window.blToast('نسخه‌ها به‌روز شد', custom ? '۲ نسخه به‌روز شد؛ نسخه شخصی‌شده امیر دست نخورد.' : '۳ نسخه به نسخه ۴ رسیدند.'); },
+      reset: () => this.setState({ custom: false, v: 3, updated: false }),
+      status: v === 4 && !updated ? 'نسخه ۴ منتشر شده؛ نسخه‌های قدیمی برچسب «نسخه ۴ آماده» گرفته‌اند. مربی انتخاب می‌کند کدام به‌روز شوند.' : custom ? 'فقط نسخه امیر تغییر کرده است.' : 'دکمه‌ها را امتحان کنید تا ببینید هر تغییر روی چه کسانی اثر دارد.',
+      rules: [
+        { title: 'هنگام اختصاص', code: 'C21', href: H('coach:assign'), items: ['هر ورزشکار انتخاب‌شده یک نسخه مستقل می‌گیرد.', 'وزنه شروع برای هر ورزشکار می‌تواند فرق کند (امیر ۸۰ کیلو، بقیه ۶۰).', 'پیام تأیید تعداد نسخه‌های ساخته‌شده را می‌گوید.'] },
+        { title: 'هنگام ویرایش یک نسخه', code: 'C22', href: H('coach:customize'), items: ['یک بنر نام ورزشکار را می‌گوید و اینکه قالب و بقیه تغییر نمی‌کنند.', 'مقادیر تغییرکرده برجسته‌اند و مقدار قبلی خط‌خورده نمایش داده می‌شود.', 'هر تغییر را می‌توان به مقدار قالب برگرداند.'] },
+        { title: 'هنگام تغییر قالب', code: 'C20', href: H('coach:program'), items: ['نسخه جدید منتشر می‌شود (۳ ← ۴).', 'مربی انتخاب می‌کند کدام نسخه‌ها به‌روز شوند؛ نسخه‌های شخصی‌شده هرگز بازنویسی نمی‌شوند.', 'نسخه‌های قدیمی‌تر برچسب «نسخه ۴ آماده» دارند.'] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

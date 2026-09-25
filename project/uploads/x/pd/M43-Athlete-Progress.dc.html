@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>43 Athlete · Progress</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 390px; height: 1120px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--background);"><x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{v826}}" title="Progress" actions="{{v827}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;"><x-import component-from-global-scope="Baseline.SegmentedControl" options="{{v814}}" value="6 months" full-width="{{v815}}" label="Time range"></x-import><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><p class="overline" style="margin: 0;color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;">Consistency</p><x-import component-from-global-scope="Baseline.ProgressBar" label="Workouts" value="{{v816}}" value-label="93%"></x-import><x-import component-from-global-scope="Baseline.ProgressBar" label="Nutrition" value="{{v817}}" value-label="87%"></x-import><x-import component-from-global-scope="Baseline.ProgressBar" label="Recovery" value="{{v818}}" value-label="80%"></x-import></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><p class="overline" style="margin: 0;color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;">Strength</p><x-import component-from-global-scope="Baseline.ComparisonBar" label="Bench press 1RM" first="{{v819}}" current="{{v820}}" unit="kg" first-date="Jan" current-date="Sep"></x-import><x-import component-from-global-scope="Baseline.LineChart" labels="{{v821}}" series="{{v822}}" unit="kg" height="{{v823}}" width="{{v824}}" annotations="{{v825}}"></x-import></div><div style="border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden;"><x-import component-from-global-scope="Baseline.ListRow" icon="trophy" title="Personal records" subtitle="1 new this week" value="9"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="ruler" title="Measurements" subtitle="Last 20 Sep"></x-import><x-import component-from-global-scope="Baseline.ListRow" icon="history" title="Training history" subtitle="42 sessions"></x-import></div></div></div><x-import component-from-global-scope="Baseline.BottomNav" active="progress" style="display: block;"></x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 390, "height": 1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v814": ["Month", "3 months", "6 months", "Year"], "v815": true, "v816": 93, "v817": 87, "v818": 80, "v819": 60, "v820": 82.5, "v821": ["Apr", "May", "Jun", "Jul", "Aug", "Sep"], "v822": [{"values": [70, 72.5, 75, 77.5, 80, 82.5]}], "v823": 140, "v824": 320, "v825": [{"index": 5}], "v826": true, "v827": [{"icon": "chat", "label": "Chat", "locked": true}]};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="02 Admin · Dashboard" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);box-sizing:border-box;display:flex;--font-sans:'Vazirmatn',system-ui,sans-serif;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="dashboard" brand-sub="مدیریت پلتفرم" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" search-placeholder="جستجوی مربی، ورزشکار" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:32px 32px 48px;display:flex;flex-direction:column;gap:24px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="نمای کلی پلتفرم" subtitle="سه‌شنبه، ۱ مهر ۱۴۰۵" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus" to="admin:create-coach" hint-size="120px,40px">ایجاد مربی</x-import>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+        <x-import component-from-global-scope="Baseline.MetricCard" label="مربیان" value="۱۸" caption="۱۶ فعال · ۱ پیش‌نویس · ۱ غیرفعال" icon="building" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="ورزشکاران" value="۳۱۲" delta="{{ d1 }}" caption="۲۴+ در این ماه" icon="users" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="تمرین‌های ثبت‌شده، ۷ روز" value="۱٬۹۴۶" delta="{{ d2 }}" caption="نسبت به ۷ روز قبل" icon="dumbbell" spark="{{ spark }}" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="ورود مربیان، ۷ روز" value="۱۵" unit="/ ۱۶" caption="فقط مربیان فعال" icon="user" hint-size="100%,120px"></x-import>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="مربیان نیازمند راه‌اندازی" subtitle="حساب‌هایی که هنوز کامل فعال نشده‌اند" action-label="همه مربیان" action-to="admin:coaches" padding="none" hint-size="100%,260px">
+            <x-import component-from-global-scope="Baseline.DataTable" bare="{{ true }}" columns="{{ columns }}" rows="{{ rows }}" hint-size="100%,200px"></x-import>
+          </x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.Card" title="ماژول‌های ورزشی" subtitle="حرکات، شاخص‌ها و تحلیل‌ها بر اساس رشته" hint-size="100%,320px">
+          <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+            <sc-for list="{{ sports }}" as="s" hint-placeholder-count="7">
+              <div style="display:flex;gap:16px;align-items:center;">
+                <p style="margin:0;flex:1;font-size:14px;line-height:22px;color:var(--text-primary);">{{ s.name }}</p>
+                <x-import component-from-global-scope="Baseline.Badge" tone="{{ s.tone }}" icon="{{ s.icon }}" size="sm" hint-size="80px,22px">{{ s.label }}</x-import>
+              </div>
+            </sc-for>
+          </div>
+        </x-import>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="فعالیت‌های اخیر مدیران" action-label="گزارش رویدادها" action-to="admin:access" padding="none" hint-size="100%,220px">
+            <div style="display:flex;flex-direction:column;">
+              <x-import component-from-global-scope="Baseline.ListRow" icon="palette" title="برندینگ Kova Athletics به‌روزرسانی شد" subtitle="رنگ اصلی #F5C400 · رنگ متن‌ها خودکار تنظیم شد" value="۰۹:۰۴" chevron="{{ false }}" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="Baseline.ListRow" icon="user" title="مربی ایجاد شد: کاوه نیک‌پور" subtitle="توسط سینا توکلی" value="۰۸:۵۷" chevron="{{ false }}" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="Baseline.ListRow" icon="minus-circle" title="مربی غیرفعال شد: بابک معین" subtitle="توسط هدی کریمی · داده‌ها حفظ شد" value="۲۳ شهریور" chevron="{{ false }}" hint-size="100%,56px"></x-import>
+            </div>
+          </x-import>
+        </div>
+        <x-import component-from-global-scope="Baseline.Card" title="پلتفرم" hint-size="100%,200px">
+          <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ one }}" items="{{ platform }}" hint-size="100%,140px"></x-import>
+        </x-import>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const planned = { tone: 'neutral', icon: 'clock', label: 'برنامه‌ریزی‌شده' };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      crumbs: ['نمای کلی'],
+      d1: 8.3, d2: 3.1, one: 1,
+      spark: [1710, 1802, 1766, 1850, 1888, 1887, 1946],
+      columns: [
+        { key: 'a', label: 'مربی', type: 'person' },
+        { key: 's', label: 'وضعیت', type: 'status' },
+        { key: 'n', label: 'قدم بعدی' },
+        { key: 'x', label: '', type: 'actions', width: 48 }
+      ],
+      rows: [
+        { id: 'k', a: { name: 'کاوه نیک‌پور', sub: 'Kova Athletics' }, s: 'draft', n: { label: 'برندینگ ذخیره شده · فعال نشده', sub: 'امروز ایجاد شد' }, x: '', to: 'admin:branding' },
+        { id: 'o', a: { name: 'نسرین کمالی', sub: 'Core Studio' }, s: 'invited', n: { label: 'هنوز وارد نشده', sub: '۵ روز پیش دعوت شد' }, x: '', to: 'admin:coach' },
+        { id: 'b', a: { name: 'بابک معین', sub: 'BM Performance' }, s: 'inactive', n: { label: 'غیرفعال از ۲۳ شهریور', sub: '۰ ورزشکار فعال' }, x: '', to: 'admin:coach' }
+      ],
+      sports: [
+        { name: 'فیتنس و قدرتی', tone: 'success', icon: 'check-circle', label: 'فعال' },
+        { name: 'دویدن', ...planned }, { name: 'فوتبال', ...planned }, { name: 'شنا', ...planned },
+        { name: 'کراس‌فیت', ...planned }, { name: 'هنرهای رزمی', ...planned }, { name: 'دوچرخه‌سواری', ...planned }
+      ],
+      platform: [
+        { label: 'نسخه پلتفرم', value: 'Baseline 2.4.0' },
+        { label: 'منطقه', value: 'اروپا (فرانکفورت)' },
+        { label: 'پشتیبانی', value: 'support@baseline.app' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

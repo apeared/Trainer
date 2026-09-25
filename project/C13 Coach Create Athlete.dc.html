@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="13 Coach · Add athlete" style="width:1440px;min-height:1180px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="افزودن ورزشکار" subtitle="یک دعوت‌نامه برای اپ Ali Fitness دریافت می‌کند." back="ورزشکاران" back-to="coach:athletes" hint-size="100%,80px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">حساب</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.TextField" label="نام و نام خانوادگی" placeholder="مثلاً ساناز احمدی" on-change="{{ setName }}" error="{{ nameErr }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" placeholder="name@example.com" hint="دعوت‌نامه به این آدرس ارسال می‌شود." on-change="{{ setEmail }}" error="{{ emailErr }}" hint-size="100%,84px"></x-import>
+              <x-import component-from-global-scope="Baseline.TextField" label="تلفن" optional="{{ true }}" placeholder="۰۹۱۲ ..." hint-size="100%,64px"></x-import>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">اطلاعات شخصی</h3>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.TextField" label="تاریخ تولد" placeholder="مثلاً ۱۳۸۰/۰۴/۱۳" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="جنسیت" placeholder="انتخاب کنید" options="{{ genders }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="رشته" value="fitness" options="{{ sports }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.TextField" label="قد" placeholder="۱۶۶" suffix="cm" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.TextField" label="وزن" placeholder="۶۳٫۵" suffix="kg" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="هدف" placeholder="انتخاب کنید" options="{{ goals }}" on-change="{{ setGoal }}" hint-size="100%,64px"></x-import>
+            </div>
+          </div>
+          <x-import component-from-global-scope="Baseline.SensitiveSection" title="اطلاعات سلامت" access-note="{{ healthNote }}" hint-size="100%,260px">
+            <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+                <x-import component-from-global-scope="Baseline.TextField" label="آسیب‌ها" optional="{{ true }}" placeholder="مثلاً جراحی زانو ۱۴۰۱" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.TextField" label="داروها" optional="{{ true }}" placeholder="مثلاً ندارد" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.TextField" label="حساسیت‌ها" optional="{{ true }}" placeholder="مثلاً لاکتوز" hint-size="100%,64px"></x-import>
+                <x-import component-from-global-scope="Baseline.TextField" label="محدودیت‌های جسمی" optional="{{ true }}" placeholder="مثلاً پرهیز از پرش" hint-size="100%,64px"></x-import>
+              </div>
+              <x-import component-from-global-scope="Baseline.Checkbox" label="از ورزشکار بخواهید پروفایل سلامت را در اپ کامل کند" description="توصیه می‌شود. ورزشکار جزئیات را به‌صورت خصوصی اضافه می‌کند؛ پس از ذخیره شما هم می‌بینید." checked="{{ true }}" hint-size="100%,44px"></x-import>
+            </div>
+          </x-import>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+            <x-import component-from-global-scope="Baseline.Button" variant="ghost" to="coach:athletes" hint-size="80px,40px">انصراف</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="secondary" on-click="{{ saveOnly }}" hint-size="150px,40px">ذخیره بدون دعوت</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="send" loading="{{ saving }}" on-click="{{ saveInvite }}" hint-size="170px,40px">ذخیره و ارسال دعوت</x-import>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">اختصاص برنامه</h3>
+            <x-import component-from-global-scope="Baseline.Select" label="برنامه" optional="{{ true }}" placeholder="بدون برنامه" options="{{ programs }}" on-change="{{ setProgram }}" hint-size="100%,64px"></x-import>
+            <x-import component-from-global-scope="Baseline.Select" label="تاریخ شروع" value="s1" options="{{ starts }}" on-change="{{ setStart }}" hint-size="100%,64px"></x-import>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);text-wrap:pretty;">{{ copyNote }}</p>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">پیش‌نمایش دعوت‌نامه</h3>
+            <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);text-wrap:pretty;">{{ invitePreview }}</p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">ارسال از <span dir="ltr" style="font-family:var(--font-mono);">no-reply@alifitness.app</span></p>
+            <div style="height:1px;background:var(--border);"></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span style="font-size:13px;line-height:20px;font-weight:500;">یا لینک را خودتان بفرستید</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div dir="ltr" style="flex:1;min-width:0;height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-sunken);font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">{{ inviteUrl }}</div>
+                <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="sm" icon="{{ copyIcon }}" on-click="{{ copyInvite }}" hint-size="96px,36px">{{ copyLabel }}</x-import>
+              </div>
+              <span style="font-size:12px;line-height:18px;color:var(--text-muted);">مثلاً در واتس‌اپ یا تلگرام. لینک ۷ روز و یک بار معتبر است و با کپی، ورزشکار در حالت «دعوت‌شده» ذخیره می‌شود.</span>
+            </div>
+            <a href="{{ inviteHref }}" style="font-size:13px;line-height:20px;font-weight:500;">دیدن تجربه شاگرد از دعوت</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1180},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { name: '', email: '', program: null, start: 's1', tried: false, saving: false, picked: [], exQ: '', customName: '' };
+  renderVals() {
+    const { name, email, program, start, tried, saving, picked, exQ, customName } = this.state;
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const lib = [
+      { id: 'bp', name: 'پرس سینه هالتر', meta: 'سینه · هالتر' }, { id: 'sq', name: 'اسکوات هالتر', meta: 'پا · هالتر' },
+      { id: 'dl', name: 'ددلیفت رومانیایی', meta: 'همسترینگ · هالتر' }, { id: 'lp', name: 'لت پول‌داون', meta: 'پشت · دستگاه' },
+      { id: 'ohp', name: 'پرس سرشانه دمبل', meta: 'سرشانه · دمبل' }, { id: 'row', name: 'زیربغل دمبل تک‌دست', meta: 'پشت · دمبل' },
+      { id: 'lunge', name: 'لانج راه‌رفتنی', meta: 'پا · دمبل' }, { id: 'plank', name: 'پلانک', meta: 'میان‌تنه · وزن بدن' },
+      { id: 'hip', name: 'هیپ تراست', meta: 'سرینی · هالتر' }, { id: 'curl', name: 'جلو بازو دمبل', meta: 'جلو بازو · دمبل' },
+      { id: 'row2', name: 'روئینگ کابل نشسته', meta: 'پشت · کابل' }, { id: 'bike', name: 'دوچرخه ثابت اینتروال', meta: 'هوازی · دستگاه' }
+    ];
+    const togglePick = id => this.setState(st => ({ picked: st.picked.includes(id) ? st.picked.filter(x => x !== id) : [...st.picked, id] }));
+    const shown = lib.filter(e => !exQ.trim() || (e.name + ' ' + e.meta).includes(exQ.trim()));
+    const bad = { name: !name.trim(), email: !/^\S+@\S+\.\S+$/.test(email) };
+    const first = name.trim().split(/\s+/)[0] || 'ورزشکار';
+    const programs = [{ value: 'custom', label: 'برنامه شخصی — ساخت در برنامه‌ساز' }, { value: 'fl', label: 'پایه‌های کاهش چربی (قالب نسخه ۲)' }, { value: 'mg', label: 'عضله‌سازی — ۸ هفته' }, { value: 'sa', label: 'بلوک قدرتی A' }, { value: 'fd', label: 'پایه — ۴ هفته' }];
+    const starts = [{ value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' }, { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' }, { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' }];
+    const prog = programs.find(p => p.value === program);
+    const st = starts.find(s => s.value === start);
+    const submit = invite => {
+      if (bad.name || (invite && bad.email)) return this.setState({ tried: true });
+      this.setState({ saving: invite });
+      setTimeout(() => window.blGo('coach:athletes', invite
+        ? { title: 'دعوت‌نامه ارسال شد', desc: name.trim() + ' به Ali Fitness دعوت شد.' }
+        : { title: 'ورزشکار ذخیره شد', desc: name.trim() + ' بدون دعوت اضافه شد. هر زمان می‌توانید دعوت بفرستید.' }), 600);
+    };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, 'افزودن ورزشکار'],
+      setName: v => this.setState({ name: v }),
+      setEmail: v => this.setState({ email: v }),
+      nameErr: tried && bad.name ? 'نام ورزشکار را وارد کنید.' : undefined,
+      emailErr: tried && bad.email ? 'برای ارسال دعوت، یک ایمیل معتبر وارد کنید.' : undefined,
+      genders: [{ value: 'f', label: 'زن' }, { value: 'm', label: 'مرد' }, { value: 'x', label: 'ترجیح می‌دهم نگویم' }],
+      sports: [{ value: 'fitness', label: 'فیتنس و قدرتی' }],
+      goals: [{ value: 'loss', label: 'کاهش چربی' }, { value: 'gain', label: 'عضله‌سازی' }, { value: 'str', label: 'قدرت' }, { value: 'gen', label: 'آمادگی عمومی' }],
+      setGoal: () => {},
+      healthNote: 'فعلاً اختیاری است. فقط برای ' + first + ' و شما قابل مشاهده است؛ هر مشاهده و ویرایش ثبت می‌شود.',
+      programs, setProgram: v => { if (v === 'custom') { try { sessionStorage.setItem('bl-builder-return', JSON.stringify({ to: 'coach:create-athlete', label: 'بازگشت به افزودن ورزشکار', athlete: name.trim() || null })); sessionStorage.setItem('bl-new-program', JSON.stringify({ name: 'برنامه اختصاصی ' + (name.trim() || 'ورزشکار'), weeks: 4, sessions: 3, saveAs: 'one', athlete: name.trim() || null })); } catch (e) {} window.blGo('coach:program-builder'); return; } this.setState({ program: v }); },
+      isCustom: program === 'custom',
+      customPh: 'مثلاً برنامه اختصاصی ' + first,
+      setCustomName: v => this.setState({ customName: v }),
+      setExQ: v => this.setState({ exQ: v }),
+      pickedLabel: picked.length ? fa(picked.length) + ' حرکت انتخاب شد' : 'هنوز حرکتی انتخاب نشده',
+      exEmpty: shown.length === 0,
+      exList: shown.map(e => { const on = picked.includes(e.id); return { ...e, toggle: () => togglePick(e.id), bg: on ? 'var(--brand-primary-subtle)' : 'transparent', border: on ? 'var(--brand-primary)' : 'var(--border-strong, var(--border))', fill: on ? 'var(--brand-primary)' : 'var(--surface)', mark: on ? '✓' : '' }; }),
+      starts, setStart: v => this.setState({ start: v }),
+      copyNote: program === 'custom' ? 'این برنامه فقط برای ' + first + ' ساخته می‌شود و قالبی ایجاد نمی‌کند. برنامه اختیاری است؛ می‌توانید بعداً هم اختصاص دهید.' : prog ? first + ' نسخه اختصاصی خودش را از «' + prog.label + '» می‌گیرد. تغییر آن هرگز روی قالب یا ورزشکاران دیگر اثر ندارد.' : 'می‌توانید برنامه را بعداً از پروفایل ورزشکار اختصاص دهید.',
+      invitePreview: 'علی احمدی شما را به Ali Fitness دعوت کرده است. اپ را نصب کنید و با ' + (email.trim() || 'ایمیل خود') + ' وارد شوید' + (prog ? ' تا ' + (program === 'custom' ? '«' + (customName.trim() || 'برنامه اختصاصی شما') + '»' : 'برنامه‌تان') + ' را از ' + st.label + ' ببینید.' : '.'),
+      saving,
+      inviteHref: window.blHref ? window.blHref('m:invite') : '#',
+      saveOnly: () => submit(false),
+      saveInvite: () => submit(true),
+      inviteUrl: 'https://alifitness.app/invite/' + (this._tok || (this._tok = Math.random().toString(36).slice(2, 12))),
+      copyLabel: this.state.copied ? 'کپی شد' : 'کپی لینک', copyIcon: this.state.copied ? 'check' : 'copy',
+      copyInvite: () => { try { navigator.clipboard.writeText('https://alifitness.app/invite/' + this._tok); } catch (e) {} this.setState({ copied: true }); window.blToast('لینک دعوت کپی شد', 'آن را مستقیم برای ورزشکار بفرستید.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

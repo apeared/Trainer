@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="35 Athlete · Home" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+  <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" eyebrow="سه‌شنبه ۱ مهر" title="صبح بخیر، علی" actions="{{ actions }}" hint-size="100%,120px" style="display:block;"></x-import>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px;">
+    <sc-if value="{{ needMeasure }}" hint-placeholder-val="{{ true }}">
+      <div onClick="{{ toMeasure }}" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--radius-md);background:var(--brand-primary-subtle);border:1px solid var(--brand-primary);">
+        <x-import component-from-global-scope="Baseline.Icon" name="ruler" size="20" hint-size="20px,20px"></x-import>
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+          <span style="font-size:14px;line-height:22px;font-weight:600;">اندازه‌گیری هفتگی امروز است</span>
+          <span style="font-size:12px;line-height:18px;color:var(--text-secondary);">وزن و دور بدن را ثبت کن · حدود ۲ دقیقه</span>
+        </div>
+        <x-import component-from-global-scope="Baseline.Icon" name="chevron-left" size="18" hint-size="18px,18px"></x-import>
+      </div>
+    </sc-if>
+    <x-import component-from-global-scope="Baseline.WorkoutCard" variant="hero" eyebrow="تمرین امروز" title="سینه + پشت بازو" subtitle="هفته ۴ · روز ۲" exercises="{{ n4 }}" duration="حدود ۶۰ دقیقه" status="in-progress" sets-done="{{ n12 }}" sets-total="{{ n15 }}" cta-label="ادامه تمرین" cta-to="m:workout" hint-size="100%,200px"></x-import>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="2">
+        <div onClick="{{ t.go }}" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0;">
+          <div style="display:flex;gap:6px;align-items:center;color:var(--text-muted);">
+            <x-import component-from-global-scope="Baseline.Icon" name="{{ t.icon }}" size="16" hint-size="16px,16px"></x-import>
+            <span style="font-size:13px;line-height:20px;font-weight:500;">{{ t.label }}</span>
+          </div>
+          <span style="font-size:22px;line-height:30px;font-weight:700;">{{ t.value }}</span>
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ t.sub }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;flex:1;">پیشرفت اخیر</h3>
+        <a href="{{ progHref }}" style="font-size:14px;line-height:22px;font-weight:500;">همه</a>
+      </div>
+      <div onClick="{{ toRecords }}" style="cursor:pointer;">
+        <x-import component-from-global-scope="Baseline.PRCard" exercise="پرس سینه" type="حداکثر ۸ تکرار · امروز" value="۶۷٫۵" unit="kg" previous="۶۵ kg" delta="{{ d38 }}" is-new="{{ true }}" size="sm" hint-size="100%,96px"></x-import>
+      </div>
+      <div onClick="{{ toMeasureHist }}" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;display:flex;gap:16px;align-items:center;">
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">وزن بدن · ۳۰ شهریور</span>
+          <span style="font-size:20px;line-height:28px;font-weight:700;">۸۲٫۴ <span style="font-size:13px;font-weight:500;color:var(--text-muted);">kg</span></span>
+        </div>
+        <div style="flex:1;"></div>
+        <x-import component-from-global-scope="Baseline.TrendIndicator" value="{{ d05 }}" unit="kg" good-direction="none" label="این هفته" hint-size="100px,24px"></x-import>
+      </div>
+    </div>
+  </div>
+  <x-import component-from-global-scope="Baseline.BottomNav" active="home" hint-size="100%,72px" style="display:block;"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    let done = false; try { done = localStorage.getItem('bl-m-measured') === '1'; } catch (e) {}
+    return {
+      brand: this.props.brand ?? 'brand',
+      actions: [{ icon: 'chat', label: 'گفتگو با مربی', to: 'm:chat', dot: true }, { icon: 'bell', label: 'اعلان‌ها', onClick: () => window.blToast('اعلان‌ها', 'مربی برنامه هفته ۴ را به‌روز کرد · دیروز ۲۱:۰۴') }],
+      needMeasure: !done, toMeasure: () => window.blGo('m:measure'), toMeasureHist: () => window.blGo('m:measure'),
+      n4: 4, n12: 12, n15: 15, d38: 3.8, d05: 0.5,
+      tiles: [
+        { icon: 'utensils', label: 'تغذیه', value: '۲ از ۴', sub: 'وعده ثبت شده · ۱۸۴۰ کالری', go: () => window.blGo('m:nutrition') },
+        { icon: 'moon', label: 'ریکاوری', value: '۷٫۵ ساعت', sub: 'خواب · چک‌این انجام شد', go: () => window.blGo('m:recovery') }
+      ],
+      progHref: window.blHref ? window.blHref('m:progress') : '#',
+      toRecords: () => window.blGo('m:records')
+    };
+  }
+}
+</script>
+</body>
+</html>

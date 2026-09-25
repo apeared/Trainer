@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="R1 · Tablet coach dashboard" style="width:1024px;min-height:1180px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="width:72px;flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="dashboard" collapsed="{{ true }}" brand-name="Ali Fitness" brand-initials="AF" counts="{{ counts }}" user="{{ user }}" hint-size="72px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ false }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 24px 40px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="صبح بخیر، علی" subtitle="سه‌شنبه ۱ مهر · ۱۴ تمرین امروز" hint-size="100%,72px">
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="clipboard" to="coach:create-program" hint-size="140px,40px">ساخت برنامه</x-import>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
+        <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="4">
+          <div onClick="{{ m.go }}" style="cursor:pointer;min-width:0;">
+            <x-import component-from-global-scope="Baseline.MetricCard" label="{{ m.label }}" value="{{ m.value }}" unit="{{ m.unit }}" caption="{{ m.caption }}" icon="{{ m.icon }}" delta="{{ m.delta }}" hint-size="100%,120px"></x-import>
+          </div>
+        </sc-for>
+      </div>
+      <x-import component-from-global-scope="Baseline.Card" title="نیاز به توجه شما" action-label="همه" on-action="{{ toAthletes }}" hint-size="100%,320px">
+        <div style="display:flex;flex-direction:column;">
+          <sc-for list="{{ attention }}" as="a" hint-placeholder-count="4">
+            <x-import component-from-global-scope="Baseline.AttentionItem" name="{{ a.name }}" kind="{{ a.kind }}" reason="{{ a.reason }}" detail="{{ a.detail }}" time="{{ a.time }}" action-label="{{ a.cta }}" on-action="{{ a.go }}" hint-size="100%,64px"></x-import>
+          </sc-for>
+        </div>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Card" title="تمرین‌های امروز" action-label="سابقه تمرین" on-action="{{ toHistory }}" hint-size="100%,140px">
+        <x-import component-from-global-scope="Baseline.StatusBreakdown" items="{{ today }}" hint-size="100%,90px"></x-import>
+      </x-import>
+      <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">تبلت ۷۶۸ تا ۱۲۷۹ پیکسل: منو به نوار آیکون ۷۲ پیکسلی تبدیل می‌شود و کارت‌های شاخص ۲×۲ می‌شوند. <a href="{{ hRules }}">قواعد واکنش‌گرا</a> · <a href="{{ hDesktop }}">نسخه دسکتاپ</a></p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1024,&quot;height&quot;:1180},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const H = k => window.blHref ? window.blHref(k) : '#';
+    return {
+      brand: this.props.brand ?? 'brand',
+      counts: { athletes: '۲۴' }, user: { name: 'علی احمدی', role: 'سرمربی' }, crumbs: ['داشبورد'],
+      metrics: [
+        { label: 'کل ورزشکاران', value: '۲۴', caption: '۱ دعوت در انتظار', icon: 'users', to: 'coach:athletes' },
+        { label: 'ورزشکاران فعال', value: '۲۱', caption: '۷ روز اخیر', icon: 'activity', to: 'coach:athletes' },
+        { label: 'تمرین‌های امروز', value: '۹', unit: '/ ۱۴', caption: 'تا الان انجام شده', icon: 'dumbbell', to: 'coach:history' },
+        { label: 'تکمیل، ۳۰ روز', value: '۹۳', unit: '٪', delta: 4.1, caption: 'نسبت به ۳۰ روز قبل', to: 'coach:analytics' }
+      ].map(m => ({ ...m, go: () => window.blGo(m.to) })),
+      attention: [
+        { name: 'رضا کریمی', kind: 'missed', reason: 'تمرین از دست رفته', detail: 'پایین‌تنه A · دوشنبه ۳۱ شهریور', time: '۱ روز', cta: 'باز کردن', to: 'coach:athlete' },
+        { name: 'امیر حسینی', kind: 'down', reason: 'افت عملکرد', detail: 'پرس سینه ۶٪ کمتر در ۳ هفته', time: '۳ ساعت', cta: 'باز کردن', to: 'coach:strength' },
+        { name: 'سارا مرادی', kind: 'soreness', reason: 'کوفتگی زیاد', detail: '۸ از ۱۰ در دوشنبه و سه‌شنبه', time: '۵ ساعت', cta: 'باز کردن', to: 'coach:recovery-analytics' },
+        { name: 'علی رستمی', kind: 'pr', reason: 'رکورد شخصی جدید', detail: 'پرس سینه ۸ تکرار · ۶۷٫۵ کیلو', time: '۲۵ دقیقه', cta: 'مشاهده', to: 'coach:records' }
+      ].map(a => ({ ...a, go: () => window.blGo(a.to) })),
+      toAthletes: () => window.blGo('coach:athletes'), toHistory: () => window.blGo('coach:history'),
+      today: [{ status: 'completed', value: 9 }, { status: 'partial', value: 2 }, { status: 'missed', value: 1 }, { status: 'not-started', value: 2 }],
+      hRules: H('r:rules'), hDesktop: H('coach:dashboard')
+    };
+  }
+}
+</script>
+</body>
+</html>

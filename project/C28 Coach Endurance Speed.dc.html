@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="28 Coach · Endurance &amp; speed" style="width:1440px;min-height:1120px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="analytics" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="استقامت و سرعت" subtitle="{{ subtitle }}" back="تحلیل‌ها" back-to="coach:analytics" hint-size="100%,80px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="plus" on-click="{{ openLog }}" hint-size="120px,40px">ثبت آزمون</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download" on-click="{{ exportIt }}" hint-size="100px,40px">خروجی</x-import>
+      </x-import>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div style="width:220px;">
+          <x-import component-from-global-scope="Baseline.Select" value="{{ ath }}" icon="user" options="{{ athOpts }}" on-change="{{ setAth }}" hint-size="220px,40px"></x-import>
+        </div>
+        <div style="min-width:0;flex:1 1 auto;overflow-x:auto;">
+          <x-import component-from-global-scope="Baseline.Tabs" variant="pill" value="endurance" tabs="{{ tabs }}" on-change="{{ goTab }}" hint-size="700px,36px"></x-import>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch;">
+        <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="6">
+          <x-import component-from-global-scope="Baseline.MetricCard" label="{{ m.label }}" value="{{ m.value }}" unit="{{ m.unit }}" delta="{{ m.delta }}" delta-unit="{{ m.du }}" good-direction="{{ m.good }}" caption="{{ m.caption }}" not-recorded="{{ m.none }}" empty-hint="{{ m.hint }}" size="sm" hint-size="100%,120px"></x-import>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="زمان ۵ کیلومتر" summary="{{ fiveSummary }}" footnote="به دقیقه اعشاری؛ ۲۴٫۵ = ۲۴:۳۰. عدد کمتر بهتر است." hint-size="100%,300px">
+          <x-import component-from-global-scope="Baseline.LineChart" labels="{{ months }}" series="{{ five }}" unit="min" height="{{ n200 }}" width="{{ n560 }}" target="{{ fiveTarget }}" points="{{ true }}" hint-size="100%,200px"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="ضربان قلب در جلسات" empty="{{ noHr }}" empty-title="هنوز داده ضربان قلب ثبت نشده" empty-description="ضربان قلب اختیاری است. جلسات همچنان در پایبندی حساب می‌شوند." height="{{ n200 }}" summary="{{ hrSummary }}" hint-size="100%,300px">
+          <x-import component-from-global-scope="Baseline.LineChart" labels="{{ hrLabels }}" series="{{ hr }}" unit="bpm" height="{{ n200 }}" width="{{ n560 }}" points="{{ true }}" hint-size="100%,200px"></x-import>
+        </x-import>
+      </div>
+      <x-import component-from-global-scope="Baseline.Card" title="جلسات هوازی" subtitle="{{ sessSub }}" padding="none" hint-size="100%,260px">
+        <x-import component-from-global-scope="Baseline.Table" columns="{{ cols }}" rows="{{ rows }}" dense="{{ true }}" hint-size="100%,220px"></x-import>
+      </x-import>
+    </div>
+  </div>
+
+  <sc-if value="{{ logOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="ثبت آزمون میدانی" description="نتیجه در جدول جلسات و کارت‌های بالا اعمال می‌شود." primary-label="ثبت" primary-disabled="{{ noLogVal }}" secondary-label="انصراف" on-primary="{{ saveLog }}" on-close="{{ closeLog }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Select" label="آزمون" value="{{ logKind }}" options="{{ logKinds }}" on-change="{{ setLogKind }}" hint-size="100%,64px"></x-import>
+          <a href="{{ testsHref }}" style="font-size:12px;line-height:18px;">تعریف آزمون جدید در تنظیمات</a>
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="نتیجه" value="{{ logVal }}" suffix="{{ logUnit }}" placeholder="{{ logPh }}" on-change="{{ setLogVal }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="میانگین ضربان" optional="{{ true }}" value="{{ logHr }}" suffix="bpm" placeholder="۱۶۰" on-change="{{ setLogHr }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Select" label="RPE" value="{{ logRpe }}" options="{{ rpeOpts }}" on-change="{{ setLogRpe }}" hint-size="100%,64px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1120},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { ath: 'ali', log: false, kind: 'cooper', val: '', hr: '', rpe: '9', added: {} };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const en = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.');
+    const mmss = m => { const mm = Math.floor(m), ss = Math.round((m - mm) * 60); return fa(mm) + ':' + fa(String(ss).padStart(2, '0')); };
+    const { ath, log, kind, val, hr, rpe, added } = this.state;
+    const A = {
+      ali: { name: 'علی رستمی', s100: [13.6, 12.8], five: [26.1, 25.6, null, 25.2, 24.8, 24.5], goal: 24, rhr: [61, 58], longest: [42, 'اینتروال تردمیل'],
+        rows: [['شنبه ۲۹ شهریور', 'اینتروال تردمیل', '۲۸ دقیقه', '۵٫۱ km', '', '۷'], ['چهارشنبه ۲۶ شهریور', 'آزمون ۵ کیلومتر', '۲۴:۳۰', '۵٫۰ km', '۱۶۴ bpm', '۹'], ['شنبه ۲۲ شهریور', 'دوی آرام', '۴۲ دقیقه', '', '', ''], ['شنبه ۸ شهریور', 'آزمون دوی ۱۰۰ متر', '۳ × ۱۰۰ متر', '۳۰۰ m', '', '۹']] },
+      reza: { name: 'رضا کریمی', s100: [14.4, 14.0], five: [28.4, 28.0, 27.9, 27.5, 27.4, 27.1], goal: 26, rhr: [66, 64], longest: [35, 'دوی آرام'],
+        rows: [['جمعه ۲۸ شهریور', 'دوی آرام', '۳۵ دقیقه', '۵٫۸ km', '۱۴۲ bpm', '۶'], ['دوشنبه ۲۴ شهریور', 'آزمون ۵ کیلومتر', '۲۷:۰۶', '۵٫۰ km', '۱۷۱ bpm', '۹']] },
+      amir: { name: 'امیر حسینی', s100: [13.1, 12.6], five: [null, null, null, null, null, null], goal: 25, rhr: [57, 56], longest: [30, 'دوچرخه ثابت'],
+        rows: [['پنجشنبه ۲۷ شهریور', 'دوچرخه ثابت', '۳۰ دقیقه', '', '', '۶']] }
+    };
+    const a = A[ath], extra = added[ath] || [];
+    const hasFive = a.five.some(v => v != null);
+    const five = a.five.filter(v => v != null), f0 = five[0], f1 = five[five.length - 1];
+    const cooper = extra.find(x => x.kind === 'cooper');
+    const hrRows = [...extra.filter(x => x.hr), ...a.rows.filter(r => r[4])];
+    const KINDS = { cooper: ['کوپر ۱۲ دقیقه', 'متر', '۲۸۰۰'], five: ['۵ کیلومتر', 'دقیقه', '۲۴٫۵'], s100: ['دوی ۱۰۰ متر', 'ثانیه', '۱۲٫۶'] };
+    const UN = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'bpm' };
+    let CT = []; try { CT = (JSON.parse(localStorage.getItem('bl-tests') || '[]') || []).filter(t => !String(t.id).startsWith('b') && ['end', 'spd'].includes(t.cat)); } catch (e) {}
+    CT.forEach(t => { KINDS[t.id] = [t.name, UN[t.unit] || t.unit, '—']; });
+    const vo2 = cooper ? ((+en(cooper.val) - 504.9) / 44.73).toFixed(1) : null;
+    const s100 = extra.find(x => x.kind === 's100');
+    const cur100 = s100 ? +en(s100.val) : a.s100[1];
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'استقامت و سرعت'],
+      subtitle: a.name + ' · جلسات هوازی و آزمون‌های میدانی · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند.',
+      exportIt: () => window.blToast('خروجی آماده شد', 'استقامت-' + a.name + '.csv'),
+      ath, athOpts: Object.keys(A).map(k => ({ value: k, label: A[k].name })), setAth: v => this.setState({ ath: v }),
+      tabs: [{ id: 'overview', label: 'نمای کلی' }, { id: 'strength', label: 'قدرت' }, { id: 'endurance', label: 'استقامت و سرعت' }, { id: 'body', label: 'ترکیب بدن' }, { id: 'recovery', label: 'ریکاوری' }, { id: 'records', label: 'رکوردها' }],
+      goTab: id => { const m = { overview: 'coach:analytics', strength: 'coach:strength', body: 'coach:body', recovery: 'coach:recovery-analytics', records: 'coach:records' }; if (m[id]) window.blGo(m[id]); },
+      metrics: [
+        { label: '۱۰۰ متر', value: fa(cur100), unit: 'ثانیه', delta: +((cur100 - a.s100[0]) / a.s100[0] * 100).toFixed(1), du: '٪', good: 'down', caption: 'نسبت به ' + fa(a.s100[0]) + ' ثانیه در بهمن' },
+        hasFive ? { label: '۵ کیلومتر', value: mmss(f1), delta: +((f1 - f0) / f0 * 100).toFixed(1), du: '٪', good: 'down', caption: 'پیس ' + mmss(f1 / 5) + ' در کیلومتر' } : { label: '۵ کیلومتر', none: true, hint: 'هنوز آزمون ۵ کیلومتر ثبت نشده.' },
+        { label: 'طولانی‌ترین جلسه', value: fa(a.longest[0]), unit: 'دقیقه', caption: a.longest[1] },
+        { label: 'ضربان استراحت', value: fa(a.rhr[1]), unit: 'bpm', delta: a.rhr[1] - a.rhr[0], du: 'bpm', good: 'down', caption: 'نسبت به ۳ ماه پیش' },
+        { label: 'ضربان ریکاوری', none: true, hint: 'برای ثبت، ورزشکار باید حین جلسه کمربند ضربان ببندد.' },
+        vo2 ? { label: 'VO₂ max', value: fa(vo2), unit: 'ml/kg/min', caption: 'از آزمون کوپر امروز' } : { label: 'VO₂ max', none: true, hint: 'بعد از آزمون میدانی (مثلاً کوپر ۱۲ دقیقه) نمایش داده می‌شود.' }
+      ].map(m => ({ value: '', unit: '', delta: null, du: '', good: 'up', caption: '', none: false, hint: '', ...m })),
+      months: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور'],
+      five: [{ name: 'زمان ۵ کیلومتر', values: a.five }],
+      fiveTarget: { value: a.goal, label: 'هدف ' + mmss(a.goal) },
+      fiveSummary: hasFive ? mmss(f0 - f1) + ' کاهش از فروردین' + (a.five.includes(null) ? ' · خرداد آزمونی ثبت نشد' : '') : 'هنوز آزمون ۵ کیلومتری ثبت نشده است.',
+      noHr: hrRows.length < 2,
+      hrLabels: hrRows.map(r => (r.date || r[0]).split(' ').slice(1).join(' ')).reverse(),
+      hr: [{ name: 'میانگین ضربان', values: hrRows.map(r => +en(r.hr || r[4]).replace(/[^\d.]/g, '')).reverse() }],
+      hrSummary: hrRows.length >= 2 ? fa(hrRows.length) + ' جلسه با ضربان ثبت‌شده' : '',
+      n200: 200, n560: 560,
+      sessSub: fa(a.rows.length + extra.length) + ' جلسه در ۳۰ روز اخیر',
+      cols: [{ key: 'd', label: 'تاریخ' }, { key: 't', label: 'جلسه' }, { key: 'u', label: 'مدت' }, { key: 'k', label: 'مسافت', empty: 'ثبت نشده' }, { key: 'h', label: 'میانگین ضربان', empty: 'ثبت نشده' }, { key: 'r', label: 'RPE', empty: 'ثبت نشده' }],
+      rows: [...extra.map((x, i) => ({ id: 'n' + i, d: x.date, t: 'آزمون ' + KINDS[x.kind][0], u: x.kind === 'cooper' ? '۱۲ دقیقه' : x.kind === 'five' ? mmss(+en(x.val)) : x.kind === 's100' ? fa(en(x.val)) + ' ثانیه' : fa(en(x.val)) + ' ' + KINDS[x.kind][1], k: x.kind === 'cooper' ? fa(en(x.val)) + ' m' : x.kind === 'five' ? '۵٫۰ km' : x.kind === 's100' ? '100 m' : '', h: x.hr ? fa(en(x.hr)) + ' bpm' : '', r: fa(x.rpe), highlight: true })),
+        ...a.rows.map((r, i) => ({ id: String(i), d: r[0], t: r[1], u: r[2], k: r[3], h: r[4], r: r[5] }))],
+      logOpen: log, testsHref: window.blHref ? window.blHref('coach:settings?tab=tests') : '#',
+      openLog: () => this.setState({ log: true, val: '', hr: '' }), closeLog: () => this.setState({ log: false }),
+      logKind: kind, logKinds: Object.keys(KINDS).map(k => ({ value: k, label: KINDS[k][0] })), setLogKind: v => this.setState({ kind: v }),
+      logVal: val, logUnit: KINDS[kind][1], logPh: 'مثلاً ' + KINDS[kind][2], setLogVal: v => this.setState({ val: v }), noLogVal: !(+en(val) > 0),
+      logHr: hr, setLogHr: v => this.setState({ hr: v }),
+      logRpe: rpe, rpeOpts: [5, 6, 7, 8, 9, 10].map(v => ({ value: String(v), label: 'RPE ' + fa(v) })), setLogRpe: v => this.setState({ rpe: v }),
+      saveLog: () => {
+        const rec = { kind, val, hr, rpe, date: 'امروز ۱ مهر' };
+        const na = { ...added, [ath]: [rec, ...(added[ath] || [])] };
+        this.setState({ added: na, log: false });
+        window.blToast('آزمون ثبت شد', KINDS[kind][0] + ': ' + val + ' ' + KINDS[kind][1] + (kind === 'cooper' ? ' · VO₂ max محاسبه شد' : ''));
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

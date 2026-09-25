@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="12 Coach · Athlete profile" style="width:1440px;min-height:1180px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="ورزشکاران" back-to="coach:athletes" avatar="علی رستمی" title="علی رستمی" subtitle="۲۷ · مرد · عضله‌سازی · عضله‌سازی — ۸ هفته، هفته ۴ از ۸" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="file-text" on-click="{{ openNote }}" hint-size="120px,40px">افزودن یادداشت</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="ruler" on-click="{{ openMeasure }}" hint-size="120px,40px">ثبت اندازه‌گیری</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit" to="coach:customize" hint-size="120px,40px">ویرایش برنامه</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Tabs" value="overview" tabs="{{ tabs }}" on-change="{{ onTab }}" hint-size="100%,44px"></x-import>
+
+      <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+            <x-import component-from-global-scope="Baseline.WorkoutCard" eyebrow="امروز · شروع ۰۸:۱۴" title="سینه + پشت بازو" subtitle="هفته ۴ · روز ۲" exercises="{{ ex }}" status="in-progress" sets-done="{{ setsDone }}" sets-total="{{ setsTotal }}" cta-label="مشاهده سابقه" cta-to="coach:history" hint-size="100%,200px"></x-import>
+            <x-import component-from-global-scope="Baseline.Card" title="پایبندی" subtitle="۳۰ روز گذشته · نشانگر = هدف" hint-size="100%,200px">
+              <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+                <x-import component-from-global-scope="Baseline.ProgressBar" label="تمرین‌ها" value="{{ w }}" value-label="٪۹۳" target="{{ wt }}" hint-size="100%,32px"></x-import>
+                <x-import component-from-global-scope="Baseline.ProgressBar" label="تغذیه" value="{{ n }}" value-label="٪۸۷" target="{{ nt }}" hint-size="100%,32px"></x-import>
+                <x-import component-from-global-scope="Baseline.ProgressBar" label="ریکاوری" value="{{ r }}" value-label="٪۸۰" target="{{ rt }}" hint-size="100%,32px"></x-import>
+              </div>
+            </x-import>
+            <div onClick="{{ goRecords }}" style="cursor:pointer;display:flex;flex-direction:column;min-width:0;">
+              <x-import component-from-global-scope="Baseline.PRCard" exercise="پرس سینه" type="حداکثر ۸ تکرار" date="امروز" value="۶۷٫۵" unit="kg" previous="۶۵ kg" delta="{{ prDelta }}" is-new="{{ true }}" hint-size="100%,160px"></x-import>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+            <div style="grid-column:span 2;min-width:0;">
+              <x-import component-from-global-scope="Baseline.ChartContainer" title="پرس سینه · 1RM" ranges="{{ ranges }}" range="یک سال" on-range="{{ setRange }}" summary="{{ chartSummary }}" footnote="1RM آزمون‌شده. مقادیر تخمینی با فرمول Epley: وزنه × (۱ + تکرار ÷ ۳۰)." table-label="تحلیل کامل قدرت" on-table="{{ goStrength }}" hint-size="100%,340px">
+                <x-import component-from-global-scope="Baseline.LineChart" labels="{{ chartLabels }}" series="{{ chartSeries }}" unit="kg" height="{{ chartH }}" width="{{ chartW }}" annotations="{{ chartAnn }}" points="{{ true }}" hint-size="100%,200px"></x-import>
+              </x-import>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+              <x-import component-from-global-scope="Baseline.StatCard" label="وزن بدن" current="{{ weight }}" unit="kg" date="{{ weightDate }}" previous="{{ weightPrev }}" previous-date="{{ weightPrevDate }}" change="{{ weightChange }}" spark="{{ weightSpark }}" spark-width="{{ sparkW }}" hint-size="100%,160px"></x-import>
+              <x-import component-from-global-scope="Baseline.SensitiveSection" hidden="{{ true }}" on-reveal="{{ revealed }}" footer="دسترسی در گزارش رویدادها ثبت می‌شود" hint-size="100%,160px">
+                <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ one }}" items="{{ health }}" hint-size="100%,120px"></x-import>
+              </x-import>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPersonal }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="Baseline.Card" title="اطلاعات شخصی" action-label="ویرایش" on-action="{{ editPersonal }}" hint-size="100%,240px">
+          <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ three }}" items="{{ personal }}" hint-size="100%,180px"></x-import>
+        </x-import>
+      </sc-if>
+
+      <sc-if value="{{ isHealth }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="Baseline.SensitiveSection" hidden="{{ true }}" on-reveal="{{ revealed }}" footer="دسترسی در گزارش رویدادها ثبت می‌شود" hint-size="100%,200px">
+          <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ two }}" items="{{ health }}" hint-size="100%,120px"></x-import>
+        </x-import>
+      </sc-if>
+
+      <sc-if value="{{ isMeasure }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+          <sc-for list="{{ measures }}" as="m" hint-placeholder-count="4">
+            <x-import component-from-global-scope="Baseline.StatCard" label="{{ m.label }}" current="{{ m.cur }}" unit="{{ m.unit }}" date="{{ m.date }}" previous="{{ m.prev }}" previous-date="{{ m.prevDate }}" change="{{ m.change }}" hint-size="100%,140px"></x-import>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isNotes }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="Baseline.Card" title="یادداشت‌ها" subtitle="فقط برای شما قابل مشاهده است" action-label="یادداشت جدید" on-action="{{ openNote }}" padding="none" hint-size="100%,320px">
+          <div style="display:flex;flex-direction:column;min-width:0;">
+            <sc-for list="{{ notes }}" as="nt" hint-placeholder-count="4">
+              <x-import component-from-global-scope="Baseline.ListRow" icon="file-text" title="{{ nt.text }}" subtitle="{{ nt.date }}" chevron="{{ false }}" hint-size="100%,56px"></x-import>
+            </sc-for>
+          </div>
+        </x-import>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ noteOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="افزودن یادداشت" description="یادداشت‌ها فقط برای شما قابل مشاهده‌اند." primary-label="ذخیره یادداشت" secondary-label="انصراف" primary-disabled="{{ noteEmpty }}" on-primary="{{ saveNote }}" on-close="{{ closeModal }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <x-import component-from-global-scope="Baseline.TextField" label="یادداشت" multiline="{{ true }}" rows="{{ four }}" placeholder="مثلاً فرم اسکوات در ست آخر افت کرد؛ هفته بعد وزنه ثابت بماند." on-change="{{ setNote }}" hint-size="100%,120px"></x-import>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ measureOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="ثبت اندازه‌گیری" description="مقدار جدید در نمودارها و تحلیل ترکیب بدن نمایش داده می‌شود." primary-label="ثبت" secondary-label="انصراف" primary-disabled="{{ measureEmpty }}" on-primary="{{ saveMeasure }}" on-close="{{ closeModal }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
+        <x-import component-from-global-scope="Baseline.TextField" label="وزن بدن" suffix="kg" placeholder="مثلاً ۸۲٫۴" on-change="{{ setWeight }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="دور کمر" suffix="cm" optional="{{ true }}" placeholder="مثلاً ۸۴" hint-size="100%,64px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1180},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { tab: 'overview', modal: null, note: '', weightIn: '', notes: null, weight: 82.4, prevWeight: 81.9, logged: false, range: 'یک سال' };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const toEn = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.').replace(/[^\d.]/g, '');
+    const { tab, modal, note, weightIn, weight, prevWeight, logged, range } = this.state;
+    const notes = this.state.notes || [
+      { text: 'فرم اسکوات در ست آخر افت کرد؛ هفته بعد وزنه ثابت بماند.', date: 'دیروز' },
+      { text: 'درد خفیف شانه راست گزارش شد — پرس بالای سر موقتاً حذف شد.', date: '۲۵ شهریور' },
+      { text: 'هدف: رسیدن به ۷۰ کیلو در پرس سینه تا پایان برنامه.', date: '۱۰ شهریور' },
+      { text: 'ترجیح تمرین صبح؛ برنامه به روزهای زوج منتقل شد.', date: '۲ شهریور' }
+    ];
+    const pages = { programs: 'coach:customize', history: 'coach:history', perf: 'coach:strength', nutrition: 'coach:nutrition', recovery: 'coach:recovery', progress: 'coach:analytics', records: 'coach:records' };
+    const allLabels = ['۲۲ دی', 'بهمن', 'اسفند', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', '۲۴ شهریور'];
+    const allVals = [60, 64, 66.5, 70, 72.5, 75, 77.5, 80, 82.5];
+    const take = { 'ماه': 2, '۳ ماه': 4, '۶ ماه': 7, 'یک سال': 9 }[range] || 9;
+    const vals = allVals.slice(-take), labels = allLabels.slice(-take);
+    const pct = ((vals[vals.length - 1] - vals[0]) / vals[0] * 100).toFixed(1);
+    const close = () => this.setState({ modal: null, note: '', weightIn: '' });
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, 'علی رستمی'],
+      badges: [{ status: 'active' }],
+      tabs: [
+        { id: 'overview', label: 'نمای کلی' }, { id: 'personal', label: 'اطلاعات شخصی' }, { id: 'health', label: 'سلامت' },
+        { id: 'measure', label: 'اندازه‌گیری‌ها' }, { id: 'programs', label: 'برنامه‌ها' }, { id: 'history', label: 'سابقه تمرین' },
+        { id: 'perf', label: 'عملکرد' }, { id: 'nutrition', label: 'تغذیه' }, { id: 'recovery', label: 'ریکاوری' },
+        { id: 'progress', label: 'پیشرفت' }, { id: 'records', label: 'رکوردها', count: '۹' }, { id: 'notes', label: 'یادداشت‌ها', count: fa(notes.length) }
+      ],
+      onTab: id => { if (pages[id]) { window.blGo(pages[id]); return false; } this.setState({ tab: id }); },
+      isOverview: tab === 'overview', isPersonal: tab === 'personal', isHealth: tab === 'health', isMeasure: tab === 'measure', isNotes: tab === 'notes',
+      ex: 4, setsDone: 12, setsTotal: 15,
+      w: 93, wt: 90, n: 87, nt: 80, r: 80, rt: 80,
+      prDelta: 3.8,
+      goRecords: () => window.blGo('coach:records'),
+      goStrength: () => window.blGo('coach:strength'),
+      ranges: ['ماه', '۳ ماه', '۶ ماه', 'یک سال'],
+      setRange: v => this.setState({ range: v }),
+      chartSummary: fa(vals[vals.length - 1]) + ' kg اکنون · ' + fa(pct) + '٪+ در این بازه (از ' + fa(vals[0]) + ' kg، ' + labels[0] + ')',
+      chartLabels: labels, chartSeries: [{ values: vals }], chartH: 200, chartW: 720, chartAnn: [{ index: vals.length - 1 }],
+      weight: fa(weight), weightDate: logged ? 'امروز' : '۳۰ شهریور', weightPrev: fa(prevWeight), weightPrevDate: logged ? '۳۰ شهریور' : '۲۳ شهریور',
+      weightChange: +(weight - prevWeight).toFixed(1),
+      weightSpark: logged ? [79.8, 80.4, 80.9, 81.2, 81.9, 82.4, weight] : [79.8, 80.4, 80.9, 81.2, 81.9, 82.4], sparkW: 320,
+      revealed: () => window.blToast('اطلاعات سلامت نمایش داده شد', 'این مشاهده در گزارش رویدادها ثبت شد.'),
+      one: 1, two: 2, three: 3, four: 4,
+      health: [
+        { label: 'آسیب‌ها', value: 'درد خفیف شانه راست (۱۴۰۵)' },
+        { label: 'شرایط پزشکی', value: 'ندارد' },
+        { label: 'داروها', value: 'ندارد' }
+      ],
+      personal: [
+        { label: 'نام', value: 'علی رستمی' }, { label: 'سن', value: '۲۷' }, { label: 'جنسیت', value: 'مرد' },
+        { label: 'قد', value: '۱۷۸ cm' }, { label: 'هدف', value: 'عضله‌سازی' }, { label: 'سطح', value: 'متوسط' },
+        { label: 'ایمیل', value: 'ali.rostami@mail.com' }, { label: 'تلفن', value: '۰۹۱۲ ۳۴۵ ۶۷۸۹' }, { label: 'عضو از', value: '۱۲ فروردین ۱۴۰۵' }
+      ],
+      editPersonal: () => window.blToast('ویرایش اطلاعات', 'ورزشکار می‌تواند این اطلاعات را از اپ خود به‌روز کند.'),
+      measures: [
+        { label: 'وزن بدن', cur: fa(weight), unit: 'kg', date: logged ? 'امروز' : '۳۰ شهریور', prev: fa(prevWeight), prevDate: '۲۳ شهریور', change: +(weight - prevWeight).toFixed(1) },
+        { label: 'دور کمر', cur: '۸۴', unit: 'cm', date: '۲۳ شهریور', prev: '۸۵', prevDate: '۹ شهریور', change: -1 },
+        { label: 'درصد چربی', cur: '۱۶٫۲', unit: '%', date: '۲۳ شهریور', prev: '۱۶٫۸', prevDate: '۲۶ مرداد', change: -0.6 },
+        { label: 'دور بازو', cur: '۳۷', unit: 'cm', date: '۲۳ شهریور', prev: '۳۶٫۵', prevDate: '۲۶ مرداد', change: 0.5 }
+      ],
+      notes,
+      openNote: () => this.setState({ modal: 'note' }),
+      openMeasure: () => this.setState({ modal: 'measure' }),
+      closeModal: close,
+      noteOpen: modal === 'note', measureOpen: modal === 'measure',
+      setNote: v => this.setState({ note: v }), noteEmpty: !note.trim(),
+      saveNote: () => { this.setState({ notes: [{ text: note.trim(), date: 'همین حالا' }, ...notes], modal: null, note: '', tab: 'notes' }); window.blToast('یادداشت ذخیره شد'); },
+      setWeight: v => this.setState({ weightIn: v }), measureEmpty: !(parseFloat(toEn(weightIn)) > 0),
+      saveMeasure: () => { const v = parseFloat(toEn(weightIn)); this.setState({ prevWeight: weight, weight: v, logged: true, modal: null, weightIn: '' }); window.blToast('اندازه‌گیری ثبت شد', 'وزن بدن: ' + fa(v) + ' kg'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

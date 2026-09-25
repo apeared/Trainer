@@ -1,0 +1,761 @@
+// Ported from design handoff: project/C19 Coach Program Builder.dc.html
+import { Fragment } from 'react';
+import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Tabs, Tag, TextField, TopBar } from '@/ds';
+import { PanelLayout } from '@/app/PanelLayout';
+import { go, href } from '@/lib/nav';
+import { toast } from '@/lib/toast';
+import { EXERCISES, EX_CATS, EX_EQUIP } from '@/data/exercises';
+import { Screen } from '../Screen';
+
+export default class CoachProgramBuilder extends Screen {
+  constructor(p) {
+    super(p);
+    const read = (k) => {
+      try {
+        return JSON.parse(sessionStorage.getItem(k) || 'null');
+      } catch (e) {
+        return null;
+      }
+    };
+    const np = read('bl-new-program'),
+      ret = read('bl-builder-return'),
+      saved = read('bl-builder');
+    const EX = EXERCISES || [];
+    const mk = (id, sets, reps, load, rest, rpe?, note?) => {
+      const x = EX.find((e) => e.id === id) || { name: id };
+      return { uid: Math.random().toString(36).slice(2), exId: id, name: x.name, sets, reps, load, rest, rpe, note };
+    };
+    let meta, weeks;
+    if (np) {
+      meta = { name: np.name, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, version: 'پیش‌نویس', isNew: true };
+      const n = Math.max(1, Math.min(6, np.sessions || 3));
+      const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
+      weeks = Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) }));
+      sessionStorage.removeItem('bl-new-program');
+    } else if (saved) {
+      meta = saved.meta;
+      weeks = saved.weeks;
+    } else {
+      meta = { name: 'عضله‌سازی — ۸ هفته', kind: 'template', version: 'v3' };
+      const wk = () => ({
+        days: [
+          {
+            focus: 'سینه + پشت بازو',
+            ex: [
+              mk('bench', 4, '۸–۱۰', '۶۰', '۹۰', '8'),
+              mk('incline', 4, '۱۰', '۲۲', '۷۵'),
+              mk('fly', 3, '۱۲', '', '۶۰', '', 'فاز منفی آهسته'),
+              mk('pushdown', 4, '۱۲', '۲۵', '۶۰'),
+            ],
+          },
+          { focus: 'پشت + جلو بازو', ex: [mk('lat', 4, '۱۰', '۵۵', '۹۰'), mk('row', 4, '۸', '۲۶', '۹۰'), mk('curl', 3, '۱۰', '۱۲', '')] },
+          { focus: 'پا', ex: [mk('squat', 4, '۶–۸', '۹۰', '۱۲۰', '8'), mk('rdl', 4, '۸', '۸۰', '۱۲۰'), mk('lunge', 3, '۱۲', '۱۶', '')] },
+          { focus: 'سرشانه + بازو', ex: [mk('ohp', 4, '۸', '۱۸', '۱۲۰'), mk('lateral', 4, '۱۵', '۸', '')] },
+        ],
+      });
+      weeks = Array.from({ length: 8 }, wk);
+    }
+    this.state = { meta, weeks, w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, dirty: !!np, saving: false, ret };
+  }
+  renderVals() {
+    const EX = EXERCISES || [],
+      CATS = EX_CATS || {},
+      EQ = EX_EQUIP || {};
+    const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { meta, weeks, w, sel, hist, libQ, libCats, modal, dropDay, dropAt, dragging, dirty, saving, ret } = this.state;
+    const week = weeks[w] || weeks[0];
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    const commit = (fn, extra?) => {
+      const nw = clone(weeks);
+      fn(nw);
+      this.setState({ weeks: nw, hist: [...hist.slice(-29), weeks], dirty: true, ...(extra || {}) });
+    };
+    const newEx = (x) => ({ uid: Math.random().toString(36).slice(2), exId: x.id, name: x.name, sets: 3, reps: '۱۰', load: '', rest: '۶۰', rpe: '', note: '' });
+    const addTo = (di, x) => {
+      commit((nw) => nw[w].days[di].ex.push(newEx(x)), { sel: di });
+      toast('«' + x.name + '» اضافه شد', week.days[di] ? 'به روز ' + fa(di + 1) + ' · ' + (week.days[di].focus || '') : '');
+    };
+    const dayNames = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const rx = (e) =>
+      [
+        { t: fa(e.sets) + ' ست × ' + (e.reps || '—') + ' تکرار', dir: 'rtl' },
+        e.load ? { t: e.load + ' kg', dir: 'ltr' } : null,
+        e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
+        e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
+      ].filter(Boolean);
+    const lib = EX.filter((x) => (!libCats.length || libCats.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())));
+    const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
+    const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
+    const persist = () => {
+      try {
+        sessionStorage.setItem('bl-builder', JSON.stringify({ meta: { ...meta, isNew: false }, weeks }));
+      } catch (e) {}
+    };
+    const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, meta.name, 'هفته ' + fa(w + 1)],
+      backLabel: ret ? ret.label : 'برنامه‌ها',
+      backTo: ret ? ret.to : 'coach:programs',
+      title: meta.name,
+      subtitle:
+        (meta.kind === 'one' ? 'برنامه اختصاصی' + (meta.athlete ? ' · ' + meta.athlete : '') : 'قالب ' + meta.version) +
+        ' · ' +
+        fa(weeks.length) +
+        ' هفته · ' +
+        fa(nDaysTotal) +
+        ' روز تمرین' +
+        (dirty ? ' · تغییرات ذخیره‌نشده' : ' · همه تغییرات ذخیره شده'),
+      badges: [
+        meta.kind === 'one' ? { label: 'برنامه شخصی', tone: 'brand', icon: 'git-branch' } : { label: 'قالب ' + meta.version, tone: 'neutral', icon: 'layers' },
+        ...(dirty ? [{ label: 'در حال ویرایش', tone: 'info', icon: 'edit' }] : []),
+      ],
+      noUndo: hist.length === 0,
+      undo: () => {
+        if (!hist.length) return;
+        this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true });
+      },
+      preview: () =>
+        toast(
+          'پیش‌نمایش ورزشکار',
+          'روز ' + fa(sel + 1) + ' هفته ' + fa(w + 1) + ': ' + fa((week.days[sel] || { ex: [] }).ex.length) + ' حرکت · نمای اپ ورزشکار در صفحات موبایل ساخته می‌شود.',
+        ),
+      hasReturn: !!ret,
+      returnLabel: ret ? 'ذخیره و ' + ret.label : '',
+      saveReturn: () => {
+        persist();
+        try {
+          sessionStorage.removeItem('bl-builder-return');
+        } catch (e) {}
+        go(ret.to, { title: 'برنامه شخصی ذخیره شد', desc: '«' + meta.name + '» آماده اختصاص است.' });
+      },
+      saving,
+      saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
+      save: () => {
+        this.setState({ saving: true });
+        persist();
+        setTimeout(() => {
+          this.setState({ saving: false, dirty: false });
+          toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
+        }, 500);
+      },
+      weekId: 'w' + w,
+      weekTabs: weeks.map((_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1) })),
+      pickWeek: (id) => this.setState({ w: +id.slice(1), sel: 0 }),
+      dupWeek: () => {
+        commit((nw) => nw.splice(w + 1, 0, clone(nw[w])), { w: w + 1 });
+        toast('هفته کپی شد', 'هفته ' + fa(w + 2) + ' از روی هفته ' + fa(w + 1) + ' ساخته شد.');
+      },
+      addWeek: () => commit((nw) => nw.push({ days: nw[nw.length - 1].days.map((d) => ({ focus: d.focus, ex: [] })) }), { w: weeks.length }),
+      oneWeek: weeks.length <= 1,
+      removeWeek: () => {
+        if (weeks.length <= 1) return;
+        commit((nw) => nw.splice(w, 1), { w: Math.max(0, w - 1) });
+        toast('هفته ' + fa(w + 1) + ' حذف شد', 'با «واگرد» برمی‌گردد.');
+      },
+      libHref: href('coach:library'),
+      libPh: 'جستجو در ' + fa(EX.length) + ' حرکت',
+      setLibQ: (v) => this.setState({ libQ: v }),
+      catChips: Object.keys(CATS).map((k) => ({
+        label: CATS[k],
+        on: libCats.includes(k),
+        toggle: () => this.setState({ libCats: libCats.includes(k) ? libCats.filter((x) => x !== k) : [...libCats, k] }),
+      })),
+      libEmpty: lib.length === 0,
+      libItems: lib.map((x) => ({
+        name: x.name,
+        meta: [CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '),
+        icon: x.video ? '▶' : '▢',
+        addTitle: 'افزودن به روز ' + fa(sel + 1),
+        add: () => (week.days.length ? addTo(Math.min(sel, week.days.length - 1), x) : toast('روزی وجود ندارد', 'اول یک روز تمرین اضافه کنید.', 'error')),
+        dragStart: (e) => {
+          e.dataTransfer.setData('text/plain', JSON.stringify({ lib: x.id }));
+          e.dataTransfer.effectAllowed = 'copy';
+        },
+      })),
+      libHint: 'حرکت را روی یک روز بکشید، یا + بزنید تا به روز انتخاب‌شده (روز ' + fa(sel + 1) + ') اضافه شود.',
+      dragEnd: () => this.setState({ dropDay: null, dropAt: null, dragging: null }),
+      stop: (e) => e.stopPropagation(),
+      days: week.days.map((d, di) => {
+        const on = di === sel,
+          drop = di === dropDay;
+        return {
+          label: dayNames[di] + ' · روز ' + fa(di + 1),
+          focus: d.focus || '',
+          border: drop ? '2px dashed var(--brand-primary)' : on ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
+          shadow: on ? 'var(--shadow-1)' : 'none',
+          selTag: on ? 'انتخاب‌شده' : '',
+          select: () => {
+            if (sel !== di) this.setState({ sel: di });
+          },
+          setFocus: (e) => {
+            const v = e.target.value;
+            const nw = clone(weeks);
+            nw[w].days[di].focus = v;
+            this.setState({ weeks: nw, dirty: true });
+          },
+          remove: (e) => {
+            e.stopPropagation();
+            commit((nw) => nw[w].days.splice(di, 1), { sel: Math.max(0, Math.min(sel, week.days.length - 2)) });
+            toast('روز ' + fa(di + 1) + ' حذف شد', 'با «واگرد» برمی‌گردد.');
+          },
+          dragOver: (e) => {
+            e.preventDefault();
+            if (dropDay !== di) this.setState({ dropDay: di });
+          },
+          dragLeave: (e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) this.setState({ dropDay: null });
+          },
+          drop: (e) => {
+            e.preventDefault();
+            this.setState({ dropDay: null, dropAt: null, dragging: null });
+            let data;
+            try {
+              data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            } catch (er) {
+              return;
+            }
+            if (data.lib) {
+              const x = EX.find((y) => y.id === data.lib);
+              if (x) addTo(di, x);
+            } else if (data.from != null) {
+              commit(
+                (nw) => {
+                  const [it] = nw[w].days[data.from].ex.splice(data.i, 1);
+                  nw[w].days[di].ex.push(it);
+                },
+                { sel: di },
+              );
+            }
+          },
+          empty: d.ex.length === 0,
+          summary: d.ex.length ? fa(d.ex.length) + ' حرکت · ' + fa(totalSets(d)) + ' ست · حدود ' + fa(Math.round(totalSets(d) * 2.8)) + ' دقیقه' : 'بدون حرکت',
+          ex: d.ex.map((e, i) => ({
+            code: String.fromCharCode(65 + i),
+            name: e.name,
+            rxParts: rx(e),
+            note: e.note,
+            hasNote: !!e.note,
+            edit: (ev) => {
+              ev.stopPropagation();
+              this.setState({ sel: di, modal: { d: di, i, draft: {} } });
+            },
+            remove: (ev) => {
+              ev.stopPropagation();
+              commit((nw) => nw[w].days[di].ex.splice(i, 1));
+              toast('«' + e.name + '» حذف شد', 'با «واگرد» برمی‌گردد.');
+            },
+            dropLine: dropAt && dropAt.d === di && dropAt.i === i ? '0 -3px 0 0 var(--brand-primary)' : 'none',
+            opacity: dragging && dragging.d === di && dragging.i === i ? 0.4 : 1,
+            dragStart: (ev) => {
+              ev.stopPropagation();
+              ev.dataTransfer.setData('text/plain', JSON.stringify({ from: di, i }));
+              ev.dataTransfer.effectAllowed = 'move';
+              setTimeout(() => this.setState({ dragging: { d: di, i } }), 0);
+            },
+            dragOver: (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (!dropAt || dropAt.d !== di || dropAt.i !== i || dropDay !== di) this.setState({ dropAt: { d: di, i }, dropDay: di });
+            },
+            drop: (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              this.setState({ dropDay: null, dropAt: null, dragging: null });
+              let data;
+              try {
+                data = JSON.parse(ev.dataTransfer.getData('text/plain'));
+              } catch (er) {
+                return;
+              }
+              if (data.lib) {
+                const x = EX.find((y) => y.id === data.lib);
+                if (!x) return;
+                commit((nw) => nw[w].days[di].ex.splice(i, 0, newEx(x)), { sel: di });
+                toast('«' + x.name + '» اضافه شد');
+                return;
+              }
+              if (data.from == null) return;
+              commit(
+                (nw) => {
+                  const src = nw[w].days[data.from].ex;
+                  const [it] = src.splice(data.i, 1);
+                  let at = i;
+                  if (data.from === di && data.i < i) at = i - 1;
+                  nw[w].days[di].ex.splice(at, 0, it);
+                },
+                { sel: di },
+              );
+            },
+          })),
+        };
+      }),
+      addDay: () => commit((nw) => nw[w].days.push({ focus: '', ex: [] }), { sel: week.days.length }),
+      maxDays: week.days.length >= 7,
+      restNote:
+        'روزهای استراحت این هفته: ' +
+        (['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].slice(week.days.length).join('، ') || 'ندارد') +
+        ' · با «افزودن روز تمرین» روز جدید بسازید.',
+      one: 1,
+      ten: 10,
+      modalOpen: !!m,
+      mTitle: m ? m.name : '',
+      mDesc: m ? 'هفته ' + fa(w + 1) + ' · ' + dayNames[modal.d] + ' · ' + (week.days[modal.d].focus || '') : '',
+      mSets: m ? +m.sets : 3,
+      mReps: m ? m.reps : '',
+      mLoad: m ? m.load : '',
+      mRest: m ? m.rest : '',
+      mRpe: m ? m.rpe || 'none' : 'none',
+      mNote: m ? m.note : '',
+      mDay: m ? String(modal.d) : '0',
+      rpeOpts: [{ value: 'none', label: 'بدون RPE' }, ...[6, 7, 8, 9, 10].map((v) => ({ value: String(v), label: 'RPE ' + fa(v) }))],
+      dayOpts: week.days.map((d, i) => ({ value: String(i), label: dayNames[i] + ' · ' + (d.focus || 'بدون عنوان') })),
+      mSetsLabel: m ? fa(m.sets) : '',
+      mSetsDec: () => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, sets: Math.max(1, (+m.sets || 1) - 1) } } })),
+      mSetsInc: () => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, sets: Math.min(10, (+m.sets || 0) + 1) } } })),
+      mSetReps: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, reps: v } } })),
+      mSetLoad: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, load: v } } })),
+      mSetRest: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, rest: v } } })),
+      mSetRpe: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, rpe: v === 'none' ? '' : v } } })),
+      mSetNote: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, note: v } } })),
+      mSetDay: (v) => this.setState((s) => ({ modal: { ...s.modal, moveTo: +v } })),
+      mClose: () => this.setState({ modal: null }),
+      mRemove: () => {
+        const { d, i } = modal;
+        commit((nw) => nw[w].days[d].ex.splice(i, 1), { modal: null });
+        toast('«' + m.name + '» حذف شد', 'با «واگرد» برمی‌گردد.');
+      },
+      mSave: () => {
+        const { d, i, draft, moveTo } = modal;
+        commit(
+          (nw) => {
+            const a = nw[w].days[d].ex;
+            a[i] = { ...a[i], ...draft };
+            if (moveTo != null && moveTo !== d) {
+              const [it] = a.splice(i, 1);
+              nw[w].days[moveTo].ex.push(it);
+            }
+          },
+          { modal: null, sel: moveTo != null ? moveTo : d },
+        );
+      },
+    };
+  }
+
+  render() {
+    const v = this.vals();
+    return (
+      <PanelLayout
+        theme={v.brand}
+        sidebar={<Sidebar app="coach" active="programs" collapsed brandName="Ali Fitness" brandInitials="AF" counts={v.counts} user={v.user} />}
+        topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
+        overlays={
+          <>
+            {v.modalOpen ? (
+              <>
+                <div style={{ position: 'absolute', inset: '0' }}>
+                  <Modal title={v.mTitle} description={v.mDesc} primaryLabel="ذخیره" secondaryLabel="حذف از روز" onSecondary={v.mRemove} onPrimary={v.mSave} onClose={v.mClose}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '12px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '0' }}>
+                        <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>ست</span>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '40px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--surface)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <button
+                            className="hv-subtle"
+                            type="button"
+                            onClick={v.mSetsDec}
+                            aria-label="کاهش ست"
+                            style={{
+                              width: '40px',
+                              height: '100%',
+                              flexShrink: '0',
+                              border: '0',
+                              background: 'var(--surface-sunken)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              font: "600 18px/1 'Vazirmatn',sans-serif",
+                            }}
+                          >
+                            −
+                          </button>
+                          <span style={{ flex: '1', textAlign: 'center', font: "600 16px/1 'Vazirmatn',sans-serif" }}>{v.mSetsLabel}</span>
+                          <button
+                            className="hv-subtle"
+                            type="button"
+                            onClick={v.mSetsInc}
+                            aria-label="افزایش ست"
+                            style={{
+                              width: '40px',
+                              height: '100%',
+                              flexShrink: '0',
+                              border: '0',
+                              background: 'var(--surface-sunken)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              font: "600 18px/1 'Vazirmatn',sans-serif",
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <TextField label="تکرار" value={v.mReps} placeholder="مثلاً ۸–۱۰" onChange={v.mSetReps} />
+                      <TextField label="وزنه" value={v.mLoad} suffix="kg" optional placeholder="۶۰" onChange={v.mSetLoad} />
+                      <TextField label="استراحت" value={v.mRest} suffix="ثانیه" optional placeholder="۹۰" onChange={v.mSetRest} />
+                      <Select label="RPE" value={v.mRpe} options={v.rpeOpts} onChange={v.mSetRpe} />
+                      <Select label="انتقال به روز" value={v.mDay} options={v.dayOpts} onChange={v.mSetDay} />
+                    </div>
+                    <div style={{ marginTop: '12px' }}>
+                      <TextField label="یادداشت برای ورزشکار" value={v.mNote} optional placeholder="مثلاً فاز منفی آهسته" onChange={v.mSetNote} />
+                    </div>
+                  </Modal>
+                </div>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        <div style={{ flex: '1 1 auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
+          <PageHeader back={v.backLabel} backTo={v.backTo} title={v.title} subtitle={v.subtitle} badges={v.badges}>
+            <IconButton icon="undo" label="واگرد" variant="secondary" disabled={v.noUndo} onClick={v.undo} />
+            <Button variant="secondary" icon="eye" onClick={v.preview}>
+              پیش‌نمایش ورزشکار
+            </Button>
+            {v.hasReturn ? (
+              <>
+                <Button variant="secondary" icon="arrow-right" onClick={v.saveReturn}>
+                  {v.returnLabel}
+                </Button>
+              </>
+            ) : null}
+            <Button variant="primary" icon="save" loading={v.saving} onClick={v.save}>
+              {v.saveLabel}
+            </Button>
+          </PageHeader>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', minWidth: '0' }}>
+            <div style={{ minWidth: '0', overflowX: 'auto', flex: '0 1 auto' }}>
+              <Tabs variant="pill" value={v.weekId} tabs={v.weekTabs} onChange={v.pickWeek} />
+            </div>
+            <div style={{ flex: '1' }}></div>
+            <Button variant="secondary" size="sm" icon="copy" onClick={v.dupWeek}>
+              کپی هفته
+            </Button>
+            <Button variant="ghost" size="sm" icon="plus" onClick={v.addWeek}>
+              افزودن هفته
+            </Button>
+            <Button variant="ghost" size="sm" icon="trash" disabled={v.oneWeek} onClick={v.removeWeek}>
+              حذف هفته
+            </Button>
+          </div>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'stretch', minWidth: '0', flex: '1 1 auto' }}>
+            <div
+              style={{
+                width: '280px',
+                flexShrink: '0',
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                minWidth: '0',
+                alignSelf: 'flex-start',
+                position: 'sticky',
+                top: '16px',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>کتابخانه</h3>
+                <div style={{ flex: '1' }}></div>
+                <a href={v.libHref} style={{ fontSize: '12px', lineHeight: '18px', fontWeight: '500' }}>
+                  مدیریت
+                </a>
+              </div>
+              <SearchField placeholder={v.libPh} size="sm" onChange={v.setLibQ} />
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {(v.catChips || []).map((c: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <div onClick={c?.toggle} style={{ display: 'flex', cursor: 'pointer' }}>
+                      <Tag variant="filter" selected={c?.on}>
+                        {c?.label}
+                      </Tag>
+                    </div>
+                  </Fragment>
+                ))}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', maxHeight: '560px', overflow: 'auto' }}>
+                {(v.libItems || []).map((x: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <div
+                      className="hv-sunken"
+                      draggable="true"
+                      onDragStart={x?.dragStart}
+                      onDragEnd={v.dragEnd}
+                      style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '6px 8px', borderRadius: 'var(--radius-sm)', cursor: 'grab', minWidth: '0' }}
+                    >
+                      <span
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          flexShrink: '0',
+                          borderRadius: '6px',
+                          background: 'var(--surface-sunken)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'var(--text-muted)',
+                          fontSize: '11px',
+                        }}
+                      >
+                        {x?.icon}
+                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                        <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {x?.name}
+                        </span>
+                        <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{x?.meta}</span>
+                      </div>
+                      <button
+                        className="hv-brand-soft"
+                        type="button"
+                        onClick={x?.add}
+                        title={x?.addTitle}
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          flexShrink: '0',
+                          border: '1px solid var(--border)',
+                          borderRadius: '6px',
+                          background: 'var(--surface)',
+                          color: 'var(--text-primary)',
+                          cursor: 'pointer',
+                          font: "600 16px/1 'Vazirmatn',sans-serif",
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </Fragment>
+                ))}
+                {v.libEmpty ? (
+                  <>
+                    <p style={{ margin: '0', padding: '8px', fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>حرکتی یافت نشد.</p>
+                  </>
+                ) : null}
+              </div>
+              <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', textWrap: 'pretty' }}>{v.libHint}</p>
+            </div>
+            <div style={{ flex: '1 1 0', minWidth: '0', overflowX: 'auto', paddingBottom: '4px' }}>
+              <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(230px,1fr)', gap: '12px', alignItems: 'start' }}>
+                {(v.days || []).map((d: any, $index: number) => (
+                  <Fragment key={$index}>
+                    <section
+                      onClick={d?.select}
+                      onDragOver={d?.dragOver}
+                      onDragLeave={d?.dragLeave}
+                      onDrop={d?.drop}
+                      style={{
+                        background: 'var(--surface)',
+                        border: d?.border,
+                        borderRadius: 'var(--radius-md)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        minWidth: '0',
+                        boxShadow: d?.shadow,
+                      }}
+                    >
+                      <header style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', padding: '12px 12px 8px', borderBottom: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                          <span style={{ fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)' }}>{d?.label}</span>
+                          <input
+                            className="fc-underline"
+                            value={d?.focus}
+                            onChange={d?.setFocus}
+                            onClick={v.stop}
+                            placeholder="عنوان روز"
+                            style={{
+                              border: '0',
+                              outline: 'none',
+                              background: 'transparent',
+                              padding: '2px 0',
+                              font: "600 15px/22px 'Vazirmatn',sans-serif",
+                              color: 'var(--text-primary)',
+                              width: '100%',
+                              minWidth: '0',
+                            }}
+                          />
+                        </div>
+                        <button
+                          className="hv-sunken-text"
+                          type="button"
+                          onClick={d?.remove}
+                          title="حذف روز"
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            border: '0',
+                            borderRadius: '6px',
+                            background: 'none',
+                            color: 'var(--text-muted)',
+                            cursor: 'pointer',
+                            fontSize: '16px',
+                          }}
+                        >
+                          ×
+                        </button>
+                      </header>
+                      <ol style={{ listStyle: 'none', margin: '0', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '64px' }}>
+                        {(d?.ex || []).map((e: any, $index: number) => (
+                          <Fragment key={$index}>
+                            <li
+                              className="hv-border-brand"
+                              draggable="true"
+                              onDragStart={e?.dragStart}
+                              onDragEnd={v.dragEnd}
+                              onDragOver={e?.dragOver}
+                              onDrop={e?.drop}
+                              onClick={e?.edit}
+                              style={{
+                                display: 'flex',
+                                gap: '8px',
+                                alignItems: 'flex-start',
+                                padding: '8px',
+                                border: '1px solid var(--border-subtle)',
+                                borderRadius: 'var(--radius-sm)',
+                                background: 'var(--surface)',
+                                cursor: 'grab',
+                                minWidth: '0',
+                                boxShadow: e?.dropLine,
+                                opacity: e?.opacity,
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: '20px',
+                                  height: '20px',
+                                  flexShrink: '0',
+                                  borderRadius: '4px',
+                                  background: 'var(--brand-primary-subtle)',
+                                  color: 'var(--brand-primary-text)',
+                                  font: "600 11px/20px 'IBM Plex Mono',monospace",
+                                  textAlign: 'center',
+                                }}
+                              >
+                                {e?.code}
+                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                                <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                                  {(e?.rxParts || []).map((r: any, $index: number) => (
+                                    <Fragment key={$index}>
+                                      <span
+                                        dir={r?.dir}
+                                        style={{
+                                          unicodeBidi: 'isolate',
+                                          fontSize: '11px',
+                                          lineHeight: '16px',
+                                          padding: '1px 6px',
+                                          borderRadius: '4px',
+                                          background: 'var(--surface-sunken)',
+                                          color: 'var(--text-secondary)',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {r?.t}
+                                      </span>
+                                    </Fragment>
+                                  ))}
+                                </div>
+                                {e?.hasNote ? (
+                                  <>
+                                    <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{e?.note}</span>
+                                  </>
+                                ) : null}
+                              </div>
+                              <button
+                                className="hv-danger"
+                                type="button"
+                                onClick={e?.remove}
+                                title="حذف حرکت"
+                                aria-label="حذف حرکت"
+                                style={{
+                                  width: '24px',
+                                  height: '24px',
+                                  flexShrink: '0',
+                                  border: '0',
+                                  borderRadius: '6px',
+                                  background: 'none',
+                                  color: 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                  fontSize: '16px',
+                                  lineHeight: '1',
+                                }}
+                              >
+                                ×
+                              </button>
+                            </li>
+                          </Fragment>
+                        ))}
+                        {d?.empty ? (
+                          <>
+                            <li
+                              style={{
+                                padding: '16px 8px',
+                                border: '1.5px dashed var(--border)',
+                                borderRadius: 'var(--radius-sm)',
+                                textAlign: 'center',
+                                fontSize: '12px',
+                                lineHeight: '18px',
+                                color: 'var(--text-muted)',
+                              }}
+                            >
+                              حرکتی را اینجا رها کنید یا از کتابخانه + بزنید
+                            </li>
+                          </>
+                        ) : null}
+                      </ol>
+                      <footer style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px 12px' }}>
+                        <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{d?.summary}</span>
+                        <span style={{ fontSize: '11px', lineHeight: '16px', fontWeight: '600', color: 'var(--brand-primary-text)' }}>{d?.selTag}</span>
+                      </footer>
+                    </section>
+                  </Fragment>
+                ))}
+                <button
+                  className="hv-border-brand-text"
+                  type="button"
+                  onClick={v.addDay}
+                  disabled={v.maxDays}
+                  style={{
+                    minHeight: '160px',
+                    border: '1.5px dashed var(--border)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'transparent',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    font: "500 14px/22px 'Vazirmatn',sans-serif",
+                  }}
+                >
+                  + افزودن روز تمرین
+                </button>
+              </div>
+            </div>
+          </div>
+          <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.restNote}</p>
+        </div>
+      </PanelLayout>
+    );
+  }
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#ecedf0}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="Flows · user flows" style="width:1600px;padding:48px;box-sizing:border-box;background:#ecedf0;color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;display:flex;flex-direction:column;gap:28px;">
+  <div style="display:flex;flex-direction:column;gap:4px;">
+    <span style="font-size:13px;line-height:20px;color:var(--text-muted);font-weight:600;">جریان‌های کاربر</span>
+    <h1 style="margin:0;font-size:32px;line-height:44px;font-weight:700;">هفت جریان اصلی</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:var(--text-secondary);max-width:820px;">هر کارت یک صفحه واقعی است؛ برای باز کردنش کلیک کنید. شماره‌ها همان شماره صفحه‌های مدیر، مربی و ورزشکارند.</p>
+  </div>
+  <sc-for list="{{ flows }}" as="f" hint-placeholder-count="7">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px 24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;">
+        <span style="font-size:12px;line-height:18px;font-weight:700;color:var(--brand-primary-text);background:var(--brand-primary-subtle);padding:2px 10px;border-radius:10px;">{{ f.n }}</span>
+        <span style="font-size:18px;line-height:28px;font-weight:700;">{{ f.title }}</span>
+      </div>
+      <p style="margin:0;font-size:14px;line-height:22px;color:var(--text-secondary);max-width:1100px;">{{ f.desc }}</p>
+      <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">
+        <sc-for list="{{ f.steps }}" as="s" hint-placeholder-count="6">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <sc-if value="{{ s.notFirst }}" hint-placeholder-val="{{ false }}">
+              <span style="color:var(--text-muted);font-size:18px;">←</span>
+            </sc-if>
+            <a href="{{ s.href }}" style="min-width:150px;max-width:190px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid {{ s.bd }};background:{{ s.bg }};display:flex;flex-direction:column;gap:2px;color:var(--text-primary);text-decoration:none;" style-hover="border-color:var(--brand-primary);">
+              <span style="font:600 11px/16px 'IBM Plex Mono',monospace;color:var(--text-muted);">{{ s.code }}</span>
+              <span style="font-size:14px;line-height:20px;font-weight:600;">{{ s.t }}</span>
+              <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ s.d }}</span>
+            </a>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1600,&quot;height&quot;:1500},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const H = k => k && window.blHref ? window.blHref(k) : null;
+    const F = [
+      ['جریان ۱', 'مدیر مربی می‌سازد، برند را تنظیم و فعال می‌کند', 'مربی تا فعال نشود نمی‌تواند وارد شود؛ کنتراست رنگ برند هنگام وارد کردن بررسی می‌شود.',
+        [['03', 'فهرست مربی‌ها', 'ساخت مربی', 'admin:coaches'], ['04', 'حساب', 'نام، ایمیل، نام اپ', 'admin:create-coach'], ['07', 'برندینگ', 'لوگو، رنگ‌ها', 'admin:branding'], ['—', 'بررسی و فعال‌سازی', 'ایمیل دعوت ارسال می‌شود'], ['05', 'جزئیات مربی', 'وضعیت فعال', 'admin:coach']]],
+      ['جریان ۲', 'مربی ورزشکار را از صفر راه‌اندازی می‌کند', 'همه چیز یک بار ساخته و دوباره استفاده می‌شود: حرکت به کتابخانه می‌رود و برنامه می‌تواند قالب شود.',
+        [['09', 'ورود مربی', '', 'coach:login'], ['10', 'داشبورد', 'افزودن ورزشکار', 'coach:dashboard'], ['13', 'ساخت ورزشکار', 'دعوت با ایمیل', 'coach:create-athlete'], ['15', 'ساخت حرکت', 'کتابخانه', 'coach:create-exercise'], ['18', 'ساخت برنامه', 'طرح کلی', 'coach:create-program'], ['19', 'برنامه‌ساز', 'هفته‌ها · روزها', 'coach:program-builder'], ['21', 'اختصاص', 'نسخه مستقل', 'coach:assign']]],
+      ['جریان ۳', 'ورزشکار دعوت را می‌پذیرد', 'فقط با ایمیل. لینک یک‌بارمصرف و ۷ روز معتبر است.',
+        [['13', 'مربی دعوت می‌فرستد', 'ایمیل', 'coach:create-athlete'], ['48', 'ایمیل دعوت', 'ساخت رمز', 'm:invite'], ['34', 'ورود', '', 'm:login'], ['35', 'خانه', 'اولین تمرین', 'm:home']]],
+      ['جریان ۴', 'ورزشکار تمرین امروز را کامل می‌کند', 'وزنه و تکرار از برنامه پیش‌پر شده؛ اگر همان را زد فقط تیک می‌زند.',
+        [['35', 'خانه', 'ادامه تمرین', 'm:home'], ['36', 'تمرین امروز', '۴ حرکت', 'm:workout'], ['37', 'جزئیات حرکت', 'ویدیو، نسخه', 'm:exercise'], ['38', 'ثبت ست', 'یک تیک برای هر ست', 'm:log'], ['39', 'پایان', 'خلاصه · پیام به مربی', 'm:complete']]],
+      ['جریان ۵', 'اندازه‌گیری به مربی می‌رسد', 'شاگرد طبق زمان‌بندی مربی ثبت می‌کند؛ مربی هم می‌تواند ثبت کند. شاخص ثبت‌نشده «ثبت نشده» می‌ماند، نه صفر.',
+        [['32', 'تنظیمات مربی', 'زمان‌بندی اندازه‌گیری', 'coach:settings'], ['42', 'ثبت اندازه‌گیری', 'ورزشکار', 'm:measure'], ['43', 'پیشرفت', 'تغییر نسبت به قبل', 'm:progress'], ['29', 'ترکیب بدن', 'تحلیل مربی', 'coach:body'], ['12', 'پروفایل ورزشکار', 'آخرین مقادیر', 'coach:athlete']]],
+      ['جریان ۶', 'رکورد شخصی شناسایی می‌شود', 'رکورد = مقداری که از بهترین قبلی ورزشکار در همان حرکت و محدوده تکرار بهتر باشد.',
+        [['38', 'ثبت ست', '۶۷٫۵ کیلو، ۸ تکرار', 'm:log'], ['—', 'بررسی قاعده', 'بهترین قبلی ۶۵ کیلو'], ['39', 'ورزشکار می‌بیند', 'کارت رکورد', 'm:complete'], ['44', 'رکوردها', 'برچسب جدید', 'm:records'], ['10', 'داشبورد مربی', 'رکورد جدید', 'coach:dashboard'], ['31', 'رکوردها', 'نمای مربی', 'coach:records']]],
+      ['جریان ۷', 'یک قالب، سه ورزشکار، یکی شخصی‌سازی‌شده', 'اختصاص، قالب را کپی می‌کند. ویرایش نسخه امیر روی علی، رضا و خود قالب اثر ندارد.',
+        [['20', 'قالب', 'پرس سینه ۶۰ کیلو', 'coach:program'], ['21', 'اختصاص به ۳ نفر', '', 'coach:assign'], ['—', '۳ نسخه ساخته شد', 'علی · رضا · امیر'], ['22', 'شخصی‌سازی امیر', 'پرس سینه ۸۰ کیلو', 'coach:customize'], ['20', 'جدول نسخه‌ها', 'علی و رضا هنوز ۶۰', 'coach:program']]]
+    ];
+    return {
+      brand: this.props.brand ?? 'brand',
+      flows: F.map(([n, title, desc, steps]) => ({ n, title, desc, steps: steps.map(([code, t, d, k], i) => { const href = H(k); return { code: code === '—' ? 'سیستم' : code, t, d, href: href || '#', notFirst: i > 0, bg: href ? 'var(--surface)' : 'var(--surface-sunken)', bd: href ? 'var(--border)' : 'transparent' }; }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

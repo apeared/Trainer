@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="05 Admin · Coach details" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);box-sizing:border-box;display:flex;--font-sans:'Vazirmatn',system-ui,sans-serif;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="coaches" brand-sub="مدیریت پلتفرم" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" search-placeholder="جستجوی مربی، ورزشکار" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:32px 32px 48px;display:flex;flex-direction:column;gap:24px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="مربیان" back-to="admin:coaches" title="علی احمدی" avatar="علی احمدی" subtitle="Ali Fitness · فیتنس و قدرتی · مربی از ۱۲ اسفند ۱۴۰۴" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="minus-circle" on-click="{{ deactivate }}" hint-size="110px,40px">{{ deactLabel }}</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit" to="admin:create-coach" hint-size="110px,40px">ویرایش مربی</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Tabs" value="overview" tabs="{{ tabs }}" hint-size="100%,44px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+        <x-import component-from-global-scope="Baseline.MetricCard" label="ورزشکاران" value="۲۴" caption="۲۱ فعال" icon="users" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="برنامه‌ها" value="۹" caption="قالب · ۲۱ نسخه اختصاص‌یافته" icon="clipboard" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="تمرین‌های این هفته" value="۵۸" delta="{{ delta }}" caption="نسبت به هفته قبل" icon="dumbbell" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="آخرین ورود" value="۰۸:۴۰" caption="امروز · وب" icon="clock" hint-size="100%,120px"></x-import>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="حساب" action-label="ویرایش" action-to="admin:create-coach" hint-size="100%,260px">
+            <x-import component-from-global-scope="Baseline.DescriptionList" columns="{{ two }}" items="{{ account }}" hint-size="100%,200px"></x-import>
+          </x-import>
+        </div>
+        <div data-theme="ali-fitness" style="display:contents;">
+          <x-import component-from-global-scope="Baseline.Card" title="برندینگ" action-label="پیکربندی" action-to="admin:branding" hint-size="100%,260px">
+            <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+              <x-import component-from-global-scope="Baseline.BrandMark" name="Ali Fitness" initials="AF" sub="اپ ورزشکار" size="lg" hint-size="200px,48px"></x-import>
+              <div style="display:flex;gap:16px;align-items:center;">
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:var(--brand-primary);"></div>
+                  <div style="display:flex;flex-direction:column;">
+                    <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);">اصلی</p>
+                    <span dir="ltr" style="font-family:var(--font-mono);font-size:13px;line-height:20px;">#0F6B5B</span>
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:var(--brand-secondary);"></div>
+                  <div style="display:flex;flex-direction:column;">
+                    <p style="margin:0;font-size:12px;line-height:16px;color:var(--text-muted);">ثانویه</p>
+                    <span dir="ltr" style="font-family:var(--font-mono);font-size:13px;line-height:20px;">#C98404</span>
+                  </div>
+                </div>
+              </div>
+              <x-import component-from-global-scope="Baseline.Badge" tone="success" icon="check-circle" size="sm" hint-size="200px,22px">کنتراست AA روی همه سطوح</x-import>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { active: true };
+  renderVals() {
+    const act = this.state.active;
+    return {
+      deactLabel: act ? 'غیرفعال‌سازی' : 'فعال‌سازی مجدد',
+      deactivate: () => { this.setState({ active: !act }); window.blToast(act ? 'مربی غیرفعال شد' : 'مربی دوباره فعال شد', act ? 'داده‌های مربی و ورزشکارانش حفظ شد.' : 'دسترسی مربی بازگردانده شد.'); },
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, 'علی احمدی'],
+      badges: [{ status: act ? 'active' : 'inactive' }],
+      tabs: [
+        { id: 'overview', label: 'نمای کلی' }, { id: 'branding', label: 'برندینگ' },
+        { id: 'athletes', label: 'ورزشکاران', count: '۲۴' }, { id: 'access', label: 'دسترسی' }, { id: 'activity', label: 'فعالیت' }
+      ],
+      delta: 4.0, two: 2,
+      account: [
+        { label: 'ایمیل', value: 'ali@alifitness.app' },
+        { label: 'تلفن', value: '۰۹۱۲ ۵۵۵ ۰۱۴۲' },
+        { label: 'نام اپ', value: 'Ali Fitness' },
+        { label: 'رشته', value: 'فیتنس و قدرتی' },
+        { label: 'سقف ورزشکار', value: '۲۴ از ۴۰ استفاده‌شده' },
+        { label: 'زبان', value: 'فارسی' },
+        { label: 'تأیید دومرحله‌ای', value: 'فعال' },
+        { label: 'ایجادکننده', value: 'سینا توکلی' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

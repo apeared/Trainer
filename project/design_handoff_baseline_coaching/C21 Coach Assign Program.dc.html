@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="21 Coach · Assign program" style="width:1440px;min-height:1040px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="{{ title }}" subtitle="{{ subtitle }}" back="{{ backLabel }}" back-to="{{ backTo }}" hint-size="100%,80px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div style="display:flex;gap:16px;align-items:center;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">ورزشکاران</h3>
+            <div style="flex:1;"></div>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">{{ selLabel }}</p>
+          </div>
+          <x-import component-from-global-scope="Baseline.SearchField" placeholder="جستجوی ورزشکار" size="sm" on-change="{{ setQ }}" hint-size="100%,32px"></x-import>
+          <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+            <sc-for list="{{ athletes }}" as="a" hint-placeholder-count="8">
+              <x-import component-from-global-scope="Baseline.Checkbox" label="{{ a.name }}" description="{{ a.desc }}" checked="{{ a.on }}" disabled="{{ a.locked }}" on-change="{{ a.toggle }}" hint-size="100%,40px"></x-import>
+            </sc-for>
+            <sc-if value="{{ noMatch }}" hint-placeholder-val="{{ false }}">
+              <p style="margin:0;font-size:13px;line-height:20px;color:var(--text-muted);">ورزشکاری یافت نشد.</p>
+            </sc-if>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">زمان‌بندی</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+              <x-import component-from-global-scope="Baseline.Select" label="تاریخ شروع" value="{{ start }}" options="{{ starts }}" on-change="{{ setStart }}" hint-size="100%,64px"></x-import>
+              <x-import component-from-global-scope="Baseline.Select" label="شروع از" value="{{ fromWeek }}" options="{{ weekOpts }}" on-change="{{ setWeek }}" hint-size="100%,64px"></x-import>
+            </div>
+            <x-import component-from-global-scope="Baseline.Checkbox" label="اطلاع‌رسانی به ورزشکاران در اپ" checked="{{ notify }}" on-change="{{ setNotify }}" hint-size="100%,24px"></x-import>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">وزنه‌های شروع</h3>
+            <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);text-wrap:pretty;">اختیاری. برای حرکات اصلی وزنه شروع متفاوت تعیین کنید؛ بقیه موارد طبق قالب است. پیش‌فرض ۷۵٪ آخرین 1RM است.</p>
+            <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);overflow:hidden;">
+                <div style="display:grid;grid-template-columns:minmax(0,1.4fr) 110px 110px minmax(0,1fr);gap:12px;align-items:center;padding:8px 12px;background:var(--surface-sunken);font-size:12px;line-height:18px;color:var(--text-muted);font-weight:600;">
+                  <span>ورزشکار</span><span>پرس سینه</span><span>اسکوات</span><span>منبع</span>
+                </div>
+                <sc-for list="{{ loads }}" as="l" hint-placeholder-count="3">
+                  <div style="display:grid;grid-template-columns:minmax(0,1.4fr) 110px 110px minmax(0,1fr);gap:12px;align-items:center;padding:8px 12px;border-top:1px solid var(--border-subtle);">
+                    <span style="font-size:14px;line-height:22px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ l.name }}</span>
+                    <div style="display:flex;align-items:center;height:32px;border:1px solid var(--border);border-radius:6px;padding:0 8px;gap:4px;background:var(--surface);">
+                      <input value="{{ l.bench }}" onChange="{{ l.setBench }}" inputMode="decimal" dir="ltr" style="border:0;outline:none;width:100%;min-width:0;background:transparent;font:500 14px/1 'Vazirmatn',sans-serif;text-align:right;color:var(--text-primary);"></input>
+                      <span style="font-size:12px;color:var(--text-muted);">kg</span>
+                    </div>
+                    <div style="display:flex;align-items:center;height:32px;border:1px solid var(--border);border-radius:6px;padding:0 8px;gap:4px;background:var(--surface);">
+                      <input value="{{ l.squat }}" onChange="{{ l.setSquat }}" inputMode="decimal" dir="ltr" style="border:0;outline:none;width:100%;min-width:0;background:transparent;font:500 14px/1 'Vazirmatn',sans-serif;text-align:right;color:var(--text-primary);"></input>
+                      <span style="font-size:12px;color:var(--text-muted);">kg</span>
+                    </div>
+                    <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ l.src }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+              <p style="margin:0;font-size:13px;line-height:20px;color:var(--text-muted);">ابتدا ورزشکاری انتخاب کنید.</p>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="Baseline.Banner" tone="success" icon="git-branch" title="{{ bannerTitle }}" description="{{ bannerDesc }}" hint-size="100%,72px"></x-import>
+      </sc-if>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+        <x-import component-from-global-scope="Baseline.Button" variant="ghost" to="{{ backTo }}" hint-size="80px,40px">انصراف</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="check" disabled="{{ noSel }}" loading="{{ saving }}" on-click="{{ assign }}" hint-size="180px,40px">{{ assignLabel }}</x-import>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1040},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { sel: ['ar', 'rk', 'ah'], q: '', start: 's1', fromWeek: '1', notify: true, loads: {}, saving: false };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const P = { mg: ['عضله‌سازی — ۸ هفته', 'v3', 8], fl: ['پایه‌های کاهش چربی', 'v2', 6], sa: ['بلوک قدرتی A', 'v1', 6], fd: ['پایه — ۴ هفته', 'v4', 4], dl: ['هفته دیلود', 'v1', 1], ul: ['هایپرتروفی — بالاتنه / پایین‌تنه', 'پیش‌نویس', 10] };
+    const id = (window.blParam && window.blParam('id')) || 'mg';
+    const [pname, ver, weeks] = P[id] || P.mg;
+    const { sel, q, start, fromWeek, notify, loads, saving } = this.state;
+    const ATH = [
+      { id: 'ar', name: 'علی رستمی', desc: 'عضله‌سازی · برنامه فعلی ۵ آبان تمام می‌شود', b1: 82.5, s1: 120 },
+      { id: 'rk', name: 'رضا کریمی', desc: 'عضله‌سازی', b1: 70, s1: 105 },
+      { id: 'ah', name: 'امیر حسینی', desc: 'عضله‌سازی', b1: 85, s1: 140 },
+      { id: 'kt', name: 'کیان تهرانی', desc: 'در حال حاضر روی همین قالب است', locked: id === 'mg', b1: 60, s1: 80 },
+      { id: 'ms', name: 'مریم صادقی', desc: 'پایه — ۴ هفته در ۱۲ مهر تمام می‌شود', b1: 35, s1: 55 },
+      { id: 'hr', name: 'حمید رضایی', desc: 'بلوک قدرتی A در ۵ مهر تمام می‌شود', b1: 95, s1: 150 },
+      { id: 'nj', name: 'ندا جعفری', desc: 'کاهش چربی', b1: 40, s1: 60 },
+      { id: 'sm', name: 'سارا مرادی', desc: 'کاهش چربی', b1: 37.5, s1: 57.5 }
+    ];
+    const round = x => Math.round(x * 0.75 / 2.5) * 2.5;
+    const shown = ATH.filter(a => !q.trim() || a.name.includes(q.trim()));
+    const chosen = ATH.filter(a => sel.includes(a.id) && !a.locked);
+    const toggle = aid => this.setState({ sel: sel.includes(aid) ? sel.filter(x => x !== aid) : [...sel, aid] });
+    const setL = (aid, k, v) => this.setState({ loads: { ...loads, [aid]: { ...(loads[aid] || {}), [k]: v } } });
+    const starts = [{ value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' }, { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' }, { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' }];
+    const names = chosen.map(a => a.name.split(' ')[0]);
+    const custom = chosen.filter(a => loads[a.id] && (loads[a.id].bench != null || loads[a.id].squat != null));
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, { label: pname, to: 'coach:program?id=' + id }, 'اختصاص'],
+      title: 'اختصاص «' + pname + '»',
+      subtitle: 'قالب ' + ver + ' · هر ورزشکار یک نسخه مستقل دریافت می‌کند',
+      backLabel: pname, backTo: 'coach:program?id=' + id,
+      selLabel: fa(chosen.length) + ' انتخاب شده',
+      setQ: v => this.setState({ q: v }),
+      noMatch: shown.length === 0,
+      athletes: shown.map(a => ({ name: a.name, desc: a.desc, locked: !!a.locked, on: sel.includes(a.id) && !a.locked, toggle: () => toggle(a.id) })),
+      start, starts, setStart: v => this.setState({ start: v }),
+      fromWeek, weekOpts: Array.from({ length: weeks }, (_, i) => ({ value: String(i + 1), label: 'هفته ' + fa(i + 1) })), setWeek: v => this.setState({ fromWeek: v }),
+      notify, setNotify: v => this.setState({ notify: v }),
+      hasSel: chosen.length > 0, noSel: chosen.length === 0,
+      loads: chosen.map(a => {
+        const L = loads[a.id] || {};
+        const edited = L.bench != null || L.squat != null;
+        return { name: a.name, bench: L.bench ?? fa(round(a.b1)), squat: L.squat ?? fa(round(a.s1)),
+          src: edited ? 'تنظیم‌شده توسط شما' : 'از 1RM ' + fa(a.b1) + ' kg',
+          setBench: e => setL(a.id, 'bench', e.target.value), setSquat: e => setL(a.id, 'squat', e.target.value) };
+      }),
+      bannerTitle: fa(chosen.length) + ' نسخه مستقل ساخته می‌شود',
+      bannerDesc: 'تغییر نسخه هر ورزشکار هرگز روی قالب یا بقیه اثر ندارد.' + (custom.length ? ' وزنه شروع ' + custom.map(a => a.name.split(' ')[0]).join('، ') + ' را خودتان تنظیم کرده‌اید.' : ' ' + names.join('، ') + ' با ۷۵٪ آخرین 1RM شروع می‌کنند.') + ' شروع از هفته ' + fa(fromWeek) + ' · ' + starts.find(s => s.value === start).label + '.',
+      assignLabel: 'اختصاص به ' + fa(chosen.length) + ' ورزشکار',
+      saving,
+      assign: () => { if (!chosen.length) return; this.setState({ saving: true }); setTimeout(() => window.blGo('coach:program?id=' + id, { title: 'برنامه اختصاص یافت', desc: '«' + pname + '» به ' + names.join('، ') + (notify ? ' · اعلان در اپ ارسال شد.' : '.') }), 500); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#0a0a0a}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="48 Athlete · Invite" style="width:390px;height:844px;position:relative;overflow:hidden;background-color:#0a0a0a;background-image:linear-gradient(135deg, rgba(10,10,10,0) 0%, rgba(10,10,10,0.6) 55%, #0a0a0a 90%), repeating-linear-gradient(45deg, transparent 0 30px, rgba(255,154,31,0.45) 30px 32px);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;">
+
+  <sc-if value="{{ isMail }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;padding:48px 16px 24px;gap:12px;">
+      <span style="font-size:12px;line-height:18px;color:#bdbdbd;text-align:center;">پیش‌نمایش ایمیل دعوت · صندوق ورودی شاگرد</span>
+      <div style="background:var(--surface);border-radius:var(--radius-md);overflow:hidden;display:flex;flex-direction:column;">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:2px;">
+          <span style="font-size:14px;line-height:22px;font-weight:600;">علی احمدی شما را به Ali Fitness دعوت کرده است</span>
+          <span dir="ltr" style="font-size:12px;line-height:18px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;text-align:right;">no-reply@alifitness.app → ali.rostami@gmail.com</span>
+        </div>
+        <div style="padding:20px 16px;display:flex;flex-direction:column;gap:14px;">
+          <x-import component-from-global-scope="Baseline.BrandMark" name="Ali Fitness" initials="AF" hint-size="160px,36px"></x-import>
+          <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">سلام علی، من برنامه «عضله‌سازی ۸ هفته» را برایت آماده کرده‌ام. برای شروع حسابت را فعال کن و رمز بساز.</p>
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" on-click="{{ openLink }}" hint-size="100%,52px">فعال‌سازی حساب</x-import>
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">این لینک یک‌بارمصرف است و تا ۷ روز (۸ مهر) معتبر است.</span>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;">
+        <button type="button" onClick="{{ openExpired }}" style="min-height:44px;padding:0 16px;border:0;background:none;color:#d6d6d6;font:500 13px/20px 'Vazirmatn',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">نمایش حالت لینک منقضی</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSheet }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 1 0;"></div>
+    <div style="display:flex;justify-content:center;padding:0 16px 24px;">
+      <x-import component-from-global-scope="Baseline.BrandMark" name="Ali Fitness" initials="AF" size="lg" inverse="{{ true }}" hint-size="200px,48px"></x-import>
+    </div>
+    <div style="background:var(--surface);border-radius:24px;margin:0 16px;padding:24px 20px;display:flex;flex-direction:column;gap:16px;" data-comment-anchor="b3533e820e-div">
+      <sc-if value="{{ showSteps }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:6px;">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+            <span style="flex:1;height:4px;border-radius:2px;background:{{ s.bg }};"></span>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isAccept }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <h1 style="margin:0;font-size:24px;line-height:36px;font-weight:700;">خوش آمدی، علی</h1>
+          <p style="margin:0;font-size:15px;line-height:24px;color:var(--text-secondary);">مربی‌ات علی احمدی منتظرت است. یک رمز بساز تا وارد شوی.</p>
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" value="ali.rostami@gmail.com" read-only="{{ true }}" size="lg" hint-size="100%,72px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="رمز عبور" type="password" size="lg" placeholder="حداقل ۸ کاراکتر" on-change="{{ setPw }}" error="{{ pwErr }}" hint-size="100%,72px"></x-import>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <sc-for list="{{ rules }}" as="r" hint-placeholder-count="2">
+            <div style="display:flex;gap:6px;align-items:center;font-size:12px;line-height:18px;color:{{ r.color }};">
+              <x-import component-from-global-scope="Baseline.Icon" name="{{ r.icon }}" size="14" hint-size="14px,14px"></x-import>
+              <span>{{ r.label }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="تکرار رمز عبور" type="password" size="lg" placeholder="رمز را دوباره وارد کنید" on-change="{{ setPw2 }}" error="{{ pw2Err }}" hint-size="100%,72px"></x-import>
+        <x-import component-from-global-scope="Baseline.Checkbox" label="شرایط استفاده و حریم خصوصی را می‌پذیرم" checked="{{ terms }}" on-change="{{ setTerms }}" error="{{ termsErr }}" hint-size="100%,24px"></x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" loading="{{ loading }}" on-click="{{ activate }}" hint-size="100%,52px">فعال‌سازی و ادامه</x-import>
+      </sc-if>
+
+      <sc-if value="{{ isBasics }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <h1 style="margin:0;font-size:22px;line-height:34px;font-weight:700;">کمی درباره خودت</h1>
+          <p style="margin:0;font-size:14px;line-height:22px;color:var(--text-secondary);">مربی با این اطلاعات وزنه‌ها و برنامه را دقیق‌تر تنظیم می‌کند.</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+          <x-import component-from-global-scope="Baseline.TextField" label="تاریخ تولد" placeholder="۱۳۷۰/۰۱/۰۱" value="{{ dob }}" on-change="{{ setDob }}" hint-size="100%,64px"></x-import>
+          <x-import component-from-global-scope="Baseline.TextField" label="قد" suffix="cm" placeholder="مثلاً ۱۷۵" input-mode="decimal" value="{{ height }}" on-change="{{ setHeight }}" hint-size="100%,64px"></x-import>
+          <x-import component-from-global-scope="Baseline.TextField" label="وزن فعلی" suffix="kg" placeholder="مثلاً ۷۵" input-mode="decimal" value="{{ weight }}" on-change="{{ setWeight }}" hint-size="100%,64px"></x-import>
+          <x-import component-from-global-scope="Baseline.TextField" label="چربی بدن" suffix="٪" placeholder="اگر می‌دانی" optional="{{ true }}" input-mode="decimal" value="{{ fat }}" on-change="{{ setFat }}" hint-size="100%,64px"></x-import>
+        </div>
+        <span style="font-size:12px;line-height:18px;color:var(--text-muted);">وزن و چربی به‌عنوان اولین اندازه‌گیری‌ات ثبت می‌شود.</span>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" on-click="{{ toHealth }}" hint-size="100%,52px">ادامه</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" full-width="{{ true }}" on-click="{{ toHealth }}" hint-size="100%,32px">بعداً پر می‌کنم</x-import>
+      </sc-if>
+
+      <sc-if value="{{ isHealth }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <h1 style="margin:0;font-size:22px;line-height:34px;font-weight:700;">سلامت و آسیب‌دیدگی</h1>
+          <p style="margin:0;font-size:14px;line-height:22px;color:var(--text-secondary);">اختیاری و خصوصی؛ فقط تو و مربی‌ات می‌بینید.</p>
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="آسیب‌دیدگی‌ها" placeholder="آسیب فعلی یا قبلی" optional="{{ true }}" value="{{ inj }}" on-change="{{ setInj }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="بیماری‌ها یا داروها" placeholder="مثلاً آسم، فشار خون" optional="{{ true }}" value="{{ cond }}" on-change="{{ setCond }}" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.Switch" label="اعلان‌ها" description="یادآوری تمرین، چک‌این صبح و اندازه‌گیری" checked="{{ notif }}" on-change="{{ setNotif }}" hint-size="100%,48px"></x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" loading="{{ loading }}" on-click="{{ finish }}" hint-size="100%,52px">شروع کن</x-import>
+      </sc-if>
+
+      <sc-if value="{{ isExpired }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:8px;">
+          <span style="width:56px;height:56px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);">
+            <x-import component-from-global-scope="Baseline.Icon" name="clock" size="28" hint-size="28px,28px"></x-import>
+          </span>
+          <h1 style="margin:0;font-size:22px;line-height:34px;font-weight:700;">این لینک منقضی شده</h1>
+          <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">لینک دعوت فقط ۷ روز و یک بار معتبر است. یک لینک تازه به ali.rostami@gmail.com می‌فرستیم.</p>
+        </div>
+        <sc-if value="{{ notResent }}" hint-placeholder-val="{{ true }}">
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" icon="mail" loading="{{ loading }}" on-click="{{ resend }}" hint-size="100%,52px">ارسال لینک جدید</x-import>
+        </sc-if>
+        <sc-if value="{{ resent }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="Baseline.Banner" tone="success" title="لینک جدید ارسال شد" description="صندوق ورودی و پوشه اسپم را بررسی کن. مربی هم مطلع شد." hint-size="100%,72px"></x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="lg" full-width="{{ true }}" on-click="{{ backMail }}" hint-size="100%,52px">باز کردن ایمیل جدید</x-import>
+        </sc-if>
+        <a href="{{ loginHref }}" style="font-size:13px;line-height:20px;text-align:center;">قبلاً حساب را فعال کرده‌ام · ورود</a>
+      </sc-if>
+    </div>
+    <div style="flex:1 1 0;"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const s = window.blParam && window.blParam('s');
+    this.state = { step: s === 'expired' ? 'expired' : s === 'accept' ? 'accept' : 'mail', pw: '', pw2: '', terms: false, tried: false, loading: false, resent: false, dob: '', height: '', weight: '', fat: '', inj: '', cond: '', notif: true };
+  }
+  renderVals() {
+    const st = this.state, step = st.step;
+    const okLen = st.pw.length >= 8, okNum = /[0-9۰-۹]/.test(st.pw), match = st.pw && st.pw === st.pw2;
+    const idx = { accept: 0, basics: 1, health: 2 }[step];
+    const set = k => v => this.setState({ [k]: v });
+    const en = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.').replace(/[^\d.]/g, '');
+    return {
+      brand: this.props.brand ?? 'brand',
+      isMail: step === 'mail', isSheet: step !== 'mail',
+      isAccept: step === 'accept', isBasics: step === 'basics', isHealth: step === 'health', isExpired: step === 'expired',
+      showSteps: idx != null, steps: [0, 1, 2].map(i => ({ bg: idx != null && i <= idx ? 'var(--brand-primary)' : 'var(--border)' })),
+      openLink: () => this.setState({ step: 'accept' }), openExpired: () => this.setState({ step: 'expired', resent: false }),
+      setPw: set('pw'), setPw2: set('pw2'), setTerms: set('terms'),
+      rules: [[okLen, 'حداقل ۸ کاراکتر'], [okNum, 'حداقل یک عدد']].map(([ok, label]) => ({ label, icon: ok ? 'check-circle' : 'circle', color: ok ? 'var(--success-text, var(--text-primary))' : 'var(--text-muted)' })),
+      pwErr: st.tried && !(okLen && okNum) ? 'رمز باید حداقل ۸ کاراکتر و یک عدد داشته باشد.' : undefined,
+      pw2Err: st.tried && !match ? 'تکرار رمز یکسان نیست.' : undefined,
+      terms: st.terms, termsErr: st.tried && !st.terms ? 'برای ادامه باید بپذیری.' : undefined,
+      loading: st.loading,
+      activate: () => { if (!(okLen && okNum && match && st.terms)) return this.setState({ tried: true }); this.setState({ loading: true }); setTimeout(() => this.setState({ loading: false, step: 'basics' }), 600); },
+      dob: st.dob, height: st.height, weight: st.weight, fat: st.fat, setDob: set('dob'), setHeight: set('height'), setWeight: set('weight'), setFat: set('fat'),
+      toHealth: () => this.setState({ step: 'health' }),
+      inj: st.inj, cond: st.cond, notif: st.notif, setInj: set('inj'), setCond: set('cond'), setNotif: set('notif'),
+      finish: () => {
+        try {
+          const w = +en(st.weight), f = +en(st.fat);
+          if (w > 0) { const v = { w }; if (f > 0) v.f = f; const ex = JSON.parse(localStorage.getItem('bl-m-measures') || '[]'); localStorage.setItem('bl-m-measures', JSON.stringify([{ date: 'امروز', by: 'a', v, n: Object.keys(v).length }, ...ex])); }
+          if (st.inj.trim() || st.cond.trim()) { const h = JSON.parse(localStorage.getItem('bl-m-health') || 'null') || { cond: '', inj: '', med: '', alg: '', res: '', hist: '', note: '' }; if (st.inj.trim()) h.inj = st.inj.trim(); if (st.cond.trim()) h.cond = st.cond.trim(); localStorage.setItem('bl-m-health', JSON.stringify(h)); }
+        } catch (e) {}
+        this.setState({ loading: true });
+        setTimeout(() => window.blGo('m:home', { title: 'حسابت فعال شد', desc: 'برنامه «عضله‌سازی ۸ هفته» آماده است.' }), 600);
+      },
+      notResent: !st.resent, resent: st.resent,
+      resend: () => { this.setState({ loading: true }); setTimeout(() => this.setState({ loading: false, resent: true }), 700); },
+      backMail: () => this.setState({ step: 'mail', resent: false }),
+      loginHref: window.blHref ? window.blHref('m:login') : '#'
+    };
+  }
+}
+</script>
+</body>
+</html>

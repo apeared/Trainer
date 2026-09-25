@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="33 Coach · Chat" style="width:1440px;height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;overflow:hidden;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="chat" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 0;min-height:0;display:flex;">
+      <aside style="width:320px;flex-shrink:0;border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:0;">
+        <div style="padding:16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h2 style="margin:0;font-size:18px;line-height:26px;font-weight:600;flex:1;">گفتگو</h2>
+            <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ unreadTotal }}</span>
+          </div>
+          <x-import component-from-global-scope="Baseline.SearchField" placeholder="جستجوی ورزشکار" size="sm" on-change="{{ setQ }}" hint-size="100%,32px"></x-import>
+          <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ filterOpts }}" value="{{ filter }}" size="sm" full-width="{{ true }}" label="فیلتر" on-change="{{ setFilter }}" hint-size="100%,32px"></x-import>
+        </div>
+        <div style="flex:1 1 0;min-height:0;overflow-y:auto;">
+          <sc-for list="{{ threads }}" as="t" hint-placeholder-count="7">
+            <button type="button" onClick="{{ t.open }}" style="width:100%;display:flex;gap:10px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--border-subtle);background:{{ t.bg }};cursor:pointer;text-align:right;font-family:'Vazirmatn',sans-serif;color:var(--text-primary);" style-hover="background:var(--surface-sunken);">
+              <span style="position:relative;width:40px;height:40px;flex-shrink:0;border-radius:50%;background:var(--brand-primary-subtle);color:var(--brand-primary-text);display:flex;align-items:center;justify-content:center;font:600 14px/1 'Vazirmatn',sans-serif;">{{ t.ini }}<span style="position:absolute;bottom:0;left:0;width:10px;height:10px;border-radius:50%;border:2px solid var(--surface);background:{{ t.dot }};"></span></span>
+              <span style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                <span style="display:flex;gap:6px;align-items:center;">
+                  <span style="font-size:14px;line-height:22px;font-weight:{{ t.weight }};flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ t.name }}</span>
+                  <span style="font-size:11px;line-height:16px;color:var(--text-muted);flex-shrink:0;">{{ t.time }}</span>
+                </span>
+                <span style="display:flex;gap:6px;align-items:center;">
+                  <span style="font-size:12px;line-height:18px;color:{{ t.prevColor }};flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ t.preview }}</span>
+                  <sc-if value="{{ t.hasUnread }}" hint-placeholder-val="{{ false }}">
+                    <span style="min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand-primary);color:#1a1a1a;font:600 11px/18px 'Vazirmatn',sans-serif;text-align:center;flex-shrink:0;">{{ t.unread }}</span>
+                  </sc-if>
+                </span>
+              </span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ noThreads }}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;padding:24px 16px;font-size:13px;line-height:20px;color:var(--text-muted);text-align:center;">گفتگویی یافت نشد.</p>
+          </sc-if>
+        </div>
+      </aside>
+
+      <section style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--background);">
+        <header style="display:flex;gap:12px;align-items:center;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border);">
+          <span style="width:40px;height:40px;flex-shrink:0;border-radius:50%;background:var(--brand-primary-subtle);color:var(--brand-primary-text);display:flex;align-items:center;justify-content:center;font:600 14px/1 'Vazirmatn',sans-serif;">{{ cur.ini }}</span>
+          <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+            <span style="font-size:15px;line-height:22px;font-weight:600;">{{ cur.name }}</span>
+            <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ cur.status }}</span>
+          </div>
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" icon="user" to="coach:athlete" hint-size="90px,32px">پروفایل</x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" icon="calendar" to="coach:history" hint-size="120px,32px">سابقه تمرین</x-import>
+        </header>
+        <sc-if value="{{ quietNow }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:8px 20px;background:var(--warning-subtle, #fff4e0);font-size:12px;line-height:18px;color:var(--text-secondary);border-bottom:1px solid var(--border-subtle);">{{ quietNote }}</div>
+        </sc-if>
+        <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px;">
+          <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="6">
+            <sc-if value="{{ m.isDay }}" hint-placeholder-val="{{ false }}">
+              <div style="align-self:center;font-size:11px;line-height:16px;color:var(--text-muted);background:var(--surface-sunken);padding:2px 10px;border-radius:10px;">{{ m.text }}</div>
+            </sc-if>
+            <sc-if value="{{ m.isMsg }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;align-items:{{ m.align }};gap:4px;max-width:100%;">
+                <div style="max-width:520px;padding:10px 14px;border-radius:{{ m.radius }};background:{{ m.bg }};color:var(--text-primary);border:{{ m.border }};display:flex;flex-direction:column;gap:6px;">
+                  <sc-if value="{{ m.hasRef }}" hint-placeholder-val="{{ false }}">
+                    <a href="{{ m.refHref }}" style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border-subtle);color:var(--text-primary);text-decoration:none;">
+                      <span style="width:28px;height:28px;flex-shrink:0;border-radius:6px;background:var(--brand-primary-subtle);color:var(--brand-primary-text);display:flex;align-items:center;justify-content:center;"><x-import component-from-global-scope="Baseline.Icon" name="dumbbell" size="16" hint-size="16px,16px"></x-import></span>
+                      <span style="display:flex;flex-direction:column;min-width:0;">
+                        <span style="font-size:13px;line-height:20px;font-weight:600;">{{ m.refTitle }}</span>
+                        <span style="font-size:11px;line-height:16px;color:var(--text-muted);">{{ m.refSub }}</span>
+                      </span>
+                    </a>
+                  </sc-if>
+                  <sc-if value="{{ m.hasFile }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border-subtle);">
+                      <span style="width:28px;height:28px;flex-shrink:0;border-radius:6px;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;font:600 9px/1 'IBM Plex Mono',monospace;color:var(--text-muted);">{{ m.fileExt }}</span>
+                      <span style="font-size:13px;line-height:20px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ m.fileName }}</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ m.hasText }}" hint-placeholder-val="{{ true }}">
+                    <span style="font-size:14px;line-height:24px;white-space:pre-wrap;text-wrap:pretty;">{{ m.text }}</span>
+                  </sc-if>
+                </div>
+                <span style="font-size:11px;line-height:16px;color:var(--text-muted);padding:0 4px;">{{ m.meta }}</span>
+              </div>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}">
+            <span style="align-self:flex-end;font-size:12px;line-height:18px;color:var(--text-muted);padding:0 4px;">{{ typingLabel }}</span>
+          </sc-if>
+        </div>
+        <footer style="padding:12px 20px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <sc-if value="{{ hasAttach }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:var(--surface-sunken);align-self:flex-start;max-width:100%;">
+              <span style="font-size:12px;line-height:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ attachLabel }}</span>
+              <button type="button" onClick="{{ clearAttach }}" title="حذف" style="border:0;background:none;color:var(--text-muted);cursor:pointer;font-size:14px;">×</button>
+            </div>
+          </sc-if>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <sc-for list="{{ quick }}" as="q" hint-placeholder-count="3">
+              <button type="button" onClick="{{ q.use }}" style="height:28px;padding:0 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface);cursor:pointer;font:500 12px/1 'Vazirmatn',sans-serif;color:var(--text-secondary);" style-hover="border-color:var(--brand-primary);color:var(--text-primary);">{{ q.label }}</button>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <label title="پیوست فایل یا عکس" style="width:40px;height:40px;flex-shrink:0;border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);font-size:18px;" style-hover="border-color:var(--brand-primary);">
+              <input type="file" accept="image/*,.pdf" onChange="{{ pickFile }}" style="display:none;"></input><x-import component-from-global-scope="Baseline.Icon" name="image" size="18" hint-size="18px,18px"></x-import>
+            </label>
+            <x-import component-from-global-scope="Baseline.IconButton" icon="dumbbell" label="پیوست جلسه تمرین" variant="secondary" on-click="{{ attachWorkout }}" hint-size="40px,40px"></x-import>
+            <textarea value="{{ draft }}" onChange="{{ setDraft }}" onKeyDown="{{ onKey }}" rows="1" placeholder="{{ placeholder }}" style="flex:1;min-width:0;min-height:40px;max-height:120px;resize:none;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font:400 14px/22px 'Vazirmatn',sans-serif;color:var(--text-primary);background:var(--surface);outline:none;box-sizing:border-box;" style-focus="border-color:var(--brand-primary);box-shadow:0 0 0 3px var(--brand-primary-subtle);"></textarea>
+            <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="send" disabled="{{ cantSend }}" on-click="{{ send }}" hint-size="90px,40px">ارسال</x-import>
+          </div>
+          <span style="font-size:11px;line-height:16px;color:var(--text-muted);">Enter برای ارسال · Shift+Enter برای خط جدید</span>
+        </footer>
+      </section>
+
+      <aside style="width:280px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span style="font-size:13px;line-height:20px;font-weight:600;">امروز</span>
+          <span style="font-size:14px;line-height:22px;">{{ cur.today }}</span>
+          <span style="font-size:12px;line-height:18px;color:var(--text-muted);">{{ cur.program }}</span>
+        </div>
+        <div style="height:1px;background:var(--border-subtle);"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <x-import component-from-global-scope="Baseline.ValueDisplay" label="پایبندی ۳۰ روز" value="{{ cur.adh }}" unit="٪" layout="row" hint-size="100%,28px"></x-import>
+          <x-import component-from-global-scope="Baseline.ValueDisplay" label="آخرین چک‌این" value="{{ cur.check }}" layout="row" hint-size="100%,28px"></x-import>
+        </div>
+        <div style="height:1px;background:var(--border-subtle);"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span style="font-size:13px;line-height:20px;font-weight:600;">ساعات سکوت</span>
+          <x-import component-from-global-scope="Baseline.Switch" label="ارسال نکردن اعلان ۲۲ تا ۷" description="پیام‌ها ارسال می‌شوند ولی ورزشکار تا صبح اعلان نمی‌گیرد." checked="{{ quiet }}" on-change="{{ setQuiet }}" hint-size="100%,48px"></x-import>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const T = [
+      { id: 'ar', name: 'علی رستمی', online: true, today: 'سینه + پشت بازو · در حال انجام', program: 'عضله‌سازی — ۸ هفته · هفته ۴', adh: '۹۳', check: 'امروز ۰۷:۱۰',
+        msgs: [{ d: 'دیروز' }, { from: 'c', t: 'سلام علی، برنامه هفته ۴ آپدیت شد. پرس سینه ست آخر رو ۶۷٫۵ بزن.', at: '۲۱:۰۴' }, { from: 'a', t: 'چشم مربی 💪', at: '۲۱:۱۲' }, { d: 'امروز' }, { from: 'a', t: 'ست ۴ پرس سینه رو با ۶۷٫۵ هشت تا زدم!', at: '۰۸:۳۲', ref: { title: 'سینه + پشت بازو', sub: 'سه‌شنبه ۱ مهر · ۱۲ از ۱۵ ست' } }, { from: 'a', t: 'شونه چپ هم امروز هیچ مشکلی نداشت', at: '۰۸:۳۳' }], unread: 2 },
+      { id: 'rk', name: 'رضا کریمی', online: false, last: '۲ ساعت پیش', today: 'استراحت', program: 'عضله‌سازی — ۸ هفته · هفته ۴', adh: '۷۸', check: 'دیروز',
+        msgs: [{ d: 'دیروز' }, { from: 'c', t: 'رضا این چند شب خوابت کم بوده. می‌تونی ساعت خوابت رو زودتر کنی؟', at: '۱۸:۴۰' }, { from: 'a', t: 'سعی می‌کنم، این هفته شیفت شب بودم', at: '۲۲:۱۵' }], unread: 1 },
+      { id: 'ah', name: 'امیر حسینی', online: true, today: 'پا · برنامه‌ریزی‌شده ۱۸:۰۰', program: 'عضله‌سازی (شخصی‌سازی‌شده)', adh: '۸۸', check: 'امروز ۰۶:۵۵',
+        msgs: [{ d: 'دوشنبه' }, { from: 'a', t: 'عکس پیشرفت این ماه', at: '۱۰:۰۲', file: { name: 'progress-shahrivar.jpg', ext: 'JPG' } }, { from: 'c', t: 'عالیه امیر، عضله‌سازی کاملاً دیده می‌شه.', at: '۱۰:۳۰' }], unread: 0 },
+      { id: 'nj', name: 'ندا جعفری', online: false, last: 'دیروز', today: 'تمام بدن', program: 'پایه‌های کاهش چربی · هفته ۲', adh: '۸۱', check: 'دیروز',
+        msgs: [{ d: 'دوشنبه' }, { from: 'c', t: 'رکورد جدید اسکوات، تبریک ندا! 🎉', at: '۱۹:۲۰' }, { from: 'a', t: 'مرسی 😍', at: '۱۹:۴۵' }], unread: 0 },
+      { id: 'sm', name: 'سارا مرادی', online: false, last: '۳ روز پیش', today: 'هوازی', program: 'پایه‌های کاهش چربی · هفته ۵', adh: '۶۴', check: '۳ روز پیش',
+        msgs: [{ d: 'شنبه' }, { from: 'c', t: 'سارا چند روزه تمرین ثبت نکردی، همه‌چی خوبه؟', at: '۱۲:۰۰' }], unread: 0 },
+      { id: 'hr', name: 'حمید رضایی', online: false, last: 'دیروز', today: 'استراحت', program: 'بلوک قدرتی A · هفته ۶', adh: '۹۰', check: 'دیروز',
+        msgs: [{ d: 'شنبه' }, { from: 'a', t: 'ددلیفت ۱۸۵ شد!', at: '۱۷:۱۰' }, { from: 'c', t: 'فوق‌العاده‌ست حمید 🔥', at: '۱۷:۱۴' }], unread: 0 }
+    ];
+    const want = window.blParam && window.blParam('a');
+    this.state = { T, cur: T.find(t => t.id === want) ? want : 'ar', q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false };
+    this.state.T = this.state.T.map(t => t.id === this.state.cur ? { ...t, unread: 0 } : t);
+  }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const { T, cur, q, filter, draft, attach, quiet, typing } = this.state;
+    const c = T.find(t => t.id === cur);
+    const ini = n => n.split(' ').map(w => w[0]).join(' ');
+    const lastMsg = t => [...t.msgs].reverse().find(m => !m.d) || {};
+    const now = () => { const d = new Date(); return fa(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')); };
+    const hr = new Date().getHours();
+    const shown = T.filter(t => (!q.trim() || t.name.includes(q.trim())) && (filter === 'all' || (filter === 'unread' && t.unread > 0) || (filter === 'wait' && lastMsg(t).from === 'a')));
+    const send = () => {
+      const txt = draft.trim(); if (!txt && !attach) return;
+      const m = { from: 'c', t: txt, at: now() }; if (attach && attach.ref) m.ref = attach.ref; if (attach && attach.file) m.file = attach.file;
+      const msgs = [...c.msgs]; if (!msgs.some(x => x.d === 'امروز')) msgs.push({ d: 'امروز' }); msgs.push(m);
+      this.setState({ T: T.map(t => t.id === cur ? { ...t, msgs } : t), draft: '', attach: null });
+      if (c.online) { setTimeout(() => this.setState({ typing: true }), 900); setTimeout(() => { this.setState(s => ({ typing: false, T: s.T.map(t => t.id === cur ? { ...t, msgs: [...t.msgs, { from: 'a', t: 'باشه مربی، ممنون 🙏', at: now() }] } : t) })); }, 2600); }
+    };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: ['گفتگو', c.name],
+      unreadTotal: T.reduce((a, t) => a + t.unread, 0) ? fa(T.reduce((a, t) => a + t.unread, 0)) + ' خوانده‌نشده' : 'همه خوانده شده',
+      setQ: v => this.setState({ q: v }),
+      filterOpts: [{ value: 'all', label: 'همه' }, { value: 'unread', label: 'خوانده‌نشده' }, { value: 'wait', label: 'منتظر پاسخ' }], filter, setFilter: v => this.setState({ filter: v }),
+      noThreads: shown.length === 0,
+      threads: shown.map(t => { const l = lastMsg(t); return { name: t.name, ini: ini(t.name), time: l.at || '', preview: (l.from === 'c' ? 'شما: ' : '') + (l.t || (l.file ? 'فایل: ' + l.file.name : l.ref ? 'جلسه: ' + l.ref.title : '')), hasUnread: t.unread > 0, unread: fa(t.unread), weight: t.unread ? '700' : '500', prevColor: t.unread ? 'var(--text-primary)' : 'var(--text-muted)', dot: t.online ? 'var(--success, #2e7d32)' : 'var(--border)', bg: t.id === cur ? 'var(--brand-primary-subtle)' : 'transparent', open: () => this.setState({ cur: t.id, draft: '', attach: null, typing: false, T: T.map(x => x.id === t.id ? { ...x, unread: 0 } : x) }) }; }),
+      cur: { name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
+      quietNow: quiet && (hr >= 22 || hr < 7), quietNote: 'ساعات سکوت فعال است؛ ' + c.name.split(' ')[0] + ' تا ساعت ۷ صبح اعلان نمی‌گیرد.',
+      msgs: c.msgs.map(m => m.d ? { isDay: true, isMsg: false, text: m.d } : { isDay: false, isMsg: true, text: m.t, hasText: !!m.t, align: m.from === 'c' ? 'flex-start' : 'flex-end', bg: m.from === 'c' ? 'var(--brand-primary-subtle)' : 'var(--surface)', border: m.from === 'c' ? '1px solid transparent' : '1px solid var(--border)', radius: m.from === 'c' ? '14px 14px 14px 4px' : '14px 14px 4px 14px', meta: (m.from === 'c' ? 'شما · ' : '') + m.at, hasRef: !!m.ref, refTitle: m.ref ? m.ref.title : '', refSub: m.ref ? m.ref.sub : '', refHref: window.blHref ? window.blHref('coach:history') : '#', hasFile: !!m.file, fileName: m.file ? m.file.name : '', fileExt: m.file ? m.file.ext : '' }),
+      typing, typingLabel: c.name.split(' ')[0] + ' در حال نوشتن…',
+      hasAttach: !!attach, attachLabel: attach ? (attach.file ? 'فایل: ' + attach.file.name : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub) : '',
+      clearAttach: () => this.setState({ attach: null }),
+      pickFile: e => { const f = e.target.files && e.target.files[0]; if (!f) return; this.setState({ attach: { file: { name: f.name, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4) } } }); e.target.value = ''; },
+      attachWorkout: () => this.setState({ attach: { ref: { title: c.today.split(' · ')[0], sub: 'امروز · ' + c.program.split(' · ')[0] } } }),
+      quick: [{ label: 'عالی بود 👏' }, { label: 'امروز تمرین یادت نره' }, { label: 'چک‌این صبح رو پر کن' }].map(x => ({ label: x.label, use: () => this.setState({ draft: (draft ? draft + ' ' : '') + x.label }) })),
+      draft, setDraft: e => this.setState({ draft: e.target.value }),
+      onKey: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } },
+      placeholder: 'پیام به ' + c.name + '…',
+      cantSend: !draft.trim() && !attach, send,
+      quiet, setQuiet: v => this.setState({ quiet: v })
+    };
+  }
+}
+</script>
+</body>
+</html>

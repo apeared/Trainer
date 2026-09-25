@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="10 Coach · Dashboard" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="dashboard" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="صبح بخیر، علی" subtitle="سه‌شنبه، ۱ مهر · ۱۴ تمرین برای امروز برنامه‌ریزی شده" hint-size="100%,56px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="plus" to="coach:create-athlete" hint-size="130px,40px">افزودن ورزشکار</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="clipboard" to="coach:create-program" hint-size="130px,40px">ایجاد برنامه</x-import>
+      </x-import>
+      <sc-if value="{{ expShow }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="Baseline.Banner" tone="warning" icon="clock" title="۲ روز دیگر حساب شما غیرفعال می‌شود" description="اعتبار حساب ۵ مهر ۱۴۰۵ به پایان می‌رسد. پس از آن شما و ورزشکارانتان نمی‌توانید وارد شوید؛ داده‌ها حفظ می‌شوند و با تمدید برمی‌گردند." action-label="درخواست تمدید" on-action="{{ renew }}" dismissible="{{ true }}" on-dismiss="{{ hideExp }}" hint-size="100%,72px"></x-import>
+      </sc-if>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+        <x-import component-from-global-scope="Baseline.MetricCard" label="کل ورزشکاران" value="۲۴" caption="۱ دعوت در انتظار" icon="users" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="ورزشکاران فعال" value="۲۱" caption="تمرین در ۷ روز گذشته" icon="activity" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="تمرین‌های امروز" value="۹" unit="/ ۱۴" caption="تا این لحظه انجام شده" icon="dumbbell" hint-size="100%,120px"></x-import>
+        <x-import component-from-global-scope="Baseline.MetricCard" label="نرخ انجام تمرین، ۳۰ روز" value="۹۳" unit="٪" delta="{{ delta }}" caption="نسبت به ۳۰ روز قبل" spark="{{ spark }}" hint-size="100%,120px"></x-import>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="grid-column:span 2;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="نیازمند توجه شما" subtitle="{{ attnSub }}" action-label="همه هشدارها" action-to="coach:athletes" hint-size="100%,420px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <sc-for list="{{ attn }}" as="a" hint-placeholder-count="5">
+                <x-import component-from-global-scope="Baseline.AttentionItem" name="{{ a.name }}" kind="{{ a.kind }}" reason="{{ a.reason }}" detail="{{ a.detail }}" time="{{ a.time }}" action-label="{{ a.cta }}" to="coach:athlete" hint-size="100%,72px"></x-import>
+              </sc-for>
+              <sc-if value="{{ noAttn }}" hint-placeholder-val="{{ false }}">
+                <x-import component-from-global-scope="Baseline.EmptyState" icon="check-circle" title="همه چیز مرتب است" description="فعلاً ورزشکاری نیاز به پیگیری ندارد." compact="{{ true }}" hint-size="100%,120px"></x-import>
+              </sc-if>
+            </div>
+          </x-import>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <x-import component-from-global-scope="Baseline.Card" title="تمرین‌های امروز" subtitle="۱۴ برنامه‌ریزی‌شده" action-label="مشاهده" action-to="coach:athletes" hint-size="100%,220px">
+            <x-import component-from-global-scope="Baseline.StatusBreakdown" items="{{ breakdown }}" hint-size="100%,160px"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="پیش رو" padding="none" hint-size="100%,140px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <x-import component-from-global-scope="Baseline.ListRow" icon="calendar" title="حمید رضایی" subtitle="بلوک قدرتی A یکشنبه ۶ مهر تمام می‌شود" badge="برنامه بعدی" badge-tone="info" to="coach:programs" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="Baseline.ListRow" icon="mail" title="ساناز احمدی" subtitle="{{ inviteSub }}" badge="{{ inviteBadge }}" badge-tone="neutral" on-click="{{ resend }}" hint-size="100%,56px"></x-import>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { resent: false };
+  renderVals() {
+    const expShow = !this.state || !this.state.expHidden;
+    const attn = [
+      { name: 'رضا کریمی', kind: 'missed', reason: 'تمرین از دست رفت', detail: 'پایین‌تنه A · دوشنبه ۳۱ شهریور · دومین غیبت در ۱۴ روز', time: '۱ روز', cta: 'باز کردن' },
+      { name: 'امیر حسینی', kind: 'down', reason: 'افت عملکرد', detail: '۱RM تخمینی پرس سینه ۶٪− در ۳ هفته (۸۵ ← ۸۰ کیلوگرم)', time: '۳ ساعت', cta: 'باز کردن' },
+      { name: 'سارا مرادی', kind: 'soreness', reason: 'کوفتگی شدید', detail: 'گزارش ۸ از ۱۰ در دوشنبه و سه‌شنبه', time: '۵ ساعت', cta: 'باز کردن' },
+      { name: 'ندا جعفری', kind: 'nutrition', reason: 'پایبندی پایین به تغذیه', detail: '۵۲٪ وعده‌ها در ۷ روز گذشته رعایت شد (هدف ۸۰٪)', time: '۱ روز', cta: 'باز کردن' },
+      { name: 'علی رستمی', kind: 'pr', reason: 'رکورد شخصی جدید', detail: 'پرس سینه حداکثر ۸ تکرار · ۶۷٫۵ کیلوگرم (قبلی ۶۵)', time: '۲۵ دقیقه', cta: 'مشاهده' }
+    ];
+    const { resent } = this.state;
+    return {
+      expShow, hideExp: () => this.setState({ expHidden: true }),
+      renew: () => { this.setState({ expHidden: true }); window.blToast('درخواست تمدید ارسال شد', 'مدیر پلتفرم از طریق ایمیل با شما هماهنگ می‌کند.'); },
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: ['داشبورد'],
+      delta: 4.1,
+      spark: [84, 86, 85, 88, 90, 89, 93],
+      attn, noAttn: attn.length === 0,
+      attnSub: '۵ ورزشکار · به ترتیب فوریت',
+      breakdown: [{ status: 'completed', value: 9 }, { status: 'partial', value: 2 }, { status: 'missed', value: 1 }, { status: 'not-started', value: 2 }],
+      inviteSub: resent ? 'دعوت‌نامه همین حالا دوباره ارسال شد' : '۳ روز پیش دعوت شد · هنوز وارد نشده',
+      inviteBadge: resent ? 'ارسال شد' : 'ارسال مجدد',
+      resend: () => { if (resent) return; this.setState({ resent: true }); window.blToast('دعوت‌نامه دوباره ارسال شد', 'ایمیل دعوت برای ساناز احمدی فرستاده شد.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

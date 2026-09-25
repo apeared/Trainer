@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#ecedf0}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="S1 · Coach desktop states" style="width:1440px;padding:48px;box-sizing:border-box;background:#ecedf0;color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;display:flex;flex-direction:column;gap:36px;transform:translateZ(0);">
+  <div style="display:flex;flex-direction:column;gap:4px;">
+    <span style="font-size:13px;line-height:20px;color:var(--text-muted);font-weight:600;">حالت‌های UX · پنل مربی</span>
+    <h1 style="margin:0;font-size:32px;line-height:44px;font-weight:700;">حالت‌های دسکتاپ</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:var(--text-secondary);max-width:760px;">هر بخش داده در همه حالت‌هایش طراحی شده. فیلترها، هدر و منو در همه حالت‌ها سر جایشان می‌مانند.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <h2 style="margin:0;font-size:20px;line-height:30px;font-weight:700;">جدول ورزشکاران</h2>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;">
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">در حال بارگذاری</span><a href="{{ hAthletes }}" style="font-size:13px;">باز کردن صفحه</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">ردیف‌های اسکلت با ارتفاع واقعی؛ هدر جدول دیده می‌شود</span>
+        <x-import component-from-global-scope="Baseline.DataTable" loading="{{ true }}" columns="{{ cols }}" hint-size="100%,260px"></x-import>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">اولین استفاده</span><a href="{{ hCreate }}" style="font-size:13px;">باز کردن صفحه</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">حالت خالی با اقدامی که آن را پر می‌کند</span>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);min-height:260px;display:flex;align-items:center;justify-content:center;padding:24px;">
+          <x-import component-from-global-scope="Baseline.EmptyState" icon="users" title="هنوز ورزشکاری ندارید" description="اولین ورزشکار را اضافه کنید تا برنامه بدهید و پیشرفتش را دنبال کنید. دعوت‌نامه اپ Ali Fitness به ایمیلش ارسال می‌شود." action-label="افزودن ورزشکار" action-icon="plus" on-action="{{ toCreate }}" hint-size="100%,220px"></x-import>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">خطا</span><a href="{{ hAthletes }}" style="font-size:13px;">باز کردن صفحه</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">چه چیزی شکست خورد، چیزی از دست نرفته، دوباره تلاش کن</span>
+        <x-import component-from-global-scope="Baseline.DataTable" error="{{ true }}" columns="{{ cols }}" error-title="فهرست ورزشکاران بارگذاری نشد" error-description="اتصال را بررسی کنید. هیچ داده‌ای از دست نرفته است." on-retry="{{ retry }}" hint-size="100%,260px"></x-import>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">فیلتر بدون نتیجه</span><a href="{{ hAthletes }}" style="font-size:13px;">باز کردن صفحه</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">با حالت اولین استفاده فرق دارد</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="2">
+            <x-import component-from-global-scope="Baseline.Tag" removable="{{ true }}" on-remove="{{ f.remove }}" hint-size="140px,28px">{{ f.label }}</x-import>
+          </sc-for>
+        </div>
+        <x-import component-from-global-scope="Baseline.DataTable" rows="{{ filteredRows }}" columns="{{ cols }}" empty-title="هیچ ورزشکاری با این فیلترها پیدا نشد" empty-description="یک فیلتر را بردارید یا با نام کوچک جستجو کنید." empty-action="پاک کردن فیلترها" on-empty-action="{{ clearFilters }}" hint-size="100%,220px"></x-import>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <h2 style="margin:0;font-size:20px;line-height:30px;font-weight:700;">نمودارها</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;">
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <span style="font-size:15px;line-height:24px;font-weight:600;">بدون داده</span>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">دلیل و راه پر شدنش را می‌گوید</span>
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="ضربان قلب" empty="{{ true }}" empty-title="هنوز داده ضربان قلب نیست" empty-description="اختیاری است؛ بعد از ثبت نمایش داده می‌شود." height="{{ n150 }}" hint-size="100%,240px"></x-import>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">داده ناقص</span><a href="{{ hBody }}" style="font-size:13px;">باز کردن</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">جای خالی، هرگز صفر</span>
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="وزن" summary="۲ هفته اندازه‌گیری نشده" hint-size="100%,240px">
+          <x-import component-from-global-scope="Baseline.LineChart" labels="{{ wLabels }}" series="{{ wSeries }}" unit="kg" height="{{ n150 }}" width="{{ n260 }}" points="{{ true }}" hint-size="100%,150px"></x-import>
+        </x-import>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <span style="font-size:15px;line-height:24px;font-weight:600;">در حال بارگذاری</span>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">میله‌های اسکلت</span>
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="حجم تمرین" loading="{{ true }}" height="{{ n150 }}" hint-size="100%,240px"></x-import>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <span style="font-size:15px;line-height:24px;font-weight:600;">خطا</span>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">تلاش دوباره در همان جا</span>
+        <x-import component-from-global-scope="Baseline.ChartContainer" title="حجم تمرین" error="{{ true }}" height="{{ n150 }}" on-retry="{{ retry }}" hint-size="100%,240px"></x-import>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <h2 style="margin:0;font-size:20px;line-height:30px;font-weight:700;">بازخورد</h2>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;">
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <span style="font-size:15px;line-height:24px;font-weight:600;">موفقیت</span>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">برای کارهای برگشت‌پذیر، دکمه «برگرداندن»</span>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:12px;">
+          <sc-if value="{{ notUndone }}" hint-placeholder-val="{{ true }}">
+            <x-import component-from-global-scope="Baseline.Toast" title="برنامه به ۳ ورزشکار اختصاص یافت" description="هر ورزشکار یک نسخه مستقل گرفت." action-label="برگرداندن" on-action="{{ undo }}" hint-size="100%,64px"></x-import>
+          </sc-if>
+          <sc-if value="{{ undone }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="Baseline.Toast" title="اختصاص برنامه لغو شد" description="برنامه قبلی ورزشکاران برگشت." action-label="انجام دوباره" on-action="{{ redo }}" hint-size="100%,64px"></x-import>
+          </sc-if>
+          <x-import component-from-global-scope="Baseline.Toast" tone="record" title="رکورد جدید: پرس سینه" description="علی رستمی · ۶۷٫۵ کیلو، ۸ تکرار" hint-size="100%,64px"></x-import>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div style="display:flex;gap:8px;align-items:baseline;"><span style="font-size:15px;line-height:24px;font-weight:600;flex:1;">غیرفعال با دلیل</span><a href="{{ hCreateEx }}" style="font-size:13px;">باز کردن صفحه</a></div>
+        <span style="font-size:13px;line-height:20px;color:var(--text-muted);">هیچ دکمه‌ای بدون گفتن دلیل غیرفعال نمی‌شود</span>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;">
+          <x-import component-from-global-scope="Baseline.ProgressBar" label="در حال آپلود ویدیو" value="{{ upload }}" value-label="{{ uploadLabel }}" size="sm" hint-size="100%,36px" style="width:100%;"></x-import>
+          <x-import component-from-global-scope="Baseline.Button" variant="primary" disabled="{{ uploading }}" on-click="{{ saveEx }}" hint-size="120px,40px">ذخیره حرکت</x-import>
+          <p style="margin:0;font-size:13px;line-height:20px;color:var(--text-muted);">{{ uploadHint }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1700},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { filters: ['وضعیت: متوقف', 'برنامه: قدرت بلوک A'], undone: false, upload: 64 };
+  componentDidMount() { this.t = setInterval(() => this.setState(s => s.upload >= 100 ? null : { upload: Math.min(100, s.upload + 4) }), 600); }
+  componentWillUnmount() { clearInterval(this.t); }
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const H = k => window.blHref ? window.blHref(k) : '#';
+    const { filters, undone, upload } = this.state;
+    const all = [{ id: '1', a: { name: 'علی رستمی' }, p: 'عضله‌سازی ۸ هفته', s: 'active', adh: 93 }, { id: '2', a: { name: 'رضا کریمی' }, p: 'قدرت بلوک A', s: 'active', adh: 78 }, { id: '3', a: { name: 'امیر حسینی' }, p: 'کاهش وزن', s: 'active', adh: 88 }];
+    return {
+      brand: this.props.brand ?? 'brand',
+      hAthletes: H('coach:athletes'), hCreate: H('coach:create-athlete'), hBody: H('coach:body'), hCreateEx: H('coach:create-exercise'),
+      toCreate: () => window.blGo('coach:create-athlete'),
+      retry: () => window.blToast('تلاش دوباره', 'در حال بارگذاری مجدد…'),
+      cols: [{ key: 'a', label: 'ورزشکار', type: 'person' }, { key: 'p', label: 'برنامه' }, { key: 's', label: 'وضعیت', type: 'status' }, { key: 'adh', label: 'تمرین‌ها، ۳۰ روز', type: 'progress' }],
+      filters: filters.map((label, i) => ({ label, remove: () => this.setState(s => ({ filters: s.filters.filter((_, j) => j !== i) })) })),
+      filteredRows: filters.length ? [] : all,
+      clearFilters: () => this.setState({ filters: [] }),
+      n150: 150, n260: 260,
+      wLabels: ['تیر', '', 'مرداد', '', 'شهریور'], wSeries: [{ name: 'وزن', values: [79.8, null, 80.9, null, 82.4] }],
+      undone, notUndone: !undone, undo: () => this.setState({ undone: true }), redo: () => this.setState({ undone: false }),
+      upload, uploading: upload < 100, uploadLabel: '٪' + fa(upload),
+      uploadHint: upload < 100 ? 'ذخیره بعد از تمام شدن آپلود ویدیو فعال می‌شود.' : 'آپلود کامل شد؛ حالا می‌توانید ذخیره کنید.',
+      saveEx: () => window.blToast('حرکت ذخیره شد', 'به کتابخانه حرکات اضافه شد.')
+    };
+  }
+}
+</script>
+</body>
+</html>

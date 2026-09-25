@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="R3 · Tablet athlete profile" style="width:1024px;min-height:1140px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;transform:translateZ(0);">
+  <div style="width:72px;flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" collapsed="{{ true }}" brand-name="Ali Fitness" brand-initials="AF" counts="{{ counts }}" user="{{ user }}" hint-size="72px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ false }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 24px 40px;display:flex;flex-direction:column;gap:18px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="ورزشکاران" back-to="coach:athletes" avatar="علی رستمی" title="علی رستمی" subtitle="عضله‌سازی · هفته ۴ از ۸" badges="{{ badges }}" hint-size="100%,80px">
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="edit" to="coach:customize" hint-size="140px,40px">ویرایش برنامه</x-import>
+      </x-import>
+      <div style="overflow-x:auto;">
+        <x-import component-from-global-scope="Baseline.Tabs" value="overview" tabs="{{ tabs }}" on-change="{{ goTab }}" hint-size="1100px,40px"></x-import>
+      </div>
+      <p style="margin:-8px 0 0;font-size:12px;line-height:18px;color:var(--text-muted);">در تبلت تب‌ها افقی اسکرول می‌شوند و تب فعال همیشه در دید می‌ماند.</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+        <x-import component-from-global-scope="Baseline.WorkoutCard" eyebrow="امروز" title="سینه + پشت بازو" subtitle="هفته ۴ · روز ۲" exercises="{{ n4 }}" status="in-progress" sets-done="{{ n12 }}" sets-total="{{ n15 }}" cta-label="سابقه تمرین" cta-to="coach:history" hint-size="100%,180px"></x-import>
+        <x-import component-from-global-scope="Baseline.Card" title="پایبندی · ۳۰ روز" hint-size="100%,180px">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <x-import component-from-global-scope="Baseline.ProgressBar" label="تمرین" value="{{ n93 }}" value-label="٪۹۳" hint-size="100%,36px"></x-import>
+            <x-import component-from-global-scope="Baseline.ProgressBar" label="تغذیه" value="{{ n87 }}" value-label="٪۸۷" hint-size="100%,36px"></x-import>
+            <x-import component-from-global-scope="Baseline.ProgressBar" label="ریکاوری" value="{{ n80 }}" value-label="٪۸۰" hint-size="100%,36px"></x-import>
+          </div>
+        </x-import>
+      </div>
+      <x-import component-from-global-scope="Baseline.ChartContainer" title="پرس سینه · 1RM" summary="۸۲٫۵ کیلو · ۳۷٫۵٪ پیشرفت از دی" hint-size="100%,260px">
+        <x-import component-from-global-scope="Baseline.LineChart" labels="{{ labels }}" series="{{ series }}" unit="kg" height="{{ n180 }}" width="{{ n840 }}" annotations="{{ ann }}" hint-size="100%,180px"></x-import>
+      </x-import>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
+        <div onClick="{{ toBody }}" style="cursor:pointer;min-width:0;">
+          <x-import component-from-global-scope="Baseline.StatCard" label="وزن بدن" current="۸۲٫۴" unit="kg" date="۳۰ شهریور" previous="۸۱٫۹" previous-date="۲۲ شهریور" change="{{ d05 }}" hint-size="100%,130px"></x-import>
+        </div>
+        <div onClick="{{ toRecords }}" style="cursor:pointer;min-width:0;">
+          <x-import component-from-global-scope="Baseline.PRCard" exercise="پرس سینه" type="حداکثر ۸ تکرار" date="امروز" value="۶۷٫۵" unit="kg" previous="۶۵ kg" delta="{{ d38 }}" is-new="{{ true }}" hint-size="100%,130px"></x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1024,&quot;height&quot;:1140},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const T = [['overview', 'نمای کلی'], ['personal', 'اطلاعات شخصی', 'coach:athlete'], ['health', 'سلامت', 'coach:athlete'], ['measure', 'اندازه‌گیری', 'coach:body'], ['programs', 'برنامه‌ها', 'coach:programs'], ['history', 'سابقه تمرین', 'coach:history'], ['perf', 'عملکرد', 'coach:strength'], ['nutrition', 'تغذیه', 'coach:nutrition'], ['recovery', 'ریکاوری', 'coach:recovery'], ['progress', 'پیشرفت', 'coach:analytics'], ['records', 'رکوردها', 'coach:records']];
+    return {
+      brand: this.props.brand ?? 'brand',
+      counts: { athletes: '۲۴' }, user: { name: 'علی احمدی', role: 'سرمربی' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, 'علی رستمی'],
+      badges: [{ status: 'active' }],
+      tabs: T.map(([id, label]) => ({ id, label })),
+      goTab: id => { const t = T.find(x => x[0] === id); if (t && t[2]) window.blGo(t[2]); },
+      n4: 4, n12: 12, n15: 15, n93: 93, n87: 87, n80: 80, n180: 180, n840: 840, d05: 0.5, d38: 3.8,
+      labels: ['دی', 'اسفند', 'اردیبهشت', 'تیر', 'شهریور'], series: [{ name: '1RM', values: [60, 66.5, 72.5, 77.5, 82.5] }], ann: [{ index: 4 }],
+      toBody: () => window.blGo('coach:body'), toRecords: () => window.blGo('coach:records')
+    };
+  }
+}
+</script>
+</body>
+</html>

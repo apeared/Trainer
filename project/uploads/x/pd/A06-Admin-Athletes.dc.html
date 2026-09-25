@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 Admin · Athlete management</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 960px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="athletes" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v223}}" unread="{{v224}}" search="{{v225}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Athletes" subtitle="312 athletes across 18 coaches"><x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="download">Export</x-import></x-import><x-import component-from-global-scope="Baseline.Banner" tone="info" title="Account data only" description="Admins can move, pause or deactivate athlete accounts. Health information, notes and training details are visible only to the athlete and their coach."></x-import><div style="display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="Baseline.SearchField" placeholder="Search athletes" style="width: 300px; display: block;"></x-import><x-import component-from-global-scope="Baseline.Select" value="all" options="{{v215}}" style="width: 200px; display: block;"></x-import><x-import component-from-global-scope="Baseline.Select" value="all" options="{{v216}}" style="width: 160px; display: block;"></x-import></div><x-import component-from-global-scope="Baseline.DataTable" selectable="{{v217}}" selected="{{v218}}" bulk-actions="{{v219}}" columns="{{v220}}" rows="{{v221}}" pagination="{{v222}}"></x-import></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "base", "section": "White label"}, "$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v215": [{"value": "all", "label": "All coaches"}], "v216": [{"value": "all", "label": "Any status"}], "v217": true, "v218": ["6", "7"], "v219": [{"label": "Move to another coach", "icon": "arrow-right"}, {"label": "Reactivate", "icon": "refresh"}, {"label": "Deactivate", "icon": "minus-circle", "destructive": true}], "v220": [{"key": "a", "label": "Athlete", "type": "person", "sortable": true}, {"key": "c", "label": "Coach"}, {"key": "p", "label": "Program"}, {"key": "s", "label": "Status", "type": "status"}, {"key": "l", "label": "Last workout"}, {"key": "x", "label": "", "type": "actions", "width": 48}], "v221": [{"id": "1", "a": {"name": "Ali Rostami", "sub": "Male · 27"}, "c": "Ali Ahmadi", "p": {"label": "Muscle Gain — 8 Weeks", "sub": "Week 4 of 8"}, "s": "active", "l": "Today", "x": ""}, {"id": "2", "a": {"name": "Reza Karimi", "sub": "Male · 31"}, "c": "Ali Ahmadi", "p": {"label": "Muscle Gain — 8 Weeks", "sub": "Week 4 of 8"}, "s": "active", "l": "Sat 19 Sep", "x": ""}, {"id": "3", "a": {"name": "Sara Moradi", "sub": "Female · 24"}, "c": "Ali Ahmadi", "p": {"label": "Fat Loss Foundations", "sub": "Week 2 of 6"}, "s": "active", "l": "Yesterday", "x": ""}, {"id": "4", "a": {"name": "Leila Farahani", "sub": "Female · 29"}, "c": "Mina Shariati", "p": {"label": "Half Marathon Base", "sub": "Week 7 of 12"}, "s": "active", "l": "Today", "x": ""}, {"id": "5", "a": {"name": "Dariush Kazemi", "sub": "Male · 35"}, "c": "Arash Ebadi", "p": null, "s": "invited", "l": "Never", "x": ""}, {"id": "6", "a": {"name": "Parisa Nouri", "sub": "Female · 22"}, "c": "Ali Ahmadi", "p": {"label": "Muscle Gain — 8 Weeks", "sub": "Paused"}, "s": "paused", "l": "2 Sep", "x": ""}, {"id": "7", "a": {"name": "Omid Bahrami", "sub": "Male · 40"}, "c": "Babak Moein", "p": null, "s": "inactive", "l": "11 Sep", "x": "", "muted": true}], "v222": {"label": "1–7 of 312", "prevDisabled": true}, "v223": ["Athletes"], "v224": true, "v225": true};
+    d.brand = this.props.brand ?? "base";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

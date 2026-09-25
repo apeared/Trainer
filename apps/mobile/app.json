@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Baseline",
+    "slug": "baseline-athlete",
+    "scheme": "baseline",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0A0A0A",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "app.baseline.athlete" },
+    "android": { "package": "app.baseline.athlete" },
+    "extra": { "supportsRTL": true, "forcesRTL": true }
+  }
+}

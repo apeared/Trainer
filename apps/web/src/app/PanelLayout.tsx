@@ -1,0 +1,40 @@
+import type { CSSProperties, ReactNode } from 'react';
+
+export interface PanelLayoutProps {
+  /** White-label theme (`data-theme`), e.g. `brand` or a coach theme. */
+  theme?: string;
+  sidebar: ReactNode;
+  topBar: ReactNode;
+  /** Modals/drawers rendered above the page. */
+  overlays?: ReactNode;
+  /** Viewport-height page without document scroll (e.g. chat); content scrolls internally. */
+  fullHeight?: boolean;
+  children?: ReactNode;
+}
+
+const rootStyle: CSSProperties = {
+  width: '100%',
+  position: 'relative',
+  background: 'var(--background)',
+  color: 'var(--text-primary)',
+  fontFamily: "'Vazirmatn',var(--font-sans)",
+  boxSizing: 'border-box',
+  display: 'flex',
+};
+
+/**
+ * Admin/Coach desktop frame: collapsible sidebar (sticky, full viewport height) + main column
+ * with the top bar and page content. Matches the frame shared by every A02–A08 / C10–C33 design.
+ */
+export function PanelLayout({ theme = 'brand', sidebar, topBar, overlays, fullHeight, children }: PanelLayoutProps) {
+  return (
+    <div data-theme={theme} dir="rtl" className="bl-panel" style={{ ...rootStyle, ...(fullHeight ? { height: '100vh', overflow: 'hidden' } : { minHeight: '100vh' }) }}>
+      <div className="bl-panel-side">{sidebar}</div>
+      <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', ...(fullHeight ? { minHeight: 0 } : null) }}>
+        {topBar}
+        {children}
+      </div>
+      {overlays}
+    </div>
+  );
+}

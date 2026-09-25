@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#0a0a0a}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="09 Coach · Login" style="width:1440px;height:960px;position:relative;overflow:hidden;background-color:#0a0a0a;background-image:linear-gradient(135deg, rgba(10,10,10,0) 0%, rgba(10,10,10,0.6) 55%, #0a0a0a 90%), repeating-linear-gradient(45deg, transparent 0 38px, rgba(255,154,31,0.45) 38px 40px);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transform:translateZ(0);">
+  <div style="width:440px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:40px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;">
+    <x-import component-from-global-scope="Baseline.BrandMark" name="Ali Fitness" initials="AF" sub="فضای کاری مربی" size="lg" hint-size="200px,48px"></x-import>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+      <h2 style="margin:0;font-size:20px;line-height:32px;font-weight:600;">ورود به فضای کاری مربی</h2>
+      <p style="margin:0;font-size:14px;line-height:24px;color:var(--text-secondary);">ورزشکاران، برنامه‌ها و پیشرفت را مدیریت کنید.</p>
+    </div>
+    <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" placeholder="name@example.com" type="email" on-change="{{ setEmail }}" error="{{ emailError }}" hint-size="100%,64px"></x-import>
+    <x-import component-from-global-scope="Baseline.TextField" label="رمز عبور" placeholder="رمز عبور خود را وارد کنید" type="password" on-change="{{ setPw }}" error="{{ pwError }}" hint-size="100%,64px"></x-import>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <x-import component-from-global-scope="Baseline.Checkbox" label="من را به خاطر بسپار" hint-size="160px,24px"></x-import>
+      <div style="flex:1;"></div>
+      <a href="#" onClick="{{ forgot }}" style="font-size:14px;line-height:22px;font-weight:500;">رمز عبور را فراموش کرده‌اید؟</a>
+    </div>
+    <x-import component-from-global-scope="Baseline.Button" variant="primary" size="lg" full-width="{{ true }}" loading="{{ loading }}" on-click="{{ signIn }}" hint-size="100%,48px">ورود</x-import>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;font-size:12px;line-height:18px;color:#a3aab5;">
+    
+    <span>·</span>
+    <a href="#" onClick="{{ privacy }}" style="color:#c9ced6;">حریم خصوصی</a>
+    <span>·</span>
+    <a href="#" onClick="{{ help }}" style="color:#c9ced6;">راهنما</a>
+    <span>·</span>
+    <a href="{{ adminHref }}" style="color:#FF9A1F;">ورود مدیر پلتفرم</a>
+  </div>
+<sc-if value="{{ fpOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="{{ fpTitle }}" description="{{ fpDesc }}" primary-label="{{ fpPrimary }}" secondary-label="{{ fpSecondary }}" on-primary="{{ fpSubmit }}" on-close="{{ fpClose }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <sc-if value="{{ fpForm }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="Baseline.TextField" label="ایمیل" type="email" input-mode="email" placeholder="name@example.com" value="{{ fpEmail }}" on-change="{{ setFpEmail }}" error="{{ fpErr }}" hint-size="100%,64px"></x-import>
+      </sc-if>
+    </x-import>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showError&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = { email: '', pw: '', tried: false, loading: false };
+  renderVals() {
+    const { email, pw, tried } = this.state;
+    const emailBad = !/^\S+@\S+\.\S+$/.test(email);
+    return {
+      brand: this.props.brand ?? 'brand',
+      loading: this.state.loading,
+      setEmail: v => this.setState({ email: v }),
+      setPw: v => this.setState({ pw: v }),
+      emailError: tried && emailBad ? 'یک ایمیل معتبر وارد کنید.' : undefined,
+      pwError: this.props.showError ? 'رمز عبور درست نیست. دوباره تلاش کنید یا آن را بازنشانی کنید.' : (tried && !pw ? 'رمز عبور را وارد کنید.' : undefined),
+      fpOpen: !!this.state.fp, fpForm: this.state.fp === 'form',
+      fpTitle: this.state.fp === 'sent' ? 'ایمیل بازیابی ارسال شد' : 'بازیابی رمز عبور',
+      fpDesc: this.state.fp === 'sent' ? 'اگر ' + this.state.fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کنید. لینک ۱ ساعت معتبر است.' : 'ایمیل حسابت را وارد کنید تا لینک ساخت رمز جدید برایتان ارسال شود.',
+      fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال لینک', fpSecondary: this.state.fp === 'sent' ? undefined : 'انصراف',
+      fpEmail: this.state.fpEmail || '', setFpEmail: v => this.setState({ fpEmail: v, fpTried: false }),
+      fpErr: this.state.fpTried && !/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim()) ? ((this.state.fpEmail || '').trim() ? 'این ایمیل معتبر نیست.' : 'ایمیل را وارد کنید.') : undefined,
+      fpSubmit: () => { if (this.state.fp === 'sent') return this.setState({ fp: null }); if (!/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim())) return this.setState({ fpTried: true }); this.setState({ fp: 'sent' }); },
+      fpClose: () => this.setState({ fp: null }),
+      forgot: e => { e.preventDefault(); this.setState({ fp: 'form', fpTried: false, fpEmail: this.state.email || '' }); },
+      privacy: e => { e.preventDefault(); window.blToast('حریم خصوصی', 'داده‌های تمرینی فقط نزد شما و ورزشکارانتان می‌ماند.'); },
+      help: e => { e.preventDefault(); window.blToast('راهنما', 'برای پشتیبانی به support@baseline.app ایمیل بزنید.'); },
+      adminHref: window.blHref ? window.blHref('login') : '#',
+      signIn: () => {
+        if (emailBad || !pw) return this.setState({ tried: true });
+        this.setState({ loading: true });
+        setTimeout(() => window.blGo('coach:dashboard'), 700);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

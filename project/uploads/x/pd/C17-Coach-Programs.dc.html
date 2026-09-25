@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>17 Coach · Program list</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1440px; height: 1000px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 248px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="programs" counts="{{v396}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v397}}" unread="{{v398}}" search="{{v399}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Programs" subtitle="9 templates · 21 athlete copies"><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus">Create program</x-import></x-import><x-import component-from-global-scope="Baseline.Tabs" value="t" tabs="{{v393}}"></x-import><div style="display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="Baseline.SearchField" placeholder="Search programs" style="width: 300px; display: block;"></x-import><x-import component-from-global-scope="Baseline.Select" value="all" options="{{v394}}" style="width: 180px; display: block;"></x-import><div style="flex: 1;"></div><div style="display: flex; gap: 6px; align-items: center;"><x-import component-from-global-scope="Baseline.Badge" tone="neutral" icon="layers" size="sm">Template</x-import><p class="caption" style="margin: 0;color: var(--text-muted);">reusable master</p><x-import component-from-global-scope="Baseline.Badge" tone="info" icon="link" size="sm">Athlete copy</x-import><p class="caption" style="margin: 0;color: var(--text-muted);">independent per athlete</p><x-import component-from-global-scope="Baseline.Badge" tone="brand" icon="git-branch" size="sm">Customized</x-import><p class="caption" style="margin: 0;color: var(--text-muted);">edited for one athlete</p></div></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.ProgramCard" name="Muscle Gain — 8 Weeks" goal="Hypertrophy · 4 sessions a week" kind="template" version="v3" weeks="8 weeks" frequency="4 / week" sport="Fitness" assigned="Assigned to 12" updated="Updated 14 Sep" selected="{{v395}}"></x-import><x-import component-from-global-scope="Baseline.ProgramCard" name="Fat Loss Foundations" goal="Conditioning + strength · 3 sessions" kind="template" version="v2" weeks="6 weeks" frequency="3 / week" sport="Fitness" assigned="Assigned to 5" updated="Updated 2 Sep"></x-import><x-import component-from-global-scope="Baseline.ProgramCard" name="Strength Block A" goal="Low-rep strength on main lifts" kind="template" version="v1" weeks="6 weeks" frequency="4 / week" sport="Fitness" assigned="Assigned to 2" updated="Updated 30 Jul"></x-import><x-import component-from-global-scope="Baseline.ProgramCard" name="Foundations — 4 Weeks" goal="New lifters · technique first" kind="template" version="v4" weeks="4 weeks" frequency="3 / week" sport="Fitness" assigned="Assigned to 2" updated="Updated 1 Sep"></x-import><x-import component-from-global-scope="Baseline.ProgramCard" name="Deload Week" goal="Reduced volume, same movements" kind="template" version="v1" weeks="1 week" frequency="3 / week" sport="Fitness" assigned="Not assigned" updated="Updated 12 Jun"></x-import><x-import component-from-global-scope="Baseline.ProgramCard" name="Hypertrophy — Upper / Lower" goal="Draft · 2 weeks built" kind="template" version="draft" weeks="10 weeks" frequency="4 / week" sport="Fitness" assigned="Not assigned" updated="Edited yesterday"></x-import></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v393": [{"id": "t", "label": "Templates", "count": 9}, {"id": "c", "label": "Athlete copies", "count": 21}, {"id": "d", "label": "Drafts", "count": 2}, {"id": "a", "label": "Archived"}], "v394": [{"value": "all", "label": "All goals"}], "v395": true, "v396": {"athletes": 24}, "v397": ["Programs"], "v398": true, "v399": true};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="07 Admin · Branding" style="width:1440px;min-height:960px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);box-sizing:border-box;display:flex;--font-sans:'Vazirmatn',system-ui,sans-serif;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="admin" active="coaches" brand-sub="مدیریت پلتفرم" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" search-placeholder="جستجوی مربی، ورزشکار" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" title="{{ pageTitle }}" subtitle="مرحله ۲ از ۳ · ظاهر اپ ورزشکار و فضای کاری مربی" back="مربیان" back-to="admin:coaches" hint-size="100%,80px"></x-import>
+      <x-import component-from-global-scope="Baseline.StepIndicator" current="{{ step }}" steps="{{ steps }}" hint-size="100%,40px"></x-import>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;">
+        <div style="min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <x-import component-from-global-scope="Baseline.FileUpload" label="لوگو" optional="{{ true }}" state="{{ logoState }}" file-name="{{ logoName }}" file-meta="{{ logoMeta }}" preview-initials="{{ initials }}" preview-src="{{ logoSrc }}" hint="SVG یا PNG مربعی، حداقل ۵۱۲ پیکسل · حداکثر ۲ مگابایت" on-remove="{{ removeLogo }}" on-replace="{{ uploadLogo }}" on-browse="{{ uploadLogo }}" hint-size="100%,96px"></x-import>
+            <sc-if value="{{ noLogo }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-sunken);">
+                <x-import component-from-global-scope="Baseline.BrandMark" initials="{{ initials }}" variant="mark" size="sm" hint-size="32px,32px"></x-import>
+                <span style="font-size:12px;line-height:18px;color:var(--text-secondary);">لوگوی پیش‌فرض: حروف اول نام اپ روی رنگ اصلی. هر زمان می‌توانید لوگوی اختصاصی بارگذاری کنید.</span>
+              </div>
+            </sc-if>
+            <input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none;">
+          </div>
+          <x-import component-from-global-scope="Baseline.TextField" label="نام اپ" value="Kova Athletics" placeholder="مثلاً Kova Athletics" on-change="{{ setName }}" error="{{ nameErr }}" hint="حداکثر ۲۴ نویسه. زیر لوگو و در صفحه ورود نمایش داده می‌شود." hint-size="100%,84px"></x-import>
+          <x-import component-from-global-scope="Baseline.BrandColorField" label="رنگ اصلی" value="#F5C400" on-change="{{ setPrimary }}" checks="{{ primaryChecks }}" hint-size="100%,140px"></x-import>
+          <sc-if value="{{ autoFixed }}" hint-placeholder-val="{{ true }}">
+            <x-import component-from-global-scope="Baseline.Banner" tone="info" title="اصلاح خودکار" description="رنگ اصلی روی دکمه‌ها و لوگو باقی می‌ماند. متن‌ها و خطوط از سایه تیره‌تر استفاده می‌کنند تا همه صفحه‌ها خوانا بمانند. مربی لازم نیست کاری انجام دهد." hint-size="100%,88px"></x-import>
+          </sc-if>
+          <x-import component-from-global-scope="Baseline.BrandColorField" label="رنگ ثانویه" value="#1C1C1E" on-change="{{ setSecondary }}" checks="{{ secondaryChecks }}" hint-size="100%,96px"></x-import>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;">
+            <x-import component-from-global-scope="Baseline.Button" variant="ghost" icon="arrow-right" to="admin:create-coach" hint-size="90px,40px">بازگشت</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="secondary" on-click="{{ reset }}" hint-size="120px,40px">بازنشانی رنگ‌ها</x-import>
+            <x-import component-from-global-scope="Baseline.Button" variant="primary" icon-right="arrow-left" loading="{{ saving }}" on-click="{{ finish }}" hint-size="160px,40px">ادامه به بازبینی</x-import>
+          </div>
+        </div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;gap:16px;align-items:center;justify-content:space-between;">
+            <h3 style="margin:0;font-size:16px;line-height:24px;font-weight:600;">پیش‌نمایش زنده</h3>
+            <x-import component-from-global-scope="Baseline.SegmentedControl" options="{{ views }}" value="app" on-change="{{ setView }}" size="sm" hint-size="200px,32px"></x-import>
+          </div>
+          <div data-theme="kova" style="display:flex;justify-content:center;padding:24px;background:var(--surface-sunken);border-radius:var(--radius-md);--brand-primary:{{ primary }};--brand-primary-hover:{{ primary }};--brand-primary-pressed:{{ primary }};--on-brand-primary:{{ onPrimary }};--brand-primary-text:{{ primaryText }};--brand-secondary:{{ secondary }};--brand-secondary-text:{{ secondary }};--focus-ring:{{ primaryText }};">
+            <sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
+              <div style="width:360px;border:1px solid var(--border);border-radius:24px;overflow:hidden;background:var(--background);box-shadow:var(--shadow-2);display:flex;flex-direction:column;">
+                <x-import component-from-global-scope="Baseline.MobileHeader" brand="{{ appName }}" brand-initials="{{ initials }}" brand-src="{{ logoSrc }}" large="{{ true }}" eyebrow="سه‌شنبه، ۱ مهر" title="صبح بخیر، ندا" actions="{{ actions }}" hint-size="100%,120px" style="display:block;"></x-import>
+                <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;">
+                  <x-import component-from-global-scope="Baseline.WorkoutCard" variant="hero" eyebrow="تمرین امروز" title="پایین‌تنه B" subtitle="هفته ۲ · روز ۳" exercises="{{ ex }}" status="not-started" sets-done="{{ zero }}" sets-total="{{ total }}" cta-label="شروع تمرین" on-cta="{{ ctaPreview }}" hint-size="100%,200px"></x-import>
+                  <x-import component-from-global-scope="Baseline.Tabs" variant="pill" value="a" tabs="{{ pillTabs }}" hint-size="100%,36px"></x-import>
+                </div>
+                <x-import component-from-global-scope="Baseline.BottomNav" active="home" hint-size="100%,64px" style="display:block;"></x-import>
+              </div>
+            </sc-if>
+            <sc-if value="{{ isWeb }}" hint-placeholder-val="{{ false }}">
+              <div style="width:100%;height:470px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--background);box-shadow:var(--shadow-2);display:flex;">
+                <div style="width:190px;flex-shrink:0;height:100%;overflow:hidden;">
+                  <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="dashboard" brand-name="{{ appName }}" brand-initials="{{ initials }}" brand-src="{{ logoSrc }}" brand-sub="فضای کاری مربی" user="{{ coachUser }}" hint-size="190px,100%" style="display:block;height:100%;"></x-import>
+                </div>
+                <div style="flex:1 1 0;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px;">
+                  <h4 style="margin:0;font-size:18px;line-height:28px;font-weight:600;">سلام، کاوه</h4>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                    <x-import component-from-global-scope="Baseline.MetricCard" label="ورزشکاران فعال" value="۰" caption="هنوز کسی دعوت نشده" icon="users" hint-size="100%,100px"></x-import>
+                    <x-import component-from-global-scope="Baseline.MetricCard" label="برنامه‌ها" value="۰" caption="اولین برنامه را بسازید" icon="clipboard" hint-size="100%,100px"></x-import>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="plus" size="sm" on-click="{{ ctaPreview }}" hint-size="120px,32px">دعوت ورزشکار</x-import>
+                    <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="sm" on-click="{{ ctaPreview }}" hint-size="120px,32px">ساخت برنامه</x-import>
+                  </div>
+                  <x-import component-from-global-scope="Baseline.Tabs" value="w" tabs="{{ webTabs }}" hint-size="100%,40px"></x-import>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+          <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">پیش‌نمایش از تم اصلاح‌شده استفاده می‌کند. رنگ نمودارها و وضعیت‌ها هرگز با برند تغییر نمی‌کند.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { primary: '#F5C400', secondary: '#1C1C1E', name: 'Kova Athletics', logo: 'idle', logoSrc: null, logoName: '', logoMeta: '', view: 'app', saving: false, rk: 0 };
+  fileRef = React.createRef();
+  lum(hex) {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  ratio(a, b) { const x = this.lum(a), y = this.lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  darken(hex, target) {
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    for (let k = 0; k < 40 && this.ratio('#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), '#FFFFFF') < target; k++) { r = Math.round(r * 0.93); g = Math.round(g * 0.93); b = Math.round(b * 0.93); }
+    return ('#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')).toUpperCase();
+  }
+  renderVals() {
+    const { primary, secondary, name, logo, view, saving } = this.state;
+    const fa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const r = n => n.toFixed(2).replace(/\.?0+$/, '') + ':1';
+    const whiteR = this.ratio(primary, '#FFFFFF'), inkR = this.ratio(primary, '#111418');
+    const whiteOk = whiteR >= 4.5;
+    const onPrimary = whiteOk ? '#FFFFFF' : '#111418';
+    const textOk = this.ratio(primary, '#FFFFFF') >= 4.5;
+    const primaryText = textOk ? primary : this.darken(primary, 4.5);
+    const initials = (name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2) || 'A').toUpperCase();
+    const primaryChecks = whiteOk
+      ? [{ label: 'متن سفید روی این رنگ', ratio: r(whiteR), status: 'pass' }, { label: 'لینک‌ها، تب‌ها و فوکوس', ratio: r(whiteR), status: 'pass' }]
+      : [
+          { label: 'متن سفید روی این رنگ', ratio: r(whiteR), status: 'fail' },
+          { label: 'متن دکمه به جوهری #111418 تغییر کرد', ratio: r(inkR), status: 'fixed' },
+          { label: 'لینک‌ها، تب‌ها و فوکوس به ' + primaryText + ' تیره شدند', ratio: r(this.ratio(primaryText, '#FFFFFF')), status: 'fixed' }
+        ];
+    const secR = this.ratio(secondary, '#FFFFFF');
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      coachUser: { name: 'کاوه نیک‌پور', role: 'سرمربی' },
+      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, { label: 'مربی جدید', to: 'admin:create-coach' }, 'برندینگ'],
+      pageTitle: 'برندینگ · ' + (name.trim() || 'بدون نام'),
+      step: 2,
+      steps: ['حساب', 'برندینگ', 'بازبینی و فعال‌سازی'],
+      logoState: logo, initials, appName: name.trim() || 'بدون نام', noLogo: logo !== 'done',
+      logoSrc: logo === 'done' ? this.state.logoSrc : undefined, logoName: this.state.logoName, logoMeta: this.state.logoMeta, fileRef: this.fileRef,
+      onFile: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 2 * 1024 * 1024) return window.blToast('حجم فایل زیاد است', 'حداکثر ۲ مگابایت', 'error');
+        this.setState({ logo: 'uploading' }); const rd = new FileReader(); rd.onload = () => { const kb = Math.max(1, Math.round(f.size / 1024)); this.setState({ logo: 'done', logoSrc: rd.result, logoName: f.name, logoMeta: (f.type.split('/')[1] || '').replace('svg+xml', 'SVG').toUpperCase() + ' · ' + fa(kb) + ' KB' }); window.blToast('لوگو بارگذاری شد'); }; rd.readAsDataURL(f); },
+      removeLogo: () => { this.setState({ logo: 'idle', logoSrc: null }); window.blToast('لوگو حذف شد', 'لوگوی پیش‌فرض (حروف اول نام اپ) استفاده می‌شود.'); },
+      uploadLogo: () => this.fileRef.current && this.fileRef.current.click(),
+      setName: v => this.setState({ name: v.slice(0, 24) }),
+      nameErr: name.trim() ? undefined : 'نام اپ را وارد کنید.',
+      setPrimary: v => this.setState({ primary: v.toUpperCase() }),
+      setSecondary: v => this.setState({ secondary: v.toUpperCase() }),
+      primary, secondary, onPrimary, primaryText,
+      primaryChecks, autoFixed: !whiteOk,
+      secondaryChecks: [{ label: 'فقط به‌عنوان نوار تأکیدی', ratio: r(secR), status: secR >= 3 ? 'pass' : 'fixed' }],
+      reset: () => { window.location.reload(); },
+      views: [{ value: 'app', label: 'اپ ورزشکار' }, { value: 'web', label: 'وب مربی' }],
+      setView: v => this.setState({ view: v }),
+      isApp: view === 'app', isWeb: view === 'web',
+      actions: [{ icon: 'chat', label: 'گفتگو', locked: true }],
+      ex: 5, zero: 0, total: 17,
+      pillTabs: [{ id: 'a', label: 'این هفته' }, { id: 'b', label: 'رکوردها' }],
+      webTabs: [{ id: 'w', label: 'این هفته' }, { id: 'n', label: 'نیاز به توجه' }, { id: 'p', label: 'رکوردها' }],
+      ctaPreview: () => window.blToast('این فقط پیش‌نمایش است', 'دکمه‌ها در اپ واقعی مربی فعال می‌شوند.'),
+      saving,
+      finish: () => {
+        if (!name.trim()) return window.blToast('نام اپ خالی است', 'قبل از ادامه، نام اپ را وارد کنید.', 'error');
+        this.setState({ saving: true });
+        setTimeout(() => window.blGo('admin:coach', { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary + ' · مربی آماده فعال‌سازی است.' }), 600);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

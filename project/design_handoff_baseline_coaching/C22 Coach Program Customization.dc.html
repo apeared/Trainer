@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="22 Coach · Program customization" style="width:1440px;min-height:1040px;position:relative;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;">
+  <div style="flex-shrink:0;align-self:stretch;">
+    <x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="athletes" brand-name="Ali Fitness" brand-initials="AF" brand-sub="فضای کاری مربی" counts="{{ counts }}" user="{{ user }}" hint-size="248px,100%" style="display:block;height:100%;"></x-import>
+  </div>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;">
+    <x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{ crumbs }}" unread="{{ true }}" search="{{ true }}" hint-size="100%,56px" style="display:block;"></x-import>
+    <div style="flex:1 1 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;">
+      <x-import component-from-global-scope="Baseline.PageHeader" back="امیر حسینی" back-to="coach:athlete" avatar="امیر حسینی" title="برنامه امیر حسینی" subtitle="عضله‌سازی — ۸ هفته · کپی از قالب v3 در ۱۰ شهریور" badges="{{ badges }}" hint-size="100%,96px">
+        <x-import component-from-global-scope="Baseline.Button" variant="secondary" icon="layers" on-click="{{ toggleCompare }}" hint-size="150px,40px">{{ compareLabel }}</x-import>
+        <x-import component-from-global-scope="Baseline.Button" variant="primary" icon="save" disabled="{{ clean }}" loading="{{ saving }}" on-click="{{ save }}" hint-size="130px,40px">ذخیره تغییرات</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Baseline.Banner" tone="info" title="فقط نسخه امیر را ویرایش می‌کنید" description="قالب و ۱۱ ورزشکار دیگر روی آن تحت تأثیر قرار نمی‌گیرند. علی رستمی و رضا کریمی پرس سینه را همچنان با ۶۰ کیلوگرم انجام می‌دهند." hint-size="100%,72px"></x-import>
+      <div style="min-width:0;overflow-x:auto;">
+        <x-import component-from-global-scope="Baseline.Tabs" variant="pill" value="{{ weekId }}" tabs="{{ weekTabs }}" on-change="{{ pickWeek }}" hint-size="600px,36px"></x-import>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="2">
+          <section style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;min-width:0;">
+            <header style="padding:12px 12px 8px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:column;">
+              <span style="font-size:12px;line-height:16px;color:var(--text-muted);">{{ d.label }}</span>
+              <span style="font-size:15px;line-height:22px;font-weight:600;">{{ d.focus }}</span>
+            </header>
+            <ol style="list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:6px;">
+              <sc-for list="{{ d.ex }}" as="e" hint-placeholder-count="4">
+                <li style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid {{ e.border }};border-radius:var(--radius-sm);background:{{ e.bg }};">
+                  <div style="display:flex;gap:8px;align-items:center;min-width:0;">
+                    <span style="width:20px;height:20px;flex-shrink:0;border-radius:4px;background:var(--brand-primary-subtle);color:var(--brand-primary-text);font:600 11px/20px 'IBM Plex Mono',monospace;text-align:center;">{{ e.code }}</span>
+                    <span style="font-size:13px;line-height:20px;font-weight:500;flex:1;min-width:0;">{{ e.name }}</span>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;height:26px;border:1px solid {{ e.setBorder }};border-radius:6px;background:var(--surface);overflow:hidden;">
+                      <button type="button" onClick="{{ e.setsDec }}" aria-label="کاهش ست" style="width:24px;height:100%;border:0;background:var(--surface-sunken);color:var(--text-primary);cursor:pointer;font:600 14px/1 'Vazirmatn',sans-serif;" style-hover="background:var(--border-subtle);">−</button>
+                      <span style="min-width:40px;padding:0 4px;text-align:center;font:500 12px/1 'Vazirmatn',sans-serif;">{{ e.setsLabel }}</span>
+                      <button type="button" onClick="{{ e.setsInc }}" aria-label="افزایش ست" style="width:24px;height:100%;border:0;background:var(--surface-sunken);color:var(--text-primary);cursor:pointer;font:600 14px/1 'Vazirmatn',sans-serif;" style-hover="background:var(--border-subtle);">+</button>
+                    </div>
+                    <span style="font-size:11px;line-height:16px;color:var(--text-muted);">×</span>
+                    <div style="display:flex;align-items:center;height:26px;border:1px solid {{ e.repBorder }};border-radius:6px;padding:0 6px;gap:4px;background:var(--surface);width:88px;">
+                      <input value="{{ e.reps }}" onChange="{{ e.setReps }}" aria-label="تکرار" placeholder="۱۰" style="border:0;outline:none;width:100%;min-width:0;background:transparent;font:500 12px/1 'Vazirmatn',sans-serif;text-align:center;color:var(--text-primary);"></input>
+                      <span style="font-size:11px;color:var(--text-muted);">تکرار</span>
+                    </div>
+                    <div style="display:flex;align-items:center;height:26px;border:1px solid var(--border);border-radius:6px;padding:0 6px;gap:4px;background:var(--surface);width:84px;">
+                      <input value="{{ e.load }}" onChange="{{ e.setLoad }}" inputMode="decimal" dir="ltr" aria-label="وزنه" style="border:0;outline:none;width:100%;min-width:0;background:transparent;font:500 13px/1 'Vazirmatn',sans-serif;text-align:right;color:var(--text-primary);"></input>
+                      <span style="font-size:11px;color:var(--text-muted);">kg</span>
+                    </div>
+                    <sc-if value="{{ e.showFrom }}" hint-placeholder-val="{{ false }}">
+                      <span dir="rtl" style="unicode-bidi:isolate;font-size:11px;line-height:16px;color:var(--text-muted);">قالب: <span dir="ltr" style="unicode-bidi:isolate;text-decoration:{{ e.strike }};">{{ e.tpl }} kg</span></span>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ e.changed }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size:11px;line-height:16px;color:var(--brand-primary-text);font-weight:500;">فقط برای این ورزشکار تغییر کرده</span>
+                  </sc-if>
+                </li>
+              </sc-for>
+            </ol>
+            <footer style="padding:4px 12px 12px;font-size:12px;line-height:18px;color:var(--text-muted);">{{ d.summary }}</footer>
+          </section>
+        </sc-for>
+        <div style="grid-column:span 2;min-width:0;display:flex;flex-direction:column;gap:16px;">
+          <x-import component-from-global-scope="Baseline.Card" title="تغییرات نسبت به قالب" subtitle="{{ changesSub }}" action-label="{{ revertAllLabel }}" on-action="{{ revertAll }}" padding="none" hint-size="100%,160px">
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <sc-for list="{{ changes }}" as="c" hint-placeholder-count="2">
+                <div style="display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border-subtle);">
+                  <span style="width:32px;height:32px;flex-shrink:0;border-radius:8px;background:var(--brand-primary-subtle);color:var(--brand-primary-text);display:flex;align-items:center;justify-content:center;font-size:14px;">⑂</span>
+                  <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+                    <span style="font-size:14px;line-height:22px;font-weight:500;">{{ c.title }}</span>
+                    <span dir="rtl" style="unicode-bidi:isolate;font-size:12px;line-height:18px;color:var(--text-muted);">{{ c.sub }}</span>
+                  </div>
+                  <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" icon="undo" on-click="{{ c.revert }}" hint-size="80px,32px">برگرداندن</x-import>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noChanges }}" hint-placeholder-val="{{ false }}">
+                <p style="margin:0;padding:16px;border-top:1px solid var(--border-subtle);font-size:13px;line-height:20px;color:var(--text-muted);">این هفته با قالب یکسان است.</p>
+              </sc-if>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="Baseline.Card" title="زمینه" hint-size="100%,160px">
+            <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+              <x-import component-from-global-scope="Baseline.ValueDisplay" label="1RM پرس سینه امیر" value="۸۵" unit="kg" layout="row" hint-size="100%,28px"></x-import>
+              <x-import component-from-global-scope="Baseline.ValueDisplay" label="وزنه کاری پیشنهادی (۷۰–۷۵٪)" value="۶۰–۶۴" unit="kg" layout="row" hint-size="100%,28px"></x-import>
+              <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);text-wrap:pretty;">{{ contextNote }}</p>
+              <div style="display:flex;gap:8px;">
+                <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="sm" on-click="{{ applySuggest }}" hint-size="180px,32px">اعمال ۷۵ kg برای هفته بعد</x-import>
+                <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" to="coach:strength" hint-size="120px,32px">تحلیل قدرت</x-import>
+              </div>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1040},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  state = { w: 3, edits: { '3|0|0': '80', '3|0|1': '26' }, saved: { '3|0|0': '80', '3|0|1': '26' }, compare: false, saving: false };
+  renderVals() {
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+    const toEn = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫', '.');
+    const { w, edits, saved, compare, saving } = this.state;
+    const sets = this.state.sets || {}, savedSets = this.state.savedSets || {}, reps = this.state.reps || {}, savedReps = this.state.savedReps || {};
+    const TPL = [
+      { label: 'شنبه · روز ۱', focus: 'سینه + پشت بازو', ex: [['پرس سینه هالتر', '۴ × ۸–۱۰', '60'], ['پرس بالاسینه دمبل', '۴ × ۱۰', '22'], ['قفسه سینه کابل', '۳ × ۱۲', '12'], ['پشت بازو سیم‌کش', '۴ × ۱۲', '25']] },
+      { label: 'یکشنبه · روز ۲', focus: 'پشت + جلو بازو', ex: [['لت پول‌داون', '۴ × ۱۰', '55'], ['زیربغل هالتر', '۴ × ۸', '60'], ['جلو بازو هالتر EZ', '۳ × ۱۰', '25']] }
+    ];
+    const inc = i => i * 2.5;
+    const tplLoad = (wi, raw) => String(+raw + (raw >= 20 ? inc(wi) : 0));
+    const key = (wi, di, ei) => wi + '|' + di + '|' + ei;
+    const valOf = (wi, di, ei) => { const k = key(wi, di, ei); return edits[k] != null ? toEn(edits[k]) : tplLoad(wi, TPL[di].ex[ei][2]); };
+    const allChanges = [];
+    Object.keys(edits).forEach(k => { const [wi, di, ei] = k.split('|').map(Number); const t = tplLoad(wi, TPL[di].ex[ei][2]); const v = toEn(edits[k]); if (v !== '' && +v !== +t) allChanges.push({ k, wi, di, ei, t, v }); });
+    const tplSets = (di, ei) => +toEn(TPL[di].ex[ei][1].split(' × ')[0]);
+    Object.keys(sets).forEach(k => { const [wi, di, ei] = k.split('|').map(Number); const t = tplSets(di, ei); if (sets[k] !== t) allChanges.push({ k, set: true, wi, di, ei, t, v: sets[k] }); });
+    const tplReps = (di, ei) => TPL[di].ex[ei][1].split(' × ')[1];
+    Object.keys(reps).forEach(k => { const [wi, di, ei] = k.split('|').map(Number); const t = tplReps(di, ei); if (reps[k].trim() && reps[k].trim() !== t) allChanges.push({ k, rep: true, wi, di, ei, t, v: reps[k].trim() }); });
+    const weekChanges = allChanges.filter(c => c.wi === w);
+    const dirty = JSON.stringify(edits) !== JSON.stringify(saved) || JSON.stringify(sets) !== JSON.stringify(savedSets) || JSON.stringify(reps) !== JSON.stringify(savedReps);
+    const revert = (k, isSet, isRep) => { if (isRep) { const n = { ...reps }; delete n[k]; return this.setState({ reps: n }); } if (isSet) { const n = { ...sets }; delete n[k]; return this.setState({ sets: n }); } const n = { ...edits }; delete n[k]; this.setState({ edits: n }); };
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: { name: 'علی احمدی', role: 'سرمربی' },
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'امیر حسینی', to: 'coach:athlete' }, 'برنامه'],
+      badges: [{ label: 'شخصی‌سازی‌شده، ' + fa(allChanges.length) + ' تغییر', tone: 'brand', icon: 'git-branch' }, ...(dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [])],
+      compareLabel: compare ? 'پنهان کردن مقایسه' : 'مقایسه با قالب',
+      toggleCompare: () => this.setState({ compare: !compare }),
+      clean: !dirty, saving,
+      save: () => { this.setState({ saving: true }); setTimeout(() => { this.setState({ saving: false, saved: edits, savedSets: sets, savedReps: reps }); window.blToast('تغییرات ذخیره شد', 'امیر از جلسه بعد وزنه‌های جدید را می‌بیند.'); }, 500); },
+      weekId: 'w' + w,
+      weekTabs: Array.from({ length: 8 }, (_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1), count: allChanges.some(c => c.wi === i) ? '•' : undefined })),
+      pickWeek: id => this.setState({ w: +id.slice(1) }),
+      days: TPL.map((d, di) => {
+        const exs = d.ex.map((e, ei) => {
+          const t = tplLoad(w, e[2]), v = valOf(w, di, ei), loadChanged = v !== '' && +v !== +t;
+          const sk = key(w, di, ei), ts = tplSets(di, ei), sv = sets[sk] != null ? sets[sk] : ts, setChanged = sv !== ts, rv = reps[sk] != null ? reps[sk] : tplReps(di, ei), repChanged = !!rv.trim() && rv.trim() !== tplReps(di, ei), changed = loadChanged || setChanged || repChanged;
+          const setTo = n => { n = Math.max(1, Math.min(10, n)); const m = { ...sets }; if (n === ts) delete m[sk]; else m[sk] = n; this.setState({ sets: m }); };
+          const [ss, rr] = e[1].split(' × '); return { code: String.fromCharCode(65 + ei), name: e[0], setsLabel: fa(sv) + ' ست', reps: rv, repBorder: repChanged ? 'var(--brand-primary)' : 'var(--border)', setReps: ev => this.setState({ reps: { ...reps, [sk]: ev.target.value } }), setBorder: setChanged ? 'var(--brand-primary)' : 'var(--border)', setsDec: () => setTo(sv - 1), setsInc: () => setTo(sv + 1), load: fa(v), tpl: fa(t), changed, loadChanged, showFrom: compare,
+            strike: loadChanged ? 'line-through' : 'none', border: changed ? 'var(--brand-primary)' : 'var(--border-subtle)', bg: changed ? 'var(--brand-primary-subtle)' : 'var(--surface)',
+            setLoad: ev => this.setState({ edits: { ...edits, [key(w, di, ei)]: ev.target.value } }) };
+        });
+        const n = exs.filter(x => x.changed).length;
+        return { label: d.label, focus: d.focus, ex: exs, summary: n ? fa(n) + ' تغییر نسبت به قالب' : 'مطابق قالب' };
+      }),
+      changesSub: 'هفته ' + fa(w + 1) + ': ' + fa(weekChanges.length) + ' مورد — کل برنامه: ' + fa(allChanges.length) + ' مورد',
+      revertAllLabel: weekChanges.length ? 'برگرداندن همه' : '',
+      revertAll: () => { const n = { ...edits }, m = { ...sets }, r = { ...reps }; weekChanges.forEach(c => c.rep ? delete r[c.k] : c.set ? delete m[c.k] : delete n[c.k]); this.setState({ edits: n, sets: m, reps: r }); window.blToast('تغییرات هفته ' + fa(w + 1) + ' برگردانده شد'); },
+      noChanges: weekChanges.length === 0,
+      changes: weekChanges.map(c => ({ title: TPL[c.di].ex[c.ei][0] + '، هفته ' + fa(c.wi + 1) + '، روز ' + fa(c.di + 1), sub: c.rep ? 'تکرار از ' + c.t + ' به ' + c.v : c.set ? 'ست از ' + fa(c.t) + ' به ' + fa(c.v) : 'وزنه از ' + fa(c.t) + ' kg به ' + fa(c.v) + ' kg', revert: () => revert(c.k, c.set, c.rep) })),
+      contextNote: 'روند 1RM تخمینی در ۳ هفته ۶٪− بوده است. نگه داشتن وزنه روی ۷۵ kg در هفته بعد پیشنهاد می‌شود.',
+      applySuggest: () => { if (w >= 7) return; this.setState({ edits: { ...edits, [key(w + 1, 0, 0)]: '75' }, w: w + 1 }); window.blToast('۷۵ kg برای هفته ' + fa(w + 2) + ' اعمال شد', 'پرس سینه · روز ۱'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

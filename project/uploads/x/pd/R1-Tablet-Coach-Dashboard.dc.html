@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Responsive · Coach dashboard · tablet 1024</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 1024px; height: 1260px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; width: 100%%; height: 100%%;"><div style="width: 72px; flex-shrink: 0; height: 100%;"><x-import component-from-global-scope="Baseline.Sidebar" app="coach" active="dashboard" collapsed="{{v848}}" counts="{{v849}}" style="display: block; height: 100%;"></x-import></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; height: 100%;"><x-import component-from-global-scope="Baseline.TopBar" breadcrumbs="{{v850}}" unread="{{v851}}" search="{{v852}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 24px; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;"><x-import component-from-global-scope="Baseline.PageHeader" title="Good morning, Ali" subtitle="Tue 22 Sep · 14 workouts today"><x-import component-from-global-scope="Baseline.Button" variant="primary" icon="clipboard">Create program</x-import></x-import><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;"><x-import component-from-global-scope="Baseline.MetricCard" label="Total athletes" value="24" caption="1 invitation pending" icon="users"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Active athletes" value="21" caption="last 7 days" icon="activity"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Today&#x27;s workouts" value="9" unit="/ 14" caption="completed so far" icon="dumbbell"></x-import><x-import component-from-global-scope="Baseline.MetricCard" label="Completion, 30 days" value="93" unit="%" delta="{{v846}}" caption="vs previous 30 days"></x-import></div><x-import component-from-global-scope="Baseline.Card" title="Needs your attention" action-label="All"><div style="display: flex; flex-direction: column; gap: 0px; min-width: 0;"><x-import component-from-global-scope="Baseline.AttentionItem" name="Reza Karimi" kind="missed" reason="Workout missed" detail="Lower Body A · Mon 21 Sep" time="1 d" action-label="Open"></x-import><x-import component-from-global-scope="Baseline.AttentionItem" name="Amir Hosseini" kind="down" reason="Performance down" detail="Bench e1RM −6% over 3 weeks" time="3 h" action-label="Open"></x-import><x-import component-from-global-scope="Baseline.AttentionItem" name="Sara Moradi" kind="soreness" reason="High soreness" detail="8/10 on Mon and Tue" time="5 h" action-label="Open"></x-import><x-import component-from-global-scope="Baseline.AttentionItem" name="Ali Rostami" kind="pr" reason="New personal record" detail="Bench 8RM · 67.5 kg" time="25 min" action-label="View"></x-import></div></x-import><x-import component-from-global-scope="Baseline.Card" title="Today&#x27;s workouts"><x-import component-from-global-scope="Baseline.StatusBreakdown" items="{{v847}}"></x-import></x-import></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 1024, "height": 1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v846": 4.1, "v847": [{"status": "completed", "value": 9}, {"status": "partial", "value": 2}, {"status": "missed", "value": 1}, {"status": "not-started", "value": 2}], "v848": true, "v849": {"athletes": 24}, "v850": ["Dashboard"], "v851": true, "v852": false};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>

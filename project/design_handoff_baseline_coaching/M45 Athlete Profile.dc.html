@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/routes.js"></script>
+<script src="ds/baseline/components/bundle.js"></script>
+<style>body{margin:0;background:#f5f6f8}a{color:var(--brand-primary-text);text-decoration:none}a:hover{text-decoration:underline}</style>
+</helmet>
+<div data-theme="{{ brand }}" dir="rtl" data-screen-label="45 Athlete · Profile" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--background);color:var(--text-primary);font-family:'Vazirmatn',var(--font-sans);--font-sans:'Vazirmatn',system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;transform:translateZ(0);">
+  <x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{ true }}" title="پروفایل" hint-size="100%,100px" style="display:block;"></x-import>
+  <div style="flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;gap:14px;align-items:center;">
+      <sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="Baseline.Avatar" name="علی رستمی" size="xl" hint-size="64px,64px"></x-import>
+      </sc-if>
+      <sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}">
+        {{ photoImg }}
+      </sc-if>
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+        <span style="font-size:18px;line-height:28px;font-weight:700;">علی رستمی</span>
+        <span style="font-size:13px;line-height:20px;color:var(--text-secondary);">۲۷ سال · ۱۸۱ cm · عضله‌سازی</span>
+        <span style="font-size:12px;line-height:18px;color:var(--text-muted);">مربی: علی احمدی</span>
+      </div>
+    </div>
+    <div style="border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);">
+      <x-import component-from-global-scope="Baseline.ListRow" icon="user" title="اطلاعات شخصی" subtitle="عکس، نام، تاریخ تولد، شماره تلفن" on-click="{{ personal }}" hint-size="100%,60px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="shield" title="پروفایل سلامت" subtitle="خصوصی · فقط مربی می‌بیند" to="m:health" hint-size="100%,60px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="ruler" title="اندازه‌گیری بدن" subtitle="هر هفته، جمعه‌ها" to="m:measure" hint-size="100%,60px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="clipboard" title="برنامه من" subtitle="عضله‌سازی ۸ هفته · هفته ۴ از ۸" to="m:workout" hint-size="100%,60px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="chat" title="گفتگو با مربی" to="m:chat" hint-size="100%,60px"></x-import>
+    </div>
+    <div style="border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);">
+      <div style="padding:12px 14px;">
+        <x-import component-from-global-scope="Baseline.Switch" label="اعلان‌ها" description="یادآوری تمرین، چک‌این صبح و اندازه‌گیری" checked="{{ notif }}" on-change="{{ setNotif }}" hint-size="100%,48px"></x-import>
+      </div>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="scale" title="واحدها" value="{{ unitsLabel }}" on-click="{{ toggleUnits }}" hint-size="100%,56px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="help" title="راهنما و حریم خصوصی" on-click="{{ help }}" hint-size="100%,56px"></x-import>
+      <x-import component-from-global-scope="Baseline.ListRow" icon="log-out" title="خروج از حساب" danger="{{ true }}" chevron="{{ false }}" to="m:login" hint-size="100%,56px"></x-import>
+    </div>
+  </div>
+  <x-import component-from-global-scope="Baseline.BottomNav" active="profile" hint-size="100%,72px" style="display:block;"></x-import>
+  <sc-if value="{{ editOpen }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="Baseline.Modal" title="اطلاعات شخصی" primary-label="ذخیره" secondary-label="انصراف" on-primary="{{ savePersonal }}" on-close="{{ closePersonal }}" hint-size="100%,100%" style="position:absolute;inset:0;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:14px;align-items:center;">
+          <sc-if value="{{ noDraftPhoto }}" hint-placeholder-val="{{ true }}">
+            <x-import component-from-global-scope="Baseline.Avatar" name="علی رستمی" size="xl" hint-size="64px,64px"></x-import>
+          </sc-if>
+          <sc-if value="{{ hasDraftPhoto }}" hint-placeholder-val="{{ false }}">
+            {{ draftImg }}
+          </sc-if>
+          <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
+            <div style="display:flex;gap:8px;">
+              <x-import component-from-global-scope="Baseline.Button" variant="secondary" size="sm" icon="upload" on-click="{{ pickPhoto }}" hint-size="110px,32px">{{ pickLabel }}</x-import>
+              <sc-if value="{{ hasDraftPhoto }}" hint-placeholder-val="{{ false }}">
+                <x-import component-from-global-scope="Baseline.Button" variant="ghost" size="sm" on-click="{{ removePhoto }}" hint-size="60px,32px">حذف</x-import>
+              </sc-if>
+            </div>
+            <span style="font-size:12px;line-height:18px;color:var(--text-muted);">JPG یا PNG · حداکثر ۵ مگابایت</span>
+          </div>
+          <input type="file" accept="image/*" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none;">
+        </div>
+        <x-import component-from-global-scope="Baseline.TextField" label="نام و نام خانوادگی" value="علی رستمی" placeholder="نام کامل" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="تاریخ تولد" value="۱۳۷۷/۰۵/۱۲" placeholder="۱۳۷۰/۰۱/۰۱" hint-size="100%,64px"></x-import>
+        <x-import component-from-global-scope="Baseline.TextField" label="شماره تلفن" dir="ltr" value="{{ phone }}" placeholder="۰۹۱۲ ۳۴۵ ۶۷۸۹" input-mode="tel" hint="{{ phoneHint }}" error="{{ phoneErr }}" on-change="{{ setPhone }}" hint-size="100%,64px"></x-import>
+        <p style="margin:0;font-size:12px;line-height:18px;color:var(--text-muted);">قد در «اندازه‌گیری بدن» ثبت می‌شود.</p>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;brand&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;brand&quot;,&quot;base&quot;,&quot;ali-fitness&quot;,&quot;northline&quot;,&quot;kova&quot;],&quot;default&quot;:&quot;brand&quot;,&quot;section&quot;:&quot;White label&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let photo = null, phone = '۰۹۱۲ ۴۸۳ ۲۲۱۷';
+    try { photo = localStorage.getItem('bl-m-avatar'); phone = localStorage.getItem('bl-m-phone') || phone; } catch (e) {}
+    this.state = { notif: true, metric: true, edit: false, photo, phone, dPhoto: null, dPhone: '' };
+    this.fileRef = React.createRef();
+  }
+  renderVals() {
+    const { photo, dPhoto, dPhone, edit } = this.state;
+    const img = (src, alt) => React.createElement('img', { src, alt, style: { width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 } });
+    const en = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+    const digits = en(dPhone), bad = edit && digits.length > 0 && !/^09\d{9}$/.test(digits);
+    return {
+      brand: this.props.brand ?? 'brand',
+      photoImg: photo ? img(photo, 'عکس پروفایل') : null, hasPhoto: !!photo, noPhoto: !photo,
+      personal: () => this.setState(s => ({ edit: true, dPhoto: s.photo, dPhone: s.phone })), editOpen: edit,
+      draftImg: dPhoto ? img(dPhoto, 'پیش‌نمایش عکس') : null, hasDraftPhoto: !!dPhoto, noDraftPhoto: !dPhoto,
+      pickLabel: dPhoto ? 'تغییر عکس' : 'آپلود عکس',
+      fileRef: this.fileRef, pickPhoto: () => this.fileRef.current && this.fileRef.current.click(),
+      onFile: e => { const f = e.target.files && e.target.files[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) { window.blToast('حجم عکس زیاد است', 'حداکثر ۵ مگابایت'); return; } const r = new FileReader(); r.onload = () => this.setState({ dPhoto: r.result }); r.readAsDataURL(f); e.target.value = ''; },
+      removePhoto: () => this.setState({ dPhoto: null }),
+      phone: dPhone, setPhone: v => this.setState({ dPhone: v }),
+      phoneErr: bad ? 'شماره باید ۱۱ رقم و با ۰۹ شروع شود' : '', phoneHint: bad ? '' : 'برای یادآوری‌ها و بازیابی حساب',
+      closePersonal: () => this.setState({ edit: false }),
+      savePersonal: () => { if (bad) return; this.setState(s => ({ edit: false, photo: s.dPhoto, phone: s.dPhone })); try { if (dPhoto) localStorage.setItem('bl-m-avatar', dPhoto); else localStorage.removeItem('bl-m-avatar'); localStorage.setItem('bl-m-phone', dPhone); } catch (e) {} window.blToast('ذخیره شد', 'اطلاعات شخصی به‌روز شد.'); },
+      notif: this.state.notif, setNotif: v => this.setState({ notif: v }),
+      unitsLabel: this.state.metric ? 'kg · cm' : 'lb · in', toggleUnits: () => this.setState(s => ({ metric: !s.metric })),
+      help: () => window.blToast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')
+    };
+  }
+}
+</script>
+</body>
+</html>

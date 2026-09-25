@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>40 Athlete · Nutrition</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/baseline/tokens.css">
+<link rel="stylesheet" href="ds/baseline/components/bundle.css">
+<script src="ds/baseline/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{brand}}" style="width: 390px; height: 1340px; position: relative; overflow: hidden; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); box-sizing: border-box;"><div style="display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--background);"><x-import component-from-global-scope="Baseline.MobileHeader" brand="Ali Fitness" brand-initials="AF" large="{{v796}}" eyebrow="Tuesday, 22 September" title="Nutrition" actions="{{v797}}" style="display: block;"></x-import><div style="flex: 1 1 0; min-height: 0; overflow: hidden; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;"><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;"><x-import component-from-global-scope="Baseline.MacroSummary" items="{{v788}}"></x-import></div><div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;"><div style="display: flex; gap: 6px; align-items: center;"><x-import component-from-global-scope="Baseline.Icon" name="droplet" size="{{v789}}" color="text-muted"></x-import><span class="label" style="margin: 0;">Water</span><div style="flex: 1;"></div><p class="caption" style="margin: 0;color: var(--text-muted);">target 2.5 L</p></div><x-import component-from-global-scope="Baseline.NumberStepper" value="{{v790}}" step="{{v791}}" unit="L" size="md"></x-import></div><x-import component-from-global-scope="Baseline.MealCard" meal="Breakfast" time="07:30" items="3 eggs · 2 slices wholegrain bread · 250 ml milk" editable="{{v792}}" status="followed"></x-import><x-import component-from-global-scope="Baseline.MealCard" meal="Lunch" time="13:00" items="Chicken breast 200 g · rice 200 g cooked · salad with olive oil" editable="{{v793}}" status="partial"></x-import><x-import component-from-global-scope="Baseline.MealCard" meal="Snack" time="16:30" items="Greek yogurt 200 g · banana · 30 g nuts" editable="{{v794}}" status="unlogged"></x-import><x-import component-from-global-scope="Baseline.MealCard" meal="Dinner" time="20:30" items="Salmon 180 g · potatoes 250 g · vegetables" editable="{{v795}}" status="unlogged"></x-import></div></div><x-import component-from-global-scope="Baseline.BottomNav" active="nutrition" style="display: block;"></x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "enum", "options": ["base", "ali-fitness", "northline", "kova"], "default": "ali-fitness", "section": "White label"}, "$preview": {"width": 390, "height": 1340}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var d = {"v788": [{"label": "Calories", "value": 1840, "target": 2600, "unit": "kcal"}, {"label": "Protein", "value": 118, "target": 160, "unit": "g"}, {"label": "Carbs", "value": 176, "target": 300, "unit": "g"}, {"label": "Fat", "value": 64, "target": 75, "unit": "g"}], "v789": 16, "v790": 1.5, "v791": 0.25, "v792": true, "v793": true, "v794": true, "v795": true, "v796": true, "v797": [{"icon": "chat", "label": "Chat", "locked": true}]};
+    d.brand = this.props.brand ?? "ali-fitness";
+    return d;
+  }
+}
+</script>
+</body>
+</html>
