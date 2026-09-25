@@ -4,6 +4,7 @@ import { Badge, Button, ChartContainer, LineChart, Modal, PageHeader, RadioGroup
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class CoachBodyComposition extends Screen {
@@ -158,7 +159,7 @@ export default class CoachBodyComposition extends Screen {
     const perWeek = Math.abs(dW / 13).toFixed(1);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'ترکیب بدن'],
       subtitle:
@@ -286,6 +287,7 @@ export default class CoachBodyComposition extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
+        sampleData
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}

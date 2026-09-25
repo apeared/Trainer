@@ -2,13 +2,35 @@
 import { Button, Checkbox, PageHeader, Select, SensitiveSection, Sidebar, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href } from '@/lib/nav';
-import { api } from '@/data/api';
+import { api, faError, LIVE } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
 import type { Gender, Goal } from '@/data/types';
+import { faDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { CURRENT_COACH } from './CoachAthletes';
+import { panelUser, useSessionUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachCreateAthlete extends Screen {
+/** Data container: the coach's templates for the program picker (live mode). */
+export default function CoachCreateAthletePage(props: { brand?: string }) {
+  const programs = useLiveQuery('programs', () => api.programs.list());
+  const user = useSessionUser();
+  return <CoachCreateAthlete {...props} programs={programs.data} appName={user?.branding?.appName} />;
+}
+
+/** Next three Saturdays as ISO dates (start options). */
+function saturdays(): Array<{ value: string; label: string }> {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  return [0, 7, 14].map((off) => {
+    const x = new Date(d);
+    x.setDate(d.getDate() + off);
+    const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    return { value: iso, label: faDate(x, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+  });
+}
+
+export class CoachCreateAthlete extends Screen {
   _tok: any;
   state: ScreenState = {
     name: '',
@@ -17,7 +39,7 @@ export default class CoachCreateAthlete extends Screen {
     gender: null,
     goal: null,
     program: null,
-    start: 's1',
+    start: LIVE ? saturdays()[0].value : 's1',
     tried: false,
     saving: false,
     picked: [],
@@ -46,18 +68,22 @@ export default class CoachCreateAthlete extends Screen {
     const shown = lib.filter((e) => !exQ.trim() || (e.name + ' ' + e.meta).includes(exQ.trim()));
     const bad = { name: !name.trim(), email: !/^\S+@\S+\.\S+$/.test(email) };
     const first = name.trim().split(/\s+/)[0] || 'ورزشکار';
-    const programs = [
-      { value: 'custom', label: 'برنامه شخصی — ساخت در برنامه‌ساز' },
-      { value: 'fl', label: 'پایه‌های کاهش چربی (قالب نسخه ۲)' },
-      { value: 'mg', label: 'عضله‌سازی — ۸ هفته' },
-      { value: 'sa', label: 'بلوک قدرتی A' },
-      { value: 'fd', label: 'پایه — ۴ هفته' },
-    ];
-    const starts = [
-      { value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' },
-      { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' },
-      { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' },
-    ];
+    const programs = LIVE
+      ? (this.props.programs || []).filter((p) => p.kind === 'template').map((p) => ({ value: p.id, label: p.name + ' (نسخه ' + fa(p.version) + ')' }))
+      : [
+          { value: 'custom', label: 'برنامه شخصی — ساخت در برنامه‌ساز' },
+          { value: 'fl', label: 'پایه‌های کاهش چربی (قالب نسخه ۲)' },
+          { value: 'mg', label: 'عضله‌سازی — ۸ هفته' },
+          { value: 'sa', label: 'بلوک قدرتی A' },
+          { value: 'fd', label: 'پایه — ۴ هفته' },
+        ];
+    const starts = LIVE
+      ? saturdays()
+      : [
+          { value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' },
+          { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' },
+          { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' },
+        ];
     const prog = programs.find((p) => p.value === program);
     const st = starts.find((s) => s.value === start);
     /** Saves the athlete (optionally inviting by email) and returns to the list. */
@@ -67,26 +93,32 @@ export default class CoachCreateAthlete extends Screen {
       const { phone, gender, goal, savedId } = this.state;
       // Already saved as "invited" by copying the invite link — don't create a duplicate.
       if (!savedId)
-        await api.athletes.create({
-          coachId: CURRENT_COACH,
-          name: name.trim(),
-          email: email.trim() || undefined,
-          phone: phone.trim() || undefined,
-          gender: (gender as Gender) || undefined,
-          goal: (goal as Goal) || undefined,
-          programId: program && program !== 'custom' ? program : undefined,
-          invite: invite ? 'email' : false,
-        });
+        try {
+          await api.athletes.create({
+            coachId: CURRENT_COACH,
+            name: name.trim(),
+            email: email.trim() || undefined,
+            phone: phone.trim() || undefined,
+            gender: (gender as Gender) || undefined,
+            goal: (goal as Goal) || undefined,
+            programId: program && program !== 'custom' ? program : undefined,
+            ...(LIVE ? { startDate: start } : {}),
+            invite: invite ? 'email' : false,
+          });
+        } catch (e) {
+          this.setState({ saving: false });
+          return toast('ذخیره نشد', faError(e), 'error');
+        }
       go(
         'coach:athletes',
         invite
-          ? { title: 'دعوت‌نامه ارسال شد', desc: name.trim() + ' به Ali Fitness دعوت شد.' }
+          ? { title: 'دعوت‌نامه ارسال شد', desc: name.trim() + ' به ' + (this.props.appName || 'Ali Fitness') + ' دعوت شد.' }
           : { title: 'ورزشکار ذخیره شد', desc: name.trim() + ' بدون دعوت اضافه شد. هر زمان می‌توانید دعوت بفرستید.' },
       );
     };
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, 'افزودن ورزشکار'],
       setName: (v) => this.setState({ name: v }),
@@ -142,6 +174,7 @@ export default class CoachCreateAthlete extends Screen {
         };
       }),
       starts,
+      startValue: start,
       setStart: (v) => this.setState({ start: v }),
       copyNote:
         program === 'custom'
@@ -150,7 +183,8 @@ export default class CoachCreateAthlete extends Screen {
             ? first + ' نسخه اختصاصی خودش را از «' + prog.label + '» می‌گیرد. تغییر آن هرگز روی قالب یا ورزشکاران دیگر اثر ندارد.'
             : 'می‌توانید برنامه را بعداً از پروفایل ورزشکار اختصاص دهید.',
       invitePreview:
-        'علی احمدی شما را به Ali Fitness دعوت کرده است. اپ را نصب کنید و با ' +
+        (this.props.appName ? 'مربی‌تان شما را به ' + this.props.appName : 'علی احمدی شما را به Ali Fitness') +
+        ' دعوت کرده است. اپ را نصب کنید و با ' +
         (email.trim() || 'ایمیل خود') +
         ' وارد شوید' +
         (prog ? ' تا ' + (program === 'custom' ? '«' + (customName.trim() || 'برنامه اختصاصی شما') + '»' : 'برنامه‌تان') + ' را از ' + st.label + ' ببینید.' : '.'),
@@ -159,11 +193,39 @@ export default class CoachCreateAthlete extends Screen {
       inviteHref: href('m:invite'),
       saveOnly: () => submit(false),
       saveInvite: () => submit(true),
-      inviteUrl: 'https://alifitness.app/invite/' + (this._tok || (this._tok = Math.random().toString(36).slice(2, 12))),
+      inviteUrl: LIVE
+        ? this.state.liveUrl || 'لینک پس از «کپی لینک» ساخته می‌شود'
+        : 'https://alifitness.app/invite/' + (this._tok || (this._tok = Math.random().toString(36).slice(2, 12))),
       copyLabel: this.state.copied ? 'کپی شد' : 'کپی لینک',
       copyIcon: this.state.copied ? 'check' : 'copy',
       copyInvite: async () => {
         if (bad.name) return this.setState({ tried: true });
+        if (LIVE) {
+          if (bad.email) return this.setState({ tried: true });
+          try {
+            let url: string | null | undefined;
+            if (!this.state.savedId) {
+              const a = await api.athletes.create({
+                coachId: CURRENT_COACH,
+                name: name.trim(),
+                email: email.trim(),
+                programId: program && program !== 'custom' ? program : undefined,
+                startDate: start,
+                invite: 'link',
+              } as Parameters<typeof api.athletes.create>[0]);
+              url = (a as { inviteLink?: { url: string | null } }).inviteLink?.url;
+              this.setState({ savedId: a.id });
+            } else url = (await api.auth.inviteLink({ kind: 'athlete', id: this.state.savedId }, { send: false })).url;
+            if (url) {
+              this.setState({ liveUrl: url });
+              navigator.clipboard?.writeText(url).catch(() => {});
+            }
+          } catch (e) {
+            return toast('لینک ساخته نشد', faError(e), 'error');
+          }
+          this.setState({ copied: true });
+          return toast('لینک دعوت کپی شد', name.trim() + ' در حالت «دعوت‌شده» ذخیره شد. لینک را مستقیم برای ورزشکار بفرستید.');
+        }
         navigator.clipboard?.writeText('https://alifitness.app/invite/' + this._tok).catch(() => {});
         if (!this.state.savedId) {
           const a = await api.athletes.create({
@@ -190,7 +252,7 @@ export default class CoachCreateAthlete extends Screen {
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader title="افزودن ورزشکار" subtitle="یک دعوت‌نامه برای اپ Ali Fitness دریافت می‌کند." back="ورزشکاران" backTo="coach:athletes" />
+          <PageHeader title="افزودن ورزشکار" subtitle={'یک دعوت‌نامه برای اپ ' + (v.appName || 'Ali Fitness') + ' دریافت می‌کند.'} back="ورزشکاران" backTo="coach:athletes" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 2', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div
@@ -276,7 +338,7 @@ export default class CoachCreateAthlete extends Screen {
               >
                 <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>اختصاص برنامه</h3>
                 <Select label="برنامه" optional placeholder="بدون برنامه" options={v.programs} onChange={v.setProgram} />
-                <Select label="تاریخ شروع" value="s1" options={v.starts} onChange={v.setStart} />
+                <Select label="تاریخ شروع" value={v.startValue} options={v.starts} onChange={v.setStart} />
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', textWrap: 'pretty' }}>{v.copyNote}</p>
               </div>
               <div

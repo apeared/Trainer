@@ -2,14 +2,29 @@
 import { Button, NumberStepper, PageHeader, ProgramDay, RadioGroup, SegmentedControl, Select, Sidebar, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
+import { api, LIVE } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachCreateProgram extends Screen {
+/** Data container: live athletes and programs for the «copy from» and «for one athlete» options. */
+export default function CoachCreateProgramPage(props: { brand?: string }) {
+  const athletes = useLiveQuery('athletes', () => api.athletes.list());
+  const programs = useLiveQuery('programs', () => api.programs.list());
+  return <CoachCreateProgram {...props} athletes={athletes.data} programs={programs.data} />;
+}
+
+class CoachCreateProgram extends Screen {
   state: ScreenState = { name: '', goal: 'gain', weeks: 10, sessions: '4', from: 'blank', src: null, saveAs: 'template', athlete: null, tried: false, saving: false };
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { name, goal, weeks, sessions, from, src, saveAs, athlete, tried, saving } = this.state;
-    const athletes = [
+    const liveAthletes = LIVE ? (this.props.athletes || []).map((a) => ({ value: a.id, label: a.name })) : null;
+    const liveTpl = LIVE ? (this.props.programs || []).filter((p) => p.kind === 'template').map((p) => ({ value: p.id, label: p.name + ' (v' + fa(p.version) + ')' })) : null;
+    const liveCopies = LIVE
+      ? (this.props.programs || []).filter((p) => p.kind !== 'template').map((p) => ({ value: p.id, label: (p.athleteName || '') + ' · ' + p.name }))
+      : null;
+    const athletes = liveAthletes || [
       { value: 'ar', label: 'علی رستمی' },
       { value: 'rk', label: 'رضا کریمی' },
       { value: 'sm', label: 'سارا مرادی' },
@@ -19,7 +34,7 @@ export default class CoachCreateProgram extends Screen {
     const bad = { name: !name.trim(), ath: saveAs === 'one' && !athlete };
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, 'برنامه جدید'],
       one: 1,
@@ -44,16 +59,17 @@ export default class CoachCreateProgram extends Screen {
         { value: 'tpl', label: 'کپی از یک قالب موجود', description: 'برنامه جدید از قالب مبدأ مستقل است.' },
         { value: 'ath', label: 'کپی از برنامه یک ورزشکار', description: 'برای تبدیل یک نسخه شخصی‌سازی‌شده به قالب جدید مفید است.' },
       ],
-      setFrom: (v) => this.setState({ from: v, src: v === 'tpl' ? 'mg' : v === 'ath' ? 'c2' : null }),
+      setFrom: (v) =>
+        this.setState({ from: v, src: v === 'tpl' ? (liveTpl ? liveTpl[0]?.value : 'mg') : v === 'ath' ? (liveCopies ? liveCopies[0]?.value : 'c2') : null }),
       fromTpl: from === 'tpl',
       fromAth: from === 'ath',
-      tplOpts: [
+      tplOpts: liveTpl || [
         { value: 'mg', label: 'عضله‌سازی — ۸ هفته (v3)' },
         { value: 'fl', label: 'پایه‌های کاهش چربی (v2)' },
         { value: 'sa', label: 'بلوک قدرتی A (v1)' },
         { value: 'fd', label: 'پایه — ۴ هفته (v4)' },
       ],
-      athOpts: [
+      athOpts: liveCopies || [
         { value: 'c2', label: 'امیر حسینی · عضله‌سازی شخصی‌سازی‌شده' },
         { value: 'c1', label: 'علی رستمی · عضله‌سازی' },
         { value: 'c3', label: 'سارا مرادی · کاهش چربی' },
@@ -80,7 +96,18 @@ export default class CoachCreateProgram extends Screen {
         try {
           sessionStorage.setItem(
             'bl-new-program',
-            JSON.stringify({ name: name.trim(), goal, weeks, sessions: +sessions, from, src, saveAs, athlete: (athletes.find((a) => a.value === athlete) || {}).label || null }),
+            JSON.stringify({
+              name: name.trim(),
+              goal,
+              goalLabel: { gain: 'عضله‌سازی', loss: 'کاهش چربی', str: 'قدرت', gen: 'آمادگی عمومی' }[goal],
+              weeks,
+              sessions: +sessions,
+              from,
+              src: from === 'blank' ? null : src,
+              saveAs,
+              athleteId: saveAs === 'one' ? athlete : null,
+              athlete: (athletes.find((a) => a.value === athlete) || {}).label || null,
+            }),
           );
         } catch (e) {}
         setTimeout(() => go('coach:program-builder'), 400);

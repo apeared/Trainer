@@ -70,13 +70,26 @@ class ProgramViewSet(viewsets.ModelViewSet):
             return Program.objects.filter(athlete=user.athlete)
         qs = Program.objects.filter(coach=user.coach).select_related("athlete", "template")
         # Athletes whose *current* program is a copy of this one.
-        return qs.annotate(assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True))
+        return qs.annotate(assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True)).order_by(
+            "-updated_at"
+        )
 
     def get_serializer_class(self):
         return ProgramListSerializer if self.action == "list" else ProgramSerializer
 
     def perform_create(self, serializer):
-        serializer.save(coach=self.request.user.coach, kind=Program.Kind.TEMPLATE)
+        """`forAthlete: <id>` creates a one-athlete program (not a template) and makes it theirs from today."""
+        coach = self.request.user.coach
+        athlete_id = self.request.data.get("for_athlete")
+        if not athlete_id:
+            serializer.save(coach=coach, kind=Program.Kind.TEMPLATE)
+            return
+        athlete = Athlete.objects.filter(coach=coach, pk=athlete_id).first()
+        if athlete is None:
+            raise ValidationError({"for_athlete": "Unknown athlete."})
+        program = serializer.save(coach=coach, kind=Program.Kind.CUSTOMIZED, athlete=athlete)
+        athlete.program, athlete.program_start = program, timezone.localdate()
+        athlete.save(update_fields=["program", "program_start"])
 
     def perform_destroy(self, instance):
         """Templates are archived (athlete copies and history keep working); unused copies are deleted."""
@@ -99,6 +112,49 @@ class ProgramViewSet(viewsets.ModelViewSet):
             raise ValidationError({"athlete_ids": "Unknown athletes."})
         copies = services.assign(program, athletes, s.validated_data.get("start_date") or timezone.localdate())
         return Response(ProgramListSerializer(copies, many=True, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def copies(self, request, pk=None):
+        """C20: athlete copies of this template, with their version and progress."""
+        from coaching.stats import adherence_pct
+
+        template = self.get_object()
+        rows = []
+        for c in template.copies.select_related("athlete").order_by("-updated_at"):
+            a = c.athlete
+            current = a is not None and a.program_id == c.pk
+            rows.append(
+                {
+                    "id": c.pk,
+                    "athlete_id": a.pk if a else None,
+                    "athlete_name": a.name if a else "",
+                    "athlete_status": a.status if a else "",
+                    "kind": c.kind,
+                    "version": c.version,
+                    "current": current,
+                    "start": a.program_start if current else None,
+                    "week": a.program_week if current else None,
+                    "duration_weeks": c.duration_weeks,
+                    "adherence_pct": adherence_pct(a) if current else None,
+                }
+            )
+        return Response(rows)
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="push-update")
+    def push_update(self, request, pk=None):
+        """Give the latest template version to chosen athlete copies. Customized copies are never overwritten."""
+        template = self.get_object()
+        ids = request.data.get("copy_ids") or []
+        updated = 0
+        for c in template.copies.filter(pk__in=ids, kind=Program.Kind.COPY):
+            c.weeks, c.version = template.weeks, template.version
+            c.duration_weeks, c.sessions_per_week = template.duration_weeks, template.sessions_per_week
+            c.save()
+            c.sync_exercises()
+            updated += 1
+        return Response({"updated": updated})
 
     @extend_schema(request=None, responses=ProgramSerializer)
     @action(detail=True, methods=["post"])

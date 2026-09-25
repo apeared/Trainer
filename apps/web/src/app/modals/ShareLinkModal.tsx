@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import { api } from '@/data/api';
+import { useState } from 'react';
+import { api, faError } from '@/data/api';
 import { Button, Modal, TextField } from '@/ds';
 import { toast } from '@/lib/toast';
 
 export interface LinkTarget {
   kind: 'invite' | 'reset';
-  /** User id (reset) — the invite kind uses the email. */
+  /** Coach / athlete / admin id. */
   id: string;
+  /** Login account id (needed for reset links). */
+  userId?: string;
   name: string;
   email: string;
   inviteKind?: 'coach' | 'athlete' | 'admin';
@@ -24,26 +26,42 @@ export function ShareLinkModal({ target, onClose }: { target: LinkTarget; onClos
   const [email, setEmail] = useState(target.email);
   const [url, setUrl] = useState('');
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    let live = true;
-    const req = invite ? api.auth.inviteLink(target.inviteKind || 'coach', target.email, 'app.baseline.fit') : api.auth.resetLink(target.id, 'app.baseline.fit');
-    req.then((r) => live && setUrl(r.url));
-    return () => {
-      live = false;
-    };
-  }, [invite, target]);
+  const [busy, setBusy] = useState(false);
+  const who = { kind: target.inviteKind || 'coach', id: target.id, userId: target.userId };
+  const request = (opts: { send: boolean; email?: string }) => (invite ? api.auth.inviteLink(who, opts) : api.auth.resetLink(who, opts));
   const e = email.trim();
   const ok = EMAIL.test(e);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(url).catch(() => {});
+  /** The link is created only when asked for (creating one revokes older links and is audit-logged). */
+  const copy = async () => {
+    let link = url;
+    if (!link) {
+      setBusy(true);
+      try {
+        link = (await request({ send: false })).url || '';
+        setUrl(link);
+      } catch (err) {
+        toast('لینک ساخته نشد', faError(err), 'error');
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    navigator.clipboard?.writeText(link).catch(() => {});
     setCopied(true);
     toast('لینک کپی شد', 'آن را در پیام‌رسان برای ' + target.name + ' بفرستید.');
   };
-  const send = () => {
+  const send = async () => {
     if (!ok) return;
-    onClose();
-    toast(invite ? 'دعوت ارسال شد' : 'لینک بازنشانی ارسال شد', target.name + ' · ' + e);
+    setBusy(true);
+    try {
+      await request({ send: true, email: e });
+      onClose();
+      toast(invite ? 'دعوت ارسال شد' : 'لینک بازنشانی ارسال شد', target.name + ' · ' + e);
+    } catch (err) {
+      toast('ارسال نشد', faError(err), 'error');
+      setBusy(false);
+    }
   };
 
   return (
@@ -53,7 +71,7 @@ export function ShareLinkModal({ target, onClose }: { target: LinkTarget; onClos
         invite ? 'لینک دعوت را به ایمیل بفرستید یا کپی کنید و از پیام‌رسان برای خود کاربر بفرستید.' : 'لینک تغییر رمز را به ایمیل بفرستید یا کپی کنید و مستقیم برای کاربر بفرستید.'
       }
       primaryLabel="ارسال به ایمیل"
-      primaryDisabled={!ok}
+      primaryDisabled={!ok || busy}
       secondaryLabel="بستن"
       onPrimary={send}
       onClose={onClose}
@@ -67,10 +85,10 @@ export function ShareLinkModal({ target, onClose }: { target: LinkTarget; onClos
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <TextField key={url} label="لینک" dir="ltr" readOnly value={url} />
+            <TextField key={url} label="لینک" dir="ltr" readOnly value={url} placeholder="برای ساخت لینک روی دکمه بزنید" />
           </div>
-          <Button variant={copied ? 'secondary' : 'primary'} icon={copied ? 'check' : 'copy'} disabled={!url} onClick={copy}>
-            {copied ? 'کپی شد' : 'کپی لینک'}
+          <Button variant={copied ? 'secondary' : 'primary'} icon={copied ? 'check' : url ? 'copy' : 'link'} loading={busy && !url} onClick={copy}>
+            {copied ? 'کپی شد' : url ? 'کپی لینک' : 'ساخت و کپی لینک'}
           </Button>
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: '18px', color: 'var(--text-muted)' }}>

@@ -1,12 +1,14 @@
 // Ported from design handoff: project/C09 Coach Login.dc.html
 import { type CSSProperties } from 'react';
+import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
+import { api, LIVE } from '@/data/api';
 import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
-import { go, href } from '@/lib/nav';
+import { go, href, navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class CoachLogin extends Screen {
-  state: ScreenState = { email: '', pw: '', tried: false, loading: false };
+  state: ScreenState = { email: '', pw: '', tried: false, loading: false, remember: true, mfaToken: null, otp: '', err: null };
   renderVals() {
     const { email, pw, tried } = this.state;
     const emailBad = !/^\S+@\S+\.\S+$/.test(email);
@@ -16,13 +18,35 @@ export default class CoachLogin extends Screen {
       setEmail: (v) => this.setState({ email: v }),
       setPw: (v) => this.setState({ pw: v }),
       emailError: tried && emailBad ? 'یک ایمیل معتبر وارد کنید.' : undefined,
-      pwError: this.props.showError ? 'رمز عبور درست نیست. دوباره تلاش کنید یا آن را بازنشانی کنید.' : tried && !pw ? 'رمز عبور را وارد کنید.' : undefined,
+      pwError: this.props.showError
+        ? 'رمز عبور درست نیست. دوباره تلاش کنید یا آن را بازنشانی کنید.'
+        : this.state.err && !this.state.mfaToken
+          ? this.state.err
+          : tried && !pw
+            ? 'رمز عبور را وارد کنید.'
+            : undefined,
+      setRemember: (on) => this.setState({ remember: on }),
+      mfa: !!this.state.mfaToken,
+      setOtp: (v) => this.setState({ otp: v, err: null }),
+      otpError: this.state.mfaToken && this.state.err ? this.state.err : undefined,
+      verify: async () => {
+        if (!this.state.otp.trim()) return this.setState({ err: 'کد ۶ رقمی را وارد کنید.' });
+        this.setState({ loading: true });
+        const r = await submitOtp(this.state.mfaToken, this.state.otp);
+        if ('done' in r) return navigate(landingPath(r.done));
+        const error = stepError(r);
+        this.setState({ loading: false, err: error, ...(error.includes('دوباره وارد') ? { mfaToken: null } : {}) });
+      },
+      back: (e) => {
+        e.preventDefault();
+        this.setState({ mfaToken: null, otp: '', err: null, loading: false });
+      },
       fpOpen: !!this.state.fp,
       fpForm: this.state.fp === 'form',
       fpTitle: this.state.fp === 'sent' ? 'ایمیل بازیابی ارسال شد' : 'بازیابی رمز عبور',
       fpDesc:
         this.state.fp === 'sent'
-          ? 'اگر ' + this.state.fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کنید. لینک ۱ ساعت معتبر است.'
+          ? 'اگر ' + this.state.fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کنید. لینک ۲۴ ساعت معتبر است.'
           : 'ایمیل حسابت را وارد کنید تا لینک ساخت رمز جدید برایتان ارسال شود.',
       fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال لینک',
       fpSecondary: this.state.fp === 'sent' ? undefined : 'انصراف',
@@ -37,6 +61,8 @@ export default class CoachLogin extends Screen {
       fpSubmit: () => {
         if (this.state.fp === 'sent') return this.setState({ fp: null });
         if (!/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim())) return this.setState({ fpTried: true });
+        // Self-service only ever emails the link — it is never shown here.
+        void api.auth.requestReset(this.state.fpEmail.trim()).catch(() => {});
         this.setState({ fp: 'sent' });
       },
       fpClose: () => this.setState({ fp: null }),
@@ -53,10 +79,14 @@ export default class CoachLogin extends Screen {
         toast('راهنما', 'برای پشتیبانی به support@baseline.app ایمیل بزنید.');
       },
       adminHref: href('login'),
-      signIn: () => {
+      signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
-        this.setState({ loading: true });
-        setTimeout(() => go('coach:dashboard'), 700);
+        this.setState({ loading: true, err: null });
+        if (!LIVE) return setTimeout(() => go('coach:dashboard'), 700);
+        const r = await submitPassword(email, pw, 'coach', this.state.remember);
+        if ('done' in r) return navigate(landingPath(r.done));
+        if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
+        this.setState({ loading: false, err: stepError(r) });
       },
     };
   }
@@ -106,18 +136,47 @@ export default class CoachLogin extends Screen {
             <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به فضای کاری مربی</h2>
             <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>ورزشکاران، برنامه‌ها و پیشرفت را مدیریت کنید.</p>
           </div>
-          <TextField label="ایمیل" placeholder="name@example.com" type="email" onChange={v.setEmail} error={v.emailError} />
-          <TextField label="رمز عبور" placeholder="رمز عبور خود را وارد کنید" type="password" onChange={v.setPw} error={v.pwError} />
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <Checkbox label="من را به خاطر بسپار" />
-            <div style={{ flex: '1' }}></div>
-            <a href="#" onClick={v.forgot} style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>
-              رمز عبور را فراموش کرده‌اید؟
-            </a>
-          </div>
-          <Button variant="primary" size="lg" fullWidth loading={v.loading} onClick={v.signIn}>
-            ورود
-          </Button>
+          {v.mfa ? (
+            <form
+              style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                v.verify();
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>
+                کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.
+              </p>
+              <TextField key="otp" label="کد تأیید" placeholder="۱۲۳ ۴۵۶" dir="ltr" inputMode="numeric" icon="shield" onChange={v.setOtp} error={v.otpError} />
+              <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
+                تأیید و ورود
+              </Button>
+              <a href="#" onClick={v.back} style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>
+                بازگشت
+              </a>
+            </form>
+          ) : (
+            <form
+              style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                v.signIn();
+              }}
+            >
+              <TextField label="ایمیل" placeholder="name@example.com" type="email" dir="ltr" onChange={v.setEmail} error={v.emailError} />
+              <TextField label="رمز عبور" placeholder="رمز عبور خود را وارد کنید" type="password" onChange={v.setPw} error={v.pwError} />
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <Checkbox label="من را به خاطر بسپار" checked={v.remember} onChange={v.setRemember} />
+                <div style={{ flex: '1' }}></div>
+                <a href="#" onClick={v.forgot} style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>
+                  رمز عبور را فراموش کرده‌اید؟
+                </a>
+              </div>
+              <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
+                ورود
+              </Button>
+            </form>
+          )}
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '12px', lineHeight: '18px', color: '#a3aab5' }}>
           <span>·</span>

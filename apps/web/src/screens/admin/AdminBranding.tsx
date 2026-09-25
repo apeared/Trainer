@@ -19,19 +19,33 @@ import {
   WorkoutCard,
 } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go } from '@/lib/nav';
+import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { api, faError, LIVE } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import type { Coach } from '@/data/types';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class AdminBranding extends Screen {
+/** Data container: the coach in `?id=` (live mode); the screen starts from their saved branding. */
+export default function AdminBrandingPage(props: { brand?: string }) {
+  const id = param('id') || '';
+  const coach = useLiveQuery('coach:' + id, () => api.coaches.get(id));
+  if (LIVE && !coach.data) return null;
+  return <AdminBranding key={coach.data?.id} {...props} coach={coach.data} />;
+}
+
+class AdminBranding extends Screen {
   state: ScreenState = {
-    primary: '#F5C400',
-    secondary: '#1C1C1E',
-    name: 'Kova Athletics',
-    logo: 'idle',
-    logoSrc: null,
-    logoName: '',
+    primary: this.props.coach?.branding.primary || '#F5C400',
+    secondary: this.props.coach?.branding.secondary || '#1C1C1E',
+    name: this.props.coach?.branding.appName || 'Kova Athletics',
+    logo: this.props.coach?.branding.logoUrl ? 'done' : 'idle',
+    logoSrc: this.props.coach?.branding.logoUrl || null,
+    logoName: this.props.coach?.branding.logoUrl ? 'logo' : '',
     logoMeta: '',
+    logoFile: null,
+    logoRemoved: false,
     view: 'app',
     saving: false,
     rk: 0,
@@ -86,9 +100,11 @@ export default class AdminBranding extends Screen {
     const secR = this.ratio(secondary, '#FFFFFF');
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
-      coachUser: { name: 'کاوه نیک‌پور', role: 'سرمربی' },
-      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, { label: 'مربی جدید', to: 'admin:create-coach' }, 'برندینگ'],
+      user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
+      coachUser: { name: (this.props.coach as Coach | undefined)?.name || 'کاوه نیک‌پور', role: 'سرمربی' },
+      crumbs: this.props.coach
+        ? [{ label: 'مربیان', to: 'admin:coaches' }, { label: this.props.coach.name, to: 'admin:coach?id=' + this.props.coach.id }, 'برندینگ']
+        : [{ label: 'مربیان', to: 'admin:coaches' }, { label: 'مربی جدید', to: 'admin:create-coach' }, 'برندینگ'],
       pageTitle: 'برندینگ · ' + (name.trim() || 'بدون نام'),
       step: 2,
       steps: ['حساب', 'برندینگ', 'بازبینی و فعال‌سازی'],
@@ -111,6 +127,7 @@ export default class AdminBranding extends Screen {
           const kb = Math.max(1, Math.round(f.size / 1024));
           this.setState({
             logo: 'done',
+            logoFile: f,
             logoSrc: rd.result,
             logoName: f.name,
             logoMeta: (f.type.split('/')[1] || '').replace('svg+xml', 'SVG').toUpperCase() + ' · ' + fa(kb) + ' KB',
@@ -120,7 +137,7 @@ export default class AdminBranding extends Screen {
         rd.readAsDataURL(f);
       },
       removeLogo: () => {
-        this.setState({ logo: 'idle', logoSrc: null });
+        this.setState({ logo: 'idle', logoSrc: null, logoFile: null, logoRemoved: true });
         toast('لوگو حذف شد', 'لوگوی پیش‌فرض (حروف اول نام اپ) استفاده می‌شود.');
       },
       uploadLogo: () => this.fileRef.current && this.fileRef.current.click(),
@@ -160,10 +177,25 @@ export default class AdminBranding extends Screen {
       ],
       ctaPreview: () => toast('این فقط پیش‌نمایش است', 'دکمه‌ها در اپ واقعی مربی فعال می‌شوند.'),
       saving,
-      finish: () => {
+      finish: async () => {
         if (!name.trim()) return toast('نام اپ خالی است', 'قبل از ادامه، نام اپ را وارد کنید.', 'error');
         this.setState({ saving: true });
-        setTimeout(() => go('admin:coach', { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary + ' · مربی آماده فعال‌سازی است.' }), 600);
+        const coach: Coach | undefined = this.props.coach;
+        if (!coach) return setTimeout(() => go('admin:coach', { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary + ' · مربی آماده فعال‌سازی است.' }), 600);
+        const fd = new FormData();
+        fd.append('appName', name.trim());
+        fd.append('initials', initials);
+        fd.append('primary', primary);
+        fd.append('secondary', secondary);
+        if (this.state.logoFile) fd.append('logo', this.state.logoFile);
+        else if (this.state.logoRemoved) fd.append('removeLogo', 'true');
+        try {
+          await api.coaches.update(coach.id, fd);
+          go('admin:coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
+        } catch (e) {
+          this.setState({ saving: false });
+          toast('ذخیره نشد', faError(e), 'error');
+        }
       },
     };
   }

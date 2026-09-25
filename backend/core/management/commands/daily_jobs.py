@@ -53,4 +53,10 @@ class Command(BaseCommand):
                 WorkoutLog.objects.create(athlete=athlete, program=athlete.program, date=yesterday, status=WorkoutLog.Status.MISSED)
                 missed += 1
 
-        self.stdout.write(f"expired={len(expired)} reminded={reminded} closed={closed} missed={missed}")
+        # 5. Audit log retention (A08 › Security).
+        from core.models import AuditEvent, PlatformSettings
+
+        keep = PlatformSettings.load().audit_retention_days
+        pruned, _ = AuditEvent.objects.filter(at__lt=now - timedelta(days=keep)).delete()
+
+        self.stdout.write(f"expired={len(expired)} reminded={reminded} closed={closed} missed={missed} audit_pruned={pruned}")

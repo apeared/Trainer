@@ -1,4 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCoachBrand, useLiveAthleteCount } from '@/data/panel';
+import { logout } from '@/data/session';
+import { faDigits } from '@/lib/format';
 import { go, href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { IconButton } from './actions';
@@ -53,7 +56,10 @@ export interface SidebarProps {
 /** Collapsible sidebar; collapses to a 72px icon rail, state persisted in `localStorage('bl-sidebar-rail')`. */
 export function Sidebar(p: SidebarProps) {
   const app = p.app || 'coach';
-  const counts = p.counts || {};
+  const liveCount = useLiveAthleteCount(app === 'coach');
+  const brand = useCoachBrand();
+  if (brand) p = { ...p, brandName: brand.appName, brandInitials: brand.initials };
+  const counts = liveCount != null ? { ...p.counts, athletes: faDigits(liveCount) } : p.counts || {};
   const fixed = p.collapsed !== undefined && p.collapsed !== null;
   const [rail, setRail] = useState<boolean>(() => {
     if (fixed) return !!p.collapsed;
@@ -141,7 +147,17 @@ export function Sidebar(p: SidebarProps) {
             <div className="bl-sidebar-urole">{u.role}</div>
           </div>
         )}
-        {rail ? null : <IconButton icon="log-out" label="خروج" size="sm" onClick={() => go(app === 'coach' ? 'coach:login' : 'login')} />}
+        {rail ? null : (
+          <IconButton
+            icon="log-out"
+            label="خروج"
+            size="sm"
+            onClick={() => {
+              void logout();
+              go(app === 'coach' ? 'coach:login' : 'login');
+            }}
+          />
+        )}
       </div>
     </nav>
   );

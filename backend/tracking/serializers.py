@@ -158,6 +158,7 @@ class MeasurementBatchSerializer(serializers.Serializer):
 class TestResultSerializer(serializers.ModelSerializer):
     athlete = OwnAthleteField(write_only=True, required=False)
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
+    athlete_name = serializers.CharField(source="athlete.name", read_only=True)
     test_id = serializers.PrimaryKeyRelatedField(source="test", queryset=TestDefinition.objects.all())
     test_name = serializers.CharField(source="test.name", read_only=True)
     unit = serializers.CharField(source="test.unit", read_only=True)
@@ -165,7 +166,7 @@ class TestResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TestResult
-        fields = ["id", "athlete", "athlete_id", "test_id", "test_name", "unit", "better", "value", "date", "note"]
+        fields = ["id", "athlete", "athlete_id", "athlete_name", "test_id", "test_name", "unit", "better", "value", "date", "note"]
 
     def validate_test_id(self, test):
         user = self.context["request"].user

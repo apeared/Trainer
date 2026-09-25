@@ -2,14 +2,31 @@
 import { Fragment } from 'react';
 import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Tabs, Tag, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go, href } from '@/lib/nav';
+import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { EXERCISES, EX_CATS, EX_EQUIP } from '@/data/exercises';
+import { api, faError, LIVE } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { fromBuilderWeeks, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-export default class CoachProgramBuilder extends Screen {
+/** Data container: the program in `?id=` (or a new one) and the exercise library, in live mode. */
+export default function CoachProgramBuilderPage(props: { brand?: string }) {
+  const id = param('id') || '';
+  const exercises = useLiveQuery('exercises', api.exercises.list);
+  const program = useLiveQuery('program:' + id, () => (id ? api.programs.get(id) : Promise.resolve(null)));
+  if (LIVE && (!exercises.data || (id && !program.data))) return null;
+  return <CoachProgramBuilder key={program.data?.id || 'new'} {...props} exercises={exercises.data} program={program.data} />;
+}
+
+class CoachProgramBuilder extends Screen {
   constructor(p) {
     super(p);
+    if (LIVE) {
+      this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
+      return;
+    }
     const read = (k) => {
       try {
         return JSON.parse(sessionStorage.getItem(k) || 'null');
@@ -57,8 +74,72 @@ export default class CoachProgramBuilder extends Screen {
     }
     this.state = { meta, weeks, w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, dirty: !!np, saving: false, ret };
   }
+  /** Live start: an existing program, a new one from C18 (optionally copied from another), or blank. */
+  liveInit(p) {
+    const read = (k) => {
+      try {
+        return JSON.parse(sessionStorage.getItem(k) || 'null');
+      } catch {
+        return null;
+      }
+    };
+    const ret = read('bl-builder-return');
+    const EXL = p.exercises || [];
+    if (p.program) {
+      const pr = p.program;
+      return {
+        meta: { id: pr.id, name: pr.name, goal: pr.goal, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
+        weeks: toBuilderWeeks(pr.weeks, EXL),
+        dirty: false,
+        ret,
+      };
+    }
+    const np = read('bl-new-program');
+    sessionStorage.removeItem('bl-new-program');
+    if (np) {
+      const n = Math.max(1, Math.min(6, np.sessions || 3));
+      const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
+      return {
+        meta: { name: np.name, goal: np.goalLabel, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, athleteId: np.athleteId, src: np.src, version: 'پیش‌نویس', isNew: true },
+        weeks: Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) })),
+        dirty: true,
+        ret,
+      };
+    }
+    return { meta: { name: 'برنامه جدید', kind: 'template', version: 'پیش‌نویس', isNew: true }, weeks: [{ days: [{ focus: 'روز ۱', ex: [] }] }], dirty: true, ret };
+  }
+
+  async componentDidMount() {
+    // «کپی از قالب / از برنامه ورزشکار»: start from the source program's weeks.
+    const src = LIVE && this.state.meta?.src;
+    if (!src) return;
+    try {
+      const pr = await api.programs.get(src);
+      if (pr) this.setState({ weeks: toBuilderWeeks(pr.weeks, this.props.exercises || []) });
+    } catch (e) {
+      toast('برنامه مبدأ بارگذاری نشد', faError(e), 'error');
+    }
+  }
+
+  /** Save to the API; returns false on failure. */
+  async saveLive(): Promise<boolean> {
+    const { meta, weeks } = this.state;
+    const body = { name: meta.name, goal: meta.goal || '', durationWeeks: weeks.length, sessionsPerWeek: sessionsPerWeek(weeks), weeks: fromBuilderWeeks(weeks) };
+    this.setState({ saving: true });
+    try {
+      const saved = meta.id ? await api.programs.update(meta.id, body) : await api.programs.create({ ...body, ...(meta.athleteId ? { forAthlete: meta.athleteId } : {}) });
+      this.setState({ meta: { ...meta, id: saved.id, isNew: false, src: null, version: 'v' + saved.version }, dirty: false, saving: false });
+      window.history.replaceState(null, '', '?id=' + saved.id);
+      return true;
+    } catch (e) {
+      this.setState({ saving: false });
+      toast('برنامه ذخیره نشد', faError(e), 'error');
+      return false;
+    }
+  }
+
   renderVals() {
-    const EX = EXERCISES || [],
+    const EX = this.props.exercises || EXERCISES || [],
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -87,6 +168,7 @@ export default class CoachProgramBuilder extends Screen {
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
     const persist = () => {
+      if (LIVE) return;
       try {
         sessionStorage.setItem('bl-builder', JSON.stringify({ meta: { ...meta, isNew: false }, weeks }));
       } catch (e) {}
@@ -94,7 +176,7 @@ export default class CoachProgramBuilder extends Screen {
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, meta.name, 'هفته ' + fa(w + 1)],
       backLabel: ret ? ret.label : 'برنامه‌ها',
@@ -124,7 +206,8 @@ export default class CoachProgramBuilder extends Screen {
         ),
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
-      saveReturn: () => {
+      saveReturn: async () => {
+        if (LIVE && !(await this.saveLive())) return;
         persist();
         try {
           sessionStorage.removeItem('bl-builder-return');
@@ -133,7 +216,12 @@ export default class CoachProgramBuilder extends Screen {
       },
       saving,
       saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
-      save: () => {
+      save: async () => {
+        if (LIVE) {
+          if (await this.saveLive())
+            toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
+          return;
+        }
         this.setState({ saving: true });
         persist();
         setTimeout(() => {

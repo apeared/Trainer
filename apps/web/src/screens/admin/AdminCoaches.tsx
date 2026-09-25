@@ -10,6 +10,7 @@ import type { Coach } from '@/data/types';
 import { daysUntil, faDate, faDayMonth, faDigits, faLastSeen } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 const PAGE = 8;
@@ -70,9 +71,9 @@ class AdminCoaches extends Screen {
     const pg = Math.min(page, pages - 1);
     const rows: Row[] = matched.slice(pg * PAGE, pg * PAGE + PAGE).map(({ c, st }) => {
       const actions: MenuItem[] = [
-        { label: 'مشاهده جزئیات', icon: 'eye', onClick: () => go('admin:coach') },
+        { label: 'مشاهده جزئیات', icon: 'eye', onClick: () => go('admin:coach?id=' + c.id) },
         { label: 'تنظیم برندینگ', icon: 'palette', onClick: () => go('admin:branding') },
-        { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: c.id, name: c.name, email: c.email } }) },
+        { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: c.id, userId: c.userId, name: c.name, email: c.email } }) },
         {
           label: 'تمدید ۳۰ روز',
           icon: 'calendar',
@@ -83,7 +84,7 @@ class AdminCoaches extends Screen {
       if (st === 'invited')
         actions.push({ label: 'لینک دعوت', icon: 'link', onClick: () => this.setState({ link: { kind: 'invite', id: c.id, name: c.name, email: c.email, inviteKind: 'coach' } }) });
       if (st !== 'draft')
-        actions.push({ label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: c.id, name: c.name, email: c.email } }) });
+        actions.push({ label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: c.id, userId: c.userId, name: c.name, email: c.email } }) });
       actions.push({ divider: true });
       actions.push(
         st === 'inactive'
@@ -106,7 +107,7 @@ class AdminCoaches extends Screen {
         x: '',
         muted: st === 'inactive',
         actions,
-        to: c.status === 'draft' ? 'admin:branding' : 'admin:coach',
+        to: (c.status === 'draft' ? 'admin:branding?id=' : 'admin:coach?id=') + c.id,
       };
     });
     const columns: Column[] = [
@@ -122,7 +123,7 @@ class AdminCoaches extends Screen {
     const to = Math.min(matched.length, pg * PAGE + PAGE);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
       crumbs: ['مربیان'],
       subtitle: faDigits(count('all')) + ' مربی · ' + faDigits(count('active')) + ' فعال',
       setQ: (v: string) => this.setState({ q: v, page: 0 }),

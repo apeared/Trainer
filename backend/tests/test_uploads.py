@@ -51,3 +51,38 @@ def test_uploads_go_to_s3_with_signed_urls(api, athlete, settings):
     assert "baseline-media" in url and "X-Amz-Signature=" in url
     keys = [o["Key"] for o in boto3.client("s3", region_name="us-east-1").list_objects_v2(Bucket="baseline-media")["Contents"]]
     assert len(keys) == 1 and keys[0].startswith("media/photos/")
+
+
+def test_coach_logo_upload_and_remove(api, admin, coach):
+    r = api.as_user(admin).patch(f"/api/coaches/{coach.pk}/", {"logo": png("logo.png"), "primary": "#0F6B5B"}, format="multipart")
+    assert r.status_code == 200 and "/media/logos/" in r.json()["branding"]["logoUrl"]
+    r = api.patch(f"/api/coaches/{coach.pk}/", {"removeLogo": True})
+    assert r.json()["branding"]["logoUrl"] is None
+
+
+def test_exercise_with_video_multipart(api, coach):
+    video = SimpleUploadedFile("clip.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
+    data = {"name": "پرس سینه دست جمع", "cat": "chest", "equip": "barbell", "diff": "advanced", "metrics": ["ست", "تکرار"], "dur": "0:40", "video": video}
+    r = api.as_user(coach.user).post("/api/exercises/", data, format="multipart")
+    assert r.status_code == 201, r.data
+    body = r.json()
+    assert body["metrics"] == ["ست", "تکرار"] and body["hasVideo"] is True and body["videoSrc"].startswith("http://testserver/media/videos/")
+
+
+def test_exercise_video_remove(api, coach, bench):
+    video = SimpleUploadedFile("clip.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
+    api.as_user(coach.user).patch(f"/api/exercises/{bench.pk}/", {"video": video}, format="multipart")
+    r = api.patch(f"/api/exercises/{bench.pk}/", {"removeVideo": True})
+    assert r.status_code == 200 and r.json()["hasVideo"] is False
+
+
+def test_coach_documents_and_preferences(api, coach):
+    api.as_user(coach.user)
+    pdf = SimpleUploadedFile("cv.pdf", b"%PDF-1.4", content_type="application/pdf")
+    r = api.post("/api/coach/documents/", {"kind": "resume", "file": pdf}, format="multipart")
+    assert r.status_code == 201 and r.json()["name"] == "cv.pdf"
+    pdf2 = SimpleUploadedFile("cv2.pdf", b"%PDF-1.4", content_type="application/pdf")
+    api.post("/api/coach/documents/", {"kind": "resume", "file": pdf2}, format="multipart")
+    assert [d["name"] for d in api.get("/api/coach/documents/").json()] == ["cv2.pdf"]  # replaced
+    r = api.patch("/api/coach/profile/", {"preferences": {"city": "تهران", "specs": ["hyp"]}}, format="json")
+    assert r.json()["preferences"] == {"city": "تهران", "specs": ["hyp"]}

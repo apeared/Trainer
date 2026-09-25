@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getVersion, subscribe } from './api';
+import { getVersion, subscribe } from './store';
+import { LIVE } from './live';
 
 export interface QueryState<T> {
   data: T | undefined;
@@ -60,4 +61,15 @@ export function useMutation<A extends unknown[], R>(fn: (...args: A) => Promise<
     [fn],
   );
   return { run, pending, error };
+}
+
+const idle = (): Promise<never> => new Promise(() => {});
+
+/**
+ * Like `useQuery`, but only in live mode. In mock mode it never loads (`data` stays undefined), so
+ * screens keep their built-in design data.
+ */
+export function useLiveQuery<T>(key: string, fn: () => Promise<T>): QueryState<T> {
+  const q = useQuery(LIVE ? key : 'mock:' + key, LIVE ? fn : idle);
+  return LIVE ? q : { data: undefined, loading: false, error: null, refetch: q.refetch };
 }

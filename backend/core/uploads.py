@@ -26,6 +26,10 @@ def video_upload_to(instance, filename):
     return _path("videos", filename)
 
 
+def document_upload_to(instance, filename):
+    return _path("documents", filename)
+
+
 def attachment_upload_to(instance, filename):
     return _path("attachments", filename)
 
@@ -52,3 +56,7 @@ def validate_video(f):
 
 def validate_attachment(f):
     _check(f, IMAGE_EXTS - {".svg"} | VIDEO_EXTS | {".pdf"}, settings.MAX_PHOTO_BYTES, "Attachment")
+
+
+def validate_document(f):
+    _check(f, {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx"}, 10 * 1024 * 1024, "Document")

@@ -73,6 +73,8 @@ async def test_bad_token_and_ended_sessions_close_the_socket(athlete):
 
 
 async def test_push_notification_for_coach_messages(coach, athlete, pushes):
+    coach.quiet_hours = False  # the test may run at night
+    await sync_to_async(coach.save)()
     token = "ExponentPushToken[abc123]"
     assert (await call(athlete.user, "post", "/api/devices/", {"token": "bad", "platform": "ios"})).status_code == 400
     assert (await call(athlete.user, "post", "/api/devices/", {"token": token, "platform": "ios"})).status_code == 201
@@ -90,3 +92,10 @@ async def test_push_notification_for_coach_messages(coach, athlete, pushes):
     ]
     await call(athlete.user, "delete", "/api/devices/", {"token": token})
     assert not await sync_to_async(Device.objects.exists)()
+
+
+async def test_quiet_hours_skip_push(coach, athlete, pushes, monkeypatch):
+    monkeypatch.setattr("coaching.models.Coach.in_quiet_hours", lambda self, now=None: True)
+    await call(athlete.user, "post", "/api/devices/", {"token": "ExponentPushToken[q]", "platform": "ios"})
+    r = await call(coach.user, "post", "/api/messages/", {"athlete": athlete.pk, "text": "شب بخیر"})
+    assert r.status_code == 201 and pushes == []

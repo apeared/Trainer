@@ -4,6 +4,7 @@ import { Banner, BarChart, Button, ChartContainer, LineChart, MetricCard, PageHe
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class CoachRecoveryAnalytics extends Screen {
@@ -101,7 +102,7 @@ export default class CoachRecoveryAnalytics extends Screen {
     const peak = a.s.o.reduce((b, v, i) => (v != null && v > (a.s.o[b] || 0) ? i : b), 0);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'ریکاوری'],
       subtitle: a.name + ' · چک‌این صبحگاهی · ' + fa(a.logged) + ' از ۳۰ روز ثبت شده',
@@ -159,6 +160,7 @@ export default class CoachRecoveryAnalytics extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
+        sampleData
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}

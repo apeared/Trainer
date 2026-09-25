@@ -1,8 +1,29 @@
-import { Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type JSX } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useNavigate } from 'react-router-dom';
+import { LIVE } from '@/data/live';
+import { currentUser } from '@/data/session';
 import { LoadingState } from '@/ds';
 import { setNavigator } from '@/lib/nav';
+import { RequireAuth } from './auth';
 import { screenRoutes } from './routes';
+
+const AccountSecurity = lazy(() => import('@/screens/auth/AccountSecurity'));
+const AcceptInvite = lazy(() => import('@/screens/auth/AcceptInvite'));
+const ResetPassword = lazy(() => import('@/screens/auth/ResetPassword'));
+
+/** Panel screens need a session of that panel's role in live mode (login pages don't). */
+function guard(path: string, page: JSX.Element): JSX.Element {
+  if (path.startsWith('/admin') && path !== '/admin/login') return <RequireAuth role="admin">{page}</RequireAuth>;
+  if (path.startsWith('/coach') && path !== '/coach/login') return <RequireAuth role="coach">{page}</RequireAuth>;
+  return page;
+}
+
+/** Live mode: `/` goes to the signed-in panel (or the coach login); mock mode keeps the screen index. */
+function Home({ Page }: { Page: ComponentType }) {
+  if (!LIVE) return <Page />;
+  const u = currentUser();
+  return <Navigate to={u?.role === 'admin' ? '/admin' : u?.role === 'coach' ? '/coach' : '/coach/login'} replace />;
+}
 import { Toaster } from './Toaster';
 
 /** Same-origin `<a href="/…">` clicks become client-side navigations (design-system links are plain anchors). */
@@ -44,7 +65,13 @@ function Root() {
 export const router = createBrowserRouter([
   {
     element: <Root />,
-    children: [...screenRoutes().map(({ path, Page }) => ({ path, element: <Page /> })), { path: '*', element: <Navigate to="/" replace /> }],
+    children: [
+      ...screenRoutes().map(({ path, Page }) => ({ path, element: path === '/' ? <Home Page={Page} /> : guard(path, <Page />) })),
+      { path: '/account', element: <AccountSecurity /> },
+      { path: '/invite/:token', element: <AcceptInvite /> },
+      { path: '/reset/:token', element: <ResetPassword /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
   },
 ]);
 

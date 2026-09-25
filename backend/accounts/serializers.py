@@ -1,3 +1,5 @@
+import time
+
 from django.contrib.auth import authenticate, password_validation
 from django.utils import timezone
 from rest_framework import serializers
@@ -104,6 +106,12 @@ class EpochTokenRefreshSerializer(TokenRefreshSerializer):
             raise AuthenticationFailed("Session ended. Sign in again.", code="session_ended")
         if user.sign_in_block_reason():
             raise AuthenticationFailed("Account is not active.", code=user.sign_in_block_reason())
+        if user.role == User.Role.ADMIN:
+            from core.models import PlatformSettings
+
+            limit = PlatformSettings.load().session_timeout_minutes * 60
+            if time.time() - refresh.get("auth_time", 0) > limit:
+                raise AuthenticationFailed("Admin session timed out. Sign in again.", code="session_timeout")
         return super().validate(attrs)
 
 
@@ -168,9 +176,11 @@ class AdminSetPasswordSerializer(serializers.Serializer):
 
 
 class LinkRequestSerializer(serializers.Serializer):
-    """`send: true` emails the link; `false` returns it for copying (audit-logged)."""
+    """`send: true` emails the link (to `email` when given, else the account's email); `false` returns it
+    for copying (audit-logged)."""
 
     send = serializers.BooleanField(default=False)
+    email = serializers.EmailField(required=False)
 
 
 class LinkSerializer(serializers.Serializer):

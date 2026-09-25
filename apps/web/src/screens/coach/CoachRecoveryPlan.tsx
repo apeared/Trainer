@@ -4,6 +4,7 @@ import { Banner, Button, Card, PageHeader, Select, Sidebar, Slider, Switch, Tabl
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
 export default class CoachRecoveryPlan extends Screen {
@@ -58,7 +59,7 @@ export default class CoachRecoveryPlan extends Screen {
     const dirty = JSON.stringify(plan) !== JSON.stringify(saved);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'ریکاوری'],
       badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
@@ -117,6 +118,7 @@ export default class CoachRecoveryPlan extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
+        sampleData
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="recovery" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}

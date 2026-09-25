@@ -96,13 +96,20 @@ class User(AbstractBaseUser, PermissionsMixin):
         send_to_users([self.pk], {"type": "session.end"})
 
     @property
-    def mfa_setup_required(self) -> bool:
-        """Admins must enable 2FA when the platform policy (A08 › Security) requires it."""
-        if self.role != self.Role.ADMIN or self.two_factor:
-            return False
+    def mfa_required(self) -> bool:
+        """Whether the platform policy (A08 › Security) requires 2FA for this user's role."""
         from core.models import PlatformSettings
 
-        return PlatformSettings.load().require_admin_2fa
+        if self.role == self.Role.ADMIN:
+            return PlatformSettings.load().require_admin_2fa
+        if self.role == self.Role.COACH:
+            return PlatformSettings.load().require_coach_2fa
+        return False
+
+    @property
+    def mfa_setup_required(self) -> bool:
+        """Required by policy but not set up yet: only the auth endpoints work until it is."""
+        return not self.two_factor and self.mfa_required
 
     def sign_in_block_reason(self) -> str | None:
         """Why this user may not use the API right now (None = allowed)."""

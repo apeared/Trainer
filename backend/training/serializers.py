@@ -17,6 +17,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
     used = serializers.IntegerField(read_only=True, default=0)
     metrics = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
     cues = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
+    remove_video = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = Exercise
@@ -38,10 +39,22 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "unit",
             "description",
             "cues",
+            "remove_video",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]
         extra_kwargs = {"video": {"write_only": True, "required": False}}
+
+    def update(self, ex, validated):
+        if validated.pop("remove_video", False):
+            if ex.video:
+                ex.video.delete(save=False)
+            ex.video, ex.video_url, ex.duration = "", "", ""
+        return super().update(ex, validated)
+
+    def create(self, validated):
+        validated.pop("remove_video", None)
+        return super().create(validated)
 
     def get_has_video(self, ex) -> bool:
         return bool(ex.video or ex.video_url)
@@ -237,11 +250,12 @@ class PersonalRecordSerializer(serializers.ModelSerializer):
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
     exercise_id = serializers.PrimaryKeyRelatedField(source="exercise", queryset=Exercise.objects.all())
     exercise_name = serializers.CharField(source="exercise.name", read_only=True)
+    athlete_name = serializers.CharField(source="athlete.name", read_only=True)
     auto = serializers.SerializerMethodField()
 
     class Meta:
         model = PersonalRecord
-        fields = ["id", "athlete", "athlete_id", "exercise_id", "exercise_name", "type", "value", "unit", "date", "previous", "auto"]
+        fields = ["id", "athlete", "athlete_id", "athlete_name", "exercise_id", "exercise_name", "type", "value", "unit", "date", "previous", "auto"]
 
     def get_auto(self, pr) -> bool:
         return pr.logged_set_id is not None

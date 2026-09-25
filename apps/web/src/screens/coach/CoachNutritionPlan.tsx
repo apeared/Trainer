@@ -3,11 +3,97 @@ import { Fragment } from 'react';
 import { Badge, BarChart, Button, Card, ChartLegend, Checkbox, MacroSummary, Modal, PageHeader, ProgressBar, Sidebar, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
+import { api, faError, LIVE, remote } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { param } from '@/lib/nav';
+import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-export default class CoachNutritionPlan extends Screen {
+const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const faS = (v: number | string) =>
+  String(v)
+    .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d])
+    .replace('.', '٫');
+const enN = (s) =>
+  +String(s ?? '')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace('٫', '.')
+    .replace(/[^\d.]/g, '') || 0;
+
+/** Data container: the athlete in `?id=` (or the first one), their plan and last week's logs. */
+export default function CoachNutritionPlanPage(props: { brand?: string }) {
+  const athletes = useLiveQuery('athletes', () => api.athletes.list());
+  const id = param('id') || athletes.data?.find((a) => a.userId)?.id || '';
+  const week = new Date();
+  week.setDate(week.getDate() - 6);
+  const plan = useLiveQuery('nutrition-plan:' + id, () => (id ? remote.nutritionPlan(id) : Promise.resolve(null)));
+  const logs = useLiveQuery('meal-logs:' + id, () => (id ? remote.mealLogs(id, iso(week)) : Promise.resolve([])));
+  const water = useLiveQuery('water-logs:' + id, () => (id ? remote.waterLogs(id, iso(new Date())) : Promise.resolve([])));
+  if (LIVE && (!athletes.data || (id && !plan.data))) return null;
+  const athlete = athletes.data?.find((a) => a.id === id);
+  return <CoachNutritionPlan key={id} {...props} athlete={athlete} athletes={athletes.data} livePlan={plan.data} logs={logs.data} water={water.data} />;
+}
+
+/** API plan → the screen's editable plan (Persian digits, kcal per 100 g). */
+function toDesignPlan(p, logs) {
+  const today = iso(new Date());
+  const st = new Map((logs || []).filter((l) => l.date === today).map((l) => [l.mealId, l.status]));
+  return {
+    t: { kcal: faS(p.targets.kcal), p: faS(p.targets.protein), c: faS(p.targets.carbs), f: faS(p.targets.fat), w: faS(p.targets.waterL) },
+    meals: p.meals.map((m) => ({
+      id: m.id,
+      sid: m.id,
+      meal: m.name,
+      time: m.time ? faS(m.time.slice(0, 5)) : '',
+      st: st.get(m.id) || 'unlogged',
+      foods: m.foods.map((f) => ({
+        id: f.id,
+        sid: f.id,
+        name: f.name,
+        g: faS(f.grams),
+        k100: faS(f.kcalPer100g),
+        p100: f.proteinPer100g,
+        c100: f.carbsPer100g,
+        f100: f.fatPer100g,
+      })),
+    })),
+  };
+}
+
+/** The screen's plan → API body (server ids kept so the athlete's meal logs survive). */
+function toApiPlan(plan, keepIds = true) {
+  const time = (t: string) => {
+    const x = String(t || '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    return /^\d{1,2}:\d{2}$/.test(x) ? x.padStart(5, '0') : null;
+  };
+  return {
+    targets: { kcal: Math.round(enN(plan.t.kcal)), protein: Math.round(enN(plan.t.p)), carbs: Math.round(enN(plan.t.c)), fat: Math.round(enN(plan.t.f)), waterL: enN(plan.t.w) },
+    meals: plan.meals.map((m) => ({
+      ...(keepIds && m.sid ? { id: m.sid } : {}),
+      name: m.meal.trim() || 'وعده',
+      time: time(m.time),
+      foods: m.foods
+        .filter((f) => f.name.trim())
+        .map((f) => ({
+          ...(keepIds && f.sid ? { id: f.sid } : {}),
+          name: f.name.trim(),
+          grams: enN(f.g),
+          kcalPer100g: enN(f.k100),
+          proteinPer100g: f.p100 || 0,
+          carbsPer100g: f.c100 || 0,
+          fatPer100g: f.f100 || 0,
+        })),
+    })),
+  };
+}
+
+class CoachNutritionPlan extends Screen {
   constructor(p) {
     super(p);
+    if (p.livePlan) {
+      this.state = { plan: toDesignPlan(p.livePlan, p.logs), draft: null, saving: false, copy: false, pick: [] };
+      return;
+    }
     const plan = {
       t: { kcal: '۲۶۰۰', p: '۱۶۰', c: '۳۰۰', f: '۷۵', w: '۲٫۵' },
       meals: [
@@ -69,6 +155,39 @@ export default class CoachNutritionPlan extends Screen {
     };
     this.state = { plan, draft: null, saving: false, copy: false, pick: [] };
   }
+  /** Last 7 days of meal logs → adherence, stacked bars and today's totals (followed 100 %, partial 50 %). */
+  liveStats(plan, en) {
+    const logs = this.props.logs || [];
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - 6 + i);
+      return d;
+    });
+    const count = (st) => days.map((d) => logs.filter((l) => l.date === iso(d) && l.status === st).length);
+    const f = { followed: 1, partial: 0.5, skipped: 0 };
+    const adh = logs.length ? Math.round((100 * logs.reduce((a, l) => a + f[l.status], 0)) / logs.length) : 0;
+    const today = logs.filter((l) => l.date === iso(new Date()));
+    const mealKcal = (m) => m.foods.reduce((a, x) => a + (en(x.g) * en(x.k100)) / 100, 0);
+    const mealP = (m) => m.foods.reduce((a, x) => a + (en(x.g) * (x.p100 || 0)) / 100, 0);
+    const eaten = (fn) => Math.round(today.reduce((a, l) => a + f[l.status] * fn(plan.meals.find((m) => m.sid === l.mealId) || { foods: [] }), 0));
+    const water = (this.props.water || []).find((w) => w.date === iso(new Date()));
+    return {
+      adh,
+      chartLabels: days.map((d) => ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'][d.getDay()]),
+      series: [
+        { name: 'رعایت شد', values: count('followed'), color: 'success' },
+        { name: 'تا حدی', values: count('partial'), color: 'warning' },
+        { name: 'رد شد', values: count('skipped'), color: 'error' },
+      ],
+      chartTarget: { value: plan.meals.length, label: faS(plan.meals.length) + ' وعده' },
+      today: [
+        { label: 'کالری', value: eaten(mealKcal), target: en(plan.t.kcal), unit: 'kcal' },
+        { label: 'پروتئین', value: eaten(mealP), target: en(plan.t.p), unit: 'g' },
+        { label: 'آب', value: water ? water.liters : 0, target: en(plan.t.w), unit: 'L' },
+      ],
+    };
+  }
+
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const en = (s) =>
@@ -93,13 +212,17 @@ export default class CoachNutritionPlan extends Screen {
     const macroKcal = en(cur.t.p) * 4 + en(cur.t.c) * 4 + en(cur.t.f) * 9,
       kcal = en(cur.t.kcal);
     const diff = Math.round(macroKcal - kcal);
-    const ATH = [
-      ['rk', 'رضا کریمی', 'عضله‌سازی'],
-      ['ah', 'امیر حسینی', 'عضله‌سازی'],
-      ['kt', 'کیان تهرانی', 'عضله‌سازی'],
-      ['sm', 'سارا مرادی', 'کاهش چربی'],
-      ['nj', 'ندا جعفری', 'کاهش چربی'],
-    ];
+    const live = !!this.props.livePlan;
+    const who = this.props.athlete;
+    const ATH = live
+      ? (this.props.athletes || []).filter((a) => a.id !== who?.id && a.userId).map((a) => [a.id, a.name, a.programName || ''])
+      : [
+          ['rk', 'رضا کریمی', 'عضله‌سازی'],
+          ['ah', 'امیر حسینی', 'عضله‌سازی'],
+          ['kt', 'کیان تهرانی', 'عضله‌سازی'],
+          ['sm', 'سارا مرادی', 'کاهش چربی'],
+          ['nj', 'ندا جعفری', 'کاهش چربی'],
+        ];
     const fk = (f) => Math.round((en(f.g) * en(f.k100)) / 100);
     const ev = (e) => (e && e.target ? e.target.value : e);
     const mealRows = cur.meals.map((m, i) => {
@@ -155,9 +278,16 @@ export default class CoachNutritionPlan extends Screen {
     const dayTotal = mealRows.reduce((a, m) => a + m.total, 0);
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
-      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'تغذیه'],
+      whoName: who ? who.name : 'علی رستمی',
+      headerSub: live
+        ? [who?.programName, this.props.livePlan?.updatedAt ? 'به‌روزرسانی ' + new Date(this.props.livePlan.updatedAt).toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }) : null, 'کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود']
+            .filter(Boolean)
+            .join(' · ')
+        : 'عضله‌سازی · به‌روزرسانی ۱۰ شهریور · کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود',
+      whoTo: who ? 'coach:athlete?id=' + who.id : 'coach:athlete',
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: who ? who.name : 'علی رستمی', to: who ? 'coach:athlete?id=' + who.id : 'coach:athlete' }, 'تغذیه'],
       badges: editing ? [{ label: 'در حال ویرایش', tone: 'info', icon: 'edit' }] : [],
       viewing: !editing,
       editing,
@@ -165,8 +295,18 @@ export default class CoachNutritionPlan extends Screen {
       two: 2,
       startEdit: () => this.setState({ draft: JSON.parse(JSON.stringify(plan)) }),
       cancelEdit: () => this.setState({ draft: null }),
-      saveEdit: () => {
+      saveEdit: async () => {
         this.setState({ saving: true });
+        if (live) {
+          try {
+            const saved = await remote.saveNutritionPlan(who.id, toApiPlan(draft));
+            this.setState({ plan: toDesignPlan(saved, this.props.logs), draft: null, saving: false });
+            return toast('برنامه تغذیه ذخیره شد', who.name.split(' ')[0] + ' در اپ نسخه جدید را می‌بیند.');
+          } catch (e) {
+            this.setState({ saving: false });
+            return toast('ذخیره نشد', faError(e), 'error');
+          }
+        }
         setTimeout(() => {
           this.setState({
             plan: { ...draft, meals: draft.meals.map((m) => ({ ...m, foods: m.foods.filter((f) => f.name.trim()) })).filter((m) => m.meal.trim() || m.foods.length) },
@@ -238,11 +378,20 @@ export default class CoachNutritionPlan extends Screen {
       })),
       copyNone: pick.length === 0,
       copyLabel: 'کپی برای ' + fa(pick.length) + ' ورزشکار',
-      doCopy: () => {
+      doCopy: async () => {
         const n = ATH.filter((a) => pick.includes(a[0])).map((a) => a[1]);
+        if (live) {
+          try {
+            await Promise.all(pick.map((aid) => remote.saveNutritionPlan(aid, toApiPlan(plan, false))));
+          } catch (e) {
+            return toast('کپی نشد', faError(e), 'error');
+          }
+        }
         this.setState({ copy: false, pick: [] });
         toast('برنامه کپی شد', n.join('، '));
       },
+      // live values override the design's sample chart/today numbers
+      ...(live ? this.liveStats(plan, en) : {}),
     };
   }
 
@@ -283,10 +432,10 @@ export default class CoachNutritionPlan extends Screen {
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader
-            title="تغذیه · علی رستمی"
-            subtitle="عضله‌سازی · به‌روزرسانی ۱۰ شهریور · کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود"
-            back="علی رستمی"
-            backTo="coach:athlete"
+            title={'تغذیه · ' + v.whoName}
+            subtitle={v.headerSub}
+            back={v.whoName}
+            backTo={v.whoTo}
             badges={v.badges}
           >
             <Button variant="secondary" icon="copy" onClick={v.openCopy}>

@@ -7,13 +7,13 @@ from accounts.models import User
 from accounts.serializers import BrandingSerializer
 
 from . import stats
-from .models import AccountStatus, Athlete, Coach, HealthProfile, TestDefinition
+from .models import AccountStatus, Athlete, AthleteNote, Coach, CoachDocument, HealthProfile, TestDefinition
 
 
 class TestDefinitionSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestDefinition
-        fields = ["id", "name", "unit", "better"]
+        fields = ["id", "name", "category", "unit", "better"]
 
 
 def validity(coach: Coach) -> dict:
@@ -40,6 +40,7 @@ class CoachSerializer(serializers.ModelSerializer):
     custom_tests = TestDefinitionSerializer(source="tests", many=True, read_only=True)
     athlete_count = serializers.IntegerField(read_only=True)
     last_login_at = serializers.DateTimeField(source="user.last_login", read_only=True)
+    remove_logo = serializers.BooleanField(write_only=True, required=False, help_text="Back to the initials logo.")
 
     class Meta:
         model = Coach
@@ -47,7 +48,7 @@ class CoachSerializer(serializers.ModelSerializer):
             "id", "user_id", "name", "email", "status", "branding", "sport", "athlete_cap", "athlete_count", "validity",
             "days_left", "reminder_days", "cadence", "custom_tests", "last_login_at", "created_at",
             # write-only branding fields
-            "app_name", "initials", "primary", "secondary", "theme", "logo",
+            "app_name", "initials", "primary", "secondary", "theme", "logo", "remove_logo",
         ]  # fmt: skip
         read_only_fields = ["created_at"]
         extra_kwargs = {k: {"write_only": True} for k in ["app_name", "initials", "primary", "secondary", "theme", "logo"]}
@@ -71,6 +72,9 @@ class CoachSerializer(serializers.ModelSerializer):
         return value
 
     def update(self, coach, validated):
+        if validated.pop("remove_logo", False) and coach.logo:
+            coach.logo.delete(save=False)
+            coach.logo = ""
         user_data = validated.pop("user", {})
         for k, v in user_data.items():
             setattr(coach.user, k, v)
@@ -141,6 +145,8 @@ class CoachProfileSerializer(serializers.ModelSerializer):
             "reminder_days",
             "cadence",
             "cadence_weeks",
+            "quiet_hours",
+            "preferences",
             "custom_tests",
         ]
         read_only_fields = ["athlete_cap", "reminder_days"]
@@ -150,6 +156,13 @@ class CoachProfileSerializer(serializers.ModelSerializer):
 
     def get_validity(self, coach) -> dict:
         return validity(coach)
+
+    def validate_preferences(self, value):
+        import json
+
+        if not isinstance(value, dict) or len(json.dumps(value)) > 20_000:
+            raise serializers.ValidationError("Expected a JSON object (max 20 KB).")
+        return value
 
     def validate(self, attrs):
         kind = attrs.get("cadence", getattr(self.instance, "cadence", None))
@@ -249,3 +262,16 @@ class OwnAthleteField(serializers.PrimaryKeyRelatedField):
         if user.role == "athlete" and hasattr(user, "athlete"):
             return Athlete.objects.filter(pk=user.athlete.pk)
         return Athlete.objects.none()
+
+
+class NoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AthleteNote
+        fields = ["id", "text", "created_at"]
+
+
+class CoachDocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CoachDocument
+        fields = ["id", "kind", "file", "name", "size", "created_at"]
+        read_only_fields = ["name", "size", "created_at"]

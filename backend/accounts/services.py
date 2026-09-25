@@ -14,7 +14,7 @@ def _link(obj, raw: str, sent: bool) -> dict:
     return {"url": None if sent else obj.url_for(raw), "expires_at": obj.expires_at, "sent": sent}
 
 
-def issue_invite(*, kind: str, email: str, name: str, by, send: bool, user=None, athlete=None, coach=None) -> dict:
+def issue_invite(*, kind: str, email: str, name: str, by, send: bool, user=None, athlete=None, coach=None, to: str | None = None) -> dict:
     """New single-use invite (older unused ones for the same person are revoked).
     `send` emails it; otherwise the URL is returned for copying, which is audit-logged."""
     if not email:
@@ -24,18 +24,18 @@ def issue_invite(*, kind: str, email: str, name: str, by, send: bool, user=None,
     invite, raw = Invite.issue(created_by=by, kind=kind, email=email, **scope)
     target = user or athlete
     if send:
-        emails.send_invite(email, name, invite.url_for(raw), kind, inviter=getattr(by, "name", ""), app_name=coach.app_name if coach else "Baseline")
+        emails.send_invite(to or email, name, invite.url_for(raw), kind, inviter=getattr(by, "name", ""), app_name=coach.app_name if coach else "Baseline")
         audit(by, "invite.send", target, kind=kind)
     else:
         audit(by, "invite.copy", target, kind=kind)
     return _link(invite, raw, send)
 
 
-def issue_reset(user: User, *, by, send: bool) -> dict:
+def issue_reset(user: User, *, by, send: bool, to: str | None = None) -> dict:
     ResetToken.objects.usable().filter(user=user).update(expires_at=timezone.now())
     token, raw = ResetToken.issue(created_by=by, user=user)
     if send:
-        emails.send_reset(user.email, user.name, token.url_for(raw))
+        emails.send_reset(to or user.email, user.name, token.url_for(raw))
         audit(by, "password.reset-email", user)
     else:
         audit(by, "password.reset-link", user)

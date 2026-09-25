@@ -3,10 +3,40 @@ import { Fragment } from 'react';
 import { Banner, Button, Checkbox, PageHeader, SearchField, Select, Sidebar, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
+import { api, faError, LIVE, remote } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { faDate } from '@/lib/format';
+import { toast } from '@/lib/toast';
+import { GOAL_LABEL } from './CoachAthletes';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachAssignProgram extends Screen {
-  state: ScreenState = { sel: ['ar', 'rk', 'ah'], q: '', start: 's1', fromWeek: '1', notify: true, loads: {}, saving: false };
+/** Data container: the template, the coach's athletes and who already runs this template (live). */
+export default function CoachAssignProgramPage(props: { brand?: string }) {
+  const id = param('id') || '';
+  const program = useLiveQuery('program:' + id, () => api.programs.get(id));
+  const athletes = useLiveQuery('athletes', () => api.athletes.list());
+  const copies = useLiveQuery('program-copies:' + id, () => remote.programCopies(id));
+  if (LIVE && (!program.data || !athletes.data)) return null;
+  return <CoachAssignProgram {...props} program={program.data} athletes={athletes.data} copies={copies.data} />;
+}
+
+/** The next three Saturdays (Persian weeks start on Saturday), as ISO dates. */
+function nextSaturdays(): Array<{ value: string; label: string }> {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  return [0, 7, 14].map((off) => {
+    const x = new Date(d);
+    x.setDate(d.getDate() + off);
+    const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    return { value: iso, label: faDate(x, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+  });
+}
+
+class CoachAssignProgram extends Screen {
+  state: ScreenState = LIVE
+    ? { sel: [], q: '', start: nextSaturdays()[0].value, fromWeek: '1', notify: true, loads: {}, saving: false }
+    : { sel: ['ar', 'rk', 'ah'], q: '', start: 's1', fromWeek: '1', notify: true, loads: {}, saving: false };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -21,33 +51,50 @@ export default class CoachAssignProgram extends Screen {
       ul: ['هایپرتروفی — بالاتنه / پایین‌تنه', 'پیش‌نویس', 10],
     };
     const id = param('id') || 'mg';
-    const [pname, ver, weeks] = P[id] || P.mg;
+    const pr = this.props.program;
+    const [pname, ver, weeks] = pr ? [pr.name, 'v' + fa(pr.version), pr.durationWeeks] : P[id] || P.mg;
+    const runningIds = new Set((this.props.copies || []).filter((c) => c.current).map((c) => String(c.athleteId)));
     const { sel, q, start, fromWeek, notify, loads, saving } = this.state;
-    const ATH = [
-      { id: 'ar', name: 'علی رستمی', desc: 'عضله‌سازی · برنامه فعلی ۵ آبان تمام می‌شود', b1: 82.5, s1: 120 },
-      { id: 'rk', name: 'رضا کریمی', desc: 'عضله‌سازی', b1: 70, s1: 105 },
-      { id: 'ah', name: 'امیر حسینی', desc: 'عضله‌سازی', b1: 85, s1: 140 },
-      { id: 'kt', name: 'کیان تهرانی', desc: 'در حال حاضر روی همین قالب است', locked: id === 'mg', b1: 60, s1: 80 },
-      { id: 'ms', name: 'مریم صادقی', desc: 'پایه — ۴ هفته در ۱۲ مهر تمام می‌شود', b1: 35, s1: 55 },
-      { id: 'hr', name: 'حمید رضایی', desc: 'بلوک قدرتی A در ۵ مهر تمام می‌شود', b1: 95, s1: 150 },
-      { id: 'nj', name: 'ندا جعفری', desc: 'کاهش چربی', b1: 40, s1: 60 },
-      { id: 'sm', name: 'سارا مرادی', desc: 'کاهش چربی', b1: 37.5, s1: 57.5 },
-    ];
+    const ATH = LIVE
+      ? (this.props.athletes || [])
+          .filter((a) => a.userId || a.status === 'invited' || a.status === 'draft')
+          .map((a) => ({
+            id: a.id,
+            name: a.name,
+            desc: runningIds.has(a.id)
+              ? 'در حال حاضر روی همین قالب است'
+              : [a.goal ? GOAL_LABEL[a.goal] : null, a.programName ? 'برنامه فعلی: ' + a.programName : 'بدون برنامه'].filter(Boolean).join(' · '),
+            locked: runningIds.has(a.id),
+            b1: 0,
+            s1: 0,
+          }))
+      : [
+          { id: 'ar', name: 'علی رستمی', desc: 'عضله‌سازی · برنامه فعلی ۵ آبان تمام می‌شود', b1: 82.5, s1: 120 },
+          { id: 'rk', name: 'رضا کریمی', desc: 'عضله‌سازی', b1: 70, s1: 105 },
+          { id: 'ah', name: 'امیر حسینی', desc: 'عضله‌سازی', b1: 85, s1: 140 },
+          { id: 'kt', name: 'کیان تهرانی', desc: 'در حال حاضر روی همین قالب است', locked: id === 'mg', b1: 60, s1: 80 },
+          { id: 'ms', name: 'مریم صادقی', desc: 'پایه — ۴ هفته در ۱۲ مهر تمام می‌شود', b1: 35, s1: 55 },
+          { id: 'hr', name: 'حمید رضایی', desc: 'بلوک قدرتی A در ۵ مهر تمام می‌شود', b1: 95, s1: 150 },
+          { id: 'nj', name: 'ندا جعفری', desc: 'کاهش چربی', b1: 40, s1: 60 },
+          { id: 'sm', name: 'سارا مرادی', desc: 'کاهش چربی', b1: 37.5, s1: 57.5 },
+        ];
     const round = (x) => Math.round((x * 0.75) / 2.5) * 2.5;
     const shown = ATH.filter((a) => !q.trim() || a.name.includes(q.trim()));
     const chosen = ATH.filter((a) => sel.includes(a.id) && !a.locked);
     const toggle = (aid) => this.setState({ sel: sel.includes(aid) ? sel.filter((x) => x !== aid) : [...sel, aid] });
     const setL = (aid, k, v) => this.setState({ loads: { ...loads, [aid]: { ...(loads[aid] || {}), [k]: v } } });
-    const starts = [
-      { value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' },
-      { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' },
-      { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' },
-    ];
+    const starts = LIVE
+      ? nextSaturdays()
+      : [
+          { value: 's1', label: 'شنبه ۵ مهر ۱۴۰۵' },
+          { value: 's2', label: 'شنبه ۱۲ مهر ۱۴۰۵' },
+          { value: 's3', label: 'شنبه ۱۹ مهر ۱۴۰۵' },
+        ];
     const names = chosen.map((a) => a.name.split(' ')[0]);
     const custom = chosen.filter((a) => loads[a.id] && (loads[a.id].bench != null || loads[a.id].squat != null));
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, { label: pname, to: 'coach:program?id=' + id }, 'اختصاص'],
       title: 'اختصاص «' + pname + '»',
@@ -67,6 +114,7 @@ export default class CoachAssignProgram extends Screen {
       notify,
       setNotify: (v) => this.setState({ notify: v }),
       hasSel: chosen.length > 0,
+      showLoads: chosen.length > 0 && !LIVE,
       noSel: chosen.length === 0,
       loads: chosen.map((a) => {
         const L = loads[a.id] || {};
@@ -83,19 +131,45 @@ export default class CoachAssignProgram extends Screen {
       bannerTitle: fa(chosen.length) + ' نسخه مستقل ساخته می‌شود',
       bannerDesc:
         'تغییر نسخه هر ورزشکار هرگز روی قالب یا بقیه اثر ندارد.' +
-        (custom.length
-          ? ' وزنه شروع ' + custom.map((a) => a.name.split(' ')[0]).join('، ') + ' را خودتان تنظیم کرده‌اید.'
-          : ' ' + names.join('، ') + ' با ۷۵٪ آخرین 1RM شروع می‌کنند.') +
+        (LIVE
+          ? ''
+          : custom.length
+            ? ' وزنه شروع ' + custom.map((a) => a.name.split(' ')[0]).join('، ') + ' را خودتان تنظیم کرده‌اید.'
+            : ' ' + names.join('، ') + ' با ۷۵٪ آخرین 1RM شروع می‌کنند.') +
         ' شروع از هفته ' +
         fa(fromWeek) +
         ' · ' +
-        starts.find((s) => s.value === start).label +
+        (starts.find((s) => s.value === start) || starts[0]).label +
         '.',
       assignLabel: 'اختصاص به ' + fa(chosen.length) + ' ورزشکار',
       saving,
-      assign: () => {
+      assign: async () => {
         if (!chosen.length) return;
         this.setState({ saving: true });
+        if (LIVE) {
+          // Starting from week N: week 1 began (N−1) weeks before the chosen date.
+          const d = new Date(start + 'T12:00:00');
+          d.setDate(d.getDate() - 7 * (+fromWeek - 1));
+          const iso = d.toISOString().slice(0, 10);
+          try {
+            await api.programs.assign(
+              id,
+              chosen.map((a) => a.id),
+              iso,
+            );
+            if (notify) {
+              const when = (starts.find((s) => s.value === start) || starts[0]).label;
+              await Promise.all(chosen.map((a) => remote.sendMessage(a.id, `برنامه جدید «${pname}» برایت تنظیم شد؛ از ${when} شروع می‌شود. 💪`).catch(() => null)));
+            }
+          } catch (e) {
+            this.setState({ saving: false });
+            return toast('اختصاص انجام نشد', faError(e), 'error');
+          }
+          return go('coach:program?id=' + id, {
+            title: 'برنامه اختصاص یافت',
+            desc: '«' + pname + '» به ' + names.join('، ') + (notify ? ' · پیام و اعلان برایشان ارسال شد.' : '.'),
+          });
+        }
         setTimeout(
           () => go('coach:program?id=' + id, { title: 'برنامه اختصاص یافت', desc: '«' + pname + '» به ' + names.join('، ') + (notify ? ' · اعلان در اپ ارسال شد.' : '.') }),
           500,
@@ -182,7 +256,7 @@ export default class CoachAssignProgram extends Screen {
                 <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
                   اختیاری. برای حرکات اصلی وزنه شروع متفاوت تعیین کنید؛ بقیه موارد طبق قالب است. پیش‌فرض ۷۵٪ آخرین 1RM است.
                 </p>
-                {v.hasSel ? (
+                {v.showLoads ? (
                   <>
                     <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                       <div

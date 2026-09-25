@@ -89,3 +89,24 @@ def test_athletes_cannot_use_2fa_and_admin_reset(api, admin, athlete, coach):
     assert api.as_user(admin).post(f"/api/admin/users/{coach.user.pk}/2fa-reset/").status_code == 204
     assert "access" in login(api, coach.user)
     assert AuditEvent.objects.filter(action="mfa.reset").exists()
+
+
+def test_coach_policy_and_admin_session_timeout(api, coach, admin, monkeypatch):
+    import time as _time
+
+    from accounts.authentication import tokens_for
+
+    PlatformSettings.objects.update_or_create(pk=1, defaults={"require_coach_2fa": True, "session_timeout_minutes": 60})
+    r = api.as_user(coach.user).get("/api/coach/profile/")
+    assert r.status_code == 403 and r.data["code"] == "mfa_setup_required"
+    refresh = tokens_for(admin)["refresh"]
+    assert api.anon().post("/api/auth/refresh/", {"refresh": refresh}).status_code == 200
+    real = _time.time
+    monkeypatch.setattr(_time, "time", lambda: real() + 3601)
+    r = api.anon().post("/api/auth/refresh/", {"refresh": tokens_for(admin)["refresh"]})
+    assert r.status_code == 200  # a fresh sign-in is fine
+    monkeypatch.setattr(_time, "time", real)
+    old = tokens_for(admin)["refresh"]
+    monkeypatch.setattr(_time, "time", lambda: real() + 3601)
+    r = api.anon().post("/api/auth/refresh/", {"refresh": old})
+    assert r.status_code == 401 and r.data["code"] == "session_timeout"

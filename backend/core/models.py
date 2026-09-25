@@ -23,8 +23,11 @@ class PlatformSettings(models.Model):
 
     permissions = models.JSONField(default=default_permissions)
     require_admin_2fa = models.BooleanField(default=True)
+    require_coach_2fa = models.BooleanField(default=False)
+    # Admin sessions end this long after sign-in, however active (refresh stops working).
     session_timeout_minutes = models.PositiveIntegerField(default=480)
-    audit_retention_days = models.PositiveIntegerField(default=365)
+    # Audit events older than this are deleted by `daily_jobs`.
+    audit_retention_days = models.PositiveIntegerField(default=730)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

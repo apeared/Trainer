@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resetMockDb } from '@/data/api';
 import { renderScreen } from './render';
 
-/** Every ported screen must render without throwing (catches broken ports early). */
-const modules = import.meta.glob<{ default: ComponentType }>(['../screens/**/*.tsx', '!../screens/**/*.test.tsx'], { eager: true });
+/** Every ported screen must render without throwing (catches broken ports early). The live-only
+ * account pages (`screens/auth`) need a signed-in session and are not design screens. */
+const modules = import.meta.glob<{ default: ComponentType }>(['../screens/**/*.tsx', '!../screens/**/*.test.tsx', '!../screens/auth/**'], { eager: true });
 const screens = Object.entries(modules).filter(([file]) => !file.endsWith('/Screen.tsx'));
 
 afterEach(cleanup);

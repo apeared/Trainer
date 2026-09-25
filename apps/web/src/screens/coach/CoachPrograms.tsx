@@ -3,10 +3,46 @@ import { Fragment } from 'react';
 import { Badge, Button, EmptyState, PageHeader, ProgramCard, SearchField, Select, Sidebar, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
+import { api, faError, LIVE, remote } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { faDayMonth, faDigits } from '@/lib/format';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachPrograms extends Screen {
+const GOAL_KEY: Record<string, string> = { عضله‌سازی: 'gain', 'کاهش چربی': 'loss', قدرت: 'str', 'آمادگی عمومی': 'gen' };
+
+/** Data container: every program of the coach (templates, athlete copies, archived) in live mode. */
+export default function CoachProgramsPage(props: { brand?: string }) {
+  const programs = useLiveQuery('programs-all', remote.allPrograms);
+  if (LIVE && !programs.data) return null;
+  return <CoachPrograms {...props} programs={programs.data} />;
+}
+
+class CoachPrograms extends Screen {
   state: ScreenState = { tab: 't', q: '', goal: 'all', list: null };
+
+  /** API programs → the design's list items. */
+  liveList() {
+    return (this.props.programs || []).map((p) => {
+      const tpl = p.kind === 'template';
+      const empty = !(p.weeks || []).some((w) => w.days.some((d) => d.exercises.length));
+      return {
+        id: p.id,
+        name: tpl ? p.name : p.name + ' · ' + (p.athleteName || ''),
+        goal: p.goal || (tpl ? 'قالب' : 'نسخه اختصاصی'),
+        g: GOAL_KEY[p.goal || ''] || 'gen',
+        kind: p.kind,
+        version: tpl ? 'v' + faDigits(p.version) : 'از v' + faDigits(p.version),
+        weeks: faDigits(p.durationWeeks) + ' هفته',
+        freq: faDigits(p.sessionsPerWeek) + ' / هفته',
+        assigned: tpl ? p.assignedCount || 0 : 1,
+        updated: 'به‌روزرسانی ' + faDayMonth(new Date(p.updatedAt)),
+        st: p.archived ? 'archived' : tpl && empty ? 'draft' : 'active',
+        athleteId: p.athleteId,
+      };
+    });
+  }
+
   seed() {
     return [
       {
@@ -156,7 +192,7 @@ export default class CoachPrograms extends Screen {
   }
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const list = this.state.list || this.seed();
+    const list = LIVE ? this.liveList() : this.state.list || this.seed();
     const { tab, q, goal } = this.state;
     const upd = (id, patch) => this.setState({ list: list.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
     const inTab = (p) =>
@@ -167,7 +203,7 @@ export default class CoachPrograms extends Screen {
       copyN = n((p) => p.kind !== 'template' && p.st !== 'archived');
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'برنامه‌ها'],
       subtitle: fa(tmplN) + ' قالب · ' + fa(copyN) + ' نسخه ورزشکار',
@@ -194,7 +230,15 @@ export default class CoachPrograms extends Screen {
       items: items.map((p) => ({
         ...p,
         assignedLabel: p.kind === 'template' ? (p.assigned ? 'اختصاص به ' + fa(p.assigned) + ' نفر' : 'اختصاص نیافته') : 'نسخه اختصاصی',
-        to: p.st === 'draft' ? 'coach:program-builder' : p.kind === 'template' ? 'coach:program?id=' + p.id : 'coach:customize',
+        to: LIVE
+          ? p.kind === 'template'
+            ? (p.st === 'draft' ? 'coach:program-builder?id=' : 'coach:program?id=') + p.id
+            : 'coach:program-builder?id=' + p.id
+          : p.st === 'draft'
+            ? 'coach:program-builder'
+            : p.kind === 'template'
+              ? 'coach:program?id=' + p.id
+              : 'coach:customize',
         actions:
           p.st === 'archived'
             ? [
@@ -202,6 +246,11 @@ export default class CoachPrograms extends Screen {
                   label: 'بازگردانی',
                   icon: 'refresh',
                   onClick: () => {
+                    if (LIVE)
+                      return void remote
+                        .restoreProgram(p.id)
+                        .then(() => toast('برنامه بازگردانی شد', '«' + p.name + '» به قالب‌ها برگشت.'))
+                        .catch((e) => toast('انجام نشد', faError(e), 'error'));
                     upd(p.id, { st: 'active', updated: 'بازگردانی امروز' });
                     toast('برنامه بازگردانی شد', '«' + p.name + '» به قالب‌ها برگشت.');
                   },
@@ -209,11 +258,19 @@ export default class CoachPrograms extends Screen {
               ]
             : [
                 ...(p.kind === 'template' ? [{ label: 'اختصاص به ورزشکار', icon: 'users', to: 'coach:assign?id=' + p.id }] : []),
-                { label: 'ویرایش در برنامه‌ساز', icon: 'edit', to: p.kind === 'template' ? 'coach:program-builder' : 'coach:customize' },
+                { label: 'ویرایش در برنامه‌ساز', icon: 'edit', to: LIVE ? 'coach:program-builder?id=' + p.id : p.kind === 'template' ? 'coach:program-builder' : 'coach:customize' },
                 {
                   label: 'کپی',
                   icon: 'copy',
                   onClick: () => {
+                    if (LIVE)
+                      return void api.programs
+                        .duplicate(p.id)
+                        .then(() => {
+                          this.setState({ tab: 't' });
+                          toast('برنامه کپی شد', 'نسخه کپی به‌عنوان قالب جدید ساخته شد.');
+                        })
+                        .catch((e) => toast('کپی نشد', faError(e), 'error'));
                     this.setState({
                       list: [
                         { ...p, id: p.id + Date.now(), name: p.name + ' (کپی)', kind: 'template', st: 'draft', version: 'پیش‌نویس', assigned: 0, updated: 'همین حالا' },
@@ -229,6 +286,11 @@ export default class CoachPrograms extends Screen {
                   icon: 'archive',
                   destructive: true,
                   onClick: () => {
+                    if (LIVE)
+                      return void api.programs
+                        .archive(p.id)
+                        .then(() => toast('برنامه آرشیو شد', 'ورزشکارانی که این برنامه را دارند تحت تأثیر قرار نمی‌گیرند.'))
+                        .catch((e) => toast('انجام نشد', faError(e), 'error'));
                     upd(p.id, { st: 'archived', updated: 'آرشیو امروز' });
                     toast('برنامه آرشیو شد', 'ورزشکارانی که این برنامه را دارند تحت تأثیر قرار نمی‌گیرند.');
                   },

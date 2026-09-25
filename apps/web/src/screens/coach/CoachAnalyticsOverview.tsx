@@ -21,6 +21,7 @@ import {
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class CoachAnalyticsOverview extends Screen {
@@ -90,7 +91,7 @@ export default class CoachAnalyticsOverview extends Screen {
     const k = testKind || test;
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: ['تحلیل‌ها', a.name],
       subtitle: a.name + ' · ' + R[range][0] + ' اخیر · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند، نه پیش‌بینی.',
@@ -167,6 +168,7 @@ export default class CoachAnalyticsOverview extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
+        sampleData
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}

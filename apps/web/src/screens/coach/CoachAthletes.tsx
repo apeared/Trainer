@@ -8,6 +8,7 @@ import type { Athlete, AttentionFlag, Goal, Program } from '@/data/types';
 import { faDigits, faLastActive } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 /** The signed-in coach (mock session). TODO(backend): read from the auth session. */
@@ -88,14 +89,14 @@ class CoachAthletes extends Screen {
     ];
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: fa(all.length) },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'ورزشکاران'],
       subtitle: fa(all.length) + ' ورزشکار · ' + fa(count('active')) + ' فعال',
       exportCsv: () => toast('خروجی آماده شد', 'فایل CSV فهرست ورزشکاران دانلود شد.'),
       setQ: (v) => this.setState({ q: v, page: 0 }),
       filters: defs.map(([id, label]) => ({ label, count: fa(count(id)), on: id === filter, pick: () => this.setState({ filter: id, page: 0 }) })),
-      programOpts: [{ value: 'all', label: 'همه برنامه‌ها' }, ...programs.map((p) => ({ value: p.name, label: p.name }))],
+      programOpts: [{ value: 'all', label: 'همه برنامه‌ها' }, ...[...new Set(programs.map((p) => p.name))].map((n) => ({ value: n, label: n }))],
       setProgram: (v) => this.setState({ program: v, page: 0 }),
       views: [
         { value: 'list', label: 'فهرست', icon: 'list' },
@@ -119,11 +120,11 @@ class CoachAthletes extends Screen {
       rows: rows.map((r) => ({
         ...r,
         x: '',
-        to: r.s === 'invited' ? undefined : 'coach:athlete',
+        to: r.s === 'invited' ? undefined : 'coach:athlete?id=' + r.id,
         progName: r.p ? r.p.label : 'بدون برنامه',
         progSub: r.p ? r.p.sub : 'هنوز وارد نشده',
         adhLabel: r.adh == null ? '—' : '٪' + fa(r.adh),
-        open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete')),
+        open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete?id=' + r.id)),
       })),
       pagination: {
         label: total ? fa(pg * PAGE + 1) + '–' + fa(Math.min(total, pg * PAGE + PAGE)) + ' از ' + fa(total) : fa(0) + ' مورد',

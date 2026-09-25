@@ -1,3 +1,5 @@
+import time
+
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -10,6 +12,7 @@ def tokens_for(user) -> dict:
     refresh = RefreshToken.for_user(user)
     refresh[EPOCH_CLAIM] = user.session_epoch
     refresh["role"] = user.role
+    refresh["auth_time"] = int(time.time())  # kept through refresh rotation (admin session timeout)
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 

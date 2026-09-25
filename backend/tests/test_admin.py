@@ -131,7 +131,8 @@ def test_admin_stats(api, admin, coach):
     make_coach("soon@x.app", expires_at=timezone.now() + timedelta(days=2))
     make_athlete(coach)
     s = api.as_user(admin).get("/api/admin/stats/").json()
-    assert s["coaches"]["active"] == 2 and s["athletes"] == {"total": 1, "active": 1}
+    assert s["coaches"]["active"] == 2 and s["athletes"] == {"total": 1, "active": 1, "newMonth": 1}
+    assert len(s["workoutsByDay"]) == 7 and s["coachLogins7d"] == 0
     assert [e["daysLeft"] for e in s["expiring"]] == [2]
 
 
@@ -141,3 +142,18 @@ def test_non_admins_are_refused(api, coach, athlete):
         assert api.get("/api/coaches/").status_code == 403
         assert api.get("/api/admin/stats/").status_code == 403
         assert api.get("/api/admin/admins/").status_code == 403
+
+
+def test_admin_invite_resend_and_link_email_override(api, admin, coach):
+    api.as_user(admin)
+    new = api.post("/api/admin/admins/", {"name": "م", "email": "m@baseline.app", "role": "support"}).json()
+    r = api.post(f"/api/admin/admins/{new['id']}/invite/", {"send": False})
+    assert r.status_code == 200 and "/invite/" in r.json()["url"]
+    r = api.post(f"/api/admin/users/{coach.user.pk}/reset-link/", {"send": True, "email": "other@example.com"})
+    assert r.json()["sent"] is True and mail.outbox[-1].to == ["other@example.com"]
+    assert api.post(f"/api/admin/admins/{admin.pk}/invite/", {"send": True}).status_code == 400
+
+
+def test_coach_summary(api, admin, coach, athlete):
+    s = api.as_user(admin).get(f"/api/coaches/{coach.pk}/summary/").json()
+    assert s["athletes"] == 1 and s["activeAthletes"] == 1 and s["workoutsWeek"] == 0

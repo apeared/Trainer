@@ -3,11 +3,58 @@ import { Fragment } from 'react';
 import { Button, Icon, IconButton, SearchField, SegmentedControl, Sidebar, Switch, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
+import { api, faError, LIVE, remote } from '@/data/api';
+import type { ChatMessage } from '@/data/remote';
+import { sendTyping, subscribeRealtime, type RealtimeEvent } from '@/data/realtime';
+import { panelUser } from '@/data/session';
+import { faDate, faLastSeen, faTime } from '@/lib/format';
+import { toast } from '@/lib/toast';
 import { Screen } from '../Screen';
 
+const faN = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const y = new Date();
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'امروز';
+  if (d.toDateString() === y.toDateString()) return 'دیروز';
+  return faDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** API messages → the design's message list (day separators + bubbles). */
+function toDesignMsgs(raw: ChatMessage[]) {
+  const out: Array<Record<string, unknown>> = [];
+  let day = '';
+  for (const m of raw) {
+    const d = dayLabel(m.createdAt);
+    if (d !== day) out.push({ d: (day = d) });
+    const name = m.attachment ? decodeURIComponent(m.attachment.split('?')[0].split('/').pop() || 'file') : '';
+    out.push({
+      id: m.id,
+      from: m.sender === 'coach' ? 'c' : 'a',
+      t: m.text,
+      at: faTime(new Date(m.createdAt)),
+      read: !!m.readAt,
+      ...(m.ref ? { ref: { title: m.ref.replace(/^session:/, ''), sub: 'جلسه تمرین' } } : {}),
+      ...(m.attachment ? { file: { name, ext: (name.split('.').pop() || '').toUpperCase().slice(0, 4), url: m.attachment } } : {}),
+    });
+  }
+  return out;
+}
+
 export default class CoachChat extends Screen {
+  private unsub?: () => void;
+  private typingTimer?: ReturnType<typeof setTimeout>;
+  private lastTyping = 0;
+
   constructor(p) {
     super(p);
+    if (LIVE) {
+      this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true };
+      return;
+    }
     const T = [
       {
         id: 'ar',
@@ -99,10 +146,112 @@ export default class CoachChat extends Screen {
     const cur = T.find((t) => t.id === want) ? want : 'ar';
     this.state = { T: T.map((t) => (t.id === cur ? { ...t, unread: 0 } : t)), cur, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false };
   }
+  async componentDidMount() {
+    if (!LIVE) return;
+    try {
+      const [athletes, threads, profile] = await Promise.all([api.athletes.list(), remote.threads(), remote.coachProfile()]);
+      const byId = new Map(threads.map((t) => [String(t.athleteId), t]));
+      const T = athletes
+        .filter((a) => a.userId || byId.has(a.id))
+        .map((a) => {
+          const th = byId.get(a.id);
+          return {
+            id: a.id,
+            name: a.name,
+            online: false,
+            last: a.lastActiveAt ? faLastSeen(a.lastActiveAt) : 'ثبت نشده',
+            today: a.programName ? a.programName : 'بدون برنامه',
+            program: a.programName ? a.programName + (a.programWeek ? ' · هفته ' + faN(a.programWeek) : '') : 'برنامه‌ای اختصاص داده نشده',
+            adh: a.stats?.adherencePct != null ? faN(a.stats.adherencePct) : 'ثبت نشده',
+            check: '—',
+            unread: th?.unread || 0,
+            lastAt: th?.lastAt || '',
+            loaded: false,
+            raw: [] as ChatMessage[],
+            msgs: th ? [{ d: dayLabel(th.lastAt) }, { from: th.lastSender === 'coach' ? 'c' : 'a', t: th.lastText, at: faTime(new Date(th.lastAt)) }] : [],
+          };
+        })
+        .sort((x, y) => (y.lastAt || '').localeCompare(x.lastAt || ''));
+      const want = param('a');
+      const cur = T.find((t) => t.id === want) ? want : T[0]?.id ?? null;
+      this.setState({ T, cur, quiet: profile.quietHours, loading: false });
+      if (cur) await this.openThread(cur);
+      this.unsub = subscribeRealtime(this.onEvent);
+    } catch (e) {
+      this.setState({ loading: false });
+      toast('گفتگوها بارگذاری نشد', faError(e), 'error');
+    }
+  }
+
+  componentWillUnmount() {
+    this.unsub?.();
+    clearTimeout(this.typingTimer);
+  }
+
+  private patchThread(id: string, fn: (t) => Record<string, unknown>) {
+    this.setState((s) => ({ T: s.T.map((t) => (t.id === id ? { ...t, ...fn(t) } : t)) }));
+  }
+
+  private setRaw(id: string, raw: ChatMessage[]) {
+    this.patchThread(id, () => ({ raw, msgs: toDesignMsgs(raw), loaded: true, lastAt: raw.length ? raw[raw.length - 1].createdAt : '' }));
+  }
+
+  async openThread(id: string) {
+    this.setState({ cur: id, draft: '', attach: null, typing: false });
+    this.patchThread(id, () => ({ unread: 0 }));
+    const raw = await remote.messages(id);
+    this.setRaw(id, raw);
+    if (raw.some((m) => m.sender === 'athlete' && !m.readAt)) void remote.markRead(id);
+  }
+
+  onEvent = (e: RealtimeEvent) => {
+    const id = String(e.type === 'message' ? e.message.athleteId : e.athleteId);
+    const t = this.state.T.find((x) => x.id === id);
+    if (!t) return;
+    if (e.type === 'typing') {
+      if (id !== this.state.cur || e.sender !== 'athlete') return;
+      this.setState({ typing: true });
+      clearTimeout(this.typingTimer);
+      this.typingTimer = setTimeout(() => this.setState({ typing: false }), 4000);
+      return;
+    }
+    if (e.type === 'read') {
+      if (e.reader === 'athlete') this.setRaw(id, t.raw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: e.at } : m)));
+      return;
+    }
+    const m = e.message as unknown as ChatMessage;
+    if (t.raw.some((x) => x.id === m.id)) return;
+    const raw = t.loaded ? [...t.raw, m] : [m];
+    this.setRaw(id, raw);
+    if (m.sender === 'athlete') {
+      this.setState({ typing: false });
+      if (id === this.state.cur && document.visibilityState === 'visible') void remote.markRead(id);
+      else this.patchThread(id, (x) => ({ unread: (x.unread || 0) + 1 }));
+    }
+    // newest conversation first
+    this.setState((s) => ({ T: [s.T.find((x) => x.id === id), ...s.T.filter((x) => x.id !== id)] }));
+  };
+
+  async sendLive() {
+    const { cur, draft, attach, T } = this.state;
+    const txt = draft.trim();
+    if (!cur || (!txt && !attach)) return;
+    this.setState({ draft: '', attach: null });
+    try {
+      const m = await remote.sendMessage(cur, txt, { file: attach?.file?.blob, ref: attach?.ref ? 'session:' + attach.ref.title : '' });
+      const t = T.find((x) => x.id === cur);
+      const latest = this.state.T.find((x) => x.id === cur) ?? t;
+      if (!latest.raw.some((x) => x.id === m.id)) this.setRaw(cur, [...latest.raw, m]);
+    } catch (e) {
+      this.setState({ draft: txt, attach });
+      toast('پیام ارسال نشد', faError(e), 'error');
+    }
+  }
+
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { T, cur, q, filter, draft, attach, quiet, typing } = this.state;
-    const c = T.find((t) => t.id === cur);
+    const c = T.find((t) => t.id === cur) || { id: null, name: this.state.loading ? '…' : 'گفتگویی نیست', msgs: [], today: '—', program: '—', adh: '—', check: '—', last: '', online: false, unread: 0 };
     const ini = (n) =>
       n
         .split(' ')
@@ -118,6 +267,7 @@ export default class CoachChat extends Screen {
       (t) => (!q.trim() || t.name.includes(q.trim())) && (filter === 'all' || (filter === 'unread' && t.unread > 0) || (filter === 'wait' && lastMsg(t).from === 'a')),
     );
     const send = () => {
+      if (LIVE) return void this.sendLive();
       const txt = draft.trim();
       if (!txt && !attach) return;
       const m: Record<string, unknown> = { from: 'c', t: txt, at: now() };
@@ -136,7 +286,7 @@ export default class CoachChat extends Screen {
     };
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: ['گفتگو', c.name],
       unreadTotal: T.reduce((a, t) => a + t.unread, 0) ? fa(T.reduce((a, t) => a + t.unread, 0)) + ' خوانده‌نشده' : 'همه خوانده شده',
@@ -162,10 +312,10 @@ export default class CoachChat extends Screen {
           prevColor: t.unread ? 'var(--text-primary)' : 'var(--text-muted)',
           dot: t.online ? 'var(--success, #2e7d32)' : 'var(--border)',
           bg: t.id === cur ? 'var(--brand-primary-subtle)' : 'transparent',
-          open: () => this.setState({ cur: t.id, draft: '', attach: null, typing: false, T: T.map((x) => (x.id === t.id ? { ...x, unread: 0 } : x)) }),
+          open: () => (LIVE ? void this.openThread(t.id) : this.setState({ cur: t.id, draft: '', attach: null, typing: false, T: T.map((x) => (x.id === t.id ? { ...x, unread: 0 } : x)) })),
         };
       }),
-      cur: { name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
+      cur: { id: c.id, name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
       quietNow: quiet && (hr >= 22 || hr < 7),
       quietNote: 'ساعات سکوت فعال است؛ ' + c.name.split(' ')[0] + ' تا ساعت ۷ صبح اعلان نمی‌گیرد.',
       msgs: c.msgs.map((m) =>
@@ -180,7 +330,7 @@ export default class CoachChat extends Screen {
               bg: m.from === 'c' ? 'var(--brand-primary-subtle)' : 'var(--surface)',
               border: m.from === 'c' ? '1px solid transparent' : '1px solid var(--border)',
               radius: m.from === 'c' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
-              meta: (m.from === 'c' ? 'شما · ' : '') + m.at,
+              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (LIVE && m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
               hasRef: !!m.ref,
               refTitle: m.ref ? m.ref.title : '',
               refSub: m.ref ? m.ref.sub : '',
@@ -188,6 +338,7 @@ export default class CoachChat extends Screen {
               hasFile: !!m.file,
               fileName: m.file ? m.file.name : '',
               fileExt: m.file ? m.file.ext : '',
+              fileUrl: m.file?.url,
             },
       ),
       typing,
@@ -198,7 +349,7 @@ export default class CoachChat extends Screen {
       pickFile: (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        this.setState({ attach: { file: { name: f.name, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4) } } });
+        this.setState({ attach: { file: { name: f.name, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), blob: f } } });
         e.target.value = '';
       },
       attachWorkout: () => this.setState({ attach: { ref: { title: c.today.split(' · ')[0], sub: 'امروز · ' + c.program.split(' · ')[0] } } }),
@@ -207,7 +358,13 @@ export default class CoachChat extends Screen {
         use: () => this.setState({ draft: (draft ? draft + ' ' : '') + x.label }),
       })),
       draft,
-      setDraft: (e) => this.setState({ draft: e.target.value }),
+      setDraft: (e) => {
+        this.setState({ draft: e.target.value });
+        if (LIVE && cur && Date.now() - this.lastTyping > 3000) {
+          this.lastTyping = Date.now();
+          sendTyping(Number(cur));
+        }
+      },
       onKey: (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
@@ -218,7 +375,10 @@ export default class CoachChat extends Screen {
       cantSend: !draft.trim() && !attach,
       send,
       quiet,
-      setQuiet: (v) => this.setState({ quiet: v }),
+      setQuiet: (v) => {
+        this.setState({ quiet: v });
+        if (LIVE) remote.saveCoachProfile({ quietHours: v }).catch((e) => toast('ذخیره نشد', faError(e), 'error'));
+      },
     };
   }
 
@@ -388,10 +548,10 @@ export default class CoachChat extends Screen {
                 <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>{v.cur?.name}</span>
                 <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.cur?.status}</span>
               </div>
-              <Button variant="ghost" size="sm" icon="user" to="coach:athlete">
+              <Button variant="ghost" size="sm" icon="user" to={LIVE && v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
                 پروفایل
               </Button>
-              <Button variant="ghost" size="sm" icon="calendar" to="coach:history">
+              <Button variant="ghost" size="sm" icon="calendar" to={LIVE && v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
                 سابقه تمرین
               </Button>
             </header>
@@ -525,7 +685,13 @@ export default class CoachChat extends Screen {
                                     whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  {m?.fileName}
+                                  {m?.fileUrl ? (
+                                    <a href={m.fileUrl} target="_blank" rel="noreferrer">
+                                      {m?.fileName}
+                                    </a>
+                                  ) : (
+                                    m?.fileName
+                                  )}
                                 </span>
                               </div>
                             </>

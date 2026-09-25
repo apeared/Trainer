@@ -163,3 +163,9 @@ def test_stats_are_computed_or_none(assigned, bench):
     assert stats.adherence_pct(assigned, today=today) == round(100 * 1.5 / 4)
     assert stats.attention(assigned, today)[0] == "missed"
     assert stats.strength_change_pct(assigned, today=today) is None
+
+
+def test_coach_reads_water_logs(api, coach, athlete):
+    api.as_user(athlete.user).put("/api/me/water/", {"date": "2026-09-25", "liters": 2})
+    rows = api.as_user(coach.user).get(f"/api/water-logs/?athlete={athlete.pk}").json()["results"]
+    assert rows == [{"date": "2026-09-25", "liters": 2.0}]

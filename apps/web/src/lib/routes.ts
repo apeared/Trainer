@@ -38,6 +38,7 @@ export const ROUTES = {
   'coach:records': '/coach/analytics/records',
   'coach:settings': '/coach/settings',
   'coach:chat': '/coach/chat',
+  account: '/account',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

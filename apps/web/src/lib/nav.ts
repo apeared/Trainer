@@ -40,3 +40,8 @@ export function param(name: string): string | null {
     return null;
   }
 }
+
+/** Navigate to a URL path (e.g. a `?next=` target after sign-in). */
+export function navigate(path: string): void {
+  navigateImpl(path);
+}

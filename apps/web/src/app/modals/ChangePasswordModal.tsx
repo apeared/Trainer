@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { api } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { Button, Checkbox, Modal, TextField } from '@/ds';
 import { toast } from '@/lib/toast';
 
 export interface PasswordTarget {
   id: string;
+  /** Login account id (defaults to `id`). */
+  userId?: string;
   name: string;
   email: string;
 }
@@ -47,11 +49,11 @@ export function ChangePasswordModal({ target, roleLabel, onClose }: { target: Pa
     if (bad) return;
     setSaving(true);
     try {
-      await api.auth.setPassword(target.id, p1, { forceChange: force, emailUser: mail });
+      await api.auth.setPassword(target.userId ?? target.id, p1, { forceChange: force, emailUser: mail });
       toast('رمز تغییر کرد', target.name + (mail ? ' · رمز جدید به ایمیل فرستاده شد' : ''));
       onClose();
-    } catch {
-      toast('رمز تغییر نکرد', 'دوباره تلاش کنید.', 'error');
+    } catch (e) {
+      toast('رمز تغییر نکرد', faError(e, 'دوباره تلاش کنید.'), 'error');
       setSaving(false);
     }
   };

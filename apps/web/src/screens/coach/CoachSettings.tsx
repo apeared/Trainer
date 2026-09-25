@@ -3,11 +3,52 @@ import { createElement, Fragment } from 'react';
 import { Button, Card, Checkbox, DescriptionList, IconButton, Modal, PageHeader, RadioGroup, SegmentedControl, Select, Sidebar, Switch, Tabs, Tag, TextField, TopBar } from '@/ds';
 import { AppearanceSettings } from '@/app/AppearanceSettings';
 import { PanelLayout } from '@/app/PanelLayout';
-import { param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { TwoFactorPanel } from '@/app/TwoFactorPanel';
+import { faError, LIVE, remote } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { go, navigate, param } from '@/lib/nav';
+import { faLastSeen } from '@/lib/format';
+import { logout, panelUser, refreshUser, useSessionUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-export default class CoachSettings extends Screen {
+const faS = (v) => String(v ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+const enS = (v) => String(v ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+const FREQ_OF = { weekly: 'w1', monthly: 'm1' };
+
+/** Data container: the coach's profile, preferences, tests and documents (live mode). */
+export default function CoachSettingsPage(props: { brand?: string }) {
+  const profile = useLiveQuery('coach-profile', remote.coachProfile);
+  const docs = useLiveQuery('coach-docs', remote.documents);
+  const me = useSessionUser();
+  if (LIVE && (!profile.data || !docs.data)) return null;
+  return <CoachSettings {...props} profile={profile.data} docs={docs.data} me={me} />;
+}
+
+/** Server data → the screen's settings object. */
+function liveSettings(profile, docs, me, base) {
+  const pref = profile.preferences || {};
+  const n = profile.cadence === 'every-n-weeks' ? profile.cadenceWeeks || 2 : 6;
+  const freq = profile.cadence === 'every-n-weeks' ? (n === 2 ? 'w2' : n === 3 ? 'w3' : 'custom') : FREQ_OF[profile.cadence] || 'w1';
+  const resume = docs.find((d) => d.kind === 'resume');
+  return {
+    p: {
+      ...base.p,
+      ...(pref.p || {}),
+      name: profile.name,
+      phone: faS(me?.phone || ''),
+      bio: profile.bio || '',
+      photo: me?.photo || null,
+      resume: resume ? { id: resume.id, name: resume.name, size: resume.size, url: resume.file } : null,
+      certs: docs.filter((d) => d.kind === 'certificate').map((d) => ({ id: d.id, name: d.name, ext: (d.name.split('.').pop() || '').toUpperCase().slice(0, 4), size: d.size, url: d.file })),
+    },
+    n: { ...base.n, ...(pref.n || {}) },
+    tests: (profile.customTests || []).map((t) => ({ id: String(t.id), sid: t.id, name: t.name, cat: t.category || 'other', unit: t.unit, dir: t.better === 'lower' ? 'down' : 'up' })),
+    m: { ...base.m, ...(pref.m || {}), freq, n },
+  };
+}
+
+class CoachSettings extends Screen {
   constructor(p) {
     super(p);
     const load = (k, d) => {
@@ -50,7 +91,27 @@ export default class CoachSettings extends Screen {
       tests: load('bl-tests', base),
       m: load('bl-measure-default', { freq: 'w1', n: 6, day: 'fr', remind: 'morning', req: ['w', 'f', 'wa'], applyAll: false }),
     };
-    this.state = { tab: param('tab') || 'profile', s, saved: s, saving: false, draft: null };
+    const init = p.profile ? liveSettings(p.profile, p.docs || [], p.me, s) : s;
+    this.state = { tab: param('tab') || 'profile', s: init, saved: init, saving: false, draft: null };
+  }
+
+  /** Save everything to the API: account (name, phone), profile + preferences, cadence, tests. */
+  async saveLive() {
+    const { s, saved } = this.state;
+    const P = s.p;
+    const cadence = s.m.freq === 'm1' ? { cadence: 'monthly', cadenceWeeks: null } : s.m.freq === 'w1' ? { cadence: 'weekly', cadenceWeeks: null } : { cadence: 'every-n-weeks', cadenceWeeks: s.m.freq === 'w2' ? 2 : s.m.freq === 'w3' ? 3 : s.m.n };
+    const { name, phone, bio, photo, resume, certs, ...rest } = P;
+    await remote.updateMe({ name: name.trim(), phone: enS(phone).replace(/\s/g, '') });
+    await remote.saveCoachProfile({ name: name.trim(), bio, ...cadence, preferences: { p: rest, n: s.n, m: { day: s.m.day, remind: s.m.remind, req: s.m.req, applyAll: s.m.applyAll } } });
+    const before = new Map<number, unknown>(saved.tests.filter((t) => t.sid).map((t) => [t.sid, t]));
+    const body = (t) => ({ name: t.name, category: t.cat, unit: t.unit, better: t.dir === 'down' ? 'lower' : 'higher' });
+    for (const t of s.tests) {
+      if (!t.sid) await remote.addTest(body(t) as Parameters<typeof remote.addTest>[0]);
+      else if (JSON.stringify(before.get(t.sid)) !== JSON.stringify(t)) await remote.updateTest(t.sid, body(t));
+      before.delete(t.sid);
+    }
+    for (const sid of before.keys()) await remote.removeTest(Number(sid));
+    await refreshUser();
   }
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -96,6 +157,19 @@ export default class CoachSettings extends Screen {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         if (f.size > 5 * 1048576) return toast('عکس بزرگ است', 'حداکثر ۵ مگابایت.', 'error');
+        if (LIVE) {
+          const fd = new FormData();
+          fd.append('photo', f);
+          e.target.value = '';
+          return void remote
+            .updateMe(fd)
+            .then((u) => {
+              this.setState((st) => ({ s: { ...st.s, p: { ...st.s.p, photo: u.photo } }, saved: { ...st.saved, p: { ...st.saved.p, photo: u.photo } } }));
+              void refreshUser();
+              toast('عکس پروفایل ذخیره شد');
+            })
+            .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
+        }
         const r = new FileReader();
         r.onload = () => set('p', { photo: r.result });
         r.readAsDataURL(f);
@@ -116,11 +190,25 @@ export default class CoachSettings extends Screen {
         name: c.name,
         ext: c.ext,
         meta: fsz(c.size) + ' · ' + (c.isNew ? 'امروز بارگذاری شد' : 'تأیید شده'),
-        remove: () => set('p', { certs: certs.filter((_, j) => j !== i) }),
+        url: c.url,
+        remove: () => {
+          if (LIVE && c.id) void remote.deleteDocument(c.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
+          set('p', { certs: certs.filter((_, j) => j !== i) });
+        },
       })),
       pickCert: (e) => {
         const fs = [...(e.target.files || [])];
         if (!fs.length) return;
+        if (LIVE) {
+          e.target.value = '';
+          return void Promise.all(fs.map((f) => remote.uploadDocument('certificate', f as File)))
+            .then((docs) => {
+              const added = docs.map((d) => ({ id: d.id, name: d.name, ext: extOf(d.name), size: d.size, url: d.file, isNew: true }));
+              this.setState((st) => ({ s: { ...st.s, p: { ...st.s.p, certs: [...st.s.p.certs, ...added] } }, saved: { ...st.saved, p: { ...st.saved.p, certs: [...st.saved.p.certs, ...added] } } }));
+              toast(fa(fs.length) + ' مدرک اضافه شد');
+            })
+            .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
+        }
         set('p', { certs: [...certs, ...fs.map((f) => ({ name: f.name, ext: extOf(f.name), size: f.size, isNew: true }))] });
         toast(fa(fs.length) + ' مدرک اضافه شد');
         e.target.value = '';
@@ -132,18 +220,42 @@ export default class CoachSettings extends Screen {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         if (f.size > 10 * 1048576) return toast('فایل بزرگ است', 'حداکثر ۱۰ مگابایت.', 'error');
+        if (LIVE) {
+          e.target.value = '';
+          return void remote
+            .uploadDocument('resume', f)
+            .then((d) => {
+              const r = { id: d.id, name: d.name, size: d.size, url: d.file };
+              this.setState((st) => ({ s: { ...st.s, p: { ...st.s.p, resume: r } }, saved: { ...st.saved, p: { ...st.saved.p, resume: r } } }));
+              toast('رزومه بارگذاری شد');
+            })
+            .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
+        }
         set('p', { resume: { name: f.name, size: f.size } });
         e.target.value = '';
       },
-      removeResume: () => set('p', { resume: null }),
-      user: { name: s.p.name || 'علی احمدی', role: 'سرمربی' },
+      removeResume: () => {
+        if (LIVE && P.resume?.id) void remote.deleteDocument(P.resume.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
+        set('p', { resume: null });
+      },
+      user: panelUser({ name: s.p.name || 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: ['تنظیمات'],
       badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
       clean: !dirty,
       saving,
-      save: () => {
+      save: async () => {
         this.setState({ saving: true });
+        if (LIVE) {
+          try {
+            await this.saveLive();
+          } catch (e) {
+            this.setState({ saving: false });
+            return toast('ذخیره نشد', faError(e), 'error');
+          }
+          this.setState({ saving: false, saved: s });
+          return toast('تنظیمات ذخیره شد');
+        }
         try {
           localStorage.setItem('bl-tests', JSON.stringify(s.tests));
           localStorage.setItem('bl-measure-default', JSON.stringify(s.m));
@@ -179,8 +291,8 @@ export default class CoachSettings extends Screen {
       setBio: (v) => set('p', { bio: v }),
       langs: [{ value: 'fa', label: 'فارسی' }],
       brandItems: [
-        { label: 'رنگ اصلی', value: '\u2066#FF9A1F\u2069' },
-        { label: 'نام اپ', value: 'Ali Fitness' },
+        { label: 'رنگ اصلی', value: '\u2066' + (this.props.profile?.branding.primary || '#FF9A1F') + '\u2069' },
+        { label: 'نام اپ', value: this.props.profile?.branding.appName || 'Ali Fitness' },
       ],
       notifs: [
         ['miss', 'تمرین از دست رفته', 'وقتی ورزشکار جلسه برنامه‌ریزی‌شده را انجام ندهد'],
@@ -209,8 +321,8 @@ export default class CoachSettings extends Screen {
         cat: CAT[t.cat] || '—',
         unit: UNIT[t.unit] || t.unit,
         dir: t.dir === 'down' ? 'کمتر' : 'بیشتر',
-        custom: !t.id.startsWith('b'),
-        src: t.id.startsWith('b') ? 'پیش‌فرض' : 'تعریف‌شده توسط شما',
+        custom: LIVE || !t.id.startsWith('b'),
+        src: !LIVE && t.id.startsWith('b') ? 'پیش‌فرض' : 'تعریف‌شده توسط شما',
         edit: () => this.setState({ draft: { ...t, i } }),
         remove: () => {
           set(
@@ -276,11 +388,20 @@ export default class CoachSettings extends Screen {
         fa(m.req.length) +
         ' شاخص اجباری را در اپ ثبت می‌کنند' +
         (m.remind === 'off' ? ' و یادآوری نمی‌گیرند.' : ' و ' + { eve: 'شب قبل', morning: 'صبح همان روز', both: 'شب قبل و صبح همان روز' }[m.remind] + ' یادآوری می‌گیرند.'),
-      secItems: [
-        { label: 'آخرین ورود', value: 'امروز ۰۷:۴۲ · تهران' },
-        { label: 'ورود دومرحله‌ای', value: 'فعال · پیامک' },
-      ],
-      changePw: () => toast('لینک تغییر رمز ارسال شد', 'به ali@alifitness.app'),
+      secItems: LIVE
+        ? [
+            { label: 'ایمیل', value: this.props.me?.email || '—' },
+            { label: 'آخرین ورود', value: this.props.me?.lastLogin ? faLastSeen(this.props.me.lastLogin) : '—' },
+          ]
+        : [
+            { label: 'آخرین ورود', value: 'امروز ۰۷:۴۲ · تهران' },
+            { label: 'ورود دومرحله‌ای', value: 'فعال · پیامک' },
+          ],
+      changePw: () => (LIVE ? navigate('/account') : toast('لینک تغییر رمز ارسال شد', 'به ali@alifitness.app')),
+      signOut: async () => {
+        if (LIVE) await logout();
+        go('coach:login');
+      },
     };
   }
 
@@ -883,11 +1004,12 @@ export default class CoachSettings extends Screen {
               >
                 <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>امنیت</h3>
                 <DescriptionList columns={v.n1} items={v.secItems} />
+                {LIVE ? <TwoFactorPanel /> : null}
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <Button variant="secondary" icon="key" onClick={v.changePw}>
                     تغییر رمز عبور
                   </Button>
-                  <Button variant="ghost" icon="log-out" to="coach:login">
+                  <Button variant="ghost" icon="log-out" onClick={v.signOut}>
                     خروج از حساب
                   </Button>
                 </div>

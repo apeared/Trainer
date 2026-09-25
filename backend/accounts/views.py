@@ -2,6 +2,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -218,7 +219,7 @@ class AdminResetLinkView(AdminUserActionsView):
         user = self.target(request, pk)
         s = LinkRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        return Response(LinkSerializer(services.issue_reset(user, by=request.user, send=s.validated_data["send"])).data)
+        return Response(LinkSerializer(services.issue_reset(user, by=request.user, send=s.validated_data["send"], to=s.validated_data.get("email"))).data)
 
 
 class AdminAccountViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
@@ -238,6 +239,20 @@ class AdminAccountViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins
         )
         services.issue_invite(kind="admin", email=user.email, name=user.name, by=self.request.user, send=True, user=user)
         serializer.instance = user
+
+    @extend_schema(request=LinkRequestSerializer, responses=LinkSerializer)
+    @action(detail=True, methods=["post"])
+    def invite(self, request, pk=None):
+        """Re-send (or copy) the invite of an admin who hasn't accepted yet."""
+        user = self.get_object()
+        if not user.pending:
+            raise ValidationError({"detail": "This admin already has an account."})
+        s = LinkRequestSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        link = services.issue_invite(
+            kind="admin", email=user.email, name=user.name, by=request.user, send=s.validated_data["send"], user=user, to=s.validated_data.get("email")
+        )
+        return Response(LinkSerializer(link).data)
 
     def perform_update(self, serializer):
         if serializer.instance == self.request.user and serializer.validated_data.get("admin_role", "super") != "super":
@@ -264,7 +279,7 @@ class PlatformSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PlatformSettings
-        fields = ["permissions", "labels", "require_admin_2fa", "session_timeout_minutes", "audit_retention_days", "updated_at"]
+        fields = ["permissions", "labels", "require_admin_2fa", "require_coach_2fa", "session_timeout_minutes", "audit_retention_days", "updated_at"]
         read_only_fields = ["updated_at"]
 
     def get_labels(self, _) -> dict:

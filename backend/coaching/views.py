@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -17,18 +17,21 @@ from core.models import audit
 from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_can, is_admin, is_coach
 
 from . import stats
-from .models import AccountStatus, Athlete, Coach, HealthProfile, TestDefinition
+from .models import AccountStatus, Athlete, Coach, CoachDocument, HealthProfile, TestDefinition
+from .overview import athlete_overview
 from .serializers import (
     AthleteCreateSerializer,
     AthleteSerializer,
     CoachCreateSerializer,
+    CoachDocumentSerializer,
     CoachProfileSerializer,
     CoachSerializer,
     HealthProfileSerializer,
+    NoteSerializer,
     TestDefinitionSerializer,
 )
 
-BRANDING_FIELDS = {"app_name", "initials", "primary", "secondary", "theme", "logo"}
+BRANDING_FIELDS = {"app_name", "initials", "primary", "secondary", "theme", "logo", "remove_logo"}
 
 
 class ExtendSerializer(serializers.Serializer):
@@ -129,6 +132,27 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         audit(request.user, "coach.activate" if new == AccountStatus.ACTIVE else "coach.deactivate", coach, status=new)
         return Response(CoachSerializer(coach, context={"request": request}).data)
 
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def summary(self, request, pk=None):
+        """A05 counts: athletes, programs and logged sessions (no athlete-level data)."""
+        from training.models import Program, WorkoutLog
+
+        coach = self.get_object()
+        today = timezone.localdate()
+        done = WorkoutLog.objects.filter(athlete__coach=coach, status__in=["completed", "partial"])
+        return Response(
+            {
+                "athletes": coach.athletes.count(),
+                "active_athletes": coach.athletes.filter(status=AccountStatus.ACTIVE).count(),
+                "templates": Program.objects.filter(coach=coach, kind="template", archived=False).count(),
+                "assigned": coach.athletes.exclude(program=None).count(),
+                "workouts_week": done.filter(date__gt=today - timedelta(days=7)).count(),
+                "workouts_prev_week": done.filter(date__gt=today - timedelta(days=14), date__lte=today - timedelta(days=7)).count(),
+                "two_factor": coach.user.two_factor,
+            }
+        )
+
     @extend_schema(request=LinkRequestSerializer, responses=LinkSerializer)
     @action(detail=True, methods=["post"])
     def invite(self, request, pk=None):
@@ -139,7 +163,14 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         s = LinkRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         link = services.issue_invite(
-            kind="coach", email=coach.user.email, name=coach.user.name, by=request.user, send=s.validated_data["send"], user=coach.user, coach=coach
+            kind="coach",
+            email=coach.user.email,
+            name=coach.user.name,
+            by=request.user,
+            send=s.validated_data["send"],
+            to=s.validated_data.get("email"),
+            user=coach.user,
+            coach=coach,
         )
         if coach.status == AccountStatus.DRAFT:
             coach.status = AccountStatus.INVITED
@@ -180,6 +211,32 @@ class TestDefinitionViewSet(viewsets.ModelViewSet):
         if TestDefinition.objects.filter(coach=self.request.user.coach, name=serializer.validated_data["name"]).exists():
             raise ValidationError({"name": "A test with this name exists."}, code="conflict")
         serializer.save(coach=self.request.user.coach)
+
+
+class CoachDocumentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """The coach's résumé (one; a new upload replaces it) and certificates."""
+
+    serializer_class = CoachDocumentSerializer
+    permission_classes = [IsCoach]
+    pagination_class = None
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return CoachDocument.objects.none()
+        return CoachDocument.objects.filter(coach=self.request.user.coach)
+
+    def perform_create(self, serializer):
+        coach = self.request.user.coach
+        f = serializer.validated_data["file"]
+        if serializer.validated_data["kind"] == CoachDocument.Kind.RESUME:
+            for old in coach.documents.filter(kind=CoachDocument.Kind.RESUME):
+                old.file.delete(save=False)
+                old.delete()
+        serializer.save(coach=coach, name=f.name[:200], size=f.size)
+
+    def perform_destroy(self, instance):
+        instance.file.delete(save=False)
+        instance.delete()
 
 
 class BulkStatusSerializer(serializers.Serializer):
@@ -291,12 +348,80 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         s = LinkRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         link = services.issue_invite(
-            kind="athlete", email=athlete.email, name=athlete.name, by=request.user, send=s.validated_data["send"], athlete=athlete, coach=athlete.coach
+            kind="athlete",
+            email=athlete.email,
+            name=athlete.name,
+            by=request.user,
+            send=s.validated_data["send"],
+            to=s.validated_data.get("email"),
+            athlete=athlete,
+            coach=athlete.coach,
         )
         if athlete.status == AccountStatus.DRAFT:
             athlete.status = AccountStatus.INVITED
             athlete.save(update_fields=["status"])
         return Response(LinkSerializer(link).data)
+
+    @extend_schema(parameters=[OpenApiParameter("from", str), OpenApiParameter("to", str)], responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def calendar(self, request, pk=None):
+        """C23: one row per day in [from, to] — the logged session's status, or what the program
+        prescribes (planned in the future, missed in the past) or rest."""
+        from datetime import date as _date
+
+        from training.models import WorkoutLog
+        from training.services import session_for
+
+        self.coach_only()
+        athlete = self.get_object()
+        try:
+            start = _date.fromisoformat(request.query_params.get("from", ""))
+            end = _date.fromisoformat(request.query_params.get("to", ""))
+        except ValueError:
+            raise ValidationError({"from": "Use YYYY-MM-DD for from and to."}) from None
+        if (end - start).days > 62 or end < start:
+            raise ValidationError({"to": "Up to 62 days."})
+        logs = {w.date: w for w in WorkoutLog.objects.filter(athlete=athlete, date__gte=start, date__lte=end)}
+        today = timezone.localdate()
+        rows, d = [], start
+        while d <= end:
+            s = session_for(athlete, d)
+            day = s["day"] or {}
+            trains = bool(day) and not day.get("rest") and bool(day.get("exercises"))
+            log = logs.get(d)
+            status_ = log.status if log else ("rest" if not trains else "planned" if d >= today else "missed")
+            rows.append(
+                {
+                    "date": d,
+                    "status": status_,
+                    "focus": (log.focus if log and log.focus else day.get("focus", "")),
+                    "week": s["week"],
+                    "workout_id": log.pk if log else None,
+                }
+            )
+            d += timedelta(days=1)
+        return Response(rows)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def overview(self, request, pk=None):
+        """C12 overview (coach only)."""
+        self.coach_only()
+        return Response(athlete_overview(self.get_object()))
+
+    @extend_schema(methods=["GET"], responses=NoteSerializer(many=True))
+    @extend_schema(methods=["POST"], request=NoteSerializer, responses=NoteSerializer)
+    @action(detail=True, methods=["get", "post"])
+    def notes(self, request, pk=None):
+        """The coach's private notes about the athlete."""
+        self.coach_only()
+        athlete = self.get_object()
+        if request.method == "GET":
+            return Response(NoteSerializer(athlete.notes.all(), many=True).data)
+        s = NoteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        s.save(athlete=athlete, author=request.user)
+        return Response(s.data, status=status.HTTP_201_CREATED)
 
     @extend_schema(methods=["GET"], responses=HealthProfileSerializer)
     @extend_schema(methods=["PUT"], request=HealthProfileSerializer, responses=HealthProfileSerializer)
@@ -363,12 +488,16 @@ class MyHealthView(APIView):
 
 
 class CoachDashboardView(APIView):
-    """C10: roster summary, athletes needing attention, today's sessions and the expiry warning."""
+    """C10: roster summary, athletes needing attention (with the reason), today's sessions, pending
+    invites, programs ending soon and the account-expiry warning."""
 
     permission_classes = [IsCoach]
 
     @extend_schema(responses={200: dict})
     def get(self, request):
+        from accounts.models import Invite
+        from training.models import WorkoutLog
+
         coach = request.user.coach
         today = timezone.localdate()
         athletes = list(Athlete.objects.filter(coach=coach, status=AccountStatus.ACTIVE).select_related("program"))
@@ -376,23 +505,44 @@ class CoachDashboardView(APIView):
         for a in athletes:
             flag, value = stats.attention(a, today)
             if flag:
-                attention.append({"athlete_id": a.pk, "name": a.name, "flag": flag, "flag_value": value})
+                attention.append({"athlete_id": a.pk, "name": a.name, "flag": flag, "flag_value": value, **self.detail(a, flag, today)})
             pct = stats.adherence_pct(a, today=today)
             if pct is not None:
                 adherence.append(pct)
-        from training.models import WorkoutLog
-
+        order = {"missed": 0, "down": 1, "soreness": 2, "nutrition": 3, "pr": 4}
+        attention.sort(key=lambda x: order.get(x["flag"], 9))
         todays = WorkoutLog.objects.filter(athlete__coach=coach, date=today)
+        done = WorkoutLog.objects.filter(athlete__coach=coach, status__in=["completed", "partial"])
+        scheduled = sum(1 for a in athletes if stats.expected_sessions(a, today, today))
+        counts = {s: todays.filter(status=s).count() for s in ["completed", "partial", "missed", "in-progress"]}
+        invited = Athlete.objects.filter(coach=coach, status=AccountStatus.INVITED)
+        last_invite = {i.athlete_id: i.created_at for i in Invite.objects.filter(athlete__in=invited).order_by("created_at")}
+        ending = [
+            {"athlete_id": a.pk, "name": a.name, "program": a.program.name, "ends": a.program_start + timedelta(weeks=a.program.duration_weeks)}
+            for a in athletes
+            if a.program and a.program_start and today <= a.program_start + timedelta(weeks=a.program.duration_weeks) <= today + timedelta(days=7)
+        ]
         return Response(
             {
-                "athletes": {"active": len(athletes), "total": coach.athlete_count, "cap": coach.athlete_cap},
+                "athletes": {
+                    "active": len(athletes),
+                    "total": coach.athlete_count,
+                    "cap": coach.athlete_cap,
+                    "invited": invited.count(),
+                    "trained_7d": done.filter(date__gt=today - timedelta(days=7)).values("athlete").distinct().count(),
+                },
                 "adherence_pct": round(sum(adherence) / len(adherence)) if adherence else None,
                 "today": {
-                    "completed": todays.filter(status="completed").count(),
-                    "in_progress": todays.filter(status="in-progress").count(),
-                    "scheduled": sum(1 for a in athletes if stats.expected_sessions(a, today, today)),
+                    "scheduled": scheduled,
+                    "completed": counts["completed"],
+                    "partial": counts["partial"],
+                    "missed": counts["missed"],
+                    "in_progress": counts["in-progress"],
+                    "not_started": max(0, scheduled - sum(counts.values())),
                 },
                 "attention": attention,
+                "invites": [{"athlete_id": a.pk, "name": a.name, "email": a.email, "invited_at": last_invite.get(a.pk)} for a in invited[:5]],
+                "ending": ending[:5],
                 "account": {
                     "status": coach.effective_status,
                     "expires_at": coach.expires_at,
@@ -402,22 +552,66 @@ class CoachDashboardView(APIView):
             }
         )
 
+    @staticmethod
+    def detail(a, flag: str, today) -> dict:
+        """What the flag is about, for the attention list (computed from logged data only)."""
+        if flag == "pr":
+            r = a.records.select_related("exercise").first()
+            return {"exercise": r.exercise.name, "value": r.value, "previous": r.previous, "type": r.type, "at": r.date} if r else {}
+        if flag == "missed":
+            last = a.workouts.filter(status="missed").order_by("-date").first()
+            return {"at": last.date if last else today}
+        if flag == "soreness":
+            c = a.recovery.exclude(soreness=None).first()
+            return {"at": c.date} if c else {}
+        return {"at": today}
+
 
 class AdminStatsView(APIView):
-    """A02 platform KPIs (admins with `rep`)."""
+    """A02 platform KPIs (admins with `rep`). Counts only — no athlete training data is exposed."""
 
     permission_classes = [AdminPerm("rep")]
 
     @extend_schema(responses={200: dict})
     def get(self, request):
+        from training.models import WorkoutLog
+
         coaches = Coach.objects.all()
         now = timezone.now()
+        today = timezone.localdate()
         expiring = filter_effective_status(coaches, "expiring").select_related("user").order_by("expires_at")
+        done = WorkoutLog.objects.filter(status__in=["completed", "partial"])
+        by_day = dict(done.filter(date__gt=today - timedelta(days=7)).values_list("date").annotate(n=Count("id")))
+        week = [by_day.get(today - timedelta(days=6 - i), 0) for i in range(7)]
+        prev_week = done.filter(date__gt=today - timedelta(days=14), date__lte=today - timedelta(days=7)).count()
+        active = filter_effective_status(coaches, "active")
+        setup = filter_effective_status(coaches, "inactive") | coaches.filter(status__in=["draft", "invited"])
         return Response(
             {
                 "coaches": {s: filter_effective_status(coaches, s).count() for s in ["active", "inactive", "invited", "draft", "paused"]},
-                "athletes": {"total": Athlete.objects.count(), "active": Athlete.objects.filter(status=AccountStatus.ACTIVE).count()},
+                "athletes": {
+                    "total": Athlete.objects.count(),
+                    "active": Athlete.objects.filter(status=AccountStatus.ACTIVE).count(),
+                    "new_month": Athlete.objects.filter(created_at__gte=now - timedelta(days=30)).count(),
+                },
                 "new_coaches_30d": coaches.filter(created_at__gte=now - timedelta(days=30)).count(),
+                "workouts_7d": sum(week),
+                "workouts_prev_7d": prev_week,
+                "workouts_by_day": week,
+                "coach_logins_7d": active.filter(user__last_login__gte=now - timedelta(days=7)).count(),
+                "setup": [
+                    {
+                        "id": c.pk,
+                        "name": c.user.name,
+                        "app_name": c.app_name,
+                        "status": c.effective_status,
+                        "created_at": c.created_at,
+                        "expires_at": c.expires_at,
+                        "athletes": c.athlete_count,
+                        "last_login_at": c.user.last_login,
+                    }
+                    for c in setup.select_related("user").distinct().order_by("-created_at")[:8]
+                ],
                 "expiring": [
                     {"id": c.pk, "name": c.user.name, "app_name": c.app_name, "expires_at": c.expires_at, "days_left": c.days_left} for c in expiring[:20]
                 ],

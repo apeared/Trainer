@@ -64,14 +64,8 @@ class MfaStatusView(MfaView):
     @extend_schema(responses=StatusSerializer)
     def get(self, request):
         u = request.user
-        required = u.role == User.Role.ADMIN and _policy_requires()
+        required = u.mfa_required
         return Response({"enabled": u.two_factor, "required": required, "recovery_codes_left": len(u.recovery_codes or [])})
-
-
-def _policy_requires() -> bool:
-    from core.models import PlatformSettings
-
-    return PlatformSettings.load().require_admin_2fa
 
 
 class MfaSetupView(MfaView):
@@ -115,8 +109,8 @@ class MfaDisableView(AuthThrottled, MfaView):
         u = request.user
         if not u.two_factor:
             return Response(status=status.HTTP_204_NO_CONTENT)
-        if u.role == User.Role.ADMIN and _policy_requires():
-            raise ValidationError({"detail": "Two-factor login is required for admins."}, code="mfa_required_by_policy")
+        if u.mfa_required:
+            raise ValidationError({"detail": "Two-factor login is required for your role."}, code="mfa_required_by_policy")
         if not u.check_password(s.validated_data["password"]):
             raise ValidationError({"password": "Password is incorrect."})
         if not mfa.verify_code(u, s.validated_data["otp"]):

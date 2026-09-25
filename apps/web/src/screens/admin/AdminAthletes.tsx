@@ -3,11 +3,12 @@ import { Banner, Button, DataTable, Modal, PageHeader, SearchField, Select, Side
 import { PanelLayout } from '@/app/PanelLayout';
 import { ChangePasswordModal, type PasswordTarget } from '@/app/modals/ChangePasswordModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
-import { api } from '@/data/api';
+import { api, LIVE } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, Coach, Program } from '@/data/types';
 import { faDigits, faLastActive, yearsSince } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 const PAGE = 10;
@@ -52,7 +53,8 @@ class AdminAthletes extends Screen {
     const coachName = (id: string) => coaches.find((c) => c.id === id)?.name ?? '—';
     const program = (a: Athlete) => {
       const p = programs.find((x) => x.id === a.programId);
-      if (!p) return null;
+      // Live admins see the program name only (programs themselves are coach data).
+      if (!p) return a.programName ? { label: a.programName, sub: a.status === 'paused' ? 'متوقف' : 'هفته ' + faDigits(a.programWeek ?? 1) } : null;
       const sub = a.status === 'paused' ? 'متوقف' : 'هفته ' + faDigits(a.programWeek ?? 1) + ' از ' + faDigits(p.durationWeeks);
       return { label: p.name, sub };
     };
@@ -66,9 +68,14 @@ class AdminAthletes extends Screen {
     const pg = Math.min(page, pages - 1);
     const rows: Row[] = matched.slice(pg * PAGE, pg * PAGE + PAGE).map((a) => {
       const email = a.email || '';
+      const noAccount = LIVE && !a.userId;
       const actions: MenuItem[] = [
-        { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: a.id, name: a.name, email } }) },
-        { label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: a.id, name: a.name, email } }) },
+        ...(noAccount
+          ? [{ label: 'لینک دعوت', icon: 'link', onClick: () => this.setState({ link: { kind: 'invite', inviteKind: 'athlete', id: a.id, name: a.name, email } }) }]
+          : [
+              { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: a.id, userId: a.userId, name: a.name, email } }) },
+              { label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: a.id, userId: a.userId, name: a.name, email } }) },
+            ]),
         { label: 'انتقال به مربی دیگر', icon: 'arrow-left', onClick: () => this.setState({ transfer: [a.id], transferTo: null }) },
         { divider: true },
         a.status === 'inactive'
@@ -99,7 +106,7 @@ class AdminAthletes extends Screen {
     const coachesWithAthletes = coaches.filter((c) => athletes.some((a) => a.coachId === c.id));
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
       crumbs: ['ورزشکاران'],
       subtitle: faDigits(athletes.length) + ' ورزشکار در ' + faDigits(coaches.length) + ' مربی',
       coachOpts: [{ value: 'all', label: 'همه مربیان' }, ...coachesWithAthletes.map((c) => ({ value: c.id, label: c.name }))],

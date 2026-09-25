@@ -3,6 +3,7 @@ import { Banner, Button, Checkbox, PageHeader, Select, Sidebar, StepIndicator, T
 import { PanelLayout } from '@/app/PanelLayout';
 import { api, ApiError } from '@/data/api';
 import { go } from '@/lib/nav';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class AdminCreateCoach extends Screen {
@@ -28,7 +29,7 @@ export default class AdminCreateCoach extends Screen {
       if (bad.name || bad.email || daysBad) return this.setState({ tried: true });
       this.setState({ saving: then });
       try {
-        await api.coaches.create({
+        const created = await api.coaches.create({
           name: name.trim(),
           email: email.trim(),
           appName: app.trim() || name.trim(),
@@ -38,7 +39,7 @@ export default class AdminCreateCoach extends Screen {
           reminderDays: +remind as 1 | 2 | 3 | 7,
           sendInvite: false,
         });
-        if (then === 'branding') go('admin:branding');
+        if (then === 'branding') go('admin:branding?id=' + created.id);
         else go('admin:coaches', { title: 'پیش‌نویس ذخیره شد', desc: 'می‌توانید بعداً از فهرست مربیان ادامه دهید.' });
       } catch (e) {
         this.setState({ saving: false, tried: true, emailTaken: e instanceof ApiError && e.code === 'conflict' });
@@ -87,7 +88,7 @@ export default class AdminCreateCoach extends Screen {
         fa(remind) +
         ' روز دیگر حساب شما غیرفعال می‌شود» را در پنل و ایمیل دریافت می‌کند. پس از پایان، ورود مربی و ورزشکارانش بسته می‌شود ولی داده‌ها حفظ می‌شوند و با تمدید برمی‌گردند.',
       brand: this.props.brand ?? 'brand',
-      user: { name: 'سینا توکلی', role: 'مدیر ارشد' },
+      user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
       crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, 'مربی جدید'],
       step: 1,
       steps: ['حساب', 'برندینگ', 'بازبینی و فعال‌سازی'],

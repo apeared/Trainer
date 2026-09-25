@@ -1,11 +1,28 @@
 // Ported from design handoff: project/C22 Coach Program Customization.dc.html
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Banner, Button, Card, PageHeader, Sidebar, Tabs, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
+import { api, LIVE } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { go, navigate, param } from '@/lib/nav';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachProgramCustomization extends Screen {
+/** Live mode: customizing = editing the athlete's own program copy in the builder (C19). */
+export default function CoachProgramCustomizationPage(props: { brand?: string }) {
+  const id = param('id') || '';
+  const athlete = useLiveQuery('athlete:' + id, () => api.athletes.get(id));
+  useEffect(() => {
+    if (!LIVE || !athlete.data) return;
+    if (athlete.data.programId) navigate('/coach/builder?id=' + athlete.data.programId);
+    else go('coach:athlete?id=' + id, { title: 'برنامه‌ای اختصاص داده نشده', desc: 'اول از «برنامه‌ها» یک قالب به این ورزشکار اختصاص دهید.', tone: 'info' });
+  }, [athlete.data, id]);
+  if (LIVE) return null;
+  return <CoachProgramCustomization {...props} />;
+}
+
+class CoachProgramCustomization extends Screen {
   state: ScreenState = { w: 3, edits: { '3|0|0': '80', '3|0|1': '26' }, saved: { '3|0|0': '80', '3|0|1': '26' }, compare: false, saving: false };
   renderVals() {
     const fa = (n) =>
@@ -87,7 +104,7 @@ export default class CoachProgramCustomization extends Screen {
     };
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'امیر حسینی', to: 'coach:athlete' }, 'برنامه'],
       badges: [

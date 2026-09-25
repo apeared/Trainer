@@ -50,8 +50,10 @@ describe('api.athletes', () => {
 
 describe('api.auth', () => {
   it('issues single-use links with the documented lifetimes', async () => {
-    const reset = await api.auth.resetLink('a1');
-    const invite = await api.auth.inviteLink('athlete', 'x@y.z');
+    const reset = await api.auth.resetLink({ kind: 'athlete', id: 'a1' }, { send: false });
+    const invite = await api.auth.inviteLink({ kind: 'athlete', id: 'a1' }, { send: false });
+    expect(reset.url).toMatch(/\/reset\//);
+    expect((await api.auth.inviteLink({ kind: 'coach', id: 'c1' }, { send: true })).url).toBeNull();
     const h = (iso: string) => Math.round((Date.parse(iso) - Date.now()) / 3600000);
     expect(h(reset.expiresAt)).toBe(24);
     expect(h(invite.expiresAt)).toBe(7 * 24);

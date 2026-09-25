@@ -137,6 +137,14 @@ class MealLogViewSet(AthleteScopedMixin, DateRangeMixin, mixins.ListModelMixin, 
         instance.delete()
 
 
+class WaterLogViewSet(AthleteScopedMixin, DateRangeMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Water intake by day (athlete: own; coach: their athletes). Athletes write through `me/water/`."""
+
+    serializer_class = WaterLogSerializer
+    permission_classes = [IsCoachOrAthlete]
+    queryset = WaterLog.objects.all()
+
+
 class WaterView(APIView):
     """Athlete's water intake for a date (upsert)."""
 

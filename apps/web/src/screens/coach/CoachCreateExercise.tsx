@@ -1,14 +1,33 @@
 // Ported from design handoff: project/C15 Coach Create Exercise.dc.html
-import { Fragment } from 'react';
+import { createRef, Fragment } from 'react';
 import { Button, Checkbox, ExerciseCard, FileUpload, PageHeader, RadioGroup, Select, Sidebar, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { EX_CATS, EX_EQUIP, EX_DIFF, addExercise } from '@/data/exercises';
+import { api, faError, LIVE } from '@/data/api';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+
+/** Video length as `m:ss` (read from the file's metadata in the browser). */
+export function videoDuration(file: File): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      const s = Math.round(v.duration || 0);
+      resolve(s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : undefined);
+    };
+    v.onerror = () => resolve(undefined);
+    v.src = url;
+  });
+}
 
 export default class CoachCreateExercise extends Screen {
   timer: any;
+  videoRef = createRef<HTMLInputElement>();
   state: ScreenState = {
     name: '',
     sport: 'fitness',
@@ -80,7 +99,7 @@ export default class CoachCreateExercise extends Screen {
     const bad = { name: !name.trim(), cat: !cat, equip: !equip };
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, 'حرکت جدید'],
       three: 3,
@@ -120,6 +139,7 @@ export default class CoachCreateExercise extends Screen {
       videoState: video,
       videoProgress: progress,
       uploadVideo: () => {
+        if (LIVE) return this.videoRef.current?.click();
         clearInterval(this.timer);
         this.setState({ video: 'uploading', progress: 0 });
         this.timer = setInterval(
@@ -136,7 +156,20 @@ export default class CoachCreateExercise extends Screen {
           250,
         );
       },
-      removeVideo: () => this.setState({ video: 'idle', progress: 0 }),
+      removeVideo: () => this.setState({ video: 'idle', progress: 0, videoFile: null }),
+      videoRef: this.videoRef,
+      onVideoFile: async (e) => {
+        const f: File | undefined = e.target.files?.[0];
+        e.target.value = '';
+        if (!f) return;
+        if (f.size > 200 * 1024 * 1024) return toast('حجم فایل زیاد است', 'حداکثر ۲۰۰ مگابایت', 'error');
+        const dur = await videoDuration(f);
+        const mb = Math.max(1, Math.round(f.size / 1024 / 1024));
+        const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        this.setState({ video: 'done', progress: 100, videoFile: f, videoDur: dur, videoName: f.name, videoMeta: [f.name.split('.').pop()?.toUpperCase(), dur && fa(dur), fa(mb) + ' MB'].filter(Boolean).join(' · ') });
+      },
+      videoName: this.state.videoName || 'close-grip-bench.mp4',
+      videoMeta: this.state.videoMeta || 'MP4 · ۰:۴۰ · ۱۸ MB',
       imageState: image,
       uploadImage: () => {
         this.setState({ image: 'uploading' });
@@ -151,6 +184,30 @@ export default class CoachCreateExercise extends Screen {
         if (bad.name || bad.cat || bad.equip) return this.setState({ tried: true });
         if (!metrics.length) return toast('شاخصی انتخاب نشده', 'حداقل یک شاخص برای ثبت انتخاب کنید.', 'error');
         this.setState({ saving: true });
+        if (LIVE) {
+          const fd = new FormData();
+          const add = (k: string, val: string | undefined | null) => val != null && fd.append(k, val);
+          add('name', name.trim());
+          add('cat', cat);
+          add('equip', equip);
+          add('diff', diff);
+          add('sport', sport);
+          add('measure', measure);
+          add('unit', unit);
+          metrics.map(labelOf).forEach((m) => fd.append('metrics', m));
+          if (this.state.videoFile) {
+            fd.append('video', this.state.videoFile);
+            add('dur', this.state.videoDur);
+          }
+          api.exercises
+            .create(fd)
+            .then((ex) => go('coach:exercise?id=' + ex.id, { title: 'حرکت ذخیره شد', desc: '«' + name.trim() + '» به کتابخانه اضافه شد.' }))
+            .catch((err) => {
+              this.setState({ saving: false });
+              toast('ذخیره نشد', faError(err), 'error');
+            });
+          return;
+        }
         addExercise({
           id: 'new' + Date.now(),
           name: name.trim(),
@@ -233,13 +290,14 @@ export default class CoachCreateExercise extends Screen {
                     optional
                     state={v.videoState}
                     progress={v.videoProgress}
-                    fileName="close-grip-bench.mp4"
-                    fileMeta="MP4 · ۰:۴۰ · ۱۸ MB"
+                    fileName={v.videoName}
+                    fileMeta={v.videoMeta}
                     hint="MP4 یا MOV، حداکثر ۶۰ ثانیه"
                     onBrowse={v.uploadVideo}
                     onReplace={v.uploadVideo}
                     onRemove={v.removeVideo}
                   />
+                  <input ref={v.videoRef} type="file" accept="video/mp4,video/quicktime,video/webm" onChange={v.onVideoFile} style={{ display: 'none' }} />
                   <FileUpload
                     label="تصویر"
                     optional

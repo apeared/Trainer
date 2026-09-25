@@ -4,12 +4,21 @@ import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, Sear
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { EXERCISES, EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { api } from '@/data/api';
+import { useQuery } from '@/data/hooks';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachExerciseLibrary extends Screen {
+/** Data container: the coach's exercise library. */
+export default function CoachExerciseLibraryPage(props: { brand?: string }) {
+  const list = useQuery('exercises', api.exercises.list);
+  return <CoachExerciseLibrary {...props} exercises={list.data} />;
+}
+
+class CoachExerciseLibrary extends Screen {
   state: ScreenState = { cats: ['chest'], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
   renderVals() {
-    const EX = EXERCISES || [],
+    const EX = this.props.exercises || EXERCISES || [],
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
@@ -36,7 +45,7 @@ export default class CoachExerciseLibrary extends Screen {
     ];
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'کتابخانه حرکات'],
       subtitle: fa(EX.length) + ' حرکت · ' + fa(EX.filter((e) => e.video).length) + ' با ویدیو · قابل استفاده در همه برنامه‌ها',

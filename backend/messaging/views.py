@@ -81,7 +81,7 @@ class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.Ge
         athlete = self.thread(serializer.validated_data.pop("athlete", None))
         msg = serializer.save(athlete=athlete, sender=self.sender(), sender_user=self.request.user)
         realtime.send_to_users(realtime.thread_users(athlete), {"type": "chat.message", "message": dict(serializer.data)})
-        if msg.sender == "coach":
+        if msg.sender == "coach" and not athlete.coach.in_quiet_hours():
             body = msg.text or "📎 فایل پیوست"
             push.notify([athlete.user_id], athlete.coach.user.name, body, {"type": "message", "athleteId": athlete.pk, "messageId": msg.pk})
 

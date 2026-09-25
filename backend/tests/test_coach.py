@@ -140,3 +140,69 @@ def test_coach_profile_cadence(api, coach):
     r = api.patch("/api/coach/profile/", {"cadence": "every-n-weeks", "cadenceWeeks": 2, "bio": "مربی بدنسازی"})
     assert r.status_code == 200 and r.json()["cadenceWeeks"] == 2
     assert api.patch("/api/coach/profile/", {"athleteCap": 999}).json()["athleteCap"] is None  # admin-managed
+
+
+def test_coach_quiet_hours_setting(api, coach):
+    r = api.as_user(coach.user).patch("/api/coach/profile/", {"quietHours": False})
+    assert r.status_code == 200 and r.json()["quietHours"] is False
+
+
+def test_coach_dashboard(api, coach, assigned):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from coaching.models import Athlete
+
+    Athlete.objects.create(coach=coach, name="دعوت‌شده", email="i@x.com", status="invited")
+    assigned.program_start = timezone.localdate() - timedelta(days=3)
+    assigned.save()
+    d = api.as_user(coach.user).get("/api/coach/dashboard/").json()
+    assert d["athletes"]["invited"] == 1 and d["today"]["scheduled"] == 1 and d["today"]["notStarted"] == 1
+    assert d["attention"][0]["flag"] == "missed" and d["invites"][0]["name"] == "دعوت‌شده"
+
+
+def test_athlete_overview_and_notes(api, coach, assigned, bench):
+    api.as_user(assigned.user).post("/api/workouts/start/")
+    api.as_user(coach.user)
+    o = api.get(f"/api/athletes/{assigned.pk}/overview/").json()
+    assert o["today"]["status"] == "in-progress" and o["today"]["setsTotal"] == 6 and o["record"] is None
+    assert o["adherence"]["nutrition"] is None
+    assert api.post(f"/api/athletes/{assigned.pk}/notes/", {"text": "فرم اسکوات خوب بود"}).status_code == 201
+    assert [n["text"] for n in api.get(f"/api/athletes/{assigned.pk}/notes/").json()] == ["فرم اسکوات خوب بود"]
+    assert api.as_user(assigned.user).get(f"/api/athletes/{assigned.pk}/notes/").status_code == 403
+
+
+def test_program_for_one_athlete(api, coach, athlete, bench):
+    r = api.as_user(coach.user).post(
+        "/api/programs/",
+        {"name": "برنامه اختصاصی", "durationWeeks": 4, "sessionsPerWeek": 2, "weeks": [week([bench.pk], ("sat",))], "forAthlete": athlete.pk},
+        format="json",
+    )
+    assert r.status_code == 201 and r.json()["kind"] == "customized" and r.json()["athleteId"] == athlete.pk
+    athlete.refresh_from_db()
+    assert athlete.program_id == r.json()["id"]
+    assert api.get("/api/programs/?kind=template").json()["count"] == 0
+
+
+def test_template_copies_and_push_update(api, coach, athlete, program, bench):
+    api.as_user(coach.user)
+    copy_id = api.post(f"/api/programs/{program.pk}/assign/", {"athleteIds": [athlete.pk]}).json()[0]["id"]
+    api.patch(f"/api/programs/{program.pk}/", {"weeks": [week([bench.pk], ("sat",))]})
+    rows = api.get(f"/api/programs/{program.pk}/copies/").json()
+    assert rows[0]["athleteName"] == athlete.name and rows[0]["version"] == 1 and rows[0]["current"] is True
+    assert api.post(f"/api/programs/{program.pk}/push-update/", {"copyIds": [copy_id]}).json() == {"updated": 1}
+    assert api.get(f"/api/programs/{copy_id}/").json()["version"] == 2
+
+
+def test_athlete_calendar(api, coach, assigned):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    today = timezone.localdate()
+    assigned.program_start = today - timedelta(days=2)
+    assigned.save()
+    api.as_user(assigned.user).post("/api/workouts/start/")
+    rows = api.as_user(coach.user).get(f"/api/athletes/{assigned.pk}/calendar/?from={today - timedelta(days=3)}&to={today + timedelta(days=1)}").json()
+    assert [r["status"] for r in rows] == ["rest", "missed", "missed", "in-progress", "planned"]

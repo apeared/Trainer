@@ -6,7 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.utils import timezone
 
-from core.uploads import logo_upload_to, validate_logo
+from core.uploads import document_upload_to, logo_upload_to, validate_document, validate_logo
 
 
 class AccountStatus(models.TextChoices):
@@ -50,6 +50,12 @@ class Coach(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
     reminder_days = models.PositiveSmallIntegerField(default=2, choices=[(1, "1"), (2, "2"), (3, "3"), (7, "7")])
     reminder_sent_for = models.DateTimeField(null=True, blank=True, help_text="expires_at value the reminder was sent for.")
+
+    # Chat (C33): no push notifications to athletes between 22:00 and 07:00 (messages still arrive).
+    quiet_hours = models.BooleanField(default=True)
+    # C32 settings without their own columns: public profile (city, years, specialties, links),
+    # notification choices, units, measurement-day defaults… Validated as a JSON object.
+    preferences = models.JSONField(default=dict, blank=True)
 
     # Measurement cadence (C32)
     cadence = models.CharField(max_length=15, choices=Cadence.choices, default=Cadence.WEEKLY)
@@ -103,6 +109,10 @@ class Coach(models.Model):
         if self.status == AccountStatus.INACTIVE:
             self.status = AccountStatus.ACTIVE
 
+    def in_quiet_hours(self, now=None) -> bool:
+        hour = timezone.localtime(now).hour
+        return self.quiet_hours and (hour >= 22 or hour < 7)
+
     @property
     def athlete_count(self) -> int:
         return self.athletes.exclude(status=AccountStatus.INACTIVE).count()
@@ -117,6 +127,7 @@ class TestDefinition(models.Model):
 
     coach = models.ForeignKey(Coach, on_delete=models.CASCADE, related_name="tests")
     name = models.CharField(max_length=80)
+    category = models.CharField(max_length=16, blank=True, help_text="str · spd · end · pow · mob · agi · other")
     unit = models.CharField(max_length=16)
     better = models.CharField(max_length=6, choices=Better.choices, default=Better.HIGHER)
 
@@ -190,3 +201,33 @@ class HealthProfile(models.Model):
     note = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+
+class AthleteNote(models.Model):
+    """The coach's private notes about an athlete (C12 › یادداشت‌ها). Never shown to the athlete."""
+
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class CoachDocument(models.Model):
+    """Coach's résumé and certificates (C32 › پروفایل)."""
+
+    class Kind(models.TextChoices):
+        RESUME = "resume"
+        CERTIFICATE = "certificate"
+
+    coach = models.ForeignKey(Coach, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    file = models.FileField(upload_to=document_upload_to, validators=[validate_document])
+    name = models.CharField(max_length=200)
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["kind", "-created_at"]

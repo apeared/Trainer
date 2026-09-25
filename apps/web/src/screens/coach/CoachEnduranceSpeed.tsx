@@ -4,6 +4,7 @@ import { Button, Card, ChartContainer, LineChart, MetricCard, Modal, PageHeader,
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class CoachEnduranceSpeed extends Screen {
@@ -82,7 +83,7 @@ export default class CoachEnduranceSpeed extends Screen {
     const cur100 = s100 ? +en(s100.val) : a.s100[1];
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'استقامت و سرعت'],
       subtitle: a.name + ' · جلسات هوازی و آزمون‌های میدانی · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند.',
@@ -184,6 +185,7 @@ export default class CoachEnduranceSpeed extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
+        sampleData
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}

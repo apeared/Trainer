@@ -57,6 +57,8 @@ export type Validity = { kind: 'unlimited' } | { kind: 'limited'; days: number; 
 
 export interface Coach {
   id: ID;
+  /** Login account (for password / reset-link actions). */
+  userId?: ID;
   name: string;
   email: string;
   status: AccountStatus;
@@ -87,6 +89,10 @@ export interface HealthProfile {
 export interface Athlete {
   id: ID;
   coachId: ID;
+  coachName?: string;
+  /** Login account; absent until the athlete accepts the invite. */
+  userId?: ID;
+  programName?: string;
   name: string;
   email?: string;
   phone?: string;
@@ -106,6 +112,7 @@ export interface Athlete {
   /** Never exposed to admin roles. */
   health?: HealthProfile;
   lastActiveAt?: ISODate;
+  createdAt?: ISODate;
 }
 
 export type AttentionFlag = 'pr' | 'missed' | 'down' | 'soreness' | 'nutrition';
@@ -127,6 +134,44 @@ export interface Invite {
   expiresAt: ISODate;
   usedAt?: ISODate;
   url: string;
+}
+
+/** Who an invite / reset link is for. `id` is the coach, athlete or admin id; `userId` the login. */
+export interface LinkSubject {
+  kind: 'coach' | 'athlete' | 'admin';
+  id: ID;
+  userId?: ID;
+}
+
+/** `url` is null when the link was emailed instead of returned. */
+export interface LinkResult {
+  url: string | null;
+  expiresAt: ISODate;
+  sent: boolean;
+}
+
+export interface NewCoach {
+  name: string;
+  email: string;
+  appName: string;
+  sport: string;
+  athleteCap: number | null;
+  /** `null` = unlimited; otherwise days of validity from activation (1–1095). */
+  durationDays: number | null;
+  reminderDays: Coach['reminderDays'];
+  sendInvite: boolean;
+}
+
+export interface NewAthlete {
+  coachId: ID;
+  name: string;
+  email?: string;
+  phone?: string;
+  gender?: Gender;
+  goal?: Goal;
+  programId?: ID;
+  /** `email`: send the invite by email · `link`: coach shares the link manually · `false`: save only. */
+  invite: 'email' | 'link' | false;
 }
 
 export interface ResetToken {
@@ -160,6 +205,8 @@ export interface Exercise {
   diff: Difficulty | (string & {});
   /** Coach's own uploaded video. */
   video: boolean;
+  /** Playable URL of the video (live mode). */
+  videoSrc?: string;
   /** Video duration, `m:ss`. */
   dur?: string;
   /** Tracked metrics (labels). */
@@ -180,8 +227,8 @@ export interface SetPrescription {
   reps: string;
   value?: number | null;
   unit: SetUnit;
-  restSec?: number;
-  rpe?: number;
+  restSec?: number | null;
+  rpe?: number | null;
 }
 
 export interface ExerciseSlot {

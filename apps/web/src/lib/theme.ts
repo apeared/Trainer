@@ -4,8 +4,8 @@ import type { Mode, ModePreference } from '@baseline/tokens';
 /**
  * Light / Dark / System mode. `<html data-mode>` is layered on top of the brand/coach
  * `data-theme`; only neutrals & surfaces change. The preference is persisted locally
- * (`localStorage 'theme'`) and applied before first paint by the inline script in index.html.
- * TODO(backend): also persist per user on the server once an API exists.
+ * (`localStorage 'theme'`, applied before first paint by the inline script in index.html) and, when
+ * signed in to the API, on the user's account so it follows them to other devices.
  */
 const KEY = 'theme';
 const listeners = new Set<() => void>();
@@ -44,6 +44,17 @@ function apply(mode: Mode, animate: boolean): void {
 }
 
 export function setPreference(pref: ModePreference): void {
+  applyUserTheme(pref);
+  void import('@/data/session').then(({ currentUser, setUser }) => {
+    const u = currentUser();
+    if (!u || u.theme === pref) return;
+    setUser({ ...u, theme: pref });
+    void import('@/data/remote').then(({ remote }) => remote.updateMe({ theme: pref }).catch(() => {}));
+  });
+}
+
+/** Apply a preference locally (e.g. the one stored on the account at sign-in). */
+export function applyUserTheme(pref: ModePreference): void {
   try {
     if (pref === 'system') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, pref);

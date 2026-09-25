@@ -2,12 +2,101 @@
 import { Fragment } from 'react';
 import { Badge, Button, Card, EmptyState, PageHeader, Sidebar, Table, TextField, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { href } from '@/lib/nav';
+import { href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { fromJalali, JALALI_MONTHS, toJalali } from '@baseline/core';
+import { api, faError, LIVE, remote } from '@/data/api';
+import { useLiveQuery } from '@/data/hooks';
+import { faTime } from '@/lib/format';
+import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-export default class CoachTrainingHistory extends Screen {
-  state: ScreenState = { day: 22, draft: '', fb: {} };
+const isoOf = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+/** The current Jalali month: first/last Gregorian dates and its Saturday-first weekday offset. */
+function jalaliMonth() {
+  const { jy, jm } = toJalali(new Date());
+  const first = fromJalali(jy, jm, 1, 12);
+  const next = jm === 12 ? fromJalali(jy + 1, 1, 1, 12) : fromJalali(jy, jm + 1, 1, 12);
+  const days = Math.round((next.getTime() - first.getTime()) / 86400000);
+  const last = new Date(first);
+  last.setDate(first.getDate() + days - 1);
+  return { jy, jm, first, last, days, offset: (first.getDay() + 1) % 7 };
+}
+
+/** Data container: the athlete in `?id=` (or the first one), this Jalali month's calendar and logs. */
+export default function CoachTrainingHistoryPage(props: { brand?: string }) {
+  const athletes = useLiveQuery('athletes', () => api.athletes.list());
+  const id = param('id') || athletes.data?.find((a) => a.userId)?.id || '';
+  const m = jalaliMonth();
+  const cal = useLiveQuery('calendar:' + id, () => (id ? remote.athleteCalendar(id, isoOf(m.first), isoOf(m.last)) : Promise.resolve([])));
+  const logs = useLiveQuery('workouts:' + id, () => (id ? remote.workouts(id) : Promise.resolve([])));
+  const exercises = useLiveQuery('exercises', api.exercises.list);
+  if (LIVE && (!athletes.data || !cal.data || !logs.data || !exercises.data)) return null;
+  return <CoachTrainingHistory key={id} {...props} athlete={athletes.data?.find((a) => a.id === id)} month={m} calendar={cal.data} logs={logs.data} exercises={exercises.data} />;
+}
+
+class CoachTrainingHistory extends Screen {
+  state: ScreenState = LIVE ? { day: toJalali(new Date()).jd, draft: '', fb: {} } : { day: 22, draft: '', fb: {} };
+
+  /** Live: one day of the month → the design's session panel. */
+  liveSession(d: number) {
+    const fa = (n) =>
+      String(n)
+        .replace(/\d/g, (x) => '۰۱۲۳۴۵۶۷۸۹'[x])
+        .replace('.', '٫');
+    const { month, calendar, logs, exercises, athlete } = this.props;
+    const row = calendar[d - 1] || { status: 'rest' };
+    const log = logs.find((l) => l.id === row.workoutId);
+    const wdn = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const dateLbl = wdn[(d + month.offset - 1) % 7] + ' ' + fa(d) + ' ' + JALALI_MONTHS[month.jm - 1];
+    const st = row.status;
+    const base = { title: st === 'rest' ? 'روز استراحت' : row.focus || 'جلسه تمرین', status: st, feedback: log?.coachFeedback || [], workoutId: log?.id };
+    const weekLbl = row.week ? ' · هفته ' + fa(row.week) : '';
+    if (!log) {
+      const empty = {
+        rest: ['moon', 'استراحت برنامه‌ریزی‌شده', 'تمرینی برای این روز در برنامه نیست.'],
+        planned: ['calendar', 'هنوز انجام نشده', 'این جلسه در آینده است. می‌توانید از برنامه‌ساز آن را تغییر دهید.'],
+        missed: ['x-circle', 'جلسه انجام نشد', (athlete?.name.split(' ')[0] || 'ورزشکار') + ' این جلسه را ثبت نکرده است.'],
+      }[st] || ['calendar', 'ثبت نشده', ''];
+      return { ...base, sub: dateLbl + weekLbl, hasData: false, empty: true, emptyIcon: empty[0], emptyTitle: empty[1], emptyDesc: empty[2], hasNote: false, noFeedback: true };
+    }
+    const name = (eid) => exercises.find((e) => e.id === String(eid))?.name || 'حرکت';
+    const done = log.sets.filter((x) => x.done);
+    const rows = done.map((x, i) => ({
+      id: String(i),
+      e: name(x.exerciseId),
+      s: fa(x.index + 1),
+      w: (x.actualValue ?? x.targetValue) != null ? fa(x.actualValue ?? x.targetValue) + ' ' + x.unit : '—',
+      r: fa(x.actualReps || x.targetReps || '—'),
+      p: '',
+      highlight: x.isPr,
+    }));
+    const pr = done.find((x) => x.isPr);
+    const live = st === 'in-progress';
+    return {
+      ...base,
+      sub: dateLbl + weekLbl + (log.startedAt ? ' · شروع ' + faTime(new Date(log.startedAt)) : ''),
+      hasData: true,
+      empty: false,
+      dur: log.durationMin ? fa(log.durationMin) : '—',
+      durUnit: 'دقیقه',
+      sets: fa(done.length),
+      setsOf: '/ ' + fa(log.sets.length),
+      hr: log.avgHr ? fa(log.avgHr) : '—',
+      noHr: !log.avgHr,
+      rpe: log.rpe ? fa(log.rpe) : '—',
+      noRpe: !log.rpe || live,
+      rows,
+      hasPr: !!pr,
+      pr: pr
+        ? 'ست ' + fa(pr.index + 1) + ' ' + name(pr.exerciseId) + ' رکورد جدید است (' + fa(pr.actualValue ?? pr.targetValue) + ' kg × ' + fa(pr.actualReps || pr.targetReps) + ').'
+        : '',
+      hasNote: !!log.athleteNote,
+      note: log.athleteNote,
+    };
+  }
+
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -154,6 +243,7 @@ export default class CoachTrainingHistory extends Screen {
         note: part ? 'درد مچ داشتم، نصفه ول کردم.' : 'روی پرس سینه حس قوی بودن داشتم. شانه چپ امروز مشکلی نداشت.',
       };
     };
+    if (this.props.calendar) return this.liveVals(fa, COL);
     const s = session(day);
     const cells = [...Array(offset).fill(null), ...Array.from({ length: 30 }, (_, i) => i + 1)];
     const done = Object.values(ST).filter((x) => x === 'completed').length,
@@ -161,7 +251,7 @@ export default class CoachTrainingHistory extends Screen {
     const recentDays = [22, 19, 18, 16, 15, 12];
     return {
       brand: this.props.brand ?? 'brand',
-      user: { name: 'علی احمدی', role: 'سرمربی' },
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       counts: { athletes: '۲۴' },
       crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'سابقه تمرین'],
       exportCsv: () => toast('خروجی آماده شد', 'سابقه-تمرین-علی-رستمی.csv · ۴۲ جلسه'),
@@ -222,6 +312,101 @@ export default class CoachTrainingHistory extends Screen {
     };
   }
 
+  /** Live values for the whole screen (calendar, recent sessions, feedback). */
+  liveVals(fa, COL) {
+    const { day, draft } = this.state;
+    const { month, calendar, logs, athlete } = this.props;
+    const s = this.liveSession(day);
+    const today = toJalali(new Date()).jd;
+    const cells = [...Array(month.offset).fill(null), ...Array.from({ length: month.days }, (_, i) => i + 1)];
+    const done = calendar.filter((r) => r.status === 'completed').length;
+    const planned = calendar.filter((r, i) => i + 1 <= today && r.status !== 'rest').length;
+    const recent = logs.slice(0, 6);
+    const dayOf = (iso) => calendar.findIndex((r) => r.date === iso) + 1;
+    const first = athlete?.name.split(' ')[0] || 'ورزشکار';
+    return {
+      brand: this.props.brand ?? 'brand',
+      user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
+      counts: { athletes: '۲۴' },
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: athlete?.name || '—', to: 'coach:athlete?id=' + athlete?.id }, 'سابقه تمرین'],
+      headerBack: athlete?.name || 'ورزشکاران',
+      headerBackTo: athlete ? 'coach:athlete?id=' + athlete.id : 'coach:athletes',
+      headerSub:
+        (athlete?.name || '') +
+        ' · ' +
+        fa(logs.length) +
+        ' جلسه ثبت‌شده' +
+        (athlete?.stats?.adherencePct != null ? ' · ' + fa(athlete.stats.adherencePct) + '٪ انجام در ۳۰ روز اخیر' : ''),
+      exportCsv: () => {
+        const lines = ['date,status,focus,duration_min,rpe', ...logs.map((l) => [l.date, l.status, l.focus, l.durationMin ?? '', l.rpe ?? ''].join(','))];
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        a.download = 'history-' + (athlete?.id || '') + '.csv';
+        a.click();
+        toast('خروجی آماده شد', fa(logs.length) + ' جلسه');
+      },
+      monthStat: fa(done) + ' از ' + fa(planned) + ' جلسه انجام شد · ' + JALALI_MONTHS[month.jm - 1],
+      weekdays: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
+      cal: cells.map((d) => {
+        if (!d) return { blank: true, vis: 'hidden', n: '', dot: 'transparent', border: '0', bg: 'none', fg: 'inherit', cursor: 'default', pick: null, title: '' };
+        const st = calendar[d - 1]?.status || 'rest';
+        const on = d === day;
+        return {
+          blank: false,
+          vis: 'visible',
+          n: fa(d),
+          dot: COL[st],
+          title: fa(d) + ' ' + JALALI_MONTHS[month.jm - 1],
+          border: on ? '2px solid var(--brand-primary)' : d === today ? '1px solid var(--brand-primary)' : '1px solid transparent',
+          bg: on ? 'var(--brand-primary-subtle)' : 'var(--surface-sunken)',
+          fg: st === 'planned' ? 'var(--text-muted)' : 'var(--text-primary)',
+          cursor: 'pointer',
+          pick: () => this.setState({ day: d, draft: '' }),
+        };
+      }),
+      legend: [
+        { t: 'انجام شد', c: COL.completed },
+        { t: 'ناقص', c: COL.partial },
+        { t: 'از دست رفت', c: COL.missed },
+        { t: 'در حال انجام', c: COL['in-progress'] },
+        { t: 'برنامه‌ریزی‌شده', c: COL.planned },
+      ],
+      recent: recent.map((l) => {
+        const d = dayOf(l.date);
+        return {
+          title: l.focus || 'جلسه تمرین',
+          sub: new Date(l.date + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' }),
+          status: l.status,
+          dot: COL[l.status] || COL.planned,
+          bg: d && d === day ? 'var(--brand-primary-subtle)' : 'transparent',
+          pick: () => (d ? this.setState({ day: d, draft: '' }) : toast('خارج از این ماه', 'این جلسه در ماه دیگری است.', 'info')),
+        };
+      }),
+      s,
+      cols: [
+        { key: 'e', label: 'حرکت' },
+        { key: 's', label: 'ست' },
+        { key: 'w', label: 'وزنه' },
+        { key: 'r', label: 'تکرار' },
+        { key: 'p', label: 'RPE' },
+      ],
+      recordsHref: href('coach:records') + (athlete ? '?id=' + athlete.id : ''),
+      draft,
+      setDraft: (v) => this.setState({ draft: v }),
+      noDraft: !draft.trim() || !s.workoutId,
+      send: async () => {
+        if (!draft.trim() || !s.workoutId) return;
+        try {
+          await remote.feedback(s.workoutId, draft.trim());
+        } catch (e) {
+          return toast('ارسال نشد', faError(e), 'error');
+        }
+        this.setState({ draft: '' });
+        toast('بازخورد ارسال شد', first + ' آن را در اپ می‌بیند.');
+      },
+    };
+  }
+
   render() {
     const v = this.vals();
     return (
@@ -231,7 +416,12 @@ export default class CoachTrainingHistory extends Screen {
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader back="علی رستمی" backTo="coach:athlete" title="سابقه تمرین" subtitle="علی رستمی · ۴۲ جلسه از ۲۲ دی · ۹۳٪ انجام در ۳۰ روز اخیر">
+          <PageHeader
+            back={v.headerBack || 'علی رستمی'}
+            backTo={v.headerBackTo || 'coach:athlete'}
+            title="سابقه تمرین"
+            subtitle={v.headerSub || 'علی رستمی · ۴۲ جلسه از ۲۲ دی · ۹۳٪ انجام در ۳۰ روز اخیر'}
+          >
             <Button variant="secondary" icon="download" onClick={v.exportCsv}>
               خروجی CSV
             </Button>
