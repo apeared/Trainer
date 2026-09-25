@@ -8,6 +8,7 @@ Claude Design handoff in [`project/`](project/) (see `project/design_handoff_bas
 apps/
   web/        React 19 + Vite + TypeScript SPA — Admin (A01–A08) and Coach (C09–C33) panels
   mobile/     Expo SDK 57 (React Native) athlete app — M34–M48 (iOS / Android / web)
+backend/      Django 5.2 + DRF REST API (JWT auth, roles, all domain data) — see backend/README.md
 packages/
   tokens/     Design tokens shared by web & mobile (white-label themes × light/dark)
   core/       Platform-neutral helpers shared by web & mobile: icon set, Jalali calendar,
@@ -27,6 +28,16 @@ pnpm mobile       # Expo dev server for the athlete app (scan with Expo Go, or p
 pnpm typecheck    # tokens + core + web + mobile
 pnpm test         # tokens + core + web (vitest) + mobile (jest-expo)
 pnpm build        # production build of the web app
+```
+
+API (Django, Python 3.11+):
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+python manage.py migrate && python manage.py seed_demo
+python manage.py runserver                          # http://localhost:8000/api/docs/
 ```
 
 Start at `/` (screen index), `/admin/login` or `/coach/login`. Every button and link navigates, as in
@@ -163,8 +174,10 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
 
 ## Known gaps / next steps
 
-1. **Athlete app** — all M34–M48 screens run on a local mock store; wire `src/data` to the same API as
-   the web app when a backend exists. Native builds (EAS / `expo prebuild`) aren't configured yet;
+1. **Connect the apps to the API.** `backend/` implements the handoff's domain (see its README for gaps); the web
+   (`apps/web/src/data/api.ts`) and mobile (`apps/mobile/src/data`) apps still use their mock data
+   layers. Swapping them for HTTP calls is the next step (the JSON is camelCase and matches `types.ts`).
+   **Athlete app**: native builds (EAS / `expo prebuild`) aren't configured yet;
    run through Expo Go or the web target. The R1–R4 responsive boards and S1–S2 state boards are
    design references and aren't separate routes.
 2. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are

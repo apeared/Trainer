@@ -1,0 +1,73 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.http import JsonResponse
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from accounts import views as accounts
+from coaching import views as coaching
+from messaging import views as messaging
+from tracking import views as tracking
+from training import views as training
+
+router = DefaultRouter(trailing_slash=True)
+# admin panel
+router.register("admin/admins", accounts.AdminAccountViewSet, basename="admin-account")
+router.register("admin/audit-events", accounts.AuditEventViewSet, basename="audit-event")
+router.register("coaches", coaching.CoachViewSet, basename="coach")
+# coach & athlete
+router.register("athletes", coaching.AthleteViewSet, basename="athlete")
+router.register("tests", coaching.TestDefinitionViewSet, basename="test")
+router.register("exercises", training.ExerciseViewSet, basename="exercise")
+router.register("programs", training.ProgramViewSet, basename="program")
+router.register("workouts", training.WorkoutLogViewSet, basename="workout")
+router.register("sets", training.LoggedSetViewSet, basename="set")
+router.register("records", training.PersonalRecordViewSet, basename="record")
+router.register("meal-logs", tracking.MealLogViewSet, basename="meal-log")
+router.register("recovery", tracking.RecoveryCheckInViewSet, basename="recovery")
+router.register("measurements", tracking.MeasurementViewSet, basename="measurement")
+router.register("test-results", tracking.TestResultViewSet, basename="test-result")
+router.register("messages", messaging.MessageViewSet, basename="message")
+
+api = [
+    # auth
+    path("auth/login/", accounts.LoginView.as_view(), name="login"),
+    path("auth/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("auth/logout/", accounts.LogoutView.as_view(), name="logout"),
+    path("auth/me/", accounts.MeView.as_view(), name="me"),
+    path("auth/password/", accounts.ChangePasswordView.as_view(), name="change-password"),
+    path("auth/forgot-password/", accounts.ForgotPasswordView.as_view(), name="forgot-password"),
+    path("auth/reset-password/", accounts.ResetPasswordView.as_view(), name="reset-password"),
+    path("auth/invites/<str:token>/", accounts.InviteView.as_view(), name="invite"),
+    # admin
+    path("admin/stats/", coaching.AdminStatsView.as_view(), name="admin-stats"),
+    path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
+    path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
+    path("admin/users/<int:pk>/reset-link/", accounts.AdminResetLinkView.as_view(), name="admin-reset-link"),
+    # coach
+    path("coach/profile/", coaching.CoachProfileView.as_view(), name="coach-profile"),
+    path("coach/dashboard/", coaching.CoachDashboardView.as_view(), name="coach-dashboard"),
+    path("coach/threads/", messaging.ThreadListView.as_view(), name="coach-threads"),
+    path("nutrition-plans/<str:athlete_id>/", tracking.NutritionPlanView.as_view(), name="nutrition-plan"),
+    # athlete app
+    path("me/athlete/", coaching.MyAthleteView.as_view(), name="me-athlete"),
+    path("me/health/", coaching.MyHealthView.as_view(), name="me-health"),
+    path("me/today/", training.TodayView.as_view(), name="me-today"),
+    path("me/nutrition/", tracking.NutritionDayView.as_view(), name="me-nutrition"),
+    path("me/water/", tracking.WaterView.as_view(), name="me-water"),
+    path("", include(router.urls)),
+]
+
+urlpatterns = [
+    path("api/", include(api)),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+    path("healthz", lambda r: JsonResponse({"ok": True})),
+    path("django-admin/", admin.site.urls),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,152 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from coaching.models import Athlete, TestDefinition
+
+
+class NutritionPlan(models.Model):
+    """Coach-set daily targets and meal plan for one athlete (C24 → M40)."""
+
+    athlete = models.OneToOneField(Athlete, on_delete=models.CASCADE, primary_key=True, related_name="nutrition_plan")
+    kcal = models.PositiveIntegerField(default=2000)
+    protein = models.PositiveIntegerField(default=120, help_text="g")
+    carbs = models.PositiveIntegerField(default=220, help_text="g")
+    fat = models.PositiveIntegerField(default=65, help_text="g")
+    water_l = models.FloatField(default=2.5)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class Meal(models.Model):
+    plan = models.ForeignKey(NutritionPlan, on_delete=models.CASCADE, related_name="meals")
+    order = models.PositiveSmallIntegerField(default=0)
+    name = models.CharField(max_length=60)
+    time = models.TimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+
+class FoodItem(models.Model):
+    """Totals are computed from per-100 g values × grams (the design's kcal-per-100g model)."""
+
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name="foods")
+    order = models.PositiveSmallIntegerField(default=0)
+    name = models.CharField(max_length=80)
+    grams = models.FloatField(validators=[MinValueValidator(0)])
+    kcal_per_100g = models.FloatField(validators=[MinValueValidator(0)])
+    protein_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    carbs_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    fat_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def amount(self, per_100g: float) -> float:
+        return round(per_100g * self.grams / 100, 1)
+
+
+class MealLog(models.Model):
+    """Athlete's adherence to a planned meal on a date: followed = 100 %, partial = 50 %, skipped = 0."""
+
+    class Status(models.TextChoices):
+        FOLLOWED = "followed"
+        PARTIAL = "partial"
+        SKIPPED = "skipped"
+
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="meal_logs")
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name="logs")
+    date = models.DateField()
+    status = models.CharField(max_length=8, choices=Status.choices)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-date", "meal__order"]
+        constraints = [models.UniqueConstraint(fields=["athlete", "meal", "date"], name="one_log_per_meal_per_day")]
+
+    FACTOR = {"followed": 1.0, "partial": 0.5, "skipped": 0.0}
+
+
+class WaterLog(models.Model):
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="water_logs")
+    date = models.DateField()
+    liters = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(10)])
+
+    class Meta:
+        ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["athlete", "date"], name="one_water_log_per_day")]
+
+
+def scale():
+    return [MinValueValidator(1), MaxValueValidator(10)]
+
+
+class RecoveryCheckIn(models.Model):
+    """Daily recovery check-in (M41 → C25/C30). 1–10 scales; empty = not recorded."""
+
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="recovery")
+    date = models.DateField()
+    sleep_hours = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(14)])
+    sleep_quality = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
+    energy = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
+    stress = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
+    soreness = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
+    fatigue = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
+    resting_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["athlete", "date"], name="one_checkin_per_day")]
+
+
+class Measurement(models.Model):
+    """Body measurement. The athlete is the primary source; the coach can also record (M42, C29)."""
+
+    class Metric(models.TextChoices):
+        HEIGHT = "height"
+        WEIGHT = "weight"
+        BODY_FAT = "bodyFat"
+        MUSCLE_MASS = "muscleMass"
+        CHEST = "chest"
+        WAIST = "waist"
+        HIP = "hip"
+        ARM = "arm"
+        THIGH = "thigh"
+        CALF = "calf"
+        NECK = "neck"
+        RESTING_HR = "restingHr"
+
+    UNITS = {"height": "cm", "weight": "kg", "bodyFat": "%", "muscleMass": "kg", "restingHr": "bpm"}
+
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="measurements")
+    metric = models.CharField(max_length=12, choices=Metric.choices)
+    value = models.FloatField(validators=[MinValueValidator(0)])
+    unit = models.CharField(max_length=6, blank=True)
+    date = models.DateField()
+    recorded_by = models.CharField(max_length=7, choices=[("athlete", "athlete"), ("coach", "coach")])
+    recorded_by_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def save(self, *args, **kwargs):
+        if not self.unit:
+            self.unit = self.UNITS.get(self.metric, "cm")
+        super().save(*args, **kwargs)
+
+
+class TestResult(models.Model):
+    """Result of a coach-defined test (C28)."""
+
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="test_results")
+    test = models.ForeignKey(TestDefinition, on_delete=models.CASCADE, related_name="results")
+    value = models.FloatField()
+    date = models.DateField()
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]

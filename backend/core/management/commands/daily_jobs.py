@@ -1,0 +1,56 @@
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from accounts import emails
+from coaching.models import AccountStatus, Athlete, Coach
+from coaching.stats import expected_sessions
+from core.models import audit
+from training.models import WorkoutLog
+
+
+class Command(BaseCommand):
+    help = (
+        "Daily maintenance (run once a day, e.g. from cron at 00:05 Tehran time): deactivate expired coach accounts, "
+        "email expiry reminders, close yesterday's unfinished sessions and record missed ones."
+    )
+
+    def handle(self, *args, **opts):
+        now = timezone.now()
+        today = timezone.localdate()
+        yesterday = today - timedelta(days=1)
+
+        # 1. Auto-deactivate coaches past their end date (data is retained; extending reactivates).
+        expired = list(Coach.objects.filter(status=AccountStatus.ACTIVE, expires_at__lte=now).select_related("user"))
+        for coach in expired:
+            coach.status = AccountStatus.INACTIVE
+            coach.save(update_fields=["status"])
+            coach.user.end_sessions()
+            audit(None, "coach.expired", coach)
+
+        # 2. Reminder N days before expiry (once per end date).
+        reminded = 0
+        for coach in Coach.objects.filter(status=AccountStatus.ACTIVE, expires_at__gt=now).select_related("user"):
+            if coach.days_left is not None and coach.days_left <= coach.reminder_days and coach.reminder_sent_for != coach.expires_at:
+                emails.send_expiry_reminder(coach.user.email, coach.user.name, coach.days_left)
+                coach.reminder_sent_for = coach.expires_at
+                coach.save(update_fields=["reminder_sent_for"])
+                reminded += 1
+
+        # 3. Sessions left open yesterday become partial (or missed when nothing was ticked).
+        closed = 0
+        for log in WorkoutLog.objects.filter(date__lt=today, status__in=[WorkoutLog.Status.IN_PROGRESS, WorkoutLog.Status.PLANNED]).prefetch_related("sets"):
+            done = sum(1 for s in log.sets.all() if s.done)
+            log.status = WorkoutLog.Status.PARTIAL if done else WorkoutLog.Status.MISSED
+            log.save(update_fields=["status"])
+            closed += 1
+
+        # 4. Prescribed sessions yesterday with no log at all are recorded as missed.
+        missed = 0
+        for athlete in Athlete.objects.filter(status=AccountStatus.ACTIVE).exclude(program=None).select_related("program"):
+            if expected_sessions(athlete, yesterday, yesterday) and not athlete.workouts.filter(date=yesterday).exists():
+                WorkoutLog.objects.create(athlete=athlete, program=athlete.program, date=yesterday, status=WorkoutLog.Status.MISSED)
+                missed += 1
+
+        self.stdout.write(f"expired={len(expired)} reminded={reminded} closed={closed} missed={missed}")

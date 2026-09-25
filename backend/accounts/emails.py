@@ -1,0 +1,46 @@
+"""Transactional emails (Persian). Links are only ever sent by email in self-service flows."""
+
+from django.conf import settings
+from django.core.mail import send_mail
+
+from core.text import fa_digits
+
+KIND_LABEL = {"admin": "پنل مدیریت", "coach": "پنل مربی", "athlete": "اپلیکیشن ورزشکار"}
+
+
+def _send(to: str, subject: str, body: str) -> None:
+    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], fail_silently=False)
+
+
+def send_invite(email: str, name: str, url: str, kind: str, inviter: str = "", app_name: str = "Baseline") -> None:
+    by = f"{inviter} شما را دعوت کرده است" if inviter else "شما دعوت شده‌اید"
+    _send(
+        email,
+        f"دعوت به {app_name}",
+        f"سلام {name}،\n\n{by} تا به {KIND_LABEL.get(kind, app_name)} {app_name} بپیوندید.\n"
+        f"برای ساخت رمز عبور و فعال‌سازی حساب روی لینک زیر بزنید:\n\n{url}\n\n"
+        "این لینک ۷ روز معتبر است و فقط یک بار قابل استفاده است.",
+    )
+
+
+def send_reset(email: str, name: str, url: str) -> None:
+    _send(
+        email,
+        "بازیابی رمز عبور",
+        f"سلام {name}،\n\nبرای ساخت رمز عبور جدید روی لینک زیر بزنید:\n\n{url}\n\n"
+        "این لینک ۲۴ ساعت معتبر است و فقط یک بار قابل استفاده است. اگر شما درخواست نداده‌اید، این ایمیل را نادیده بگیرید.",
+    )
+
+
+def send_new_password(email: str, name: str, password: str, force_change: bool) -> None:
+    tail = "\nپس از ورود باید رمز عبور را تغییر دهید." if force_change else ""
+    _send(email, "رمز عبور شما تغییر کرد", f"سلام {name}،\n\nرمز عبور جدید شما:\n\n{password}\n{tail}")
+
+
+def send_expiry_reminder(email: str, name: str, days_left: int) -> None:
+    _send(
+        email,
+        "حساب شما به‌زودی غیرفعال می‌شود",
+        f"سلام {name}،\n\n{fa_digits(days_left)} روز دیگر حساب شما غیرفعال می‌شود. برای تمدید با پشتیبانی تماس بگیرید.\n"
+        "اطلاعات شما حفظ می‌شود و پس از تمدید بازمی‌گردد.",
+    )

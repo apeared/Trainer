@@ -1,0 +1,251 @@
+from django.db.models import Count, F, Max, Q
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from coaching.models import Athlete
+from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoach, IsCoachOrAthlete, is_athlete, is_coach
+from core.scoping import AthleteScopedMixin
+
+from . import services
+from .models import Exercise, LoggedSet, PersonalRecord, Program, WorkoutLog
+from .serializers import (
+    AssignSerializer,
+    ExerciseSerializer,
+    FeedbackSerializer,
+    FinishSerializer,
+    LoggedSetSerializer,
+    PersonalRecordSerializer,
+    ProgramListSerializer,
+    ProgramSerializer,
+    WorkoutLogSerializer,
+)
+
+
+class ExerciseViewSet(viewsets.ModelViewSet):
+    """Coach's exercise library (C14–C16). Athletes can read their coach's exercises (M37)."""
+
+    serializer_class = ExerciseSerializer
+    permission_classes = [CoachWritesAthleteReads]
+    search_fields = ["name", "description"]
+    filterset_fields = {"category": ["exact"], "equipment": ["exact"], "difficulty": ["exact"], "sport": ["exact"]}
+    ordering_fields = ["name", "updated_at", "used"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Exercise.objects.none()
+        user = self.request.user
+        coach = user.coach if is_coach(user) else user.athlete.coach
+        return Exercise.objects.filter(coach=coach).annotate(used=Count("programs", filter=Q(programs__archived=False), distinct=True))
+
+    def perform_create(self, serializer):
+        serializer.save(coach=self.request.user.coach)
+
+    def perform_destroy(self, instance):
+        if instance.programs.exists() or LoggedSet.objects.filter(exercise=instance).exists():
+            raise ValidationError({"detail": "Exercise is used by programs or logs."}, code="in_use")
+        instance.delete()
+
+
+@extend_schema(parameters=[OpenApiParameter("kind", str, description="template · copy · customized"), OpenApiParameter("athlete", int)])
+class ProgramViewSet(viewsets.ModelViewSet):
+    """Programs (C17–C22). Templates are assigned as per-athlete copies; editing a copy marks it customized.
+    Athletes can read their own current program."""
+
+    permission_classes = [CoachWritesAthleteReads]
+    search_fields = ["name", "goal"]
+    filterset_fields = ["kind", "athlete", "archived"]
+    ordering_fields = ["updated_at", "name"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Program.objects.none()
+        user = self.request.user
+        if is_athlete(user):
+            return Program.objects.filter(athlete=user.athlete)
+        qs = Program.objects.filter(coach=user.coach).select_related("athlete", "template")
+        # Athletes whose *current* program is a copy of this one.
+        return qs.annotate(assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True))
+
+    def get_serializer_class(self):
+        return ProgramListSerializer if self.action == "list" else ProgramSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(coach=self.request.user.coach, kind=Program.Kind.TEMPLATE)
+
+    def perform_destroy(self, instance):
+        """Templates are archived (athlete copies and history keep working); unused copies are deleted."""
+        if instance.kind == Program.Kind.TEMPLATE or instance.logs.exists():
+            instance.archived = True
+            instance.save(update_fields=["archived"])
+        else:
+            instance.delete()
+
+    @extend_schema(request=AssignSerializer, responses=ProgramListSerializer(many=True))
+    @action(detail=True, methods=["post"])
+    def assign(self, request, pk=None):
+        """C21: copy this program to each athlete and make it their current program from `startDate`."""
+        program = self.get_object()
+        s = AssignSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        ids = set(s.validated_data["athlete_ids"])
+        athletes = list(Athlete.objects.filter(coach=request.user.coach, pk__in=ids))
+        if len(athletes) != len(ids):
+            raise ValidationError({"athlete_ids": "Unknown athletes."})
+        copies = services.assign(program, athletes, s.validated_data.get("start_date") or timezone.localdate())
+        return Response(ProgramListSerializer(copies, many=True, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=None, responses=ProgramSerializer)
+    @action(detail=True, methods=["post"])
+    def duplicate(self, request, pk=None):
+        src = self.get_object()
+        dup = Program.objects.create(
+            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, description=src.description, kind=Program.Kind.TEMPLATE,
+            duration_weeks=src.duration_weeks, sessions_per_week=src.sessions_per_week, weeks=src.weeks,
+        )  # fmt: skip
+        dup.sync_exercises()
+        return Response(ProgramSerializer(dup, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(parameters=[OpenApiParameter("athlete", int), OpenApiParameter("from", str), OpenApiParameter("to", str)])
+class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
+    """Training history (C23, M36–M39). Coach: their athletes' logs + feedback. Athlete: own logs, start/finish."""
+
+    serializer_class = WorkoutLogSerializer
+    permission_classes = [IsCoachOrAthlete]
+    queryset = WorkoutLog.objects.select_related("athlete", "program").prefetch_related("sets")
+    filterset_fields = ["status"]
+    ordering_fields = ["date"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        p = self.request.query_params
+        if p.get("from"):
+            qs = qs.filter(date__gte=p["from"])
+        if p.get("to"):
+            qs = qs.filter(date__lte=p["to"])
+        return qs
+
+    @extend_schema(request=serializers.Serializer, responses=WorkoutLogSerializer)
+    @action(detail=False, methods=["post"], permission_classes=[IsAthlete])
+    def start(self, request):
+        """Open today's session (prefills every prescribed set as a target). Idempotent."""
+        log = services.start_workout(request.user.athlete, timezone.localdate())
+        return Response(WorkoutLogSerializer(log, context={"request": request}).data)
+
+    @extend_schema(request=FinishSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], permission_classes=[IsAthlete])
+    def finish(self, request, pk=None):
+        """M39: completed when every set is done, partial otherwise. Returns the summary (volume, PRs)."""
+        log = self.get_object()
+        s = FinishSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return Response(services.finish_workout(log, **s.validated_data))
+
+    @extend_schema(request=FeedbackSerializer, responses=WorkoutLogSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsCoach])
+    def feedback(self, request, pk=None):
+        log = self.get_object()
+        s = FeedbackSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        log.coach_feedback = [*log.coach_feedback, s.validated_data["text"]]
+        log.save(update_fields=["coach_feedback"])
+        return Response(WorkoutLogSerializer(log, context={"request": request}).data)
+
+
+class LoggedSetViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """M38: tick a set (done as prescribed) or record what was actually done. Undo with `done: false`."""
+
+    serializer_class = LoggedSetSerializer
+    permission_classes = [IsAthlete]
+    http_method_names = ["patch"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return LoggedSet.objects.none()
+        return LoggedSet.objects.filter(log__athlete=self.request.user.athlete).select_related("log__athlete", "exercise")
+
+    def partial_update(self, request, pk=None):
+        s = self.get_object()
+        if s.log.status in (WorkoutLog.Status.COMPLETED, WorkoutLog.Status.MISSED) and s.log.date < timezone.localdate():
+            raise PermissionDenied("This session is closed.")
+        data = LoggedSetSerializer(s, data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        services.log_set(
+            s, done=v.get("done", s.done), actual_reps=v.get("actual_reps", s.actual_reps or None), actual_value=v.get("actual_value", s.actual_value)
+        )
+        return Response(LoggedSetSerializer(s).data)
+
+
+class PersonalRecordViewSet(AthleteScopedMixin, viewsets.ModelViewSet):
+    """PRs (C31, M44). Detected automatically from logged sets; coaches can also record them manually."""
+
+    serializer_class = PersonalRecordSerializer
+    permission_classes = [CoachWritesAthleteReads]
+    queryset = PersonalRecord.objects.select_related("exercise", "athlete")
+    filterset_fields = ["exercise", "type"]
+    ordering_fields = ["date", "value"]
+
+    def perform_create(self, serializer):
+        serializer.save(athlete=self.target_athlete(serializer), created_by=self.request.user)
+
+
+class TodayView(APIView):
+    """M35/M36: today's prescription merged with what has been logged so far."""
+
+    permission_classes = [IsAthlete]
+
+    @extend_schema(parameters=[OpenApiParameter("date", str)], responses={200: dict})
+    def get(self, request):
+        athlete = request.user.athlete
+        day = request.query_params.get("date")
+        day = timezone.datetime.fromisoformat(day).date() if day else timezone.localdate()
+        s = services.session_for(athlete, day)
+        log = WorkoutLog.objects.filter(athlete=athlete, date=day).prefetch_related("sets").first()
+        logged = {(x.slot, x.index): x for x in log.sets.all()} if log else {}
+        rx = s["day"] or {}
+        ex_ids = [slot["exercise_id"] for slot in rx.get("exercises", [])]
+        exercises = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
+        best = _best_loads(athlete, ex_ids)
+        items = []
+        for i, slot in enumerate(rx.get("exercises", [])):
+            ex = exercises.get(slot["exercise_id"])
+            items.append(
+                {
+                    "slot": i,
+                    "exercise": ExerciseSerializer(ex, context={"request": request}).data if ex else None,
+                    "note": slot.get("note", ""),
+                    "best_kg": best.get(slot["exercise_id"]),
+                    "sets": [
+                        {**st, "logged": LoggedSetSerializer(logged[(i, j)]).data if (i, j) in logged else None} for j, st in enumerate(slot.get("sets", []))
+                    ],
+                }
+            )
+        program = s["program"]
+        return Response(
+            {
+                "date": day,
+                "program": {"id": program.pk, "name": program.name, "duration_weeks": program.duration_weeks} if program else None,
+                "week": s["week"],
+                "weekday": s["weekday"],
+                "rest": bool(rx.get("rest")) or not items,
+                "focus": rx.get("focus", ""),
+                "exercises": items,
+                "log": WorkoutLogSerializer(log, context={"request": request}).data if log else None,
+            }
+        )
+
+
+def _best_loads(athlete, exercise_ids) -> dict:
+    rows = (
+        LoggedSet.objects.filter(log__athlete=athlete, exercise_id__in=exercise_ids, done=True, unit="kg")
+        .values("exercise_id")
+        .annotate(w=Max(Coalesce("actual_value", "target_value")))
+    )
+    return {r["exercise_id"]: r["w"] for r in rows}
