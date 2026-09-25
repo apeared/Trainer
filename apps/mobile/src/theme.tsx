@@ -1,17 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, fonts, radius, space, type, type ColorTokens, type Mode, type ModePreference, type ThemeName } from '@baseline/tokens';
+import { colors, radius, space, type ColorTokens, type Mode, type ModePreference, type ThemeName } from '@baseline/tokens';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 
 const KEY = 'theme';
 
-/** Font family per weight (loaded in App via @expo-google-fonts/vazirmatn). */
-export const fontFamily = {
+export type Weight = 400 | 500 | 600 | 700;
+
+/** Font family per weight (loaded in App). Custom fonts need a family per weight on Android. */
+export const fontFamily: Record<Weight, string> = {
   400: 'Vazirmatn_400Regular',
   500: 'Vazirmatn_500Medium',
   600: 'Vazirmatn_600SemiBold',
   700: 'Vazirmatn_700Bold',
-} as const;
+};
+export const monoFamily: Record<400 | 500 | 600, string> = {
+  400: 'IBMPlexMono_400Regular',
+  500: 'IBMPlexMono_500Medium',
+  600: 'IBMPlexMono_600SemiBold',
+};
 
 export interface Theme {
   mode: Mode;
@@ -21,15 +28,13 @@ export interface Theme {
   c: ColorTokens;
   space: typeof space;
   radius: typeof radius;
-  type: typeof type;
-  fonts: typeof fonts;
 }
 
 const ThemeContext = createContext<Theme | null>(null);
 
 /**
  * Light / Dark / System for the athlete app, sharing tokens with the web panels. The coach's
- * white-label theme (`brand`) keeps its primary color in both modes. Preference persists in AsyncStorage.
+ * white-label theme keeps its primary color in both modes. Preference persists in AsyncStorage.
  */
 export function ThemeProvider({ brand = 'brand', children }: { brand?: ThemeName; children: ReactNode }) {
   const system = useColorScheme();
@@ -51,8 +56,6 @@ export function ThemeProvider({ brand = 'brand', children }: { brand?: ThemeName
       c: colors(brand, mode),
       space,
       radius,
-      type,
-      fonts,
     }),
     [brand, mode, preference],
   );
@@ -63,4 +66,18 @@ export function useTheme(): Theme {
   const t = useContext(ThemeContext);
   if (!t) throw new Error('useTheme must be used inside <ThemeProvider>');
   return t;
+}
+
+/** Theme-aware StyleSheet factory: `const useStyles = makeStyles((c) => ({ … }))`. */
+export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (c: ColorTokens, mode: Mode) => T): () => T {
+  const cache = new WeakMap<ColorTokens, T>();
+  return function useStyles() {
+    const { c, mode } = useTheme();
+    let s = cache.get(c);
+    if (!s) {
+      s = StyleSheet.create(factory(c, mode));
+      cache.set(c, s);
+    }
+    return s;
+  };
 }

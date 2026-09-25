@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysUntil, faDate, faDigits, faLastSeen, fmt } from './format';
-import { fromJalali } from './jalali';
+import { fromJalali } from '@baseline/core';
 
 describe('format', () => {
   it('uses Persian digits and the ٫ decimal separator', () => {

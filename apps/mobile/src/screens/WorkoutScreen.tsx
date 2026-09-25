@@ -1,0 +1,110 @@
+// Design: project/M36 Athlete Todays Workout.dc.html
+import { faDigits, faNumber, faJoin } from '@baseline/core';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
+import { useNav } from '../navigation/types';
+import { Button, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
+
+export function WorkoutScreen() {
+  const nav = useNav();
+  const w = workout.use();
+  const st = stats(w);
+  const [confirm, setConfirm] = useState(false);
+  const open = (e: number) => nav.navigate('Log', { e });
+  const doFinish = () => {
+    setConfirm(false);
+    finishWorkout();
+    nav.navigate('Complete');
+  };
+  return (
+    <>
+      <Screen
+        header={
+          <MobileHeader
+            title="تمرین امروز"
+            back="خانه"
+            onBack={() => nav.navigate('Tabs', { screen: 'Home' })}
+            actions={[{ icon: 'play', label: 'ویدیوی حرکت فعلی', onPress: () => nav.navigate('Exercise', { e: Math.max(0, st.cur) }) }]}
+          />
+        }
+        footer={
+          <Footer>
+            {st.cur > -1 ? (
+              <Button size="lg" fullWidth iconRight="arrow-left" onPress={() => open(st.cur)}>
+                {'ادامه: ' + EXERCISES[st.cur].name}
+              </Button>
+            ) : null}
+            <Button variant={st.cur > -1 ? 'ghost' : 'primary'} size="lg" fullWidth onPress={() => (st.cur > -1 ? setConfirm(true) : doFinish())}>
+              پایان تمرین
+            </Button>
+          </Footer>
+        }
+      >
+        <Surface>
+          <View style={{ gap: 2 }}>
+            <Txt size={18} lh={28} w={700}>
+              {SESSION.title}
+            </Txt>
+            <Txt size={12} lh={18} color="text-muted">
+              {faJoin(['هفته ' + faDigits(SESSION.week), 'روز ' + faDigits(SESSION.day), SESSION.program])}
+            </Txt>
+          </View>
+          <ProgressBar
+            label="پیشرفت"
+            value={st.done}
+            max={st.total}
+            size="lg"
+            valueLabel={faJoin([faDigits(st.done) + ' از ' + faDigits(st.total) + ' ست', '٪' + faDigits(Math.round((st.done / st.total) * 100))])}
+          />
+          <View style={{ flexDirection: 'row', gap: 32 }}>
+            <ValueDisplay label="حجم تا الان" value={faNumber(Math.round(st.vol), 0)} unit="kg" />
+            <ValueDisplay label="زمان برنامه" value={'~' + faDigits(SESSION.minutes)} unit="دقیقه" />
+          </View>
+        </Surface>
+        <View style={{ gap: 8 }}>
+          <Txt size={12} lh={18} w={600} color="text-muted">
+            حرکات · برای ثبت ست روی هر حرکت بزن
+          </Txt>
+          <ListGroup>
+            {EXERCISES.map((e, i) => {
+              const n = (w.logs[i] || []).length;
+              const full = n >= e.sets;
+              return (
+                <ListRow
+                  key={e.id}
+                  icon={full ? 'check-circle' : n ? 'circle-half' : 'circle'}
+                  iconColor={full ? 'success' : n ? 'brand-primary-text' : undefined}
+                  title={e.name}
+                  subtitle={faJoin([faDigits(e.sets) + ' × ' + e.reps, faNumber(e.w) + ' kg', 'استراحت ' + faDigits(e.rest) + ' ثانیه', n > 0 && !full && 'در حال انجام'])}
+                  value={faDigits(n) + '/' + faDigits(e.sets)}
+                  onPress={() => open(i)}
+                />
+              );
+            })}
+          </ListGroup>
+        </View>
+        <Surface padding={14} gap={6}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Icon name="file-text" size={16} color="text-muted" />
+            <Txt size={13} lh={20} w={500} color="text-muted">
+              یادداشت مربی
+            </Txt>
+          </View>
+          <Txt size={14} lh={24} color="text-secondary">
+            {SESSION.coachNote}
+          </Txt>
+        </Surface>
+      </Screen>
+      <Modal
+        open={confirm}
+        title="تمرین را تمام می‌کنی؟"
+        description={faDigits(st.total - st.done) + ' ست باقی مانده است. ست‌های انجام‌نشده «رد شده» ثبت می‌شوند و مربی آن را می‌بیند.'}
+        primaryLabel="پایان تمرین"
+        secondaryLabel="ادامه تمرین"
+        onPrimary={doFinish}
+        onClose={() => setConfirm(false)}
+      />
+    </>
+  );
+}

@@ -1,6 +1,6 @@
 /**
- * Jalali (Persian) → Gregorian conversion, used to author fixtures with the exact dates shown
- * in the designs. Display goes the other way through `Intl` (`fa-IR-u-ca-persian`).
+ * Jalali (Persian) ↔ Gregorian conversion without `Intl` (Hermes on Android has no Persian
+ * calendar), used by the mobile app for display and by fixtures to author exact design dates.
  * Algorithm: jalaali-js (Borkowski), valid for years 1–3177.
  */
 const BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
@@ -53,4 +53,23 @@ export function fromJalali(jy: number, jm: number, jd: number, hour = 0, minute 
   const jdn = g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
   const { gy, gm, gd } = d2g(jdn);
   return new Date(gy, gm - 1, gd, hour, minute);
+}
+
+/** Converts a `Date` (local time) to its Jalali year/month/day. */
+export function toJalali(date: Date): { jy: number; jm: number; jd: number } {
+  const jdn = g2d(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  const gy = d2g(jdn).gy;
+  let jy = gy - 621;
+  const r = jalCal(jy);
+  const jdn1f = g2d(gy, 3, r.march);
+  let k = jdn - jdn1f;
+  if (k >= 0) {
+    if (k <= 185) return { jy, jm: 1 + div(k, 31), jd: mod(k, 31) + 1 };
+    k -= 186;
+  } else {
+    jy -= 1;
+    k += 179;
+    if (r.leap === 1) k += 1;
+  }
+  return { jy, jm: 7 + div(k, 30), jd: mod(k, 30) + 1 };
 }

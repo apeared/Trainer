@@ -3,7 +3,7 @@
  * Relative dates (last login, expiry) are computed from "now" so the UI always looks current.
  * TODO(backend): delete this module once `api.ts` talks to the real service.
  */
-import { fromJalali } from '@/lib/jalali';
+import { fromJalali } from '@baseline/core';
 import type { Admin, Athlete, Coach, Program } from '../types';
 
 function daysFromNow(days: number, hour = 9, minute = 0): string {

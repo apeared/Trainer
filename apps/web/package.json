@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@baseline/core": "workspace:*",
     "@baseline/tokens": "workspace:*",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/vazirmatn": "^5.3.0",

@@ -7,12 +7,15 @@ Claude Design handoff in [`project/`](project/) (see `project/design_handoff_bas
 ```
 apps/
   web/        React 19 + Vite + TypeScript SPA — Admin (A01–A08) and Coach (C09–C33) panels
-  mobile/     Expo (React Native) athlete app — theme/tokens wired; screens M34–M48 are the next pass
+  mobile/     Expo SDK 57 (React Native) athlete app — M34–M48 (iOS / Android / web)
 packages/
   tokens/     Design tokens shared by web & mobile (white-label themes × light/dark)
+  core/       Platform-neutral helpers shared by web & mobile: icon set, Jalali calendar,
+              Persian digits/numbers/dates, faJoin (RTL-safe separators)
 project/      Design handoff (HTML prototypes, screenshots, design system source) — reference only
               (original bundle note: project/HANDOFF_BUNDLE.md; design chat: chats/)
-tools/        convert-dc.mjs (one-off prototype → React porter), screenshots.mjs (visual check)
+tools/        convert-dc.mjs (one-off prototype → React porter), screenshots.mjs / mobile-shots.mjs /
+              design-shots.mjs (visual checks)
 ```
 
 ## Getting started
@@ -20,9 +23,9 @@ tools/        convert-dc.mjs (one-off prototype → React porter), screenshots.m
 ```bash
 pnpm install
 pnpm dev          # web app → http://localhost:5173 (index of all screens)
-pnpm mobile       # Expo dev server for the athlete app
-pnpm typecheck    # tokens + web + mobile
-pnpm test         # tokens + web (vitest)
+pnpm mobile       # Expo dev server for the athlete app (scan with Expo Go, or press a / i / w)
+pnpm typecheck    # tokens + core + web + mobile
+pnpm test         # tokens + core + web (vitest) + mobile (jest-expo)
 pnpm build        # production build of the web app
 ```
 
@@ -68,7 +71,47 @@ entity to `types.ts`/`mock/db.ts`, add an `api.*` call, wrap the screen in a dat
 Swapping in a real backend only touches `data/api.ts` (every call is already async and returns
 `types.ts` shapes). Search for `TODO(backend)` for the mock session/identity spots.
 
-## Screen map
+## Architecture (mobile — `apps/mobile`)
+
+| Layer | Where | Notes |
+| --- | --- | --- |
+| Theme | `src/theme.tsx` | `ThemeProvider` / `useTheme()` → `{ c, mode, preference, setPreference }`. Colors come from `@baseline/tokens` `colors('ali-fitness', mode)`; Light/Dark/System is stored in AsyncStorage (`theme`). Vazirmatn + IBM Plex Mono via `@expo-google-fonts`. |
+| UI kit | `src/ui` | React Native versions of the design-system parts the athlete screens use: `primitives` (Txt, Icon via react-native-svg, Surface, Row), `controls` (Button, IconButton, TextField, Switch, SegmentedControl, NumberStepper, ScaleInput…), `display` (Badge, ListRow, Banner, Avatar, BrandMark…), `domain` (WorkoutCard, SetRow, MealCard, MacroSummary, PRCard, VideoPlayer), `charts` (LineChart, ComparisonBar), `layout` (MobileHeader, Screen, Footer, BottomTabBar, LoginBackdrop), `overlays` (Modal, toast). |
+| Navigation | `src/navigation` | React Navigation 7: signed-out stack (Login, Invite) and signed-in stack (6 bottom tabs + detail screens). Typed params in `types.ts`; deep links `baseline://…`. |
+| Data | `src/data` | Tiny persisted stores (`createStore` → `use()` hook, AsyncStorage `bl:*`): workout session with set logging / PR detection / rest timer, nutrition, recovery, measurements, health profile, chat, profile, session. Mock data mirrors the prototypes; `TODO(backend)` marks the API seams. |
+| Screens | `src/screens` | One file per design screen (see map below). |
+
+**RTL** — `I18nManager.forceRTL(true)` (native, needs one restart after the first install) and
+`dir="rtl"` on web. Layouts keep the design's DOM order, so rows flow right-to-left like the prototype.
+Charts, steppers and LTR fields (email, phone, password) opt into `direction: 'ltr'`. Strings that mix
+digits with separators use `faJoin()` (RLM-wrapped `·`) so Persian digit groups never reorder.
+
+**Try it on the web** — `pnpm --filter @baseline/mobile web` (dev) or
+`pnpm --filter @baseline/mobile export:web` then serve `apps/mobile/dist-web`.
+`node tools/mobile-shots.mjs <url> <outDir> [--dark] [--only=Home,Log]` screenshots every screen at
+390×844.
+
+## Screen map — athlete app
+
+| Screen | Component | Design file |
+| --- | --- | --- |
+| M34 Login (+ forgot password: email link only) | `LoginScreen` | `M34 Athlete Login.dc.html` |
+| M35 Home | `HomeScreen` (tab) | `M35 Athlete Home.dc.html` |
+| M36 Today's workout | `WorkoutScreen` (tab) | `M36 Athlete Todays Workout.dc.html` |
+| M37 Exercise details / video | `ExerciseScreen` | `M37 Athlete Exercise Details.dc.html` |
+| M38 Log sets (rest timer, PR detection) | `LogScreen` | `M38 Athlete Set Logging.dc.html` |
+| M39 Workout complete | `CompleteScreen` | `M39 Athlete Workout Complete.dc.html` |
+| M40 Nutrition | `NutritionScreen` (tab) | `M40 Athlete Nutrition.dc.html` |
+| M41 Recovery check-in | `RecoveryScreen` (tab) | `M41 Athlete Recovery.dc.html` |
+| M42 Measurements | `MeasureScreen` | `M42 Athlete Measurements.dc.html` |
+| M43 Progress | `ProgressScreen` (tab) | `M43 Athlete Progress.dc.html` |
+| M44 Personal records | `RecordsScreen` | `M44 Athlete Personal Records.dc.html` |
+| M45 Profile (photo, phone, Light/Dark/System, logout) | `ProfileScreen` (tab) | `M45 Athlete Profile.dc.html` |
+| M46 Health profile | `HealthScreen` | `M46 Athlete Health Profile.dc.html` |
+| M47 Chat with coach | `ChatScreen` | `M47 Athlete Chat.dc.html` |
+| M48 Invite onboarding (mail → accept → basics → health, expired) | `InviteScreen` | `M48 Athlete Invite.dc.html` |
+
+## Screen map — web
 
 | Route | Screen | Design file |
 | --- | --- | --- |
@@ -120,9 +163,10 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
 
 ## Known gaps / next steps
 
-1. **Athlete app (M34–M48)** in `apps/mobile` — the Expo app, RTL, fonts, tokens and Light/Dark/System
-   (AsyncStorage) are in place; the screens are the next pass. The R1–R4 responsive boards and S1–S2
-   state boards are design references and aren't separate routes.
+1. **Athlete app** — all M34–M48 screens run on a local mock store; wire `src/data` to the same API as
+   the web app when a backend exists. Native builds (EAS / `expo prebuild`) aren't configured yet;
+   run through Expo Go or the web target. The R1–R4 responsive boards and S1–S2 state boards are
+   design references and aren't separate routes.
 2. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are
    checked by `tsconfig.screens.json` (non-strict); the design system, data layer, lib and app shell
    are strict. Tighten screen by screen as they move onto the data layer.
