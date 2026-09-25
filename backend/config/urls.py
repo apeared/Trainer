@@ -66,6 +66,7 @@ api = [
     # athlete app
     path("me/athlete/", coaching.MyAthleteView.as_view(), name="me-athlete"),
     path("me/health/", coaching.MyHealthView.as_view(), name="me-health"),
+    path("me/progress/", coaching.MyProgressView.as_view(), name="me-progress"),
     path("me/today/", training.TodayView.as_view(), name="me-today"),
     path("me/nutrition/", tracking.NutritionDayView.as_view(), name="me-nutrition"),
     path("me/water/", tracking.WaterView.as_view(), name="me-water"),

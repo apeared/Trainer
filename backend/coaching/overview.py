@@ -58,3 +58,32 @@ def athlete_overview(a: Athlete) -> dict:
         "strength": strength,
         "weight": weights,
     }
+
+
+def athlete_progress(a: Athlete, days: int = 180) -> dict:
+    """M43: adherence over `days` and the monthly best estimated 1RM (Epley) of the three most-trained lifts."""
+    from training.models import LoggedSet, first_int
+
+    today = timezone.localdate()
+    since = today - timedelta(days=days)
+    checkins = a.recovery.filter(date__gt=since).count()
+    base = LoggedSet.objects.filter(log__athlete=a, done=True, unit="kg", log__date__gt=today - timedelta(days=240))
+    top = list(base.values("exercise_id", "exercise__name").annotate(n=Count("id")).order_by("-n")[:3])
+    lifts = []
+    for t in top:
+        best: dict[str, float] = {}
+        for x in base.filter(exercise_id=t["exercise_id"]).select_related("log"):
+            reps, w = x.reps or first_int(x.target_reps), x.weight
+            if reps and w:
+                m = x.log.date.replace(day=1).isoformat()
+                best[m] = max(best.get(m, 0), round(w * (1 + reps / 30), 1))
+        months = sorted(best)
+        lifts.append({"exercise_id": t["exercise_id"], "name": t["exercise__name"], "labels": months, "values": [best[m] for m in months]})
+    return {
+        "adherence": {
+            "training": stats.adherence_pct(a, days=days, today=today),
+            "nutrition": stats.nutrition_pct(a, days=days, today=today),
+            "recovery": round(100 * checkins / days) if checkins else None,
+        },
+        "lifts": lifts,
+    }

@@ -18,7 +18,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env                 # optional; every setting has a dev default
 python manage.py migrate
 python manage.py seed_demo           # demo data from the designs (password: baseline-demo)
-python manage.py runserver           # http://localhost:8000
+python manage.py runserver           # http://localhost:8000 (HTTP + WebSocket, via daphne)
 ```
 
 - API docs (Swagger UI): http://localhost:8000/api/docs/ · OpenAPI schema: `/api/schema/`
@@ -37,7 +37,9 @@ Demo accounts (password `baseline-demo`):
 SQLite is the default. For PostgreSQL set `DATABASE_URL=postgres://user:pass@host:5432/db`. In
 production set `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`,
 `FRONTEND_URL` and SMTP (`EMAIL_HOST`, …; without it emails print to the console), and run
-`python manage.py daily_jobs` once a day (cron).
+`python manage.py daily_jobs` once a day (cron). Serve it with an ASGI server so the chat WebSocket works,
+e.g. `daphne -b 0.0.0.0 -p 8000 config.asgi:application`, and set `REDIS_URL` when running more than one
+process. `.env.example` lists every setting (S3, Redis, Expo push, HTTPS).
 
 ## Auth
 
@@ -55,9 +57,49 @@ production set `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`
   only ever *emails* the link. Admins and coaches can instead get a link back to copy (`send: false`),
   and every copy is audit-logged.
 - Auth endpoints are rate-limited (20/min per IP).
+- `auth/logout` `{refresh}` needs no access token: holding the refresh token is enough to revoke it.
+- **Admin session timeout**: admins' refresh tokens stop working `session_timeout_minutes` (A08) after
+  sign-in (`session_timeout`), however often they are refreshed.
+
+### Two-factor sign-in (TOTP)
+
+Admins and coaches can turn on authenticator-app codes (RFC 6238, 30 s, ±1 step, a code can't be reused).
+
+1. `GET auth/2fa/` → status · `POST auth/2fa/setup/` → `{secret, otpauthUrl}` (show as a QR code)
+2. `POST auth/2fa/enable/` `{otp}` → `{recoveryCodes}` (10 single-use codes, shown once, stored hashed)
+3. Sign-in: `auth/login` answers `{mfaRequired: true, mfaToken}` instead of tokens; then
+   `POST auth/2fa/verify/` `{mfaToken, otp}` (a 6-digit code or a recovery code) → `{access, refresh, user}`.
+   The `mfaToken` is signed and lasts 5 minutes.
+4. `POST auth/2fa/recovery-codes/` `{otp}` → new codes · `POST auth/2fa/disable/` `{password, otp}`
+5. Admins can reset another user's 2FA: `POST admin/users/{id}/2fa-reset/`.
+
+A08 settings `requireAdmin2fa` / `requireCoach2fa` make it mandatory: until enrolled, such users can only
+call `auth/*` (other requests → 403 `mfa_setup_required`; `auth/me` has `mfaSetupRequired`), and they
+can't disable it.
+
+### Realtime chat and push
+
+- **WebSocket** `ws://<host>/ws/`: send `{"type": "auth", "token": "<access>"}` first, then receive
+  `message`, `read` and `typing` events (the protocol is documented in `messaging/consumers.py`). Ending a
+  user's sessions closes their sockets (code 4003). Channels uses Redis when `REDIS_URL` is set, otherwise
+  an in-memory layer (single process only). `messages?after=` polling still works as a fallback.
+- **Push**: the athlete app registers its Expo push token with `POST devices/` `{token, platform}` and
+  removes it with `DELETE devices/` on sign-out. A coach's message is pushed to the athlete (unless the
+  coach is inside their quiet hours) through the Expo push service, after the transaction commits and off
+  the request thread. Tokens Expo reports as `DeviceNotRegistered` are deleted. Turn it off with
+  `EXPO_PUSH_ENABLED=false`.
+
+### Uploads
+
+Photos, logos, exercise videos, coach documents and chat attachments go to the local `media/` folder by
+default. Set `S3_BUCKET` (+ `S3_ENDPOINT_URL`, keys, region) to store them in any S3-compatible bucket
+(AWS S3, Cloudflare R2, ArvanCloud, MinIO). Objects are private and served as signed URLs
+(`S3_URL_EXPIRE_SECONDS`) unless `S3_PUBLIC=true` / `S3_CUSTOM_DOMAIN` (CDN). File type and size are
+checked before upload (`core/uploads.py`).
 
 Errors keep DRF's field messages and add a top-level `code` (`invalid_credentials`, `wrong_role`,
-`coach_inactive`, `session_ended`, `invite_expired`, `cap_reached`, `conflict`, …).
+`coach_inactive`, `session_ended`, `session_timeout`, `mfa_setup_required`, `invalid_code`, `mfa_token_expired`, `invite_expired`,
+`cap_reached`, `conflict`, …).
 
 ## Roles & data access
 
@@ -77,10 +119,10 @@ another coach's athlete returns 404.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/invites/{token}` (GET info / POST accept) |
-| Admin | `coaches` (list/create/patch, `?status=active\|inactive\|expiring…`) · `coaches/{id}/extend` · `…/status` · `…/invite` · `admin/users/{userId}/password` · `…/reset-link` · `admin/admins` · `admin/settings` · `admin/audit-events` · `admin/stats` |
-| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` |
-| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `messages` (+ `read`, `?after=` polling) |
+| Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/invites/{token}` (GET info / POST accept) · `auth/2fa` (+ `setup`, `enable`, `disable`, `recovery-codes`, `verify`) |
+| Admin | `coaches` (list/create/patch, `?status=active\|inactive\|expiring…`) · `coaches/{id}/extend` · `…/status` · `…/invite` · `admin/users/{userId}/password` · `…/reset-link` · `admin/admins` · `admin/settings` · `admin/audit-events` · `admin/stats` · `admin/users/{userId}/2fa-reset` |
+| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` · `coach/documents` · `athletes/{id}/overview` · `…/calendar` · `…/notes` |
+| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `test-results` · `me/progress?days=` · `messages` (+ `read`, `?after=` polling) · `devices` (push) |
 
 The full request and response shapes are in `/api/docs/`. Lists are paginated as
 `{count, next, previous, results}` (`?page=`, `?page_size=`), and most lists accept `athlete`, `from`,
@@ -116,14 +158,12 @@ accounts/    User (email login, role, session epoch), invites, reset tokens, aut
 coaching/    Coach workspace, Athlete, HealthProfile, TestDefinition, derived stats
 training/    Exercise, Program, WorkoutLog, LoggedSet, PersonalRecord; today/start/log/finish
 tracking/    NutritionPlan/Meal/FoodItem, MealLog, WaterLog, RecoveryCheckIn, Measurement, TestResult
-messaging/   coach ↔ athlete chat
-tests/       pytest suite (auth, admin, coach, athlete, commands)
+messaging/   coach ↔ athlete chat, WebSocket consumer (Channels), Expo push, devices
+tests/       pytest suite (auth, 2FA, admin, coach, athlete, uploads/S3 via moto, realtime, push, commands)
 ```
 
 ## Not done yet
 
-- The web and mobile apps still use their mock data layers. Next step: point `apps/web/src/data/api.ts`
-  and `apps/mobile/src/data` at this API.
-- The two-factor flag is stored and shown, but TOTP enrolment and verification are not implemented.
-- Chat uses polling (`?after=`); there are no WebSockets or push notifications.
-- Uploads go to the local `media/` folder. Use object storage (e.g. `django-storages`) in production.
+- Push is sent for coach → athlete chat messages only; workout reminders and other notification types
+  are not scheduled yet.
+- Two-factor sign-in covers admins and coaches (the design has no athlete 2FA).

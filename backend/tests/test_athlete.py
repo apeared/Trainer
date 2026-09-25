@@ -169,3 +169,11 @@ def test_coach_reads_water_logs(api, coach, athlete):
     api.as_user(athlete.user).put("/api/me/water/", {"date": "2026-09-25", "liters": 2})
     rows = api.as_user(coach.user).get(f"/api/water-logs/?athlete={athlete.pk}").json()["results"]
     assert rows == [{"date": "2026-09-25", "liters": 2.0}]
+
+
+def test_my_progress(api, assigned, bench):
+    log = WorkoutLog.objects.create(athlete=assigned, date=timezone.localdate() - timedelta(days=3), status="completed")
+    log.sets.create(exercise=bench, slot=0, index=0, target_reps="8", target_value=60, unit="kg", done=True)
+    p = api.as_user(assigned.user).get("/api/me/progress/?days=30").json()
+    assert p["lifts"][0]["name"] == bench.name and p["lifts"][0]["values"] == [76.0]
+    assert set(p["adherence"]) == {"training", "nutrition", "recovery"}

@@ -123,6 +123,15 @@ def test_logout_revokes_refresh_token(api, athlete):
     assert api.anon().post("/api/auth/refresh/", {"refresh": tokens["refresh"]}).status_code == 401
 
 
+def test_logout_with_only_the_refresh_token(api, athlete):
+    """Apps discard the access token first; the refresh token alone revokes the session."""
+    tokens = login(api, athlete.email).data
+    anon = api.anon()
+    assert anon.post("/api/auth/logout/", {"refresh": tokens["refresh"]}).status_code == 204
+    assert anon.post("/api/auth/refresh/", {"refresh": tokens["refresh"]}).status_code == 401
+    assert anon.post("/api/auth/logout/", {"all": True}).status_code == 401
+
+
 def test_me_update_validates_phone_and_theme(api, athlete):
     api.as_user(athlete.user)
     assert api.patch("/api/auth/me/", {"phone": "12345"}).status_code == 400

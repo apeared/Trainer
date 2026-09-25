@@ -18,7 +18,7 @@ from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_
 
 from . import stats
 from .models import AccountStatus, Athlete, Coach, CoachDocument, HealthProfile, TestDefinition
-from .overview import athlete_overview
+from .overview import athlete_overview, athlete_progress
 from .serializers import (
     AthleteCreateSerializer,
     AthleteSerializer,
@@ -466,6 +466,18 @@ class MyAthleteView(APIView):
                 setattr(request.user, k, v)
             request.user.save(update_fields=list(user_fields))
         return Response(s.data)
+
+
+class MyProgressView(APIView):
+    """M43 progress for the signed-in athlete (`?days=30|90|180`)."""
+
+    permission_classes = [IsAthlete]
+
+    @extend_schema(parameters=[OpenApiParameter("days", int)], responses={200: dict})
+    def get(self, request):
+        days = request.query_params.get("days", "180")
+        days = int(days) if days.isdigit() and 7 <= int(days) <= 365 else 180
+        return Response(athlete_progress(request.user.athlete, days))
 
 
 class MyHealthView(APIView):

@@ -1,5 +1,5 @@
 // Ported from design handoff: project/A07 Admin Branding.dc.html
-import { createRef, type CSSProperties } from 'react';
+import { createRef, useEffect, type CSSProperties } from 'react';
 import {
   Banner,
   BottomNav,
@@ -27,10 +27,18 @@ import type { Coach } from '@/data/types';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-/** Data container: the coach in `?id=` (live mode); the screen starts from their saved branding. */
+/**
+ * Data container: the coach in `?id=` (live mode); the screen starts from their saved branding.
+ * Branding belongs to one coach, so without an id (sidebar link) live mode sends you to pick a coach.
+ */
 export default function AdminBrandingPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const coach = useLiveQuery('coach:' + id, () => api.coaches.get(id));
+  const coach = useLiveQuery('coach:' + id, () => (id ? api.coaches.get(id) : Promise.resolve(undefined)));
+  useEffect(() => {
+    if (!LIVE || id) return;
+    toast('یک مربی انتخاب کنید', 'برندینگ هر مربی از صفحه جزئیات همان مربی ویرایش می‌شود.', 'info');
+    go('admin:coaches');
+  }, [id]);
   if (LIVE && !coach.data) return null;
   return <AdminBranding key={coach.data?.id} {...props} coach={coach.data} />;
 }

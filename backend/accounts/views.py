@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotAuthenticated, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -61,7 +61,10 @@ class LoginView(AuthThrottled, APIView):
 
 
 class LogoutView(APIView):
-    """Revokes the given refresh token. `all: true` ends every session of the user."""
+    """Revokes the given refresh token — holding it is enough, so clients can sign out after the access
+    token has expired or been discarded. `all: true` (signed in) ends every session of the user."""
+
+    permission_classes = [AllowAny]
 
     class Input(serializers.Serializer):
         refresh = serializers.CharField(required=False)
@@ -77,6 +80,8 @@ class LogoutView(APIView):
             except TokenError:
                 pass
         if s.validated_data["all"]:
+            if not request.user.is_authenticated:
+                raise NotAuthenticated()
             request.user.end_sessions()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "pnpm --filter @baseline/web dev",
-    "build": "pnpm -r --filter ./packages/** build && pnpm --filter @baseline/web build",
+    "build": "pnpm --filter @baseline/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
     "mobile": "pnpm --filter @baseline/mobile start"
