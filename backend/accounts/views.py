@@ -228,10 +228,14 @@ class AdminResetLinkView(AdminUserActionsView):
 
 
 class AdminAccountViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
-    """Admin users (A08). Creating one emails an invite; the account stays `pending` until accepted."""
+    """Admin users (A08). Any admin can see the list; changing it needs `adm`. Creating one emails an
+    invite; the account stays `pending` until accepted."""
 
     serializer_class = AdminUserSerializer
-    permission_classes = [AdminPerm("adm")]
+
+    def get_permissions(self):
+        return [IsAdmin()] if self.action == "list" else [AdminPerm("adm")()]
+
     queryset = User.objects.filter(role=User.Role.ADMIN)
     search_fields = ["name", "email"]
     ordering_fields = ["name", "last_login", "date_joined"]

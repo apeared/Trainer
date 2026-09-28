@@ -78,6 +78,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self) -> str:
         return f"{self.name} <{self.email}>"
 
+    def save(self, *args, **kwargs):
+        # Admins created in Django admin without an admin role would otherwise have no panel permissions.
+        if self.role == self.Role.ADMIN and not self.admin_role:
+            self.admin_role = self.AdminRole.SUPER if self.is_superuser else self.AdminRole.SUPPORT
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "admin_role"}
+        super().save(*args, **kwargs)
+
     @property
     def pending(self) -> bool:
         """Invited but has not set a password yet."""

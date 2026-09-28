@@ -1,6 +1,6 @@
 // Ported from design handoff: project/A08 Admin Access.dc.html
 import { Fragment } from 'react';
-import { Badge, Button, Card, Checkbox, DataTable, Icon, Modal, PageHeader, Select, Sidebar, Switch, Tabs, TextField, TopBar } from '@/ds';
+import { Badge, Banner, Button, Card, Checkbox, DataTable, Icon, Modal, PageHeader, Select, Sidebar, Switch, Tabs, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { ShareLinkModal } from '@/app/modals/ShareLinkModal';
 import { api, faError, remote } from '@/data/api';
@@ -91,6 +91,8 @@ class AdminAccess extends Screen {
       ['adm', 'مدیریت کاربران مدیر', N, N],
     ];
     const dirty = JSON.stringify(perm) !== JSON.stringify(saved);
+    // Changing admins, permissions or the security policy needs «مدیریت کاربران مدیر»; everyone else reads.
+    const manage = !!saved.adm?.[currentUser()?.adminRole === 'super' ? 0 : 1];
     const ro = (b) => ({ edit: false, ro: true, ...b });
     const emailOk = /^\S+@\S+\.\S+$/.test(invEmail.trim());
     const dup = admins.some((a) => a.email.toLowerCase() === invEmail.trim().toLowerCase());
@@ -121,6 +123,7 @@ class AdminAccess extends Screen {
         const cell = (idx) => {
           if (!pr) return ro(N);
           if (idx === 0 && k === 'adm') return ro(Y);
+          if (!manage) return ro(pr[idx] ? Y : N);
           return {
             edit: true,
             ro: false,
@@ -137,6 +140,7 @@ class AdminAccess extends Screen {
         return { cap, cells: [cell(0), cell(1), ro(co), ro(at)] };
       }),
       dirty,
+      manage,
       resetPerm: () => this.setState({ perm: saved }),
       savePerm: async () => {
         try {
@@ -158,7 +162,7 @@ class AdminAccess extends Screen {
       admins: admins.map((a) => {
         const me = isMe(a);
         const acts = [];
-        if (!me)
+        if (manage && !me)
           acts.push({
             label: a.role === 'sa' ? 'تغییر به مدیر پشتیبانی' : 'تغییر به مدیر ارشد',
             icon: 'key',
@@ -168,13 +172,13 @@ class AdminAccess extends Screen {
                 (e) => toast('انجام نشد', faError(e), 'error'),
               ),
           });
-        if (a.pending)
+        if (manage && a.pending)
           acts.push({
             label: 'لینک دعوت',
             icon: 'link',
             onClick: () => this.setState({ link: { kind: 'invite', id: a.id, name: a.name || a.email, email: a.email, inviteKind: 'admin' } }),
           });
-        else if (a.mfa && !me)
+        else if (manage && a.mfa && !me)
           acts.push({
             label: 'بازنشانی تأیید دومرحله‌ای',
             icon: 'shield',
@@ -184,7 +188,7 @@ class AdminAccess extends Screen {
                 (e) => toast('انجام نشد', faError(e), 'error'),
               ),
           });
-        if (!me) {
+        if (manage && !me) {
           acts.push({ divider: true });
           acts.push({
             label: a.pending ? 'لغو دعوت' : 'حذف دسترسی',
@@ -293,10 +297,15 @@ class AdminAccess extends Screen {
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <PageHeader title="دسترسی و نقش‌ها" subtitle="چه کسی در پلتفرم چه کاری می‌تواند انجام دهد">
-            <Button variant="primary" icon="mail" onClick={v.openInvite}>
-              دعوت مدیر
-            </Button>
+            {v.manage ? (
+              <Button variant="primary" icon="mail" onClick={v.openInvite}>
+                دعوت مدیر
+              </Button>
+            ) : null}
           </PageHeader>
+          {v.manage ? null : (
+            <Banner tone="info" icon="key" title="فقط مشاهده" description="برای افزودن مدیر یا تغییر مجوزها و تنظیمات امنیتی، مجوز «مدیریت کاربران مدیر» لازم است." />
+          )}
           <Tabs value={v.tab} tabs={v.tabs} onChange={v.setTab} />
           {v.isUsers ? (
             <>
@@ -405,10 +414,22 @@ class AdminAccess extends Screen {
               <div style={{ maxWidth: '640px' }}>
                 <Card title="امنیت">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: '0' }}>
-                    <Switch onChange={v.sw1} label="الزام تأیید دومرحله‌ای برای همه مدیران" description="مدیرانی که آن را فعال نکرده‌اند هنگام ورود مسدود می‌شوند." checked={v.sec.admin2fa} />
-                    <Switch onChange={v.sw2} label="الزام تأیید دومرحله‌ای برای مربیان" description="توصیه می‌شود. مربیان اطلاعات سلامت را می‌بینند." checked={v.sec.coach2fa} />
-                    <Select onChange={v.setTimeoutH} label="پایان نشست مدیر" value={v.sec.timeout} options={v.timeout} />
-                    <Select onChange={v.setRetention} label="مدت نگهداری گزارش رویدادها" value={v.sec.retention} options={v.retention} />
+                    <Switch
+                      onChange={v.sw1}
+                      label="الزام تأیید دومرحله‌ای برای همه مدیران"
+                      description="مدیرانی که آن را فعال نکرده‌اند هنگام ورود مسدود می‌شوند."
+                      checked={v.sec.admin2fa}
+                      disabled={!v.manage}
+                    />
+                    <Switch
+                      onChange={v.sw2}
+                      label="الزام تأیید دومرحله‌ای برای مربیان"
+                      description="توصیه می‌شود. مربیان اطلاعات سلامت را می‌بینند."
+                      checked={v.sec.coach2fa}
+                      disabled={!v.manage}
+                    />
+                    <Select disabled={!v.manage} onChange={v.setTimeoutH} label="پایان نشست مدیر" value={v.sec.timeout} options={v.timeout} />
+                    <Select disabled={!v.manage} onChange={v.setRetention} label="مدت نگهداری گزارش رویدادها" value={v.sec.retention} options={v.retention} />
                     <Button variant="secondary" icon="shield" to="account">
                       امنیت حساب من (ورود دومرحله‌ای، رمز)
                     </Button>

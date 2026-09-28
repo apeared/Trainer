@@ -73,6 +73,8 @@ export interface Coach {
   cadence: MeasurementCadence;
   customTests: TestDefinition[];
   lastLoginAt?: ISODate;
+  /** False until the coach sets a password (accepts the invite); then activation needs no invite. */
+  hasAccount?: boolean;
   createdAt: ISODate;
 }
 
@@ -153,6 +155,7 @@ export interface LinkResult {
 export interface NewCoach {
   name: string;
   email: string;
+  phone?: string;
   appName: string;
   sport: string;
   athleteCap: number | null;

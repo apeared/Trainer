@@ -3,7 +3,7 @@ import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
 import { api, faError } from '@/data/api';
 import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
-import { href, navigate } from '@/lib/nav';
+import { navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -84,7 +84,6 @@ export default class CoachLogin extends Screen {
         e.preventDefault();
         toast('راهنما', 'برای پشتیبانی به support@baseline.app ایمیل بزنید.');
       },
-      adminHref: href('login'),
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
         this.setState({ loading: true, err: null });
@@ -189,10 +188,6 @@ export default class CoachLogin extends Screen {
           <span>·</span>
           <a href="#" onClick={v.help} style={{ color: '#c9ced6' }}>
             راهنما
-          </a>
-          <span>·</span>
-          <a href={v.adminHref} style={{ color: '#FF9A1F' }}>
-            ورود مدیر پلتفرم
           </a>
         </div>
         {v.fpOpen ? (

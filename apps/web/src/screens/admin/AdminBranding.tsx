@@ -198,7 +198,9 @@ class AdminBranding extends Screen {
         else if (this.state.logoRemoved) fd.append('removeLogo', 'true');
         try {
           await api.coaches.update(coach.id, fd);
-          go('admin:coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
+          // While the coach is still being set up, continue to step 3 (review & activation).
+          if (coach.status === 'draft' || coach.status === 'invited') go('admin:activate-coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
+          else go('admin:coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
         } catch (e) {
           this.setState({ saving: false });
           toast('ذخیره نشد', faError(e), 'error');

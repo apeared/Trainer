@@ -157,3 +157,34 @@ def test_admin_invite_resend_and_link_email_override(api, admin, coach):
 def test_coach_summary(api, admin, coach, athlete):
     s = api.as_user(admin).get(f"/api/coaches/{coach.pk}/summary/").json()
     assert s["athletes"] == 1 and s["activeAthletes"] == 1 and s["workoutsWeek"] == 0
+
+
+def test_draft_coach_steps_to_invited_then_active(api, admin):
+    """A04 wizard: step 1 saves a draft (with phone), step 3 sends the invite; accepting activates."""
+    api.as_user(admin)
+    r = api.post("/api/coaches/", {**NEW_COACH, "phone": "۰۹۱۲۱۲۳۴۵۶۷", "sendInvite": False})
+    c = r.json()
+    assert c["status"] == "draft" and c["hasAccount"] is False and not mail.outbox
+    assert User.objects.get(email=NEW_COACH["email"]).phone == "09121234567"
+    assert api.post("/api/coaches/", {**NEW_COACH, "email": "x@y.z", "phone": "12345"}).status_code == 400
+    assert api.post(f"/api/coaches/{c['id']}/status/", {"status": "active"}).status_code == 400  # no password yet
+    r = api.post(f"/api/coaches/{c['id']}/invite/", {"send": True})
+    assert r.status_code == 200 and api.get(f"/api/coaches/{c['id']}/").json()["status"] == "invited"
+    token = re.search(r"/invite/([\w-]+)", mail.outbox[0].body).group(1)
+    api.anon().post(f"/api/auth/invites/{token}/", {"password": "kova-pass-12"})
+    api.as_user(admin)
+    assert Coach.objects.get(pk=c["id"]).status == "active"
+    assert api.get(f"/api/coaches/{c['id']}/").json()["hasAccount"] is True
+
+
+def test_any_admin_reads_the_admin_list_but_only_adm_changes_it(api, admin, support):
+    api.as_user(support)
+    assert api.get("/api/admin/admins/").status_code == 200
+    assert api.post("/api/admin/admins/", {"name": "x", "email": "x@baseline.app", "role": "support"}).status_code == 403
+    assert api.patch(f"/api/admin/admins/{admin.pk}/", {"role": "support"}).status_code == 403
+
+
+def test_admin_made_in_django_admin_gets_a_role():
+    boss = User.objects.create(email="boss@x.y", name="Boss", role="admin", is_superuser=True)
+    helper = User.objects.create(email="help@x.y", name="Help", role="admin")
+    assert (boss.admin_role, helper.admin_role) == ("super", "support")

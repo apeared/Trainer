@@ -40,13 +40,14 @@ class CoachSerializer(serializers.ModelSerializer):
     custom_tests = TestDefinitionSerializer(source="tests", many=True, read_only=True)
     athlete_count = serializers.IntegerField(read_only=True)
     last_login_at = serializers.DateTimeField(source="user.last_login", read_only=True)
+    has_account = serializers.SerializerMethodField(help_text="False while the coach hasn't set a password (invite not accepted).")
     remove_logo = serializers.BooleanField(write_only=True, required=False, help_text="Back to the initials logo.")
 
     class Meta:
         model = Coach
         fields = [
             "id", "user_id", "name", "email", "status", "branding", "sport", "athlete_cap", "athlete_count", "validity",
-            "days_left", "reminder_days", "cadence", "custom_tests", "last_login_at", "created_at",
+            "days_left", "reminder_days", "cadence", "custom_tests", "last_login_at", "has_account", "created_at",
             # write-only branding fields
             "app_name", "initials", "primary", "secondary", "theme", "logo", "remove_logo",
         ]  # fmt: skip
@@ -55,6 +56,9 @@ class CoachSerializer(serializers.ModelSerializer):
 
     def get_branding(self, coach) -> dict:
         return BrandingSerializer(coach, context=self.context).data
+
+    def get_has_account(self, coach) -> bool:
+        return not coach.user.pending
 
     def get_validity(self, coach) -> dict:
         return validity(coach)
@@ -88,6 +92,7 @@ class CoachCreateSerializer(serializers.Serializer):
 
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     app_name = serializers.CharField(max_length=60)
     sport = serializers.CharField(max_length=40, default="fitness")
     athlete_cap = serializers.IntegerField(min_value=1, allow_null=True, default=None)
@@ -101,9 +106,15 @@ class CoachCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Email already in use.", code="conflict")
         return value.lower()
 
+    def validate_phone(self, value):
+        digits = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(" ", "")
+        if digits and not (len(digits) == 11 and digits.startswith("09") and digits.isdigit()):
+            raise serializers.ValidationError("Use the 09xxxxxxxxx format.")
+        return digits
+
     @transaction.atomic
     def create(self, data):
-        user = User.objects.create_user(data["email"], name=data["name"], role=User.Role.COACH)
+        user = User.objects.create_user(data["email"], name=data["name"], role=User.Role.COACH, phone=data["phone"])
         return Coach.objects.create(
             user=user,
             app_name=data["app_name"],

@@ -1,15 +1,16 @@
 // Ported from design handoff: project/A04 Admin Create Coach.dc.html
-import { Banner, Button, Checkbox, PageHeader, Select, Sidebar, StepIndicator, TextField, TopBar } from '@/ds';
+import { Banner, Button, PageHeader, Select, Sidebar, StepIndicator, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { api, ApiError } from '@/data/api';
+import { api, ApiError, faError } from '@/data/api';
+import { toast } from '@/lib/toast';
 import { go } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class AdminCreateCoach extends Screen {
-  state: ScreenState = { name: '', email: '', app: '', cap: '', tried: false, dur: '60', days: '', remind: '2', saving: false, emailTaken: false };
+  state: ScreenState = { name: '', email: '', phone: '', app: '', cap: '', tried: false, dur: '60', days: '', remind: '2', saving: false, emailTaken: false, phoneErr: '' };
   renderVals() {
-    const { name, email, app, cap, tried, dur, days, remind, saving, emailTaken } = this.state;
+    const { name, email, phone, app, cap, tried, dur, days, remind, saving, emailTaken, phoneErr } = this.state;
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const en = (v) =>
       +String(v || '')
@@ -32,6 +33,7 @@ export default class AdminCreateCoach extends Screen {
         const created = await api.coaches.create({
           name: name.trim(),
           email: email.trim(),
+          phone: String(phone || '').replace(/\s/g, ''),
           appName: app.trim() || name.trim(),
           sport: 'fitness',
           athleteCap: en(cap) || null,
@@ -42,17 +44,24 @@ export default class AdminCreateCoach extends Screen {
         if (then === 'branding') go('admin:branding?id=' + created.id);
         else go('admin:coaches', { title: 'پیش‌نویس ذخیره شد', desc: 'می‌توانید بعداً از فهرست مربیان ادامه دهید.' });
       } catch (e) {
-        this.setState({ saving: false, tried: true, emailTaken: e instanceof ApiError && e.code === 'conflict' });
+        const taken = e instanceof ApiError && e.code === 'conflict';
+        const badPhone = e instanceof ApiError && !!e.fields.phone;
+        this.setState({ saving: false, tried: true, emailTaken: taken, phoneErr: badPhone ? 'شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.' : '' });
+        // Anything else (permission, network, validation) must not fail silently.
+        if (!taken && !badPhone)
+          toast('مربی ساخته نشد', e instanceof ApiError && e.status === 403 ? 'برای ایجاد مربی، مجوز «ایجاد، فعال‌سازی و غیرفعال‌سازی مربیان» لازم است.' : faError(e), 'error');
       }
     };
     return {
       setName: (v) => this.setState({ name: v }),
       setEmail: (v) => this.setState({ email: v, emailTaken: false }),
+      setPhone: (v) => this.setState({ phone: v, phoneErr: '' }),
+      phoneErr: phoneErr || undefined,
       setApp: (v) => this.setState({ app: v }),
       setCap: (v) => this.setState({ cap: v }),
       saving,
       nameErr: tried && bad.name ? 'نام مربی را وارد کنید.' : undefined,
-      emailErr: tried && bad.email ? 'یک ایمیل معتبر وارد کنید.' : emailTaken ? 'مربی دیگری با این ایمیل ثبت شده است.' : undefined,
+      emailErr: tried && bad.email ? 'یک ایمیل معتبر وارد کنید.' : emailTaken ? 'حساب دیگری با این ایمیل ثبت شده است.' : undefined,
       saveDraft: () => create('list'),
       next: () => create('branding'),
       dur,
@@ -133,7 +142,7 @@ export default class AdminCreateCoach extends Screen {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                 <TextField label="نام و نام خانوادگی" placeholder="مثلاً کاوه نیک‌پور" onChange={v.setName} error={v.nameErr} />
                 <TextField label="ایمیل" placeholder="name@example.com" onChange={v.setEmail} error={v.emailErr} hint="دعوت‌نامه و لینک ورود به این آدرس ارسال می‌شود." />
-                <TextField label="تلفن" optional placeholder="۰۹۱۲ ..." />
+                <TextField label="تلفن" optional placeholder="۰۹۱۲ ..." inputMode="tel" onChange={v.setPhone} error={v.phoneErr} />
                 <Select label="زبان" value="fa" options={v.langs} />
               </div>
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
@@ -164,7 +173,7 @@ export default class AdminCreateCoach extends Screen {
                 </>
               ) : null}
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
-              <Checkbox label="ارسال دعوت‌نامه هنگام فعال‌سازی مربی" description="تا زمانی که حساب را در مرحله ۳ فعال نکنید، مربی نمی‌تواند وارد شود." checked />
+              <Banner tone="info" icon="mail" title="دعوت‌نامه در مرحله ۳ ارسال می‌شود" description="تا زمانی که در مرحله ۳ دعوت‌نامه را نفرستید، مربی نمی‌تواند وارد شود." />
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Button variant="ghost" to="admin:coaches">
                   انصراف

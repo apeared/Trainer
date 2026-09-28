@@ -7,21 +7,7 @@
 import { changed } from './store';
 import { getAll, http } from './http';
 import { currentUser } from './session';
-import type {
-  AccountStatus,
-  Admin,
-  AdminRole,
-  Athlete,
-  Coach,
-  Exercise,
-  ID,
-  LinkResult,
-  LinkSubject,
-  NewAthlete,
-  NewCoach,
-  Program,
-  ProgramWeek,
-} from './types';
+import type { AccountStatus, Admin, AdminRole, Athlete, Coach, Exercise, ID, LinkResult, LinkSubject, NewAthlete, NewCoach, Program, ProgramWeek } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
@@ -39,11 +25,13 @@ export function toCoach(c: Json): Coach {
     sport: c.sport,
     athleteCap: c.athleteCap ?? null,
     athleteCount: c.athleteCount ?? null,
-    validity: c.validity.kind === 'unlimited' ? { kind: 'unlimited' } : { kind: 'limited', days: c.validity.days, ...(c.validity.expiresAt ? { expiresAt: c.validity.expiresAt } : {}) },
+    validity:
+      c.validity.kind === 'unlimited' ? { kind: 'unlimited' } : { kind: 'limited', days: c.validity.days, ...(c.validity.expiresAt ? { expiresAt: c.validity.expiresAt } : {}) },
     reminderDays: c.reminderDays,
     cadence: c.cadence,
     customTests: (c.customTests || []).map((t: Json) => ({ ...t, id: String(t.id) })),
     lastLoginAt: str(c.lastLoginAt),
+    hasAccount: c.hasAccount ?? true,
     createdAt: c.createdAt,
   };
 }
@@ -165,7 +153,8 @@ export const remoteApi = {
   },
 
   athletes: {
-    list: async (filter: { coachId?: ID } = {}): Promise<Athlete[]> => (await getAll<Json>('/athletes/' + (filter.coachId && isAdminFilter() ? `?coach=${filter.coachId}` : ''))).map(toAthlete),
+    list: async (filter: { coachId?: ID } = {}): Promise<Athlete[]> =>
+      (await getAll<Json>('/athletes/' + (filter.coachId && isAdminFilter() ? `?coach=${filter.coachId}` : ''))).map(toAthlete),
     get: async (id: ID): Promise<Athlete> => toAthlete(await http.get<Json>(`/athletes/${id}/`)),
     async create(input: NewAthlete & { startDate?: string }): Promise<Athlete & { inviteLink?: LinkResult }> {
       const { programId, startDate, invite, ...rest } = input;
@@ -281,6 +270,9 @@ export const remote = {
   savePlatformSettings: (data: Json) => mutate(http.patch<Json>('/admin/settings/', data)),
   resetTwoFactor: (userId: ID) => mutate(http.post(`/admin/users/${userId}/2fa-reset/`)),
   auditEvents: () => http.get<{ results: Json[] }>('/admin/audit-events/?page_size=50').then((p) => p.results),
+  /** Newest first: events about one record (`targetType` is the model name, e.g. `coach`, `user`). */
+  auditEventsFor: (targetType: string, targetId: ID) =>
+    http.get<{ results: Json[] }>(`/admin/audit-events/?page_size=50&ordering=-at&target_type=${targetType}&target_id=${targetId}`).then((p) => p.results),
 
   coachDashboard: () => http.get<Json>('/coach/dashboard/'),
   requestRenewal: () => http.post('/coach/renewal-request/'),

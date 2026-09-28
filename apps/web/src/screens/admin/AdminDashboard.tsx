@@ -9,7 +9,7 @@ import { faDate, faDayMonth, faDigits, faLastSeen, faTime } from '@/lib/format';
 import { pending } from '@/app/pending';
 import { Screen } from '../Screen';
 
-const AUDIT_LABEL: Record<string, [string, string]> = {
+export const AUDIT_LABEL: Record<string, [string, string]> = {
   'coach.create': ['user', 'مربی ایجاد شد'],
   'coach.update': ['palette', 'مربی ویرایش شد'],
   'coach.extend': ['calendar', 'اعتبار مربی تمدید شد'],
@@ -17,6 +17,9 @@ const AUDIT_LABEL: Record<string, [string, string]> = {
   'coach.deactivate': ['minus-circle', 'مربی غیرفعال شد'],
   'coach.expired': ['clock', 'حساب مربی منقضی شد'],
   'password.change': ['key', 'رمز عبور تغییر کرد'],
+  'password.forgot': ['mail', 'رمز جدید به ایمیل فرستاده شد'],
+  'password.reset': ['key', 'رمز با لینک بازنشانی عوض شد'],
+  'coach.renewal_request': ['calendar', 'درخواست تمدید ثبت شد'],
   'password.reset-link': ['link', 'لینک بازنشانی کپی شد'],
   'password.reset-email': ['mail', 'لینک بازنشانی ایمیل شد'],
   'invite.copy': ['link', 'لینک دعوت کپی شد'],

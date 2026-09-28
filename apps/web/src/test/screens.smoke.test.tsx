@@ -12,6 +12,7 @@ const screens = Object.entries(modules).filter(([file, mod]) => !file.endsWith('
 /** URL each screen is opened at (ids match the recorded fixtures). */
 const URL_OF: Record<string, string> = {
   'admin/AdminAccess': '/admin/access',
+  'admin/AdminActivateCoach': '/admin/coaches/activate?id=1',
   'admin/AdminAthletes': '/admin/athletes',
   'admin/AdminBranding': '/admin/branding?id=1',
   'admin/AdminCoachDetails': '/admin/coach?id=1',
@@ -19,6 +20,7 @@ const URL_OF: Record<string, string> = {
   'admin/AdminCreateCoach': '/admin/coaches/new',
   'admin/AdminDashboard': '/admin',
   'admin/AdminLogin': '/admin/login',
+  'admin/AdminSettings': '/admin/settings',
   'coach/CoachAnalyticsOverview': '/coach/analytics?id=1',
   'coach/CoachAssignProgram': '/coach/assign?id=2',
   'coach/CoachAthleteProfile': '/coach/athlete?id=1',

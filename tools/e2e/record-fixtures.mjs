@@ -32,7 +32,17 @@ const ROUTES = {
     '/coach/settings',
     '/coach/chat',
   ],
-  admin: ['/admin', '/admin/coaches', '/admin/coaches/new', '/admin/coach?id=1', '/admin/athletes', '/admin/branding?id=1', '/admin/access'],
+  admin: [
+    '/admin',
+    '/admin/coaches',
+    '/admin/coaches/new',
+    '/admin/coach?id=1',
+    '/admin/athletes',
+    '/admin/branding?id=1',
+    '/admin/access',
+    '/admin/coaches/activate?id=1',
+    '/admin/settings',
+  ],
 };
 
 const fixtures = { coach: {}, admin: {} };

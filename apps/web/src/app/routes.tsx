@@ -9,10 +9,12 @@ export const SCREENS: Partial<Record<RouteKey, Page>> = {
   'admin:dashboard': lazy(() => import('@/screens/admin/AdminDashboard')),
   'admin:coaches': lazy(() => import('@/screens/admin/AdminCoaches')),
   'admin:create-coach': lazy(() => import('@/screens/admin/AdminCreateCoach')),
+  'admin:activate-coach': lazy(() => import('@/screens/admin/AdminActivateCoach')),
   'admin:coach': lazy(() => import('@/screens/admin/AdminCoachDetails')),
   'admin:athletes': lazy(() => import('@/screens/admin/AdminAthletes')),
   'admin:branding': lazy(() => import('@/screens/admin/AdminBranding')),
   'admin:access': lazy(() => import('@/screens/admin/AdminAccess')),
+  'admin:settings': lazy(() => import('@/screens/admin/AdminSettings')),
   'coach:login': lazy(() => import('@/screens/coach/CoachLogin')),
   'coach:dashboard': lazy(() => import('@/screens/coach/CoachDashboard')),
   'coach:athletes': lazy(() => import('@/screens/coach/CoachAthletes')),
@@ -40,7 +42,7 @@ export const SCREENS: Partial<Record<RouteKey, Page>> = {
   'coach:chat': lazy(() => import('@/screens/coach/CoachChat')),
 };
 
-/** Unique path → screen pairs (some keys are aliases, e.g. `admin:settings`). */
+/** Unique path → screen pairs (a key whose path another key already serves is skipped). */
 export function screenRoutes(): Array<{ path: string; Page: Page }> {
   const seen = new Set<string>();
   const out: Array<{ path: string; Page: Page }> = [];
