@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, type ComponentType, type JSX } from 'react';
+import { lazy, Suspense, useEffect, type JSX } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useNavigate } from 'react-router-dom';
-import { LIVE } from '@/data/live';
 import { currentUser } from '@/data/session';
 import { LoadingState } from '@/ds';
 import { setNavigator } from '@/lib/nav';
@@ -18,9 +17,8 @@ function guard(path: string, page: JSX.Element): JSX.Element {
   return page;
 }
 
-/** Live mode: `/` goes to the signed-in panel (or the coach login); mock mode keeps the screen index. */
-function Home({ Page }: { Page: ComponentType }) {
-  if (!LIVE) return <Page />;
+/** `/` goes to the signed-in panel, or the coach login. */
+function Home() {
   const u = currentUser();
   return <Navigate to={u?.role === 'admin' ? '/admin' : u?.role === 'coach' ? '/coach' : '/coach/login'} replace />;
 }
@@ -66,7 +64,8 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      ...screenRoutes().map(({ path, Page }) => ({ path, element: path === '/' ? <Home Page={Page} /> : guard(path, <Page />) })),
+      { path: '/', element: <Home /> },
+      ...screenRoutes().map(({ path, Page }) => ({ path, element: guard(path, <Page />) })),
       { path: '/account', element: <AccountSecurity /> },
       { path: '/invite/:token', element: <AcceptInvite /> },
       { path: '/reset/:token', element: <ResetPassword /> },

@@ -4,18 +4,17 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { faError, LIVE } from '@/data/api';
+import { faError } from '@/data/api';
 import { login, useSessionUser, verifyMfa, type Role, type SessionUser } from '@/data/session';
 import { applyUserTheme } from '@/lib/theme';
 
 const LOGIN: Record<Role, string> = { admin: '/admin/login', coach: '/coach/login', athlete: '/coach/login' };
 const HOME: Record<Role, string> = { admin: '/admin', coach: '/coach', athlete: '/account/athlete' };
 
-/** Live mode only: signed in with the panel's role, 2FA set up when required, password not expired. */
+/** Signed in with the panel's role, 2FA set up when required, password not expired. */
 export function RequireAuth({ role, children }: { role: Role; children: ReactNode }) {
   const user = useSessionUser();
   const loc = useLocation();
-  if (!LIVE) return <>{children}</>;
   if (!user || user.role !== role) {
     const next = encodeURIComponent(loc.pathname + loc.search);
     return <Navigate to={`${LOGIN[role]}?next=${next}`} replace />;

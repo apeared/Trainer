@@ -46,6 +46,33 @@ class ExerciseViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(coach=self.request.user.coach)
 
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def programs(self, request, pk=None):
+        """C16 «used in N programs»: active programs containing the exercise, with the days it appears on."""
+        if not is_coach(request.user):
+            raise PermissionDenied()
+        ex = self.get_object()
+        out = []
+        for p in ex.programs.filter(archived=False).select_related("athlete").order_by("kind", "name"):
+            days = []
+            for w in p.weeks or []:
+                for d in w.get("days", []):
+                    if any(x.get("exercise_id") == ex.pk for x in d.get("exercises", [])) and d.get("weekday") not in days:
+                        days.append(d.get("weekday"))
+            out.append(
+                {
+                    "id": p.pk,
+                    "name": p.name,
+                    "kind": p.kind,
+                    "version": p.version,
+                    "athlete_id": p.athlete_id,
+                    "athlete_name": p.athlete.name if p.athlete_id else None,
+                    "weekdays": days,
+                }
+            )
+        return Response(out)
+
     def perform_destroy(self, instance):
         if instance.programs.exists() or LoggedSet.objects.filter(exercise=instance).exists():
             raise ValidationError({"detail": "Exercise is used by programs or logs."}, code="in_use")

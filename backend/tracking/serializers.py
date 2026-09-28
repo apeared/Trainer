@@ -3,8 +3,9 @@ from rest_framework import serializers
 
 from coaching.models import TestDefinition
 from coaching.serializers import OwnAthleteField
+from training.models import WEEKDAYS
 
-from .models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, TestResult, WaterLog
+from .models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 
 MACROS = ("kcal", "protein", "carbs", "fat")
 
@@ -115,6 +116,35 @@ class WaterLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = WaterLog
         fields = ["date", "liters"]
+
+
+class RecoveryPlanSerializer(serializers.ModelSerializer):
+    """C25 recovery plan. `waterL` is the nutrition plan's water target (shared with C24)."""
+
+    athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
+    water_l = serializers.FloatField(min_value=0, max_value=10, required=False)
+    rest_days = serializers.ListField(child=serializers.ChoiceField(choices=WEEKDAYS), max_length=7, required=False)
+    checks = serializers.ListField(child=serializers.ChoiceField(choices=RecoveryPlan.CHECKS), max_length=6, required=False)
+
+    class Meta:
+        model = RecoveryPlan
+        fields = ["athlete_id", "sleep_hours", "water_l", "stretch_min", "rest_days", "note", "checks", "soreness_alert", "updated_at"]
+        read_only_fields = ["updated_at"]
+
+    def to_representation(self, plan):
+        data = super().to_representation(plan)
+        nutrition = NutritionPlan.objects.filter(athlete=plan.athlete).first()
+        data["water_l"] = nutrition.water_l if nutrition else 2.5
+        return data
+
+    @transaction.atomic
+    def update(self, plan, validated):
+        water = validated.pop("water_l", None)
+        if water is not None:
+            nutrition, _ = NutritionPlan.objects.get_or_create(athlete=plan.athlete)
+            nutrition.water_l = water
+            nutrition.save(update_fields=["water_l", "updated_at"])
+        return super().update(plan, validated)
 
 
 class RecoveryCheckInSerializer(serializers.ModelSerializer):

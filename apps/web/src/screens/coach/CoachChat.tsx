@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { Button, Icon, IconButton, SearchField, SegmentedControl, Sidebar, Switch, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
-import { api, faError, LIVE, remote } from '@/data/api';
+import { api, faError, remote } from '@/data/api';
 import type { ChatMessage } from '@/data/remote';
 import { sendTyping, subscribeRealtime, type RealtimeEvent } from '@/data/realtime';
 import { panelUser } from '@/data/session';
@@ -51,103 +51,9 @@ export default class CoachChat extends Screen {
 
   constructor(p) {
     super(p);
-    if (LIVE) {
-      this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true };
-      return;
-    }
-    const T = [
-      {
-        id: 'ar',
-        name: 'علی رستمی',
-        online: true,
-        today: 'سینه + پشت بازو · در حال انجام',
-        program: 'عضله‌سازی — ۸ هفته · هفته ۴',
-        adh: '۹۳',
-        check: 'امروز ۰۷:۱۰',
-        msgs: [
-          { d: 'دیروز' },
-          { from: 'c', t: 'سلام علی، برنامه هفته ۴ آپدیت شد. پرس سینه ست آخر رو ۶۷٫۵ بزن.', at: '۲۱:۰۴' },
-          { from: 'a', t: 'چشم مربی 💪', at: '۲۱:۱۲' },
-          { d: 'امروز' },
-          { from: 'a', t: 'ست ۴ پرس سینه رو با ۶۷٫۵ هشت تا زدم!', at: '۰۸:۳۲', ref: { title: 'سینه + پشت بازو', sub: 'سه‌شنبه ۱ مهر · ۱۲ از ۱۵ ست' } },
-          { from: 'a', t: 'شونه چپ هم امروز هیچ مشکلی نداشت', at: '۰۸:۳۳' },
-        ],
-        unread: 2,
-      },
-      {
-        id: 'rk',
-        name: 'رضا کریمی',
-        online: false,
-        last: '۲ ساعت پیش',
-        today: 'استراحت',
-        program: 'عضله‌سازی — ۸ هفته · هفته ۴',
-        adh: '۷۸',
-        check: 'دیروز',
-        msgs: [
-          { d: 'دیروز' },
-          { from: 'c', t: 'رضا این چند شب خوابت کم بوده. می‌تونی ساعت خوابت رو زودتر کنی؟', at: '۱۸:۴۰' },
-          { from: 'a', t: 'سعی می‌کنم، این هفته شیفت شب بودم', at: '۲۲:۱۵' },
-        ],
-        unread: 1,
-      },
-      {
-        id: 'ah',
-        name: 'امیر حسینی',
-        online: true,
-        today: 'پا · برنامه‌ریزی‌شده ۱۸:۰۰',
-        program: 'عضله‌سازی (شخصی‌سازی‌شده)',
-        adh: '۸۸',
-        check: 'امروز ۰۶:۵۵',
-        msgs: [
-          { d: 'دوشنبه' },
-          { from: 'a', t: 'عکس پیشرفت این ماه', at: '۱۰:۰۲', file: { name: 'progress-shahrivar.jpg', ext: 'JPG' } },
-          { from: 'c', t: 'عالیه امیر، عضله‌سازی کاملاً دیده می‌شه.', at: '۱۰:۳۰' },
-        ],
-        unread: 0,
-      },
-      {
-        id: 'nj',
-        name: 'ندا جعفری',
-        online: false,
-        last: 'دیروز',
-        today: 'تمام بدن',
-        program: 'پایه‌های کاهش چربی · هفته ۲',
-        adh: '۸۱',
-        check: 'دیروز',
-        msgs: [{ d: 'دوشنبه' }, { from: 'c', t: 'رکورد جدید اسکوات، تبریک ندا! 🎉', at: '۱۹:۲۰' }, { from: 'a', t: 'مرسی 😍', at: '۱۹:۴۵' }],
-        unread: 0,
-      },
-      {
-        id: 'sm',
-        name: 'سارا مرادی',
-        online: false,
-        last: '۳ روز پیش',
-        today: 'هوازی',
-        program: 'پایه‌های کاهش چربی · هفته ۵',
-        adh: '۶۴',
-        check: '۳ روز پیش',
-        msgs: [{ d: 'شنبه' }, { from: 'c', t: 'سارا چند روزه تمرین ثبت نکردی، همه‌چی خوبه؟', at: '۱۲:۰۰' }],
-        unread: 0,
-      },
-      {
-        id: 'hr',
-        name: 'حمید رضایی',
-        online: false,
-        last: 'دیروز',
-        today: 'استراحت',
-        program: 'بلوک قدرتی A · هفته ۶',
-        adh: '۹۰',
-        check: 'دیروز',
-        msgs: [{ d: 'شنبه' }, { from: 'a', t: 'ددلیفت ۱۸۵ شد!', at: '۱۷:۱۰' }, { from: 'c', t: 'فوق‌العاده‌ست حمید 🔥', at: '۱۷:۱۴' }],
-        unread: 0,
-      },
-    ];
-    const want = param('a');
-    const cur = T.find((t) => t.id === want) ? want : 'ar';
-    this.state = { T: T.map((t) => (t.id === cur ? { ...t, unread: 0 } : t)), cur, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false };
+    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true };
   }
   async componentDidMount() {
-    if (!LIVE) return;
     try {
       const [athletes, threads, profile] = await Promise.all([api.athletes.list(), remote.threads(), remote.coachProfile()]);
       const byId = new Map(threads.map((t) => [String(t.athleteId), t]));
@@ -258,36 +164,16 @@ export default class CoachChat extends Screen {
         .map((w) => w[0])
         .join(' ');
     const lastMsg = (t) => [...t.msgs].reverse().find((m) => !m.d) || {};
-    const now = () => {
-      const d = new Date();
-      return fa(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
-    };
     const hr = new Date().getHours();
     const shown = T.filter(
       (t) => (!q.trim() || t.name.includes(q.trim())) && (filter === 'all' || (filter === 'unread' && t.unread > 0) || (filter === 'wait' && lastMsg(t).from === 'a')),
     );
     const send = () => {
-      if (LIVE) return void this.sendLive();
-      const txt = draft.trim();
-      if (!txt && !attach) return;
-      const m: Record<string, unknown> = { from: 'c', t: txt, at: now() };
-      if (attach && attach.ref) m.ref = attach.ref;
-      if (attach && attach.file) m.file = attach.file;
-      const msgs = [...c.msgs];
-      if (!msgs.some((x) => x.d === 'امروز')) msgs.push({ d: 'امروز' });
-      msgs.push(m);
-      this.setState({ T: T.map((t) => (t.id === cur ? { ...t, msgs } : t)), draft: '', attach: null });
-      if (c.online) {
-        setTimeout(() => this.setState({ typing: true }), 900);
-        setTimeout(() => {
-          this.setState((s) => ({ typing: false, T: s.T.map((t) => (t.id === cur ? { ...t, msgs: [...t.msgs, { from: 'a', t: 'باشه مربی، ممنون 🙏', at: now() }] } : t)) }));
-        }, 2600);
-      }
+      void this.sendLive();
     };
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: ['گفتگو', c.name],
       unreadTotal: T.reduce((a, t) => a + t.unread, 0) ? fa(T.reduce((a, t) => a + t.unread, 0)) + ' خوانده‌نشده' : 'همه خوانده شده',
       setQ: (v) => this.setState({ q: v }),
@@ -312,7 +198,7 @@ export default class CoachChat extends Screen {
           prevColor: t.unread ? 'var(--text-primary)' : 'var(--text-muted)',
           dot: t.online ? 'var(--success, #2e7d32)' : 'var(--border)',
           bg: t.id === cur ? 'var(--brand-primary-subtle)' : 'transparent',
-          open: () => (LIVE ? void this.openThread(t.id) : this.setState({ cur: t.id, draft: '', attach: null, typing: false, T: T.map((x) => (x.id === t.id ? { ...x, unread: 0 } : x)) })),
+          open: () => void this.openThread(t.id),
         };
       }),
       cur: { id: c.id, name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
@@ -330,11 +216,11 @@ export default class CoachChat extends Screen {
               bg: m.from === 'c' ? 'var(--brand-primary-subtle)' : 'var(--surface)',
               border: m.from === 'c' ? '1px solid transparent' : '1px solid var(--border)',
               radius: m.from === 'c' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
-              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (LIVE && m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
+              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
               hasRef: !!m.ref,
               refTitle: m.ref ? m.ref.title : '',
               refSub: m.ref ? m.ref.sub : '',
-              refHref: href('coach:history'),
+              refHref: href('coach:history') + (cur ? '?id=' + cur : ''),
               hasFile: !!m.file,
               fileName: m.file ? m.file.name : '',
               fileExt: m.file ? m.file.ext : '',
@@ -360,7 +246,7 @@ export default class CoachChat extends Screen {
       draft,
       setDraft: (e) => {
         this.setState({ draft: e.target.value });
-        if (LIVE && cur && Date.now() - this.lastTyping > 3000) {
+        if (cur && Date.now() - this.lastTyping > 3000) {
           this.lastTyping = Date.now();
           sendTyping(Number(cur));
         }
@@ -377,7 +263,7 @@ export default class CoachChat extends Screen {
       quiet,
       setQuiet: (v) => {
         this.setState({ quiet: v });
-        if (LIVE) remote.saveCoachProfile({ quietHours: v }).catch((e) => toast('ذخیره نشد', faError(e), 'error'));
+        remote.saveCoachProfile({ quietHours: v }).catch((e) => toast('ذخیره نشد', faError(e), 'error'));
       },
     };
   }
@@ -388,7 +274,7 @@ export default class CoachChat extends Screen {
       <PanelLayout
         theme={v.brand}
         fullHeight
-        sidebar={<Sidebar app="coach" active="chat" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 0', minHeight: '0', display: 'flex' }}>
@@ -548,10 +434,10 @@ export default class CoachChat extends Screen {
                 <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>{v.cur?.name}</span>
                 <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.cur?.status}</span>
               </div>
-              <Button variant="ghost" size="sm" icon="user" to={LIVE && v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
+              <Button variant="ghost" size="sm" icon="user" to={v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
                 پروفایل
               </Button>
-              <Button variant="ghost" size="sm" icon="calendar" to={LIVE && v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
+              <Button variant="ghost" size="sm" icon="calendar" to={v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
                 سابقه تمرین
               </Button>
             </header>

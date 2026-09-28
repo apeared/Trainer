@@ -3,20 +3,22 @@ import { Fragment } from 'react';
 import { Badge, Button, DataTable, PRCard, PageHeader, SearchField, SegmentedControl, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { faLastSeen } from '@/lib/format';
 import { param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-/** Data container: lift PRs and coach-test bests of every athlete (or `?id=`) in live mode. */
+/** Data container: lift PRs and coach-test bests of every athlete (or `?id=`). */
 export default function CoachPersonalRecordsPage(props: { brand?: string }) {
   const id = param('id') || undefined;
-  const records = useLiveQuery('records:' + (id || 'all'), () => remote.records(id));
-  const tests = useLiveQuery('test-results:' + (id || 'all'), () => remote.testResults(id));
-  const defs = useLiveQuery('tests', remote.tests);
-  if (LIVE && (!records.data || !tests.data || !defs.data)) return null;
+  const records = useQuery('records:' + (id || 'all'), () => remote.records(id));
+  const tests = useQuery('test-results:' + (id || 'all'), () => remote.testResults(id));
+  const defs = useQuery('tests', remote.tests);
+  const wait = pending(records, tests, defs);
+  if (wait) return wait;
   return <CoachPersonalRecords {...props} records={records.data} results={tests.data} defs={defs.data} />;
 }
 
@@ -78,26 +80,15 @@ function liveRows(records, results, defs) {
 }
 
 class CoachPersonalRecords extends Screen {
-  state: ScreenState = { q: '', cat: 'all', sort: 'date', sent: [] };
+  state: ScreenState = { q: '', cat: 'all', sort: 'date', sent: [], page: 0 };
   renderVals() {
     const fa = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
-    const { q, cat, sort, sent } = this.state;
-    const R = this.props.records
-      ? liveRows(this.props.records, this.props.results, this.props.defs)
-      : [
-          { id: '1', a: 'علی رستمی', e: 'پرس سینه', sub: 'حداکثر ۸ تکرار', v: 67.5, p: 65, u: 'kg', d: 3.8, t: 'امروز ۰۸:۳۱', o: 31, c: 'str', isNew: true },
-          { id: '2', a: 'ندا جعفری', e: 'اسکوات', sub: 'حداکثر ۵ تکرار', v: 62.5, p: 60, u: 'kg', d: 4.2, t: 'دوشنبه ۳۱ شهریور', o: 30, c: 'str', isNew: true },
-          { id: '3', a: 'حمید رضایی', e: 'ددلیفت', sub: 'حداکثر ۱ تکرار', v: 185, p: 180, u: 'kg', d: 2.8, t: 'شنبه ۲۹ شهریور', o: 29, c: 'str', isNew: true },
-          { id: '4', a: 'علی رستمی', e: 'پرس سینه', sub: 'حداکثر ۱ تکرار', v: 82.5, p: 80, u: 'kg', d: 3.1, t: '۲۴ شهریور', o: 24, c: 'str' },
-          { id: '5', a: 'کیان تهرانی', e: 'پرش عمودی', sub: 'بهترین ارتفاع', v: 48, p: 45, u: 'cm', d: 6.7, t: '۲۳ شهریور', o: 23, c: 'pow' },
-          { id: '6', a: 'علی رستمی', e: 'اسکوات', sub: 'حداکثر ۱ تکرار', v: 110, p: 105, u: 'kg', d: 4.8, t: '۱۷ شهریور', o: 17, c: 'str' },
-          { id: '7', a: 'سارا مرادی', e: 'دوی ۵ کیلومتر', sub: 'بهترین زمان', v: '۲۷:۴۰', p: '۲۸:۵۵', u: '', d: -4.3, t: '۱۵ شهریور', o: 15, c: 'end', lower: true },
-          { id: '8', a: 'امیر حسینی', e: 'دوی ۱۰۰ متر', sub: 'بهترین زمان', v: 12.6, p: 13.1, u: 'ثانیه', d: -3.8, t: '۱۰ شهریور', o: 10, c: 'spd', lower: true },
-          { id: '9', a: 'رضا کریمی', e: 'پرس سرشانه', sub: 'حداکثر ۵ تکرار', v: 42.5, p: 40, u: 'kg', d: 6.3, t: '۴ شهریور', o: 4, c: 'str' },
-        ];
+    const { q, cat, sort, sent, page } = this.state;
+    const PAGE = 20;
+    const R = liveRows(this.props.records, this.props.results, this.props.defs);
     const CATS = { all: 'همه', str: 'قدرت', spd: 'سرعت', pow: 'توان', end: 'استقامت' };
     const val = (r) => (typeof r.v === 'number' ? fa(r.v) + (r.u ? ' ' + r.u : '') : r.v);
     const pv = (r) => (typeof r.p === 'number' ? fa(r.p) + (r.u ? ' ' + r.u : '') : r.p);
@@ -108,10 +99,8 @@ class CoachPersonalRecords extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, 'رکوردهای شخصی'],
       exportIt: () => {
-        if (!LIVE) return toast('خروجی آماده شد', 'رکوردهای-شخصی-۱۴۰۵.csv · ۶۴ رکورد');
         const lines = ['athlete,exercise,type,value,unit,previous,date', ...R.map((r) => [r.a, r.e, r.sub, r.v, r.u, r.p, new Date(r.o).toISOString().slice(0, 10)].join(','))];
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
@@ -131,21 +120,19 @@ class CoachPersonalRecords extends Screen {
         isNew: true,
         sent: sent.includes(r.id),
         canCongrats: !sent.includes(r.id),
-        to: (r as any).athleteId ? 'coach:history?id=' + (r as any).athleteId : 'coach:history',
+        to: 'coach:history?id=' + r.athleteId,
         congrats: async () => {
-          if (LIVE && (r as any).athleteId) {
-            try {
-              await remote.sendMessage((r as any).athleteId, 'رکورد جدید ' + r.e + '، عالی بود! 🎉');
-            } catch (e) {
-              return toast('ارسال نشد', faError(e), 'error');
-            }
+          try {
+            await remote.sendMessage(r.athleteId, 'رکورد جدید ' + r.e + '، عالی بود! 🎉');
+          } catch (e) {
+            return toast('ارسال نشد', faError(e), 'error');
           }
           this.setState({ sent: [...sent, r.id] });
           toast('تبریک ارسال شد', 'پیام «رکورد جدید ' + r.e + '، عالی بود!» برای ' + r.a + ' فرستاده شد.');
         },
       })),
-      setQ: (v) => this.setState({ q: v }),
-      cats: Object.keys(CATS).map((k) => ({ label: CATS[k], on: cat === k, pick: () => this.setState({ cat: k }) })),
+      setQ: (v) => this.setState({ q: v, page: 0 }),
+      cats: Object.keys(CATS).map((k) => ({ label: CATS[k], on: cat === k, pick: () => this.setState({ cat: k, page: 0 }) })),
       sortOpts: [
         { value: 'date', label: 'جدیدترین' },
         { value: 'delta', label: 'بیشترین تغییر' },
@@ -161,7 +148,7 @@ class CoachPersonalRecords extends Screen {
         { key: 'd', label: 'تغییر', type: 'delta' },
         { key: 't', label: 'تاریخ' },
       ],
-      rows: rows.map((r) => ({
+      rows: rows.slice(page * PAGE, page * PAGE + PAGE).map((r) => ({
         id: r.id,
         a: { name: r.a },
         e: { label: r.e, sub: r.sub },
@@ -171,12 +158,14 @@ class CoachPersonalRecords extends Screen {
         t: r.t,
         highlight: !!r.isNew && sort === 'date',
         lowerIsBetter: !!r.lower,
-        to: 'coach:athlete',
+        to: 'coach:athlete?id=' + r.athleteId,
       })),
       pag: {
-        label: rows.length ? '۱–' + fa(rows.length) + ' از ' + (LIVE ? fa(R.length) : '۶۴') + ' رکورد' + (LIVE ? '' : ' امسال') : '۰ رکورد',
-        prevDisabled: true,
-        onNext: () => toast('صفحه بعد', 'در نسخه نهایی رکوردهای قدیمی‌تر بارگذاری می‌شوند.'),
+        label: rows.length ? fa(page * PAGE + 1) + '–' + fa(Math.min(rows.length, page * PAGE + PAGE)) + ' از ' + fa(rows.length) + ' رکورد' : '۰ رکورد',
+        prevDisabled: page === 0,
+        nextDisabled: (page + 1) * PAGE >= rows.length,
+        onPrev: () => this.setState({ page: Math.max(0, page - 1) }),
+        onNext: () => this.setState({ page: page + 1 }),
       },
     };
   }
@@ -186,7 +175,7 @@ class CoachPersonalRecords extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>

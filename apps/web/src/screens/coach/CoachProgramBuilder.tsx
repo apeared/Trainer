@@ -4,77 +4,30 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EXERCISES, EX_CATS, EX_EQUIP } from '@/data/exercises';
-import { api, faError, LIVE } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { EX_CATS, EX_EQUIP } from '@/data/exercises';
+import { api, faError } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { fromBuilderWeeks, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-/** Data container: the program in `?id=` (or a new one) and the exercise library, in live mode. */
+/** Data container: the program in `?id=` (or a new one) and the exercise library. */
 export default function CoachProgramBuilderPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const exercises = useLiveQuery('exercises', api.exercises.list);
-  const program = useLiveQuery('program:' + id, () => (id ? api.programs.get(id) : Promise.resolve(null)));
-  if (LIVE && (!exercises.data || (id && !program.data))) return null;
+  const exercises = useQuery('exercises', api.exercises.list);
+  const program = useQuery('program:' + id, () => (id ? api.programs.get(id) : Promise.resolve(null)));
+  const wait = pending(exercises, program);
+  if (wait) return wait;
   return <CoachProgramBuilder key={program.data?.id || 'new'} {...props} exercises={exercises.data} program={program.data} />;
 }
 
 class CoachProgramBuilder extends Screen {
   constructor(p) {
     super(p);
-    if (LIVE) {
-      this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
-      return;
-    }
-    const read = (k) => {
-      try {
-        return JSON.parse(sessionStorage.getItem(k) || 'null');
-      } catch (e) {
-        return null;
-      }
-    };
-    const np = read('bl-new-program'),
-      ret = read('bl-builder-return'),
-      saved = read('bl-builder');
-    const EX = EXERCISES || [];
-    const mk = (id, sets, reps, load, rest, rpe?, note?) => {
-      const x = EX.find((e) => e.id === id) || { name: id };
-      return { uid: Math.random().toString(36).slice(2), exId: id, name: x.name, sets, reps, load, rest, rpe, note };
-    };
-    let meta, weeks;
-    if (np) {
-      meta = { name: np.name, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, version: 'پیش‌نویس', isNew: true };
-      const n = Math.max(1, Math.min(6, np.sessions || 3));
-      const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
-      weeks = Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) }));
-      sessionStorage.removeItem('bl-new-program');
-    } else if (saved) {
-      meta = saved.meta;
-      weeks = saved.weeks;
-    } else {
-      meta = { name: 'عضله‌سازی — ۸ هفته', kind: 'template', version: 'v3' };
-      const wk = () => ({
-        days: [
-          {
-            focus: 'سینه + پشت بازو',
-            ex: [
-              mk('bench', 4, '۸–۱۰', '۶۰', '۹۰', '8'),
-              mk('incline', 4, '۱۰', '۲۲', '۷۵'),
-              mk('fly', 3, '۱۲', '', '۶۰', '', 'فاز منفی آهسته'),
-              mk('pushdown', 4, '۱۲', '۲۵', '۶۰'),
-            ],
-          },
-          { focus: 'پشت + جلو بازو', ex: [mk('lat', 4, '۱۰', '۵۵', '۹۰'), mk('row', 4, '۸', '۲۶', '۹۰'), mk('curl', 3, '۱۰', '۱۲', '')] },
-          { focus: 'پا', ex: [mk('squat', 4, '۶–۸', '۹۰', '۱۲۰', '8'), mk('rdl', 4, '۸', '۸۰', '۱۲۰'), mk('lunge', 3, '۱۲', '۱۶', '')] },
-          { focus: 'سرشانه + بازو', ex: [mk('ohp', 4, '۸', '۱۸', '۱۲۰'), mk('lateral', 4, '۱۵', '۸', '')] },
-        ],
-      });
-      weeks = Array.from({ length: 8 }, wk);
-    }
-    this.state = { meta, weeks, w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, dirty: !!np, saving: false, ret };
+    this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
   }
-  /** Live start: an existing program, a new one from C18 (optionally copied from another), or blank. */
+  /** Start: an existing program, a new one from C18 (optionally copied from another), or blank. */
   liveInit(p) {
     const read = (k) => {
       try {
@@ -84,7 +37,7 @@ class CoachProgramBuilder extends Screen {
       }
     };
     const ret = read('bl-builder-return');
-    const EXL = p.exercises || [];
+    const EXL = p.exercises;
     if (p.program) {
       const pr = p.program;
       return {
@@ -111,11 +64,11 @@ class CoachProgramBuilder extends Screen {
 
   async componentDidMount() {
     // «کپی از قالب / از برنامه ورزشکار»: start from the source program's weeks.
-    const src = LIVE && this.state.meta?.src;
+    const src = this.state.meta?.src;
     if (!src) return;
     try {
       const pr = await api.programs.get(src);
-      if (pr) this.setState({ weeks: toBuilderWeeks(pr.weeks, this.props.exercises || []) });
+      if (pr) this.setState({ weeks: toBuilderWeeks(pr.weeks, this.props.exercises) });
     } catch (e) {
       toast('برنامه مبدأ بارگذاری نشد', faError(e), 'error');
     }
@@ -139,7 +92,7 @@ class CoachProgramBuilder extends Screen {
   }
 
   renderVals() {
-    const EX = this.props.exercises || EXERCISES || [],
+    const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -167,17 +120,10 @@ class CoachProgramBuilder extends Screen {
     const lib = EX.filter((x) => (!libCats.length || libCats.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())));
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
-    const persist = () => {
-      if (LIVE) return;
-      try {
-        sessionStorage.setItem('bl-builder', JSON.stringify({ meta: { ...meta, isNew: false }, weeks }));
-      } catch (e) {}
-    };
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, meta.name, 'هفته ' + fa(w + 1)],
       backLabel: ret ? ret.label : 'برنامه‌ها',
       backTo: ret ? ret.to : 'coach:programs',
@@ -207,8 +153,7 @@ class CoachProgramBuilder extends Screen {
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
       saveReturn: async () => {
-        if (LIVE && !(await this.saveLive())) return;
-        persist();
+        if (!(await this.saveLive())) return;
         try {
           sessionStorage.removeItem('bl-builder-return');
         } catch (e) {}
@@ -217,17 +162,8 @@ class CoachProgramBuilder extends Screen {
       saving,
       saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
       save: async () => {
-        if (LIVE) {
-          if (await this.saveLive())
-            toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
-          return;
-        }
-        this.setState({ saving: true });
-        persist();
-        setTimeout(() => {
-          this.setState({ saving: false, dirty: false });
+        if (await this.saveLive())
           toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
-        }, 500);
       },
       weekId: 'w' + w,
       weekTabs: weeks.map((_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1) })),
@@ -437,7 +373,7 @@ class CoachProgramBuilder extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="programs" collapsed brandName="Ali Fitness" brandInitials="AF" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="programs" collapsed user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>

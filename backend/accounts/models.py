@@ -62,6 +62,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     force_password_change = models.BooleanField(default=False)
     # Incremented to end every session of the user (password change, deactivation). Tokens carry it.
     session_epoch = models.PositiveIntegerField(default=0)
+    notifications_seen_at = models.DateTimeField(null=True, blank=True, help_text="Top-bar notifications newer than this are unread.")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)

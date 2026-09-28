@@ -1,10 +1,13 @@
 // Ported from design handoff: project/C14 Coach Exercise Library.dc.html
-import { Fragment } from 'react';
+import { createRef, Fragment } from 'react';
 import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { EXERCISES, EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
-import { api } from '@/data/api';
+import { EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { pending } from '@/app/pending';
+import { api, faError } from '@/data/api';
+import { parseCsv } from '@/lib/csv';
+import { faDigits } from '@/lib/format';
 import { useQuery } from '@/data/hooks';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -12,13 +15,47 @@ import { Screen, type ScreenState } from '../Screen';
 /** Data container: the coach's exercise library. */
 export default function CoachExerciseLibraryPage(props: { brand?: string }) {
   const list = useQuery('exercises', api.exercises.list);
+  const wait = pending(list);
+  if (wait) return wait;
   return <CoachExerciseLibrary {...props} exercises={list.data} />;
 }
 
+/** CSV column value → library key: accepts the key (`chest`) or its Persian label (`سینه`). */
+const keyOf = (map: Record<string, string>, v: string, fallback: string) => {
+  const t = (v || '').trim();
+  return map[t] ? t : Object.keys(map).find((k) => map[k] === t) || fallback;
+};
+
 class CoachExerciseLibrary extends Screen {
-  state: ScreenState = { cats: ['chest'], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  fileRef = createRef<HTMLInputElement>();
+
+  /** Import rows `name, category, equipment, difficulty` (header row optional); existing names are skipped. */
+  async importFile(f: File) {
+    const rows = parseCsv(await f.text());
+    if (rows.length && /name|نام/i.test(rows[0][0])) rows.shift();
+    const have = new Set((this.props.exercises || []).map((e) => e.name.trim()));
+    const todo = rows.filter((r) => r[0]?.trim() && !have.has(r[0].trim()));
+    let ok = 0;
+    for (const [name, cat, equip, diff] of todo) {
+      try {
+        await api.exercises.create({
+          name: name.trim(),
+          cat: keyOf(EX_CATS, cat, 'chest'),
+          equip: keyOf(EX_EQUIP, equip, 'bodyweight'),
+          diff: keyOf(EX_DIFF, diff, 'intermediate'),
+          metrics: ['ست', 'تکرار', 'وزنه'],
+        } as never);
+        ok++;
+      } catch (e) {
+        toast('«' + name.trim() + '» وارد نشد', faError(e), 'error');
+      }
+    }
+    toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
+  }
+
+  state: ScreenState = { cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
   renderVals() {
-    const EX = this.props.exercises || EXERCISES || [],
+    const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
@@ -46,10 +83,15 @@ class CoachExerciseLibrary extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'کتابخانه حرکات'],
       subtitle: fa(EX.length) + ' حرکت · ' + fa(EX.filter((e) => e.video).length) + ' با ویدیو · قابل استفاده در همه برنامه‌ها',
-      importCsv: () => toast('ورود فایل', 'فایل CSV یا Excel حرکات را انتخاب کنید؛ ستون‌ها خودکار تطبیق داده می‌شوند.'),
+      importCsv: () => this.fileRef.current?.click(),
+      fileRef: this.fileRef,
+      onFile: (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (f) void this.importFile(f);
+      },
       catBoxes: Object.keys(CATS).map((id) => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
       equip,
       equipKey: 'eq' + rk,
@@ -110,11 +152,12 @@ class CoachExerciseLibrary extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="library" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="library" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader title="کتابخانه حرکات" subtitle={v.subtitle}>
+            <input ref={v.fileRef} type="file" accept=".csv,text/csv" onChange={v.onFile} style={{ display: 'none' }} />
             <Button variant="secondary" icon="upload" onClick={v.importCsv}>
               ورود فایل
             </Button>

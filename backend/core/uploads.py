@@ -26,6 +26,10 @@ def video_upload_to(instance, filename):
     return _path("videos", filename)
 
 
+def image_upload_to(instance, filename):
+    return _path("images", filename)
+
+
 def document_upload_to(instance, filename):
     return _path("documents", filename)
 

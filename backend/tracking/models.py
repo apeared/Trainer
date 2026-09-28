@@ -17,6 +17,28 @@ class NutritionPlan(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+def default_checks():
+    return list(RecoveryPlan.CHECKS)
+
+
+class RecoveryPlan(models.Model):
+    """Coach-set recovery targets and the athlete's morning check-in questions (C25 → M41).
+    Water is part of the nutrition plan (one target, shown on both screens)."""
+
+    CHECKS = ["sleep", "quality", "energy", "stress", "soreness", "fatigue"]
+
+    athlete = models.OneToOneField(Athlete, on_delete=models.CASCADE, primary_key=True, related_name="recovery_plan")
+    sleep_hours = models.FloatField(default=8, validators=[MinValueValidator(4), MaxValueValidator(12)])
+    stretch_min = models.PositiveSmallIntegerField(default=15, validators=[MaxValueValidator(120)])
+    rest_days = models.JSONField(default=list, blank=True, help_text="Weekday codes (sat…fri).")
+    note = models.TextField(blank=True)
+    checks = models.JSONField(default=default_checks, help_text="Check-in questions the athlete answers.")
+    soreness_alert = models.PositiveSmallIntegerField(
+        default=8, validators=[MinValueValidator(6), MaxValueValidator(10)], help_text="Flag soreness ≥ this two days running."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class Meal(models.Model):
     plan = models.ForeignKey(NutritionPlan, on_delete=models.CASCADE, related_name="meals")
     order = models.PositiveSmallIntegerField(default=0)

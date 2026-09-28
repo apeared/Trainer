@@ -31,8 +31,14 @@ Demo accounts (password `baseline-demo`):
 | --- | --- |
 | Super admin | `sina@baseline.app` |
 | Support admin | `support@baseline.app` |
-| Coach (Ali Fitness) | `ali@alifitness.app` |
-| Athlete | `ali.rostami@gmail.com` (week 4 of «عضله‌سازی ۸ هفته», 3 weeks of history) |
+| Coach (Ali Fitness) | `ali@alifitness.app` (also `mina@northline.app`, `arash@apex.app`, …) |
+| Athlete | `ali.rostami@gmail.com` (week 4 of «عضله‌سازی ۸ هفته» after a 16-week base block) |
+
+`seed_demo` is the single source of demo data for the web panels and the athlete app: six coach
+workspaces (active, expiring, expired, draft, invited), the Ali Fitness library and programs, and
+athletes with months of history — workouts and PRs, cardio sessions, nutrition plans and meal logs,
+recovery plans and 45 days of check-ins, biweekly body measurements, field tests in every category and
+chat threads. `python manage.py seed_demo --reset` starts over.
 
 SQLite is the default. For PostgreSQL set `DATABASE_URL=postgres://user:pass@host:5432/db`. In
 production set `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`,
@@ -121,8 +127,9 @@ another coach's athlete returns 404.
 | --- | --- |
 | Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/invites/{token}` (GET info / POST accept) · `auth/2fa` (+ `setup`, `enable`, `disable`, `recovery-codes`, `verify`) |
 | Admin | `coaches` (list/create/patch, `?status=active\|inactive\|expiring…`) · `coaches/{id}/extend` · `…/status` · `…/invite` · `admin/users/{userId}/password` · `…/reset-link` · `admin/admins` · `admin/settings` · `admin/audit-events` · `admin/stats` · `admin/users/{userId}/2fa-reset` |
-| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` · `coach/documents` · `athletes/{id}/overview` · `…/calendar` · `…/notes` |
-| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `test-results` · `me/progress?days=` · `messages` (+ `read`, `?after=` polling) · `devices` (push) |
+| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` · `coach/documents` · `coach/renewal-request` · `athletes/{id}/overview` · `…/calendar` · `…/notes` · `…/analytics?section=overview\|strength\|endurance\|body\|recovery` · `recovery-plans/{athleteId}` · `exercises/{id}/programs` |
+| Both panels | `search?q=` (top-bar search) · `notifications` (+ `read`) |
+| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery-plans/me` · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `test-results` · `me/progress?days=` · `messages` (+ `read`, `?after=` polling) · `devices` (push) |
 
 The full request and response shapes are in `/api/docs/`. Lists are paginated as
 `{count, next, previous, results}` (`?page=`, `?page_size=`), and most lists accept `athlete`, `from`,
@@ -142,6 +149,15 @@ The full request and response shapes are in `/api/docs/`. Lists are paginated as
 - **Nutrition**: foods are stored as per-100 g values × grams, and totals are computed. Eaten totals
   count followed meals at 100 %, partial at 50 % and skipped at 0. Editing a plan keeps meal ids, so the
   logs stay valid.
+- **Analytics** (C26–C30, `athletes/{id}/analytics`): adherence per period (training from logged
+  sessions, nutrition from meal logs, recovery from check-ins), estimated 1RM (Epley, best set per
+  session/month) of the most-trained lifts, tested 1RM records, weekly tonnage, volume per muscle group,
+  field-test series, cardio sessions, resting heart rate, body measurements and check-ins. Only logged
+  data is used; gaps stay empty.
+- **Notifications** are derived from recent activity (no separate table): coaches see new records, high
+  soreness, unread athlete messages and athlete-recorded measurements; admins see pending invites,
+  coaches near their cap, expiring accounts and renewal requests. `notifications/read` marks everything
+  up to now as read.
 - **Stats** (`athlete.stats`, dashboard): adherence, strength change and the attention flag are
   computed from logged data only; when there is nothing to compute from, the value is `null`.
 - **Coach validity**: it starts when the coach accepts the invite. Extending adds days to the later of

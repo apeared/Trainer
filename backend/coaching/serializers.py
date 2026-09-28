@@ -179,6 +179,16 @@ class CoachProfileSerializer(serializers.ModelSerializer):
         return super().update(coach, validated)
 
 
+class MeasureScheduleSerializer(serializers.Serializer):
+    """When the athlete measures (C29): frequency, weekday, reminder and required metrics."""
+
+    freq = serializers.ChoiceField(choices=["w1", "w2", "w3", "m1", "custom"])
+    n = serializers.IntegerField(min_value=2, max_value=12, default=6)
+    day = serializers.ChoiceField(choices=["sa", "su", "mo", "tu", "we", "th", "fr"])
+    remind = serializers.ChoiceField(choices=["eve", "morning", "both", "off"], default="morning")
+    req = serializers.ListField(child=serializers.ChoiceField(choices=["w", "f", "m", "ch", "wa", "ar", "th", "hi", "ca", "ne"]), default=list)
+
+
 class AthleteSerializer(serializers.ModelSerializer):
     """Athlete (web `Athlete` type). Health is a separate endpoint and is never included here."""
 
@@ -197,6 +207,7 @@ class AthleteSerializer(serializers.ModelSerializer):
         fields = [
             "id", "coach_id", "coach_name", "user_id", "name", "email", "phone", "status", "goal", "gender", "birth_date",
             "sport", "height_cm", "program_id", "program_name", "program_week", "customized", "stats", "last_active_at", "created_at",
+            "goal_weight_kg", "measure_schedule",
         ]  # fmt: skip
         read_only_fields = ["status", "last_active_at", "created_at"]
 
@@ -208,6 +219,13 @@ class AthleteSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         return value.lower()
+
+    def validate_measure_schedule(self, value):
+        if value is None:
+            return None
+        s = MeasureScheduleSerializer(data=value)
+        s.is_valid(raise_exception=True)
+        return s.validated_data
 
     def validate_phone(self, value):
         digits = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(" ", "")

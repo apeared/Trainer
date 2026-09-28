@@ -1,5 +1,7 @@
-"""Demo data mirroring the designs: admins, coach workspaces, the Ali Fitness library and program, and the
-athlete «علی رستمی» with three weeks of history (logs, PRs, nutrition, recovery, measurements, chat)."""
+"""Demo data mirroring the designs: admins, coach workspaces, the Ali Fitness library and programs, and
+athletes with months of history — «علی رستمی» most of all: a 16-week base block before his current
+program (logs, PRs, cardio), nutrition, 45 days of check-ins, biweekly measurements, field tests and
+chat. Everything the panels and the app show comes from here; nothing is hardcoded in the clients."""
 
 import random
 from datetime import date, time, timedelta
@@ -14,9 +16,9 @@ from accounts.models import User
 from coaching.models import Athlete, Coach, HealthProfile, TestDefinition
 from core.models import PlatformSettings
 from messaging.models import Message
-from tracking.models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, TestResult, WaterLog
+from tracking.models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 from training import services
-from training.models import PY_WEEKDAY, WEEKDAYS, Exercise, Program
+from training.models import PY_WEEKDAY, WEEKDAYS, Exercise, LoggedSet, PersonalRecord, Program, WorkoutLog
 
 DEMO_PASSWORD = "baseline-demo"
 
@@ -27,6 +29,7 @@ COACHES = [
     ("kaveh@kova.app", "کاوه نیک‌پور", "Kova Athletics", "kova", "#F5C400", "fitness", "draft", 30, 90, None),
     ("arash@apex.app", "آرش عبادی", "Apex Coaching", "", "#FF9A1F", "fitness", "active", 40, 60, 2),
     ("shirin@stridelab.app", "شیرین رحیمی", "StrideLab", "", "#FF9A1F", "endurance", "active", 25, 30, -3),
+    ("nasrin@corestudio.app", "نسرین کمالی", "Core Studio", "", "#FF9A1F", "fitness", "invited", 20, 90, None),
 ]
 
 EXERCISES = [
@@ -119,7 +122,7 @@ class Command(BaseCommand):
         coaches = {}
         for email, name, app, theme, primary, sport, status, cap, days, left in COACHES:
             u = self.user(email, name, "coach")
-            if status == "draft":
+            if status in ("draft", "invited"):
                 u.set_unusable_password()
                 u.save()
             expires = now + timedelta(days=left) if left is not None else None
@@ -128,6 +131,7 @@ class Command(BaseCommand):
                 user=u, app_name=app, theme=theme, primary=primary, sport=sport, status=status, athlete_cap=cap,
                 validity_days=days, activated_at=activated, expires_at=expires, reminder_days=2,
             )  # fmt: skip
+        Coach.objects.filter(user__email="nasrin@corestudio.app").update(created_at=now - timedelta(days=5))
         coach = coaches["ali@alifitness.app"]
         coach.bio = "مربی بدنسازی و قدرتی با ۱۰ سال سابقه."
         coach.save()
@@ -139,22 +143,35 @@ class Command(BaseCommand):
                 unit="kg" if equip in ("barbell", "dumbbell", "cable") else "reps",
             )  # fmt: skip
 
-        weeks = []
-        for w in range(1, 9):
-            bump = 2.5 * ((w - 1) // 2)
-            days = []
-            for wd in WEEKDAYS:
-                if wd not in PLAN:
-                    days.append({"weekday": wd, "focus": "", "rest": True, "exercises": []})
-                    continue
-                focus, items = PLAN[wd]
-                slots = [
-                    {"exercise_id": ex[k].pk, "note": "ست آخر را ۶۷٫۵ بزن اگر تکرارها تمیز بود." if k == "bench" and w == 4 else "",
-                     "sets": [{"reps": reps, "value": kg + (bump if kg >= 20 else 0), "unit": "kg", "rest_sec": rest, "rpe": None} for _ in range(n)]}
-                    for k, n, reps, kg, rest in items
-                ]  # fmt: skip
-                days.append({"weekday": wd, "focus": focus, "rest": False, "exercises": slots})
-            weeks.append({"index": w, "days": days})
+        def build(n_weeks, load):
+            """Program weeks from PLAN; `load(week, start_kg)` gives the prescribed kg."""
+            weeks = []
+            for w in range(1, n_weeks + 1):
+                days = []
+                for wd in WEEKDAYS:
+                    if wd not in PLAN:
+                        days.append({"weekday": wd, "focus": "", "rest": True, "exercises": []})
+                        continue
+                    focus, items = PLAN[wd]
+                    slots = [
+                        {"exercise_id": ex[k].pk, "note": "ست آخر را ۶۷٫۵ بزن اگر تکرارها تمیز بود." if k == "bench" and w == 4 and n_weeks == 8 else "",
+                         "sets": [{"reps": reps, "value": load(w, kg), "unit": "kg", "rest_sec": rest, "rpe": None} for _ in range(n)]}
+                        for k, n, reps, kg, rest in items
+                    ]  # fmt: skip
+                    days.append({"weekday": wd, "focus": focus, "rest": False, "exercises": slots})
+                weeks.append({"index": w, "days": days})
+            return weeks
+
+        def plate(x):
+            return round(x / 2.5) * 2.5 if x >= 20 else round(x)
+
+        weeks = build(8, lambda w, kg: kg + (2.5 * ((w - 1) // 2) if kg >= 20 else 0))
+        # The base block before it: 16 weeks building from ~78 % to the current loads.
+        base = Program.objects.create(
+            coach=coach, name="پایه ۱۶ هفته", goal="آمادگی عمومی", duration_weeks=16, sessions_per_week=5,
+            weeks=build(16, lambda w, kg: plate(kg * (0.78 + 0.2 * (w - 1) / 15))),
+        )  # fmt: skip
+        base.sync_exercises()
         template = Program.objects.create(coach=coach, name="عضله‌سازی ۸ هفته", goal="عضله‌سازی", duration_weeks=8, sessions_per_week=5, weeks=weeks)
         template.sync_exercises()
         strength = Program.objects.create(coach=coach, name="قدرت پایه ۶ هفته", goal="قدرت", duration_weeks=6, sessions_per_week=3, weeks=weeks[:6])
@@ -176,13 +193,28 @@ class Command(BaseCommand):
             birth_date=date(1999, 3, 14),
             sport="بدنسازی",
         )
+        # 16-week base block, then the current program.
+        self.block(ali, base, start - timedelta(weeks=16), start)
         services.assign(template, [ali], start)
         ali.refresh_from_db()
+        ali.goal_weight_kg = 84
+        ali.save(update_fields=["goal_weight_kg"])
         others = []
         for email, name, goal, gender in ATHLETES:
             u = self.user(email, name, "athlete")
-            a = Athlete.objects.create(coach=coach, user=u, name=name, email=email, status="active", goal=goal, gender=gender)
+            a = Athlete.objects.create(
+                coach=coach,
+                user=u,
+                name=name,
+                email=email,
+                status="active",
+                goal=goal,
+                gender=gender,
+                birth_date=date(1994 + len(others) * 2, 1 + len(others), 10),
+            )
             others.append(a)
+        for a in others[:3]:
+            self.block(a, base, today - timedelta(days=10 + 7 * 8), today - timedelta(days=10), sparse=True)
         services.assign(strength, others[:3], today - timedelta(days=10))
         Athlete.objects.create(coach=coach, name="کیان تهرانی", email="kian.tehrani@mail.com", status="invited", goal="str")
         Athlete.objects.create(coach=coach, name="پریسا نوری", phone="09351234567", status="draft", goal="loss", gender="f")
@@ -193,16 +225,37 @@ class Command(BaseCommand):
         self.history(ali, start, today)
         for a in others[:3]:
             self.history(a, a.program_start, today, sparse=True)
+        self.cardio(ali, ex["treadmill"], today)
+        # Tested maxes (coach-entered 1RM records) for the strength chart (C27).
+        for key, tests in [("bench", [(84, 70), (40, 75), (12, 80)]), ("squat", [(84, 92.5), (40, 100), (12, 107.5)])]:
+            prev = None
+            for back, kg in tests:
+                PersonalRecord.objects.create(
+                    athlete=ali, exercise=ex[key], type="1RM", value=kg, unit="kg", date=today - timedelta(days=back), previous=prev, created_by=coach.user
+                )
+                prev = kg
         self.nutrition(ali, today)
-        self.recovery(ali, today)
+        self.recovery(ali, today, days=45, sore_streak=True)
         self.measurements(ali, today)
-        self.tests(coach, ali, today)
+        self.tests(coach, [ali, *others[:3]], today)
+        RecoveryPlan.objects.create(
+            athlete=ali, sleep_hours=8, stretch_min=15, rest_days=["fri"], note="جمعه استراحت کامل است. ۲۰ دقیقه پیاده‌روی اشکالی ندارد."
+        )
+        coach.preferences = {"m": {"freq": "w2", "n": 6, "day": "fr", "remind": "morning", "req": ["w", "f", "wa"], "applyAll": False}}
+        coach.save(update_fields=["preferences"])
+        for i, a in enumerate(others):
+            self.nutrition(a, today, days=7 if i < 3 else 3)
+            self.recovery(a, today, days=21 if i < 3 else 5)
+            self.measurements(a, today, scale=0.92 + i * 0.05)
+        others[1].goal_weight_kg = 86
+        others[1].save(update_fields=["goal_weight_kg"])
 
         HealthProfile.objects.create(
             athlete=ali, conditions="", injuries="گیرافتادگی شانه چپ (۱۴۰۳) · الان درد ندارد", medications="هیچ", allergies="",
             limitations="پرس پشت گردن ممنوع", history="آرتروسکوپی زانوی راست، ۱۳۹۸", updated_by=ali_user,
         )  # fmt: skip
         self.chat(ali, coach, now)
+        self.threads(others, coach, now)
 
     def history(self, athlete, start, today, sparse=False):
         """Past sessions: mostly done as prescribed, a few heavier sets (→ PRs), some partial or missed."""
@@ -223,7 +276,32 @@ class Command(BaseCommand):
                     services.finish_workout(log, rpe=self.rng.choice([7, 8, 8, 9]), duration_min=self.rng.randint(52, 68))
             d += timedelta(days=1)
 
-    def nutrition(self, athlete, today):
+    def block(self, athlete, program, start, end, sparse=False):
+        """A finished earlier program: assign it, log its sessions, then archive the copy."""
+        (copy,) = services.assign(program, [athlete], start)
+        self.history(athlete, start, end, sparse=sparse)
+        copy.archived = True
+        copy.save(update_fields=["archived"])
+
+    def cardio(self, athlete, treadmill, today):
+        """Friday interval sessions for the last 10 weeks (endurance analytics, C28)."""
+        d = today - timedelta(days=(today.weekday() - 4) % 7 or 7)
+        for i in range(10):
+            if i in (3, 7):  # a couple of skipped Fridays
+                d -= timedelta(weeks=1)
+                continue
+            minutes = self.rng.choice([24, 28, 30, 32, 35, 42 if i == 1 else 30])
+            km = round(minutes * self.rng.uniform(0.17, 0.2), 1)
+            log = WorkoutLog.objects.create(
+                athlete=athlete, date=d, focus="اینتروال تردمیل", status="completed", duration_min=minutes,
+                avg_hr=self.rng.randint(138, 158) if i % 3 else None, rpe=self.rng.choice([6, 7, 7, 8]),
+                started_at=timezone.make_aware(timezone.datetime.combine(d, time(18, 0))),
+                finished_at=timezone.make_aware(timezone.datetime.combine(d, time(18, minutes))),
+            )  # fmt: skip
+            LoggedSet.objects.create(log=log, exercise=treadmill, slot=0, index=0, target_reps=str(minutes), target_value=km, unit="km", done=True)
+            d -= timedelta(weeks=1)
+
+    def nutrition(self, athlete, today, days=7):
         plan = NutritionPlan.objects.create(athlete=athlete, kcal=2600, protein=160, carbs=300, fat=75, water_l=2.5)
         meals = []
         for i, (name, t, foods) in enumerate(MEALS):
@@ -231,7 +309,7 @@ class Command(BaseCommand):
             for j, (fname, grams, kcal, p, c, f) in enumerate(foods):
                 FoodItem.objects.create(meal=meal, order=j, name=fname, grams=grams, kcal_per_100g=kcal, protein_per_100g=p, carbs_per_100g=c, fat_per_100g=f)
             meals.append(meal)
-        for back in range(1, 8):
+        for back in range(1, days + 1):
             d = today - timedelta(days=back)
             for meal in meals:
                 MealLog.objects.create(athlete=athlete, meal=meal, date=d, status=self.rng.choices(["followed", "partial", "skipped"], [7, 2, 1])[0])
@@ -240,35 +318,83 @@ class Command(BaseCommand):
         MealLog.objects.create(athlete=athlete, meal=meals[1], date=today, status="partial")
         WaterLog.objects.create(athlete=athlete, date=today, liters=1.5)
 
-    def recovery(self, athlete, today):
-        for back in range(1, 15):
+    def recovery(self, athlete, today, days=14, sore_streak=False):
+        """Morning check-ins (a few days skipped); optionally two days of high soreness right before today."""
+        for back in range(1, days + 1):
+            if back in (4, 11, 19, 33):
+                continue
+            sore = self.rng.randint(2, 6)
+            if sore_streak and back in (1, 2):
+                sore = 8
             RecoveryCheckIn.objects.create(
-                athlete=athlete, date=today - timedelta(days=back), sleep_hours=self.rng.choice([6, 6.5, 7, 7.5, 8]),
+                athlete=athlete, date=today - timedelta(days=back), sleep_hours=self.rng.choice([6, 6.5, 7, 7.5, 8, 8.5]),
                 sleep_quality=self.rng.randint(5, 9), energy=self.rng.randint(5, 9), stress=self.rng.randint(2, 6),
-                soreness=self.rng.randint(2, 6), fatigue=self.rng.randint(2, 6),
+                soreness=sore, fatigue=self.rng.randint(2, 6),
+                resting_hr=round(62 - 6 * (days - back) / days + self.rng.uniform(-1.5, 1.5)),
             )  # fmt: skip
 
-    def measurements(self, athlete, today):
-        history = [
-            (70, "coach", 79.8, 16.0, 82.5),
-            (56, "athlete", 80.4, 15.7, 82.5),
-            (21, "athlete", 81.2, 15.5, 82.5),
-            (7, "coach", 81.9, 15.3, 82.5),
-            (0, "athlete", 82.4, 14.8, 82),
-        ]
-        for back, by, w, f, wa in history:
+    def measurements(self, athlete, today, scale=1.0):
+        """Every two weeks for ~5 months (one missed), trending toward the goal; the athlete records most."""
+        start = {
+            "weight": 78.9,
+            "bodyFat": 16.8,
+            "muscleMass": 37.4,
+            "chest": 101.5,
+            "waist": 83.5,
+            "arm": 35.5,
+            "thigh": 58,
+            "hip": 97.5,
+            "calf": 38,
+            "neck": 38.5,
+        }
+        step = {
+            "weight": 0.33,
+            "bodyFat": -0.19,
+            "muscleMass": 0.2,
+            "chest": 0.25,
+            "waist": -0.15,
+            "arm": 0.2,
+            "thigh": 0.2,
+            "hip": 0.05,
+            "calf": 0.05,
+            "neck": 0.05,
+        }
+        n = 11
+        for i in range(n):
+            if i == 4:
+                continue
+            back = 14 * (n - 1 - i)
             d = today - timedelta(days=back)
-            for metric, value in [("weight", w), ("bodyFat", f), ("waist", wa)]:
-                Measurement.objects.create(athlete=athlete, metric=metric, value=value, date=d, recorded_by=by)
-        for metric, value in [("height", 181), ("muscleMass", 39.6), ("chest", 104), ("arm", 37.5), ("thigh", 60), ("hip", 98), ("calf", 38.5), ("neck", 39)]:
-            Measurement.objects.create(athlete=athlete, metric=metric, value=value, date=today - timedelta(days=21), recorded_by="athlete")
+            by = "coach" if i % 3 == 0 else "athlete"
+            for metric, v0 in start.items():
+                if metric not in ("weight", "bodyFat", "waist") and i % 2:
+                    continue  # tape measurements monthly
+                v = (v0 + step[metric] * i) * (scale if metric in ("weight", "chest", "waist", "hip") else 1)
+                Measurement.objects.create(athlete=athlete, metric=metric, value=round(v + self.rng.uniform(-0.1, 0.1), 1), date=d, recorded_by=by)
+        Measurement.objects.create(athlete=athlete, metric="height", value=round(181 * (scale**0.3)), date=today - timedelta(days=140), recorded_by="athlete")
 
-    def tests(self, coach, athlete, today):
-        jump = TestDefinition.objects.create(coach=coach, name="پرش عمودی", unit="cm", better="higher")
-        sprint = TestDefinition.objects.create(coach=coach, name="دوی ۲۰ متر", unit="s", better="lower")
-        for back, j, s in [(56, 48, 3.42), (28, 50, 3.36), (3, 52, 3.31)]:
-            TestResult.objects.create(athlete=athlete, test=jump, value=j, date=today - timedelta(days=back))
-            TestResult.objects.create(athlete=athlete, test=sprint, value=s, date=today - timedelta(days=back))
+    def tests(self, coach, athletes, today):
+        """Field tests in each category, a result every ~4 weeks (C28 endurance & speed, C26 mobility/agility)."""
+        defs = [
+            # name, category, unit, better, first value, change per test
+            ("دوی ۱۰۰ متر", "spd", "s", "lower", 13.6, -0.15),
+            ("دوی ۵ کیلومتر", "end", "min", "lower", 26.1, -0.35),
+            ("کوپر ۱۲ دقیقه", "end", "m", "higher", 2550, 40),
+            ("پرش عمودی", "pow", "cm", "higher", 46, 1.2),
+            ("نشستن و رسیدن", "mob", "cm", "higher", 22, 0.8),
+            ("تی‌تست چابکی", "agi", "s", "lower", 11.4, -0.12),
+        ]
+        tests = [TestDefinition.objects.create(coach=coach, name=n, category=c, unit=u, better=b) for n, c, u, b, *_ in defs]
+        for k, athlete in enumerate(athletes):
+            for t, (_n, _c, _u, _b, v0, dv) in zip(tests, defs, strict=True):
+                count = 6 if k == 0 else 3
+                for i in range(count):
+                    if k == 0 and t.name == "دوی ۵ کیلومتر" and i == 2:
+                        continue  # one month without a 5 km test
+                    v = (v0 + dv * i) * (1 + 0.04 * k)
+                    TestResult.objects.create(
+                        athlete=athlete, test=t, value=round(v, 2 if abs(v) < 100 else 0), date=today - timedelta(days=28 * (count - 1 - i) + 3)
+                    )
 
     def chat(self, athlete, coach, now):
         msgs = [
@@ -279,3 +405,18 @@ class Command(BaseCommand):
         for hours, sender, text in msgs:
             m = Message.objects.create(athlete=athlete, sender=sender, sender_user=coach.user if sender == "coach" else athlete.user, text=text)
             Message.objects.filter(pk=m.pk).update(created_at=now - timedelta(hours=hours), read_at=now if hours > 3 else None)
+
+    def threads(self, athletes, coach, now):
+        """A short conversation with each of the other athletes (C33); the latest ones unread."""
+        lines = [
+            ("athlete", "سلام مربی، امروز زانوم یکم درد داشت. اسکوات رو سبک‌تر بزنم؟"),
+            ("coach", "آره، ۲۰٪ سبک‌تر و دامنه کامل. اگه درد موند خبرم کن."),
+            ("athlete", "ممنون، انجام دادم. بهتر بود 👍"),
+        ]
+        for i, a in enumerate(athletes[:4]):
+            for j, (sender, text) in enumerate(lines[: 3 - (i % 2)]):
+                m = Message.objects.create(athlete=a, sender=sender, sender_user=coach.user if sender == "coach" else a.user, text=text)
+                hours = 30 * (i + 1) - j * 3
+                Message.objects.filter(pk=m.pk).update(
+                    created_at=now - timedelta(hours=hours), read_at=None if (sender == "athlete" and i < 2 and j == 2) else now
+                )

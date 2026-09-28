@@ -6,86 +6,66 @@ import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
 
-export default class CoachRecoveryAnalytics extends Screen {
-  state: ScreenState = { ath: 'ali', pair: 'se', dismissed: [] };
+/** Data container: the athlete's last 14 days of morning check-ins. */
+export default function CoachRecoveryAnalyticsPage(props: { brand?: string }) {
+  const { empty, props: p } = useAnalyticsPage('recovery', 'analytics', 'ریکاوری', 14);
+  return empty ?? <CoachRecoveryAnalytics key={p.athlete.id} {...props} {...p} />;
+}
+
+class CoachRecoveryAnalytics extends Screen {
+  state: ScreenState = { pair: 'se' };
   renderVals() {
     const fa = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
-    const { ath, pair, dismissed } = this.state;
-    const A = {
-      ali: {
-        name: 'علی رستمی',
-        logged: 24,
-        target: 8,
-        sleep: [7.5, 8, 7, null, 8.5, 9, 7, 6.5, 7.5, 7, null, 8.5, 6.5, 7.5],
-        s: {
-          o: [3, 6, 4, null, 3, 2, 3, 5, 4, 6, null, 8, 8, 4],
-          e: [7, 6, 7, null, 8, 8, 7, 6, 7, 6, null, 8, 6, 8],
-          t: [4, 5, 4, null, 3, 3, 4, 5, 4, 5, null, 3, 5, 4],
-          f: [3, 5, 4, null, 3, 2, 3, 5, 4, 5, null, 3, 6, 3],
-        },
-        prevSleep: 7.7,
-      },
-      reza: {
-        name: 'رضا کریمی',
-        logged: 17,
-        target: 8,
-        sleep: [6, 5.5, 5.5, 5.5, 7, null, 6.5, 6, null, 7, 7.5, 6, 6.5, 7],
-        s: {
-          o: [4, 5, 5, 4, 3, null, 4, 5, null, 4, 3, 4, 5, 4],
-          e: [5, 4, 4, 4, 6, null, 5, 5, null, 6, 7, 5, 6, 6],
-          t: [6, 7, 7, 6, 5, null, 6, 6, null, 5, 4, 6, 5, 5],
-          f: [6, 7, 7, 6, 4, null, 5, 5, null, 4, 3, 5, 4, 4],
-        },
-        prevSleep: 6.1,
-      },
-      amir: {
-        name: 'امیر حسینی',
-        logged: 28,
-        target: 7.5,
-        sleep: [7.5, 7.5, 8, 7, 7.5, 8, 7.5, 7, 8, 7.5, 7.5, 8, 7, 7.5],
-        s: {
-          o: [3, 4, 3, 5, 3, 2, 3, 4, 3, 5, 3, 2, 4, 3],
-          e: [8, 7, 8, 7, 8, 8, 8, 7, 8, 7, 8, 9, 7, 8],
-          t: [3, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3],
-          f: [2, 3, 2, 3, 2, 2, 2, 3, 2, 3, 2, 2, 3, 2],
-        },
-        prevSleep: 7.4,
-      },
-    };
-    const a = A[ath];
-    const days = ['۱۸', '۱۹', '۲۰', '۲۱', '۲۲', '۲۳', '۲۴', '۲۵', '۲۶', '۲۷', '۲۸', '۲۹', '۳۰', '۳۱'];
+    const { pair } = this.state;
+    const { athlete: a, athletes, data: d } = this.props;
+    const first = a.name.split(' ')[0];
+    const rows = d.days;
+    const col = (k) => rows.map((r) => r[k] ?? null);
+    const S = { o: col('soreness'), e: col('energy'), t: col('stress'), f: col('fatigue') };
+    const sleep = col('sleepHours');
+    const days = rows.map((r) => fa(new Date(r.date + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric' })));
+    const longDay = (i) => new Date(rows[i].date + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' });
     const avg = (arr) => {
       const v = arr.filter((x) => x != null);
-      return v.reduce((x, y) => x + y, 0) / (v.length || 1);
+      return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
     };
-    const sl = avg(a.sleep),
-      met = a.sleep.filter((x) => x != null && x >= a.target).length,
-      logged = a.sleep.filter((x) => x != null).length,
-      miss = a.sleep.length - logged;
+    const f1 = (x) => (x == null ? 'ثبت نشده' : fa(x.toFixed(1)));
+    const target = d.sleepTarget,
+      th = d.sorenessAlert;
+    const sl = avg(sleep),
+      met = sleep.filter((x) => x != null && x >= target).length,
+      logged = sleep.filter((x) => x != null).length,
+      miss = sleep.length - logged;
     const flags = [];
-    for (let i = 1; i < a.s.o.length; i++)
-      if (a.s.o[i] >= 8 && a.s.o[i - 1] >= 8) {
+    for (let i = rows.length - 1; i >= 1; i--)
+      if (S.o[i] >= th && S.o[i - 1] >= th) {
         flags.push({
-          id: 'o',
-          title: a.name.split(' ')[0] + ' دو روز پشت سر هم کوفتگی شدید گزارش کرده',
-          desc: 'در چک‌این صبح ' + days[i - 1] + ' و ' + days[i] + ' شهریور، به کوفتگی عضلاتش نمره ۸ یا بیشتر از ۱۰ داده است. پیشنهاد: در جلسه پای بعدی تعداد ست‌ها را کمتر کنید.',
-          action: 'شخصی‌سازی برنامه',
-          go: () => go('coach:customize'),
+          title: first + ' دو روز پشت سر هم کوفتگی شدید گزارش کرده',
+          desc:
+            'در چک‌این صبح ' +
+            longDay(i - 1) +
+            ' و ' +
+            longDay(i) +
+            '، به کوفتگی عضلاتش نمره ' +
+            fa(th) +
+            ' یا بیشتر از ۱۰ داده است. پیشنهاد: در جلسه بعدی تعداد ست‌ها را کمتر کنید.',
+          action: 'ویرایش برنامه',
+          go: () => go('coach:customize?id=' + a.id),
         });
         break;
       }
-    for (let i = 2; i < a.sleep.length; i++)
-      if ([a.sleep[i], a.sleep[i - 1], a.sleep[i - 2]].every((x) => x != null && x < 6)) {
+    for (let i = sleep.length - 1; i >= 2; i--)
+      if ([sleep[i], sleep[i - 1], sleep[i - 2]].every((x) => x != null && x < 6)) {
         flags.push({
-          id: 's',
-          title: a.name.split(' ')[0] + ' سه شب پشت سر هم کمتر از ۶ ساعت خوابیده',
-          desc: 'از ' + days[i - 2] + ' تا ' + days[i] + ' شهریور خوابش زیر ۶ ساعت بوده است. پیشنهاد: با او درباره ساعت خواب صحبت کنید.',
+          title: first + ' سه شب پشت سر هم کمتر از ۶ ساعت خوابیده',
+          desc: 'از ' + longDay(i - 2) + ' تا ' + longDay(i) + ' خوابش زیر ۶ ساعت بوده است. پیشنهاد: با او درباره ساعت خواب صحبت کنید.',
           action: 'پیام به ورزشکار',
-          go: () => go('coach:chat?a=' + ({ ali: 'ar', reza: 'rk', amir: 'ah' }[this.state.ath] || 'ar')),
+          go: () => go('coach:chat?a=' + a.id),
         });
         break;
       }
@@ -99,45 +79,55 @@ export default class CoachRecoveryAnalytics extends Screen {
         ['f', 'خستگی', 'viz-1'],
       ],
     };
-    const peak = a.s.o.reduce((b, v, i) => (v != null && v > (a.s.o[b] || 0) ? i : b), 0);
+    const peak = S.o.reduce((b, v, i) => (v != null && (b < 0 || v > S.o[b]) ? i : b), -1);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
-      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'ریکاوری'],
-      subtitle: a.name + ' · چک‌این صبحگاهی · ' + fa(a.logged) + ' از ۳۰ روز ثبت شده',
-      exportIt: () => toast('خروجی آماده شد', 'ریکاوری-' + a.name + '.csv'),
-      ath,
-      athOpts: Object.keys(A).map((k) => ({ value: k, label: A[k].name })),
-      setAth: (v) => this.setState({ ath: v }),
-      tabs: [
-        { id: 'overview', label: 'نمای کلی' },
-        { id: 'strength', label: 'قدرت' },
-        { id: 'endurance', label: 'استقامت و سرعت' },
-        { id: 'body', label: 'ترکیب بدن' },
-        { id: 'recovery', label: 'ریکاوری' },
-        { id: 'records', label: 'رکوردها' },
-      ],
-      goTab: (id) => {
-        const m = { overview: 'coach:analytics', strength: 'coach:strength', endurance: 'coach:endurance', body: 'coach:body', records: 'coach:records' };
-        if (m[id]) go(m[id]);
+      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics?id=' + a.id }, a.name, 'ریکاوری'],
+      subtitle: a.name + ' · چک‌این صبحگاهی · ' + fa(d.logged30d) + ' از ۳۰ روز ثبت شده',
+      backTo: 'coach:analytics?id=' + a.id,
+      planTo: 'coach:recovery?id=' + a.id,
+      exportIt: () => {
+        const lines = [
+          'date,sleep_hours,sleep_quality,energy,stress,soreness,fatigue,resting_hr',
+          ...rows.map((r) => [r.date, r.sleepHours ?? '', r.sleepQuality ?? '', r.energy ?? '', r.stress ?? '', r.soreness ?? '', r.fatigue ?? '', r.restingHr ?? ''].join(',')),
+        ];
+        const el = document.createElement('a');
+        el.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        el.download = 'recovery-' + a.id + '.csv';
+        el.click();
+        toast('خروجی آماده شد', 'ریکاوری-' + a.name + '.csv');
       },
-      flags: flags.filter((f) => !dismissed.includes(ath + f.id)),
+      ath: a.id,
+      ...athletePicker(athletes, 'recovery'),
+      tabs: ANALYTICS_TABS,
+      goTab: (id) => goSection(id, a.id),
+      flags,
       metrics: [
-        { label: 'میانگین خواب', value: fa(sl.toFixed(1)), unit: 'ساعت', caption: 'هدف ' + fa(a.target) + ' ساعت', delta: +(sl - a.prevSleep).toFixed(1), du: 'ساعت', good: 'up' },
-        { label: 'انرژی', value: fa(avg(a.s.e).toFixed(1)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'up' },
-        { label: 'استرس', value: fa(avg(a.s.t).toFixed(1)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'down' },
-        { label: 'کوفتگی', value: fa(avg(a.s.o).toFixed(1)), unit: '/ ۱۰', caption: 'اوج ' + days[peak] + ' شهریور', good: 'down' },
-        { label: 'خستگی', value: fa(avg(a.s.f).toFixed(1)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'down' },
+        {
+          label: 'میانگین خواب',
+          value: f1(sl),
+          unit: sl == null ? '' : 'ساعت',
+          caption: 'هدف ' + fa(target) + ' ساعت',
+          delta: sl != null && d.previousSleep != null ? +(sl - d.previousSleep).toFixed(1) : null,
+          du: 'ساعت',
+          good: 'up',
+        },
+        { label: 'انرژی', value: f1(avg(S.e)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'up' },
+        { label: 'استرس', value: f1(avg(S.t)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'down' },
+        { label: 'کوفتگی', value: f1(avg(S.o)), unit: '/ ۱۰', caption: peak > -1 ? 'اوج ' + longDay(peak) : 'میانگین ۱۴ روز', good: 'down' },
+        { label: 'خستگی', value: f1(avg(S.f)), unit: '/ ۱۰', caption: 'میانگین ۱۴ روز', good: 'down' },
       ].map((m) => ({ delta: null, du: '', ...m })),
       days,
       n0: 0,
       n10: 10,
       n200: 200,
       n560: 560,
-      sleep: [{ name: 'خواب', values: a.sleep, color: 'viz-1' }],
-      sleepTarget: { value: a.target, label: 'هدف ' + fa(a.target) + ' ساعت' },
-      sleepSummary: 'هدف در ' + fa(met) + ' از ' + fa(logged) + ' شب ثبت‌شده رسید' + (miss ? ' · ' + fa(miss) + ' شب ثبت نشده' : ''),
+      sleep: [{ name: 'خواب', values: sleep, color: 'viz-1' }],
+      sleepTarget: { value: target, label: 'هدف ' + fa(target) + ' ساعت' },
+      sleepSummary: logged
+        ? 'هدف در ' + fa(met) + ' از ' + fa(logged) + ' شب ثبت‌شده رسید' + (miss ? ' · ' + fa(miss) + ' شب ثبت نشده' : '')
+        : 'در ۱۴ روز اخیر چک‌اینی ثبت نشده است.',
       pairOpts: [
         { value: 'se', label: 'کوفتگی و انرژی' },
         { value: 'tf', label: 'استرس و خستگی' },
@@ -146,13 +136,14 @@ export default class CoachRecoveryAnalytics extends Screen {
       setPair: (v) => this.setState({ pair: v }),
       lineTitle: P[pair].map((x) => x[1]).join(' و '),
       lineLegend: P[pair].map((x) => ({ label: x[1], color: x[2] })),
-      lines: P[pair].map((x) => ({ name: x[1], values: a.s[x[0]], color: x[2], points: true })),
+      lines: P[pair].map((x) => ({ name: x[1], values: S[x[0]], color: x[2], points: true })),
       lineSummary:
         pair === 'se'
-          ? 'کوفتگی بعد از روزهای پا بالا می‌رود و ظرف ۴۸ ساعت پایین می‌آید؛ انرژی برعکس آن حرکت می‌کند.'
-          : 'استرس و خستگی معمولاً همسو هستند. میانگین استرس ' + fa(avg(a.s.t).toFixed(1)) + ' است.',
-      ruleDesc: 'هشدار وقتی ثبت می‌شود که کوفتگی دو روز پشت سر هم ۸ یا بیشتر باشد، یا خواب سه شب پشت سر هم کمتر از ۶ ساعت. این قوانین ساده را در برنامه ریکاوری تغییر دهید.',
-      toPlan: () => go('coach:recovery'),
+          ? 'میانگین کوفتگی ' + f1(avg(S.o)) + ' و انرژی ' + f1(avg(S.e)) + ' از ۱۰ در ۱۴ روز اخیر.'
+          : 'استرس و خستگی معمولاً همسو هستند. میانگین استرس ' + f1(avg(S.t)) + ' است.',
+      ruleDesc:
+        'هشدار وقتی ثبت می‌شود که کوفتگی دو روز پشت سر هم ' + fa(th) + ' یا بیشتر باشد، یا خواب سه شب پشت سر هم کمتر از ۶ ساعت. آستانه کوفتگی را در برنامه ریکاوری تغییر دهید.',
+      toPlan: () => go('coach:recovery?id=' + a.id),
     };
   }
 
@@ -160,14 +151,13 @@ export default class CoachRecoveryAnalytics extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
-        sampleData
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader title="ریکاوری" subtitle={v.subtitle} back="تحلیل‌ها" backTo="coach:analytics">
-            <Button variant="secondary" icon="settings" to="coach:recovery">
+          <PageHeader title="ریکاوری" subtitle={v.subtitle} back="تحلیل‌ها" backTo={v.backTo}>
+            <Button variant="secondary" icon="settings" to={v.planTo}>
               برنامه ریکاوری
             </Button>
             <Button variant="secondary" icon="download" onClick={v.exportIt}>

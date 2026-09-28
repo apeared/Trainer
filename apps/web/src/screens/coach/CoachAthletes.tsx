@@ -8,11 +8,9 @@ import type { Athlete, AttentionFlag, Goal, Program } from '@/data/types';
 import { faDigits, faLastActive } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
-
-/** The signed-in coach (mock session). TODO(backend): read from the auth session. */
-export const CURRENT_COACH = 'c1';
 
 export const GOAL_LABEL: Record<Goal, string> = { gain: 'عضله‌سازی', loss: 'کاهش چربی', str: 'قدرتی', gen: 'آمادگی عمومی' };
 
@@ -50,8 +48,8 @@ function toRow(a: Athlete, programs: Program[]) {
 
 /** Data container: the signed-in coach's athletes. */
 export default function CoachAthletesPage(props: { brand?: string }) {
-  const athletes = useQuery('athletes:' + CURRENT_COACH, () => api.athletes.list({ coachId: CURRENT_COACH }));
-  const programs = useQuery('programs:' + CURRENT_COACH, () => api.programs.list({ coachId: CURRENT_COACH }));
+  const athletes = useQuery('athletes', () => api.athletes.list());
+  const programs = useQuery('programs', () => api.programs.list());
   return (
     <CoachAthletes {...props} athletes={athletes.data} programs={programs.data} loading={athletes.loading && !athletes.data} error={!!athletes.error} onRetry={athletes.refetch} />
   );
@@ -90,10 +88,20 @@ class CoachAthletes extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: fa(all.length) },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'ورزشکاران'],
       subtitle: fa(all.length) + ' ورزشکار · ' + fa(count('active')) + ' فعال',
-      exportCsv: () => toast('خروجی آماده شد', 'فایل CSV فهرست ورزشکاران دانلود شد.'),
+      exportCsv: () => {
+        const byId = new Map(((this.props.athletes as Athlete[]) || []).map((x) => [x.id, x]));
+        downloadCsv(
+          'athletes.csv',
+          ['name', 'email', 'goal', 'program', 'status', 'adherence_pct', 'strength_change_pct', 'last_active'],
+          rows.map((r) => {
+            const x = byId.get(r.id);
+            return [r.a.name, x?.email || '', r.a.sub, r.p ? r.p.label : '', r.s, r.adh ?? '', r.d ?? '', x?.lastActiveAt || ''];
+          }),
+        );
+        toast('خروجی آماده شد', faDigits(rows.length) + ' ورزشکار');
+      },
       setQ: (v) => this.setState({ q: v, page: 0 }),
       filters: defs.map(([id, label]) => ({ label, count: fa(count(id)), on: id === filter, pick: () => this.setState({ filter: id, page: 0 }) })),
       programOpts: [{ value: 'all', label: 'همه برنامه‌ها' }, ...[...new Set(programs.map((p) => p.name))].map((n) => ({ value: n, label: n }))],
@@ -141,7 +149,7 @@ class CoachAthletes extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="athletes" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="athletes" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>

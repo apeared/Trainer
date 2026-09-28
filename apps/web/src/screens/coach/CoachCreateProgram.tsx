@@ -2,16 +2,20 @@
 import { Button, NumberStepper, PageHeader, ProgramDay, RadioGroup, SegmentedControl, Select, Sidebar, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
-import { api, LIVE } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-/** Data container: live athletes and programs for the «copy from» and «for one athlete» options. */
+/** Data container: athletes and programs for the «copy from» and «for one athlete» options. */
 export default function CoachCreateProgramPage(props: { brand?: string }) {
-  const athletes = useLiveQuery('athletes', () => api.athletes.list());
-  const programs = useLiveQuery('programs', () => api.programs.list());
-  return <CoachCreateProgram {...props} athletes={athletes.data} programs={programs.data} />;
+  const athletes = useQuery('athletes', () => api.athletes.list());
+  const programs = useQuery('programs', () => api.programs.list());
+  const exercises = useQuery('exercises', api.exercises.list);
+  const wait = pending(athletes, programs, exercises);
+  if (wait) return wait;
+  return <CoachCreateProgram {...props} athletes={athletes.data} programs={programs.data} exercises={exercises.data} />;
 }
 
 class CoachCreateProgram extends Screen {
@@ -19,23 +23,23 @@ class CoachCreateProgram extends Screen {
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { name, goal, weeks, sessions, from, src, saveAs, athlete, tried, saving } = this.state;
-    const liveAthletes = LIVE ? (this.props.athletes || []).map((a) => ({ value: a.id, label: a.name })) : null;
-    const liveTpl = LIVE ? (this.props.programs || []).filter((p) => p.kind === 'template').map((p) => ({ value: p.id, label: p.name + ' (v' + fa(p.version) + ')' })) : null;
-    const liveCopies = LIVE
-      ? (this.props.programs || []).filter((p) => p.kind !== 'template').map((p) => ({ value: p.id, label: (p.athleteName || '') + ' · ' + p.name }))
-      : null;
-    const athletes = liveAthletes || [
-      { value: 'ar', label: 'علی رستمی' },
-      { value: 'rk', label: 'رضا کریمی' },
-      { value: 'sm', label: 'سارا مرادی' },
-      { value: 'nj', label: 'ندا جعفری' },
-      { value: 'hr', label: 'حمید رضایی' },
-    ];
+    const athletes = this.props.athletes.map((a) => ({ value: a.id, label: a.name }));
+    const tplOpts = this.props.programs.filter((p) => p.kind === 'template').map((p) => ({ value: p.id, label: p.name + ' (v' + fa(p.version) + ')' }));
+    const copyOpts = this.props.programs.filter((p) => p.kind !== 'template').map((p) => ({ value: p.id, label: (p.athleteName || '') + ' · ' + p.name }));
+    // Preview: the first training day of the program being copied.
+    const source = from === 'blank' ? null : this.props.programs.find((p) => p.id === src);
+    const day = source?.weeks?.flatMap((w) => w.days).find((d) => !d.rest && d.exercises.length);
+    const exName = (id) => this.props.exercises.find((e) => e.id === id)?.name || 'حرکت';
+    const sample = (day?.exercises || []).slice(0, 4).map((x) => ({
+      name: exName(x.exerciseId),
+      sets: fa(x.sets.length) + ' × ' + fa(x.sets[0]?.reps || '—'),
+      load: x.sets[0]?.value != null ? fa(x.sets[0].value) + ' kg' : undefined,
+      rest: x.sets[0]?.restSec ? fa(x.sets[0].restSec) + ' ث' : undefined,
+    }));
     const bad = { name: !name.trim(), ath: saveAs === 'one' && !athlete };
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, 'برنامه جدید'],
       one: 1,
       two: 2,
@@ -60,20 +64,11 @@ class CoachCreateProgram extends Screen {
         { value: 'ath', label: 'کپی از برنامه یک ورزشکار', description: 'برای تبدیل یک نسخه شخصی‌سازی‌شده به قالب جدید مفید است.' },
       ],
       setFrom: (v) =>
-        this.setState({ from: v, src: v === 'tpl' ? (liveTpl ? liveTpl[0]?.value : 'mg') : v === 'ath' ? (liveCopies ? liveCopies[0]?.value : 'c2') : null }),
+        this.setState({ from: v, src: v === 'tpl' ? tplOpts[0]?.value : v === 'ath' ? copyOpts[0]?.value : null }),
       fromTpl: from === 'tpl',
       fromAth: from === 'ath',
-      tplOpts: liveTpl || [
-        { value: 'mg', label: 'عضله‌سازی — ۸ هفته (v3)' },
-        { value: 'fl', label: 'پایه‌های کاهش چربی (v2)' },
-        { value: 'sa', label: 'بلوک قدرتی A (v1)' },
-        { value: 'fd', label: 'پایه — ۴ هفته (v4)' },
-      ],
-      athOpts: liveCopies || [
-        { value: 'c2', label: 'امیر حسینی · عضله‌سازی شخصی‌سازی‌شده' },
-        { value: 'c1', label: 'علی رستمی · عضله‌سازی' },
-        { value: 'c3', label: 'سارا مرادی · کاهش چربی' },
-      ],
+      tplOpts,
+      athOpts: copyOpts,
       setSrc: (v) => this.setState({ src: v }),
       saveOpts: [
         { value: 'template', label: 'قالب', description: 'قابل استفاده مجدد. به هر تعداد ورزشکار اختصاص دهید؛ هر کدام نسخه خودش را می‌گیرد.' },
@@ -85,10 +80,8 @@ class CoachCreateProgram extends Screen {
       setAthlete: (v) => this.setState({ athlete: v }),
       athErr: tried && bad.ath ? 'ورزشکار را انتخاب کنید.' : undefined,
       outline: fa(weeks) + ' هفته × ' + fa(sessions) + ' جلسه = ' + fa(weeks * +sessions) + ' روز تمرین',
-      sample: [
-        { name: 'پرس سینه هالتر', sets: '۴ × ۸–۱۰', load: '۶۰ kg', rest: '۹۰ ث' },
-        { name: 'زیربغل هالتر', sets: '۴ × ۱۰', load: '۵۵ kg' },
-      ],
+      sample,
+      sampleFocus: day?.focus || (source ? 'روز ۱' : 'برنامه خالی'),
       saving,
       next: () => {
         if (bad.name || bad.ath) return this.setState({ tried: true });
@@ -120,7 +113,7 @@ class CoachCreateProgram extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="programs" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="programs" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -194,7 +187,7 @@ class CoachCreateProgram extends Screen {
                 برنامه ← هفته‌ها ← روزها ← حرکات. هر حرکت نسخه خودش را دارد: ست، تکرار، وزنه، استراحت و RPE اختیاری.
               </p>
               <p style={{ margin: '0', fontSize: '13px', lineHeight: '20px', fontWeight: '600' }}>{v.outline}</p>
-              <ProgramDay day="نمونه · روز ۱" focus="بالاتنه A" readOnly compact exercises={v.sample} />
+              <ProgramDay day="نمونه · روز ۱" focus={v.sampleFocus} readOnly compact exercises={v.sample} />
             </div>
           </div>
         </div>

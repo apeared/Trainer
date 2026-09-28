@@ -5,8 +5,8 @@
  */
 import { ApiError } from './errors';
 
-/** Base URL, e.g. `/api` (dev proxy) or `https://api.example.com/api`. Empty = mock mode. */
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+/** Base URL, e.g. `/api` (dev proxy, the default) or `https://api.example.com/api`. */
+export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 export interface Tokens {
   access: string;

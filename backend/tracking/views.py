@@ -14,13 +14,14 @@ from coaching.models import Athlete
 from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
 
-from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, TestResult, WaterLog
+from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 from .serializers import (
     MealLogSerializer,
     MeasurementBatchSerializer,
     MeasurementSerializer,
     NutritionPlanSerializer,
     RecoveryCheckInSerializer,
+    RecoveryPlanSerializer,
     TestResultSerializer,
     WaterLogSerializer,
     food_totals,
@@ -82,6 +83,25 @@ class NutritionPlanView(APIView):
         s = NutritionPlanSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         return Response(NutritionPlanSerializer(s.save_plan(athlete)).data)
+
+
+class RecoveryPlanView(NutritionPlanView):
+    """C25: the athlete's recovery plan. Coach reads and edits it; the athlete reads their own (`me`)."""
+
+    @extend_schema(responses=RecoveryPlanSerializer)
+    def get(self, request, athlete_id):
+        plan, _ = RecoveryPlan.objects.get_or_create(athlete=self.athlete(request, athlete_id))
+        return Response(RecoveryPlanSerializer(plan).data)
+
+    @extend_schema(request=RecoveryPlanSerializer, responses=RecoveryPlanSerializer)
+    def put(self, request, athlete_id):
+        athlete = self.athlete(request, athlete_id)
+        if not is_coach(request.user):
+            raise PermissionDenied()
+        plan, _ = RecoveryPlan.objects.get_or_create(athlete=athlete)
+        s = RecoveryPlanSerializer(plan, data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        return Response(RecoveryPlanSerializer(s.save()).data)
 
 
 class NutritionDayView(APIView):

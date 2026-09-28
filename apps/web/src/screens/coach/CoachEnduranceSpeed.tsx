@@ -2,13 +2,25 @@
 import { Fragment } from 'react';
 import { Button, Card, ChartContainer, LineChart, MetricCard, Modal, PageHeader, Select, Sidebar, Table, Tabs, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go, href } from '@/lib/nav';
+import { href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { faError, remote } from '@/data/api';
+import { faDayMonth } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
 
-export default class CoachEnduranceSpeed extends Screen {
-  state: ScreenState = { ath: 'ali', log: false, kind: 'cooper', val: '', hr: '', rpe: '9', added: {} };
+/** Data container: the athlete's field tests and cardio sessions, and the coach's test definitions. */
+export default function CoachEnduranceSpeedPage(props: { brand?: string }) {
+  const { empty, props: p } = useAnalyticsPage('endurance', 'analytics', 'استقامت و سرعت', undefined, { tests: true });
+  return empty ?? <CoachEnduranceSpeed key={p.athlete.id} {...props} {...p} />;
+}
+
+const UN = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'bpm' };
+const dayLabel = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' });
+
+class CoachEnduranceSpeed extends Screen {
+  state: ScreenState = { log: false, kind: null, val: '', hr: '', rpe: '9', saving: false };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -23,160 +35,163 @@ export default class CoachEnduranceSpeed extends Screen {
         ss = Math.round((m - mm) * 60);
       return fa(mm) + ':' + fa(String(ss).padStart(2, '0'));
     };
-    const { ath, log, kind, val, hr, rpe, added } = this.state;
-    const A = {
-      ali: {
-        name: 'علی رستمی',
-        s100: [13.6, 12.8],
-        five: [26.1, 25.6, null, 25.2, 24.8, 24.5],
-        goal: 24,
-        rhr: [61, 58],
-        longest: [42, 'اینتروال تردمیل'],
-        rows: [
-          ['شنبه ۲۹ شهریور', 'اینتروال تردمیل', '۲۸ دقیقه', '۵٫۱ km', '', '۷'],
-          ['چهارشنبه ۲۶ شهریور', 'آزمون ۵ کیلومتر', '۲۴:۳۰', '۵٫۰ km', '۱۶۴ bpm', '۹'],
-          ['شنبه ۲۲ شهریور', 'دوی آرام', '۴۲ دقیقه', '', '', ''],
-          ['شنبه ۸ شهریور', 'آزمون دوی ۱۰۰ متر', '۳ × ۱۰۰ متر', '۳۰۰ m', '', '۹'],
-        ],
-      },
-      reza: {
-        name: 'رضا کریمی',
-        s100: [14.4, 14.0],
-        five: [28.4, 28.0, 27.9, 27.5, 27.4, 27.1],
-        goal: 26,
-        rhr: [66, 64],
-        longest: [35, 'دوی آرام'],
-        rows: [
-          ['جمعه ۲۸ شهریور', 'دوی آرام', '۳۵ دقیقه', '۵٫۸ km', '۱۴۲ bpm', '۶'],
-          ['دوشنبه ۲۴ شهریور', 'آزمون ۵ کیلومتر', '۲۷:۰۶', '۵٫۰ km', '۱۷۱ bpm', '۹'],
-        ],
-      },
-      amir: {
-        name: 'امیر حسینی',
-        s100: [13.1, 12.6],
-        five: [null, null, null, null, null, null],
-        goal: 25,
-        rhr: [57, 56],
-        longest: [30, 'دوچرخه ثابت'],
-        rows: [['پنجشنبه ۲۷ شهریور', 'دوچرخه ثابت', '۳۰ دقیقه', '', '', '۶']],
-      },
-    };
-    const a = A[ath],
-      extra = added[ath] || [];
-    const hasFive = a.five.some((v) => v != null);
-    const five = a.five.filter((v) => v != null),
-      f0 = five[0],
-      f1 = five[five.length - 1];
-    const cooper = extra.find((x) => x.kind === 'cooper');
-    const hrRows = [...extra.filter((x) => x.hr), ...a.rows.filter((r) => r[4])];
-    const KINDS = { cooper: ['کوپر ۱۲ دقیقه', 'متر', '۲۸۰۰'], five: ['۵ کیلومتر', 'دقیقه', '۲۴٫۵'], s100: ['دوی ۱۰۰ متر', 'ثانیه', '۱۲٫۶'] };
-    const UN = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'bpm' };
-    let CT = [];
-    try {
-      CT = (JSON.parse(localStorage.getItem('bl-tests') || '[]') || []).filter((t) => !String(t.id).startsWith('b') && ['end', 'spd'].includes(t.cat));
-    } catch (e) {}
-    CT.forEach((t) => {
-      KINDS[t.id] = [t.name, UN[t.unit] || t.unit, '—'];
-    });
-    const vo2 = cooper ? ((+en(cooper.val) - 504.9) / 44.73).toFixed(1) : null;
-    const s100 = extra.find((x) => x.kind === 's100');
-    const cur100 = s100 ? +en(s100.val) : a.s100[1];
+    const { log, val, hr, rpe, saving } = this.state;
+    const { athlete: a, athletes, data: d, tests: defs } = this.props;
+    const first = a.name.split(' ')[0];
+    const tests = d.tests;
+    const speed = tests.find((t) => t.category === 'spd');
+    const timed = tests.find((t) => t.category === 'end' && t.unit === 'min');
+    const cooper = tests.find((t) => t.category === 'end' && t.unit === 'm');
+    const ends = (t) => (t && t.results.length ? [t.results[0], t.results[t.results.length - 1]] : null);
+    const sp = ends(speed),
+      tm = ends(timed),
+      cp = cooper && cooper.results.length ? cooper.results[cooper.results.length - 1] : null;
+    const vo2 = cp ? ((cp.value - 504.9) / 44.73).toFixed(1) : null;
+    const pct = (x, y) => +(((y - x) / x) * 100).toFixed(1);
+    const series = timed ? timed.results.slice(-6) : [];
+    const hrRows = d.sessions.filter((x) => x.avgHr).reverse();
+    const logDefs = defs.filter((t) => ['end', 'spd'].includes(t.category));
+    const kind = this.state.kind ?? logDefs[0]?.id ?? null;
+    const def = logDefs.find((t) => t.id === kind);
+    const rows = [
+      ...tests.flatMap((t) =>
+        t.results
+          .filter((r) => Date.now() - Date.parse(r.date) < 30 * 86400000)
+          .map((r) => ({
+            date: r.date,
+            id: 't' + r.id,
+            t: 'آزمون ' + t.name,
+            u: t.unit === 'min' ? mmss(r.value) : fa(r.value) + ' ' + (UN[t.unit] || t.unit),
+            k: '',
+            h: '',
+            r: r.note || '',
+            highlight: true,
+          })),
+      ),
+      ...d.sessions.map((x) => ({
+        date: x.date,
+        id: 's' + x.id,
+        t: x.focus || 'جلسه هوازی',
+        u: x.durationMin ? fa(x.durationMin) + ' دقیقه' : '',
+        k: '',
+        h: x.avgHr ? fa(x.avgHr) + ' bpm' : '',
+        r: x.rpe ? fa(x.rpe) : '',
+      })),
+    ].sort((x, y) => y.date.localeCompare(x.date));
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
-      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'استقامت و سرعت'],
+      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics?id=' + a.id }, a.name, 'استقامت و سرعت'],
       subtitle: a.name + ' · جلسات هوازی و آزمون‌های میدانی · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند.',
-      exportIt: () => toast('خروجی آماده شد', 'استقامت-' + a.name + '.csv'),
-      ath,
-      athOpts: Object.keys(A).map((k) => ({ value: k, label: A[k].name })),
-      setAth: (v) => this.setState({ ath: v }),
-      tabs: [
-        { id: 'overview', label: 'نمای کلی' },
-        { id: 'strength', label: 'قدرت' },
-        { id: 'endurance', label: 'استقامت و سرعت' },
-        { id: 'body', label: 'ترکیب بدن' },
-        { id: 'recovery', label: 'ریکاوری' },
-        { id: 'records', label: 'رکوردها' },
-      ],
-      goTab: (id) => {
-        const m = { overview: 'coach:analytics', strength: 'coach:strength', body: 'coach:body', recovery: 'coach:recovery-analytics', records: 'coach:records' };
-        if (m[id]) go(m[id]);
+      backTo: 'coach:analytics?id=' + a.id,
+      exportIt: () => {
+        const lines = ['test,date,value,unit', ...tests.flatMap((t) => t.results.map((r) => [t.name, r.date, r.value, t.unit].join(',')))];
+        const el = document.createElement('a');
+        el.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        el.download = 'endurance-' + a.id + '.csv';
+        el.click();
+        toast('خروجی آماده شد', 'استقامت-' + a.name + '.csv');
       },
+      ath: a.id,
+      ...athletePicker(athletes, 'endurance'),
+      tabs: ANALYTICS_TABS,
+      goTab: (id) => goSection(id, a.id),
       metrics: [
-        {
-          label: '۱۰۰ متر',
-          value: fa(cur100),
-          unit: 'ثانیه',
-          delta: +(((cur100 - a.s100[0]) / a.s100[0]) * 100).toFixed(1),
-          du: '٪',
-          good: 'down',
-          caption: 'نسبت به ' + fa(a.s100[0]) + ' ثانیه در بهمن',
-        },
-        hasFive
-          ? { label: '۵ کیلومتر', value: mmss(f1), delta: +(((f1 - f0) / f0) * 100).toFixed(1), du: '٪', good: 'down', caption: 'پیس ' + mmss(f1 / 5) + ' در کیلومتر' }
-          : { label: '۵ کیلومتر', none: true, hint: 'هنوز آزمون ۵ کیلومتر ثبت نشده.' },
-        { label: 'طولانی‌ترین جلسه', value: fa(a.longest[0]), unit: 'دقیقه', caption: a.longest[1] },
-        { label: 'ضربان استراحت', value: fa(a.rhr[1]), unit: 'bpm', delta: a.rhr[1] - a.rhr[0], du: 'bpm', good: 'down', caption: 'نسبت به ۳ ماه پیش' },
+        sp
+          ? {
+              label: speed.name,
+              value: fa(sp[1].value),
+              unit: UN[speed.unit] || speed.unit,
+              delta: sp[0] !== sp[1] ? pct(sp[0].value, sp[1].value) : null,
+              du: '٪',
+              good: speed.better === 'lower' ? 'down' : 'up',
+              caption: 'نسبت به ' + fa(sp[0].value) + ' در ' + faDayMonth(new Date(sp[0].date + 'T12:00:00')),
+            }
+          : { label: 'سرعت', none: true, hint: 'هنوز آزمون سرعتی ثبت نشده.' },
+        tm
+          ? {
+              label: timed.name,
+              value: mmss(tm[1].value),
+              delta: tm[0] !== tm[1] ? pct(tm[0].value, tm[1].value) : null,
+              du: '٪',
+              good: 'down',
+              caption: 'آخرین: ' + faDayMonth(new Date(tm[1].date + 'T12:00:00')),
+            }
+          : { label: 'آزمون زمانی', none: true, hint: 'هنوز آزمون استقامتی زمانی ثبت نشده.' },
+        d.longest
+          ? { label: 'طولانی‌ترین جلسه', value: fa(d.longest.durationMin), unit: 'دقیقه', caption: d.longest.focus }
+          : { label: 'طولانی‌ترین جلسه', none: true, hint: 'جلسه هوازی در ۹۰ روز اخیر ثبت نشده.' },
+        d.restingHr.current != null
+          ? {
+              label: 'ضربان استراحت',
+              value: fa(d.restingHr.current),
+              unit: 'bpm',
+              delta: d.restingHr.previous != null ? d.restingHr.current - d.restingHr.previous : null,
+              du: 'bpm',
+              good: 'down',
+              caption: 'میانگین ۱۴ روز · نسبت به ۳ ماه پیش',
+            }
+          : { label: 'ضربان استراحت', none: true, hint: 'در چک‌این صبح ثبت می‌شود.' },
         { label: 'ضربان ریکاوری', none: true, hint: 'برای ثبت، ورزشکار باید حین جلسه کمربند ضربان ببندد.' },
         vo2
-          ? { label: 'VO₂ max', value: fa(vo2), unit: 'ml/kg/min', caption: 'از آزمون کوپر امروز' }
+          ? { label: 'VO₂ max', value: fa(vo2), unit: 'ml/kg/min', caption: 'از ' + cooper.name + ' · ' + faDayMonth(new Date(cp.date + 'T12:00:00')) }
           : { label: 'VO₂ max', none: true, hint: 'بعد از آزمون میدانی (مثلاً کوپر ۱۲ دقیقه) نمایش داده می‌شود.' },
       ].map((m) => ({ value: '', unit: '', delta: null, du: '', good: 'up', caption: '', none: false, hint: '', ...m })),
-      months: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور'],
-      five: [{ name: 'زمان ۵ کیلومتر', values: a.five }],
-      fiveTarget: { value: a.goal, label: 'هدف ' + mmss(a.goal) },
-      fiveSummary: hasFive ? mmss(f0 - f1) + ' کاهش از فروردین' + (a.five.includes(null) ? ' · خرداد آزمونی ثبت نشد' : '') : 'هنوز آزمون ۵ کیلومتری ثبت نشده است.',
+      timedTitle: timed ? 'زمان ' + timed.name : 'آزمون استقامتی زمانی',
+      months: series.map((r) => faDayMonth(new Date(r.date + 'T12:00:00'))),
+      five: [{ name: timed ? timed.name : '', values: series.map((r) => r.value) }],
+      fiveSummary:
+        series.length > 1
+          ? mmss(Math.abs(series[0].value - series[series.length - 1].value)) +
+            (series[series.length - 1].value <= series[0].value ? ' کاهش' : ' افزایش') +
+            ' از ' +
+            faDayMonth(new Date(series[0].date + 'T12:00:00'))
+          : 'هنوز آزمون استقامتی زمانی ثبت نشده است.',
       noHr: hrRows.length < 2,
-      hrLabels: hrRows.map((r) => (r.date || r[0]).split(' ').slice(1).join(' ')).reverse(),
-      hr: [{ name: 'میانگین ضربان', values: hrRows.map((r) => +en(r.hr || r[4]).replace(/[^\d.]/g, '')).reverse() }],
+      hrLabels: hrRows.map((x) => faDayMonth(new Date(x.date + 'T12:00:00'))),
+      hr: [{ name: 'میانگین ضربان', values: hrRows.map((x) => x.avgHr) }],
       hrSummary: hrRows.length >= 2 ? fa(hrRows.length) + ' جلسه با ضربان ثبت‌شده' : '',
       n200: 200,
       n560: 560,
-      sessSub: fa(a.rows.length + extra.length) + ' جلسه در ۳۰ روز اخیر',
+      sessSub: fa(rows.length) + ' جلسه و آزمون در ۳۰ روز اخیر',
       cols: [
         { key: 'd', label: 'تاریخ' },
         { key: 't', label: 'جلسه' },
-        { key: 'u', label: 'مدت' },
-        { key: 'k', label: 'مسافت', empty: 'ثبت نشده' },
+        { key: 'u', label: 'مدت / نتیجه' },
         { key: 'h', label: 'میانگین ضربان', empty: 'ثبت نشده' },
-        { key: 'r', label: 'RPE', empty: 'ثبت نشده' },
+        { key: 'r', label: 'RPE / یادداشت', empty: 'ثبت نشده' },
       ],
-      rows: [
-        ...extra.map((x, i) => ({
-          id: 'n' + i,
-          d: x.date,
-          t: 'آزمون ' + KINDS[x.kind][0],
-          u: x.kind === 'cooper' ? '۱۲ دقیقه' : x.kind === 'five' ? mmss(+en(x.val)) : x.kind === 's100' ? fa(en(x.val)) + ' ثانیه' : fa(en(x.val)) + ' ' + KINDS[x.kind][1],
-          k: x.kind === 'cooper' ? fa(en(x.val)) + ' m' : x.kind === 'five' ? '۵٫۰ km' : x.kind === 's100' ? '100 m' : '',
-          h: x.hr ? fa(en(x.hr)) + ' bpm' : '',
-          r: fa(x.rpe),
-          highlight: true,
-        })),
-        ...a.rows.map((r, i) => ({ id: String(i), d: r[0], t: r[1], u: r[2], k: r[3], h: r[4], r: r[5] })),
-      ],
+      rows: rows.map((x) => ({ ...x, d: dayLabel(x.date) })),
       logOpen: log,
       testsHref: href('coach:settings?tab=tests'),
       openLog: () => this.setState({ log: true, val: '', hr: '' }),
       closeLog: () => this.setState({ log: false }),
-      logKind: kind,
-      logKinds: Object.keys(KINDS).map((k) => ({ value: k, label: KINDS[k][0] })),
-      setLogKind: (v) => this.setState({ kind: v }),
+      logKind: kind != null ? String(kind) : '',
+      logKinds: logDefs.map((t) => ({ value: String(t.id), label: t.name })),
+      setLogKind: (v) => this.setState({ kind: +v }),
       logVal: val,
-      logUnit: KINDS[kind][1],
-      logPh: 'مثلاً ' + KINDS[kind][2],
+      logUnit: def ? UN[def.unit] || def.unit : '',
+      logPh: '',
       setLogVal: (v) => this.setState({ val: v }),
-      noLogVal: !(+en(val) > 0),
+      noLogVal: !def || !(+en(val) > 0) || saving,
       logHr: hr,
       setLogHr: (v) => this.setState({ hr: v }),
       logRpe: rpe,
       rpeOpts: [5, 6, 7, 8, 9, 10].map((v) => ({ value: String(v), label: 'RPE ' + fa(v) })),
       setLogRpe: (v) => this.setState({ rpe: v }),
-      saveLog: () => {
-        const rec = { kind, val, hr, rpe, date: 'امروز ۱ مهر' };
-        const na = { ...added, [ath]: [rec, ...(added[ath] || [])] };
-        this.setState({ added: na, log: false });
-        toast('آزمون ثبت شد', KINDS[kind][0] + ': ' + val + ' ' + KINDS[kind][1] + (kind === 'cooper' ? ' · VO₂ max محاسبه شد' : ''));
+      saveLog: async () => {
+        const t = new Date();
+        const iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+        const note = [hr.trim() ? 'ضربان ' + hr.trim() : '', 'RPE ' + rpe].filter(Boolean).join(' · ');
+        this.setState({ saving: true });
+        try {
+          await remote.addTestResult(a.id, def.id, +en(val), iso, note);
+        } catch (e) {
+          this.setState({ saving: false });
+          return toast('ثبت نشد', faError(e), 'error');
+        }
+        this.setState({ log: false, saving: false });
+        toast('آزمون ثبت شد', def.name + ': ' + val + ' ' + (UN[def.unit] || def.unit) + ' · برای ' + first);
       },
     };
   }
@@ -185,9 +200,8 @@ export default class CoachEnduranceSpeed extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
-        sampleData
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
@@ -222,7 +236,7 @@ export default class CoachEnduranceSpeed extends Screen {
         }
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader title="استقامت و سرعت" subtitle={v.subtitle} back="تحلیل‌ها" backTo="coach:analytics">
+          <PageHeader title="استقامت و سرعت" subtitle={v.subtitle} back="تحلیل‌ها" backTo={v.backTo}>
             <Button variant="secondary" icon="plus" onClick={v.openLog}>
               ثبت آزمون
             </Button>
@@ -257,8 +271,8 @@ export default class CoachEnduranceSpeed extends Screen {
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
-            <ChartContainer title="زمان ۵ کیلومتر" summary={v.fiveSummary} footnote="به دقیقه اعشاری؛ ۲۴٫۵ = ۲۴:۳۰. عدد کمتر بهتر است.">
-              <LineChart labels={v.months} series={v.five} unit="min" height={v.n200} width={v.n560} target={v.fiveTarget} points />
+            <ChartContainer title={v.timedTitle} summary={v.fiveSummary} footnote="به دقیقه اعشاری؛ ۲۴٫۵ = ۲۴:۳۰. عدد کمتر بهتر است.">
+              <LineChart labels={v.months} series={v.five} unit="min" height={v.n200} width={v.n560} points />
             </ChartContainer>
             <ChartContainer
               title="ضربان قلب در جلسات"

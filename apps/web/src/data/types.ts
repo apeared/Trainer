@@ -162,8 +162,8 @@ export interface NewCoach {
   sendInvite: boolean;
 }
 
+/** The coach is the signed-in one (the server scopes it). */
 export interface NewAthlete {
-  coachId: ID;
   name: string;
   email?: string;
   phone?: string;
@@ -205,8 +205,10 @@ export interface Exercise {
   diff: Difficulty | (string & {});
   /** Coach's own uploaded video. */
   video: boolean;
-  /** Playable URL of the video (live mode). */
+  /** Playable URL of the video. */
   videoSrc?: string;
+  /** Cover image URL. */
+  imageSrc?: string;
   /** Video duration, `m:ss`. */
   dur?: string;
   /** Tracked metrics (labels). */

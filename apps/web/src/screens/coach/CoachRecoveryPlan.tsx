@@ -2,23 +2,48 @@
 import { Fragment } from 'react';
 import { Banner, Button, Card, PageHeader, Select, Sidebar, Slider, Switch, Table, Tag, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { NoAthletePage, pending } from '@/app/pending';
+import { api, faError, remote } from '@/data/api';
+import { useQuery } from '@/data/hooks';
+import { go, param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-export default class CoachRecoveryPlan extends Screen {
+/** UI key ↔ API check name, and the weekday codes (UI sa…fr ↔ API sat…fri). */
+const CHECK = { s: 'sleep', q: 'quality', e: 'energy', t: 'stress', o: 'soreness', f: 'fatigue' };
+const DAY = { sa: 'sat', su: 'sun', mo: 'mon', tu: 'tue', we: 'wed', th: 'thu', fr: 'fri' };
+const invert = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
+
+/** Data container: the athlete in `?id=` (or the first one), their recovery plan and last check-ins. */
+export default function CoachRecoveryPlanPage(props: { brand?: string }) {
+  const athletes = useQuery('athletes', () => api.athletes.list());
+  const id = param('id') || athletes.data?.find((a) => a.userId)?.id || '';
+  const plan = useQuery('recovery-plan:' + id, () => (id ? remote.recoveryPlan(id) : Promise.resolve(null)));
+  const recent = useQuery('recovery-analytics:' + id + ':30', () => (id ? remote.analytics(id, 'recovery', 30) : Promise.resolve(null)));
+  const wait = pending(athletes, plan, recent);
+  if (wait) return wait;
+  if (!id) return <NoAthletePage active="recovery" title="ریکاوری" />;
+  return <CoachRecoveryPlan key={id} {...props} athlete={athletes.data?.find((a) => a.id === id)} livePlan={plan.data} recent={recent.data} />;
+}
+
+function toState(p) {
+  const days = invert(DAY);
+  return {
+    sleep: p.sleepHours,
+    water: p.waterL,
+    stretch: p.stretchMin,
+    rest: (p.restDays || []).map((d) => days[d]).filter(Boolean),
+    note: p.note || '',
+    checks: Object.fromEntries(Object.keys(CHECK).map((k) => [k, (p.checks || []).includes(CHECK[k])])),
+    alertAt: String(p.sorenessAlert),
+  };
+}
+
+class CoachRecoveryPlan extends Screen {
   constructor(p) {
     super(p);
-    const plan = {
-      sleep: 8,
-      water: 2.5,
-      stretch: 15,
-      rest: ['fr'],
-      note: 'جمعه استراحت کامل است. ۲۰ دقیقه پیاده‌روی اشکالی ندارد.',
-      checks: { s: true, q: true, e: true, t: true, o: true, f: true },
-      alertAt: '8',
-    };
+    const plan = toState(p.livePlan);
     this.state = { plan, saved: plan, saving: false };
   }
   renderVals() {
@@ -27,6 +52,8 @@ export default class CoachRecoveryPlan extends Screen {
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
     const { plan, saved, saving } = this.state;
+    const who = this.props.athlete;
+    const first = who.name.split(' ')[0];
     const set = (patch) => this.setState({ plan: { ...plan, ...patch } });
     const DAYS = [
       ['sa', 'شنبه'],
@@ -45,36 +72,69 @@ export default class CoachRecoveryPlan extends Screen {
       ['o', 'کوفتگی (۱–۱۰)', 'کوفتگی'],
       ['f', 'خستگی (۱–۱۰)', 'خستگی'],
     ];
-    const DATA = [
-      { d: 'سه‌شنبه ۱ مهر', s: '۷٫۵ ساعت', q: '۷', e: '۸', t: '۳', o: '۴', f: '۳', ov: 4 },
-      { d: 'دوشنبه ۳۱ شهریور', s: '۶٫۵ ساعت', q: '۵', e: '۶', t: '۵', o: '۸', f: '۵', ov: 8 },
-      { d: 'یکشنبه ۳۰ شهریور', s: '۸٫۵ ساعت', q: '۸', e: '۸', t: '۲', o: '۸', f: '۲', ov: 8 },
-      { d: 'شنبه ۲۹ شهریور', s: '', q: '', e: '', t: '', o: '', f: '', ov: null },
-      { d: 'جمعه ۲۸ شهریور', s: '۷ ساعت', q: '۶', e: '۷', t: '۴', o: '۵', f: '۴', ov: 5 },
-    ];
+    // Last five days, newest first (empty = not checked in).
+    const rowsApi = [...this.props.recent.days].reverse().slice(0, 5);
+    const n = (v) => (v == null ? '' : fa(v));
+    const DATA = rowsApi.map((r) => ({
+      d: new Date(r.date + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' }),
+      s: r.sleepHours == null ? '' : fa(r.sleepHours) + ' ساعت',
+      q: n(r.sleepQuality),
+      e: n(r.energy),
+      t: n(r.stress),
+      o: n(r.soreness),
+      f: n(r.fatigue),
+      ov: r.soreness ?? null,
+      date: r.date,
+    }));
     const th = +plan.alertAt,
       on = plan.checks;
-    const hit = on.o && DATA[1].ov >= th && DATA[2].ov >= th;
+    const hit = on.o && DATA.length > 1 && DATA[0].ov >= th && DATA[1].ov >= th;
     const active = CH.filter((c) => on[c[0]]);
     const dirty = JSON.stringify(plan) !== JSON.stringify(saved);
+    const logged = this.props.recent.logged30d;
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
-      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: 'علی رستمی', to: 'coach:athlete' }, 'ریکاوری'],
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: who.name, to: 'coach:athlete?id=' + who.id }, 'ریکاوری'],
+      who,
+      whoTo: 'coach:athlete?id=' + who.id,
+      title: 'ریکاوری · ' + who.name,
       badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
       clean: !dirty,
       saving,
-      save: () => {
+      save: async () => {
         this.setState({ saving: true });
-        setTimeout(() => {
-          this.setState({ saving: false, saved: plan });
-          toast('برنامه ریکاوری ذخیره شد', 'چک‌این فردای علی با تنظیمات جدید است.');
-        }, 400);
+        try {
+          const savedPlan = await remote.saveRecoveryPlan(who.id, {
+            sleepHours: plan.sleep,
+            waterL: plan.water,
+            stretchMin: plan.stretch,
+            restDays: plan.rest.map((d) => DAY[d]),
+            note: plan.note,
+            checks: Object.keys(CHECK)
+              .filter((k) => plan.checks[k])
+              .map((k) => CHECK[k]),
+            sorenessAlert: +plan.alertAt,
+          });
+          const next = toState(savedPlan);
+          this.setState({ saving: false, plan: next, saved: next });
+          toast('برنامه ریکاوری ذخیره شد', 'چک‌این فردای ' + first + ' با تنظیمات جدید است.');
+        } catch (e) {
+          this.setState({ saving: false });
+          toast('ذخیره نشد', faError(e), 'error');
+        }
       },
       alert: hit,
-      alertTitle: 'علی دو روز پشت سر هم کوفتگی شدید گزارش کرده',
-      alertDesc: 'در چک‌این صبح ۳۰ و ۳۱ شهریور، به کوفتگی عضلاتش نمره ۸ از ۱۰ داده است. پیشنهاد: در جلسه پای هفته بعد تعداد ست‌ها را کمتر کنید تا بدنش ریکاوری شود.',
+      alertTitle: first + ' دو روز پشت سر هم کوفتگی شدید گزارش کرده',
+      alertDesc: hit
+        ? 'در چک‌این صبح ' +
+          DATA[1].d +
+          ' و ' +
+          DATA[0].d +
+          '، به کوفتگی عضلاتش نمره ' +
+          fa(Math.min(DATA[0].ov, DATA[1].ov)) +
+          ' یا بیشتر از ۱۰ داده است. پیشنهاد: در جلسه بعدی تعداد ست‌ها را کمتر کنید تا بدنش ریکاوری شود.'
+        : '',
       n0: 0,
       n1: 1,
       n2: 2,
@@ -97,6 +157,7 @@ export default class CoachRecoveryPlan extends Screen {
       restNote: plan.rest.length ? fa(plan.rest.length) + ' روز استراحت · ' + fa(7 - plan.rest.length) + ' روز تمرین در هفته' : 'هیچ روز استراحتی انتخاب نشده',
       note: plan.note,
       setNote: (v) => set({ note: v }),
+      checkIntro: 'انتخاب کنید ' + first + ' هر صبح چه چیزهایی را امتیاز دهد. همه موارد برای او اختیاری است؛ پاسخ‌های خالی «ثبت نشده» نمایش داده می‌شوند.',
       checks: CH.map(([k, label]) => ({ label, on: !!on[k], toggle: (v) => set({ checks: { ...on, [k]: v } }) })),
       alertAt: plan.alertAt,
       noSoreness: !on.o,
@@ -104,13 +165,14 @@ export default class CoachRecoveryPlan extends Screen {
       setAlertAt: (v) => set({ alertAt: v }),
       checkNote: active.length
         ? fa(active.length) + ' سؤال · حدود ' + fa(Math.max(1, Math.round(active.length * 0.25))) + ' دقیقه برای ورزشکار'
-        : 'چک‌این خاموش است؛ علی سؤالی دریافت نمی‌کند.',
-      toAnalytics: () => go('coach:recovery-analytics'),
+        : 'چک‌این خاموش است؛ ' + first + ' سؤالی دریافت نمی‌کند.',
+      recentSub: 'چک‌این ' + fa(logged) + ' روز از ۳۰ روز اخیر',
+      toAnalytics: () => go('coach:recovery-analytics?id=' + who.id),
       cols: [
         { key: 'd', label: 'تاریخ' },
         ...CH.filter((c) => on[c[0]] && c[0] !== 'q' && c[0] !== 'f').map((c) => ({ key: c[0], label: c[2], empty: c[0] === 's' ? 'ثبت نشده' : '—' })),
       ],
-      rows: DATA.map((r, i) => ({ id: String(i), ...r, s: r.s, highlight: on.o && r.ov != null && r.ov >= th })),
+      rows: DATA.map((r, i) => ({ id: String(i), ...r, highlight: on.o && r.ov != null && r.ov >= th })),
     };
   }
 
@@ -118,13 +180,12 @@ export default class CoachRecoveryPlan extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
-        sampleData
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="recovery" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="recovery" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader back="علی رستمی" backTo="coach:athlete" title="ریکاوری · علی رستمی" subtitle="اهداف برنامه و چک‌این روزانه‌ای که در اپ پر می‌کند" badges={v.badges}>
+          <PageHeader back={v.who.name} backTo={v.whoTo} title={v.title} subtitle="اهداف برنامه و چک‌این روزانه‌ای که در اپ پر می‌کند" badges={v.badges}>
             <Button variant="primary" icon="save" disabled={v.clean} loading={v.saving} onClick={v.save}>
               ذخیره برنامه
             </Button>
@@ -188,9 +249,7 @@ export default class CoachRecoveryPlan extends Screen {
               }}
             >
               <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>چک‌این روزانه</h3>
-              <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                انتخاب کنید علی هر صبح چه چیزهایی را امتیاز دهد. همه موارد برای او اختیاری است؛ پاسخ‌های خالی «ثبت نشده» نمایش داده می‌شوند.
-              </p>
+              <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{v.checkIntro}</p>
               {(v.checks || []).map((c: any, $index: number) => (
                 <Fragment key={$index}>
                   <Switch label={c?.label} checked={c?.on} onChange={c?.toggle} />
@@ -200,7 +259,7 @@ export default class CoachRecoveryPlan extends Screen {
               <Select label="هشدار به من وقتی کوفتگی" value={v.alertAt} options={v.alertOpts} onChange={v.setAlertAt} disabled={v.noSoreness} />
               <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.checkNote}</span>
             </div>
-            <Card title="آخرین چک‌این‌ها" subtitle="پایبندی ۸۰٪ · ۳۰ روز" actionLabel="تحلیل ریکاوری" onAction={v.toAnalytics} padding="none">
+            <Card title="آخرین چک‌این‌ها" subtitle={v.recentSub} actionLabel="تحلیل ریکاوری" onAction={v.toAnalytics} padding="none">
               <Table columns={v.cols} rows={v.rows} dense />
             </Card>
           </div>

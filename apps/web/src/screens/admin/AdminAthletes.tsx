@@ -3,11 +3,12 @@ import { Banner, Button, DataTable, Modal, PageHeader, SearchField, Select, Side
 import { PanelLayout } from '@/app/PanelLayout';
 import { ChangePasswordModal, type PasswordTarget } from '@/app/modals/ChangePasswordModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
-import { api, LIVE } from '@/data/api';
+import { api } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, Coach, Program } from '@/data/types';
 import { faDigits, faLastActive, yearsSince } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -68,7 +69,7 @@ class AdminAthletes extends Screen {
     const pg = Math.min(page, pages - 1);
     const rows: Row[] = matched.slice(pg * PAGE, pg * PAGE + PAGE).map((a) => {
       const email = a.email || '';
-      const noAccount = LIVE && !a.userId;
+      const noAccount = !a.userId;
       const actions: MenuItem[] = [
         ...(noAccount
           ? [{ label: 'لینک دعوت', icon: 'link', onClick: () => this.setState({ link: { kind: 'invite', inviteKind: 'athlete', id: a.id, name: a.name, email } }) }]
@@ -122,7 +123,14 @@ class AdminAthletes extends Screen {
       setCoach: (v: string) => this.setState({ coach: v, page: 0 }),
       setStatus: (v: string) => this.setState({ status: v, page: 0 }),
       onSel: (ids: string[]) => this.setState({ sel: ids }),
-      exportCsv: () => toast('خروجی آماده شد', 'فایل CSV فهرست ورزشکاران دانلود شد.'),
+      exportCsv: () => {
+        downloadCsv(
+          'athletes.csv',
+          ['name', 'email', 'phone', 'coach', 'program', 'status', 'last_active'],
+          matched.map((a) => [a.name, a.email || '', a.phone || '', coachName(a.coachId), a.programName || '', a.status, a.lastActiveAt || '']),
+        );
+        toast('خروجی آماده شد', faDigits(matched.length) + ' ورزشکار');
+      },
       onBulk: (a: BulkAction, ids: string[]) => {
         if (a.label === 'انتقال به مربی دیگر') return this.setState({ transfer: ids, transferTo: null });
         const st = a.label === 'غیرفعال‌سازی' ? 'inactive' : 'active';

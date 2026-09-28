@@ -5,10 +5,11 @@ import { AppearanceSettings } from '@/app/AppearanceSettings';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { TwoFactorPanel } from '@/app/TwoFactorPanel';
-import { faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { go, navigate, param } from '@/lib/nav';
-import { faLastSeen } from '@/lib/format';
+import { faDate, faLastSeen } from '@/lib/format';
 import { logout, panelUser, refreshUser, useSessionUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -16,12 +17,13 @@ const faS = (v) => String(v ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[
 const enS = (v) => String(v ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 const FREQ_OF = { weekly: 'w1', monthly: 'm1' };
 
-/** Data container: the coach's profile, preferences, tests and documents (live mode). */
+/** Data container: the coach's profile, preferences, tests and documents. */
 export default function CoachSettingsPage(props: { brand?: string }) {
-  const profile = useLiveQuery('coach-profile', remote.coachProfile);
-  const docs = useLiveQuery('coach-docs', remote.documents);
+  const profile = useQuery('coach-profile', remote.coachProfile);
+  const docs = useQuery('coach-docs', remote.documents);
   const me = useSessionUser();
-  if (LIVE && (!profile.data || !docs.data)) return null;
+  const wait = pending(profile, docs);
+  if (wait) return wait;
   return <CoachSettings {...props} profile={profile.data} docs={docs.data} me={me} />;
 }
 
@@ -51,47 +53,13 @@ function liveSettings(profile, docs, me, base) {
 class CoachSettings extends Screen {
   constructor(p) {
     super(p);
-    const load = (k, d) => {
-      try {
-        return JSON.parse(localStorage.getItem(k) || 'null') || d;
-      } catch (e) {
-        return d;
-      }
-    };
-    const base = [
-      { id: 'b100', name: 'دوی ۱۰۰ متر', cat: 'spd', unit: 's', dir: 'down' },
-      { id: 'b5k', name: 'دوی ۵ کیلومتر', cat: 'end', unit: 'min', dir: 'down' },
-      { id: 'bcoop', name: 'کوپر ۱۲ دقیقه', cat: 'end', unit: 'm', dir: 'up' },
-      { id: 'bvj', name: 'پرش عمودی', cat: 'pow', unit: 'cm', dir: 'up' },
-      { id: 'bsr', name: 'نشستن و رسیدن', cat: 'mob', unit: 'cm', dir: 'up' },
-      { id: 'btt', name: 'تی‌تست چابکی', cat: 'agi', unit: 's', dir: 'down' },
-    ];
-    const s = {
-      p: {
-        name: 'علی احمدی',
-        phone: '۰۹۱۲ ۵۵۵ ۰۱۴۲',
-        bio: 'مربی قدرتی و هایپرتروفی. ۹ سال سابقه مربیگری؛ دارای مدرک ISSA.',
-        wUnit: 'kg',
-        lUnit: 'cm',
-        date: 'j',
-        years: '۹',
-        city: 'تهران',
-        specs: ['hyp', 'str'],
-        insta: '',
-        site: '',
-        showPublic: true,
-        photo: null,
-        resume: null,
-        certs: [
-          { name: 'ISSA Certified Personal Trainer.pdf', ext: 'PDF', size: 842000 },
-          { name: 'مربیگری درجه ۲ فدراسیون بدنسازی.jpg', ext: 'JPG', size: 1260000 },
-        ],
-      },
+    // Defaults for preferences the coach hasn't saved yet.
+    const defaults = {
+      p: { wUnit: 'kg', lUnit: 'cm', date: 'j', years: '', city: '', specs: [], insta: '', site: '', showPublic: true },
       n: { miss: true, pr: true, sore: true, nut: false, daily: true },
-      tests: load('bl-tests', base),
-      m: load('bl-measure-default', { freq: 'w1', n: 6, day: 'fr', remind: 'morning', req: ['w', 'f', 'wa'], applyAll: false }),
+      m: { freq: 'w1', n: 6, day: 'fr', remind: 'morning', req: ['w', 'f', 'wa'], applyAll: false },
     };
-    const init = p.profile ? liveSettings(p.profile, p.docs || [], p.me, s) : s;
+    const init = liveSettings(p.profile, p.docs, p.me, defaults);
     this.state = { tab: param('tab') || 'profile', s: init, saved: init, saving: false, draft: null };
   }
 
@@ -157,7 +125,7 @@ class CoachSettings extends Screen {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         if (f.size > 5 * 1048576) return toast('عکس بزرگ است', 'حداکثر ۵ مگابایت.', 'error');
-        if (LIVE) {
+        {
           const fd = new FormData();
           fd.append('photo', f);
           e.target.value = '';
@@ -170,12 +138,15 @@ class CoachSettings extends Screen {
             })
             .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
         }
-        const r = new FileReader();
-        r.onload = () => set('p', { photo: r.result });
-        r.readAsDataURL(f);
-        e.target.value = '';
       },
-      removePhoto: () => set('p', { photo: null }),
+      removePhoto: () =>
+        void remote
+          .updateMe({ removePhoto: true })
+          .then(() => {
+            this.setState((st) => ({ s: { ...st.s, p: { ...st.s.p, photo: null } }, saved: { ...st.saved, p: { ...st.saved.p, photo: null } } }));
+            void refreshUser();
+          })
+          .catch((err) => toast('حذف نشد', faError(err), 'error')),
       setYears: (v) => set('p', { years: v }),
       setCity: (v) => set('p', { city: v }),
       setInsta: (v) => set('p', { insta: v }),
@@ -192,14 +163,14 @@ class CoachSettings extends Screen {
         meta: fsz(c.size) + ' · ' + (c.isNew ? 'امروز بارگذاری شد' : 'تأیید شده'),
         url: c.url,
         remove: () => {
-          if (LIVE && c.id) void remote.deleteDocument(c.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
+          if (c.id) void remote.deleteDocument(c.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
           set('p', { certs: certs.filter((_, j) => j !== i) });
         },
       })),
       pickCert: (e) => {
         const fs = [...(e.target.files || [])];
         if (!fs.length) return;
-        if (LIVE) {
+        {
           e.target.value = '';
           return void Promise.all(fs.map((f) => remote.uploadDocument('certificate', f as File)))
             .then((docs) => {
@@ -209,9 +180,6 @@ class CoachSettings extends Screen {
             })
             .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
         }
-        set('p', { certs: [...certs, ...fs.map((f) => ({ name: f.name, ext: extOf(f.name), size: f.size, isNew: true }))] });
-        toast(fa(fs.length) + ' مدرک اضافه شد');
-        e.target.value = '';
       },
       hasResume: !!P.resume,
       noResume: !P.resume,
@@ -220,7 +188,7 @@ class CoachSettings extends Screen {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         if (f.size > 10 * 1048576) return toast('فایل بزرگ است', 'حداکثر ۱۰ مگابایت.', 'error');
-        if (LIVE) {
+        {
           e.target.value = '';
           return void remote
             .uploadDocument('resume', f)
@@ -231,39 +199,27 @@ class CoachSettings extends Screen {
             })
             .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
         }
-        set('p', { resume: { name: f.name, size: f.size } });
-        e.target.value = '';
       },
       removeResume: () => {
-        if (LIVE && P.resume?.id) void remote.deleteDocument(P.resume.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
+        if (P.resume?.id) void remote.deleteDocument(P.resume.id).catch((err) => toast('حذف نشد', faError(err), 'error'));
         set('p', { resume: null });
       },
       user: panelUser({ name: s.p.name || 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: ['تنظیمات'],
+      email: this.props.me?.email || '',
       badges: dirty ? [{ label: 'ذخیره‌نشده', tone: 'warning', icon: 'edit' }] : [],
       clean: !dirty,
       saving,
       save: async () => {
         this.setState({ saving: true });
-        if (LIVE) {
-          try {
-            await this.saveLive();
-          } catch (e) {
-            this.setState({ saving: false });
-            return toast('ذخیره نشد', faError(e), 'error');
-          }
-          this.setState({ saving: false, saved: s });
-          return toast('تنظیمات ذخیره شد');
-        }
         try {
-          localStorage.setItem('bl-tests', JSON.stringify(s.tests));
-          localStorage.setItem('bl-measure-default', JSON.stringify(s.m));
-        } catch (e) {}
-        setTimeout(() => {
-          this.setState({ saving: false, saved: s });
-          toast('تنظیمات ذخیره شد');
-        }, 400);
+          await this.saveLive();
+        } catch (e) {
+          this.setState({ saving: false });
+          return toast('ذخیره نشد', faError(e), 'error');
+        }
+        this.setState({ saving: false, saved: s });
+        toast('تنظیمات ذخیره شد');
       },
       tab,
       setTab: (v) => this.setState({ tab: v }),
@@ -291,8 +247,8 @@ class CoachSettings extends Screen {
       setBio: (v) => set('p', { bio: v }),
       langs: [{ value: 'fa', label: 'فارسی' }],
       brandItems: [
-        { label: 'رنگ اصلی', value: '\u2066' + (this.props.profile?.branding.primary || '#FF9A1F') + '\u2069' },
-        { label: 'نام اپ', value: this.props.profile?.branding.appName || 'Ali Fitness' },
+        { label: 'رنگ اصلی', value: '\u2066' + this.props.profile.branding.primary + '\u2069' },
+        { label: 'نام اپ', value: this.props.profile.branding.appName },
       ],
       notifs: [
         ['miss', 'تمرین از دست رفته', 'وقتی ورزشکار جلسه برنامه‌ریزی‌شده را انجام ندهد'],
@@ -312,8 +268,8 @@ class CoachSettings extends Screen {
       setWUnit: (v) => set('p', { wUnit: v }),
       setLUnit: (v) => set('p', { lUnit: v }),
       dateOpts: [
-        { value: 'j', label: 'شمسی · ۱ مهر ۱۴۰۵' },
-        { value: 'g', label: 'میلادی · 23 Sep 2026' },
+        { value: 'j', label: 'شمسی · ' + faDate(new Date()) },
+        { value: 'g', label: 'میلادی · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) },
       ],
       setDate: (v) => set('p', { date: v }),
       tests: s.tests.map((t, i) => ({
@@ -321,8 +277,8 @@ class CoachSettings extends Screen {
         cat: CAT[t.cat] || '—',
         unit: UNIT[t.unit] || t.unit,
         dir: t.dir === 'down' ? 'کمتر' : 'بیشتر',
-        custom: LIVE || !t.id.startsWith('b'),
-        src: !LIVE && t.id.startsWith('b') ? 'پیش‌فرض' : 'تعریف‌شده توسط شما',
+        custom: true,
+        src: 'تعریف‌شده توسط شما',
         edit: () => this.setState({ draft: { ...t, i } }),
         remove: () => {
           set(
@@ -377,7 +333,7 @@ class CoachSettings extends Screen {
         on: m.req.includes(k),
         toggle: () => set('m', { req: m.req.includes(k) ? m.req.filter((x) => x !== k) : [...m.req, k] }),
       })),
-      applyDesc: 'زمان‌بندی ۲۴ ورزشکار فعلی هم جایگزین می‌شود، مگر آن‌هایی که جداگانه تنظیم کرده‌اید.',
+      applyDesc: 'زمان‌بندی ورزشکاران فعلی هم جایگزین می‌شود، مگر آن‌هایی که جداگانه تنظیم کرده‌اید.',
       setApplyAll: (v) => set('m', { applyAll: v }),
       measureSummary:
         'ورزشکاران جدید ' +
@@ -388,18 +344,13 @@ class CoachSettings extends Screen {
         fa(m.req.length) +
         ' شاخص اجباری را در اپ ثبت می‌کنند' +
         (m.remind === 'off' ? ' و یادآوری نمی‌گیرند.' : ' و ' + { eve: 'شب قبل', morning: 'صبح همان روز', both: 'شب قبل و صبح همان روز' }[m.remind] + ' یادآوری می‌گیرند.'),
-      secItems: LIVE
-        ? [
-            { label: 'ایمیل', value: this.props.me?.email || '—' },
-            { label: 'آخرین ورود', value: this.props.me?.lastLogin ? faLastSeen(this.props.me.lastLogin) : '—' },
-          ]
-        : [
-            { label: 'آخرین ورود', value: 'امروز ۰۷:۴۲ · تهران' },
-            { label: 'ورود دومرحله‌ای', value: 'فعال · پیامک' },
-          ],
-      changePw: () => (LIVE ? navigate('/account') : toast('لینک تغییر رمز ارسال شد', 'به ali@alifitness.app')),
+      secItems: [
+        { label: 'ایمیل', value: this.props.me?.email || '—' },
+        { label: 'آخرین ورود', value: this.props.me?.lastLogin ? faLastSeen(this.props.me.lastLogin) : '—' },
+      ],
+      changePw: () => navigate('/account'),
       signOut: async () => {
-        if (LIVE) await logout();
+        await logout();
         go('coach:login');
       },
     };
@@ -410,7 +361,7 @@ class CoachSettings extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="settings" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="settings" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
@@ -539,7 +490,7 @@ class CoachSettings extends Screen {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                     <TextField label="نام و نام خانوادگی" value={v.p?.name} placeholder="مثلاً علی احمدی" onChange={v.setName} />
-                    <TextField label="ایمیل" value="ali@alifitness.app" readOnly hint="برای تغییر ایمیل ورود با مدیر پلتفرم تماس بگیرید." />
+                    <TextField label="ایمیل" value={v.email} readOnly hint="برای تغییر ایمیل ورود با مدیر پلتفرم تماس بگیرید." />
                     <TextField label="تلفن" value={v.p?.phone} placeholder="۰۹۱۲ ۰۰۰ ۰۰۰۰" onChange={v.setPhone} />
                     <Select label="زبان" value="fa" options={v.langs} />
                   </div>
@@ -1004,7 +955,7 @@ class CoachSettings extends Screen {
               >
                 <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>امنیت</h3>
                 <DescriptionList columns={v.n1} items={v.secItems} />
-                {LIVE ? <TwoFactorPanel /> : null}
+                <TwoFactorPanel />
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <Button variant="secondary" icon="key" onClick={v.changePw}>
                     تغییر رمز عبور

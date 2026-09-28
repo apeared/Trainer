@@ -18,6 +18,8 @@ class ExerciseSerializer(serializers.ModelSerializer):
     metrics = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
     cues = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     remove_video = serializers.BooleanField(write_only=True, required=False)
+    image_src = serializers.SerializerMethodField()
+    remove_image = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = Exercise
@@ -40,21 +42,34 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "description",
             "cues",
             "remove_video",
+            "image",
+            "image_src",
+            "remove_image",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]
-        extra_kwargs = {"video": {"write_only": True, "required": False}}
+        extra_kwargs = {"video": {"write_only": True, "required": False}, "image": {"write_only": True, "required": False}}
 
     def update(self, ex, validated):
         if validated.pop("remove_video", False):
             if ex.video:
                 ex.video.delete(save=False)
             ex.video, ex.video_url, ex.duration = "", "", ""
+        if validated.pop("remove_image", False) and ex.image:
+            ex.image.delete(save=False)
+            ex.image = ""
         return super().update(ex, validated)
 
     def create(self, validated):
         validated.pop("remove_video", None)
+        validated.pop("remove_image", None)
         return super().create(validated)
+
+    def get_image_src(self, ex) -> str | None:
+        if not ex.image:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(ex.image.url) if request else ex.image.url
 
     def get_has_video(self, ex) -> bool:
         return bool(ex.video or ex.video_url)
@@ -194,7 +209,7 @@ class AssignSerializer(serializers.Serializer):
 
 
 class LoggedSetSerializer(serializers.ModelSerializer):
-    exercise_id = serializers.IntegerField(source="exercise.pk", read_only=True)
+    exercise_id = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = LoggedSet

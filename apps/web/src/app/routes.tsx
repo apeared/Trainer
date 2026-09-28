@@ -5,7 +5,6 @@ type Page = LazyExoticComponent<ComponentType>;
 
 /** Route key → screen. Screens are code-split; each one is a port of a design file (A01–C33). */
 export const SCREENS: Partial<Record<RouteKey, Page>> = {
-  index: lazy(() => import('@/screens/ScreenIndex')),
   login: lazy(() => import('@/screens/admin/AdminLogin')),
   'admin:dashboard': lazy(() => import('@/screens/admin/AdminDashboard')),
   'admin:coaches': lazy(() => import('@/screens/admin/AdminCoaches')),

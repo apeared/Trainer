@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -16,7 +17,7 @@ from accounts.serializers import LinkRequestSerializer, LinkSerializer
 from core.models import audit
 from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_can, is_admin, is_coach
 
-from . import stats
+from . import analytics, stats
 from .models import AccountStatus, Athlete, Coach, CoachDocument, HealthProfile, TestDefinition
 from .overview import athlete_overview, athlete_progress
 from .serializers import (
@@ -176,6 +177,26 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             coach.status = AccountStatus.INVITED
             coach.save(update_fields=["status"])
         return Response(LinkSerializer(link).data)
+
+
+class RenewalRequestView(APIView):
+    """C10 «درخواست تمدید»: emails the super admins and shows up in their notifications (once a day)."""
+
+    permission_classes = [IsCoach]
+
+    @extend_schema(request=None, responses={202: None})
+    def post(self, request):
+        from accounts import emails
+        from accounts.models import User
+        from core.models import AuditEvent
+
+        coach = request.user.coach
+        since = timezone.now() - timedelta(days=1)
+        if not AuditEvent.objects.filter(action="coach.renewal_request", target_type="coach", target_id=str(coach.pk), at__gte=since).exists():
+            audit(request.user, "coach.renewal_request", coach, days_left=coach.days_left)
+            for admin in User.objects.filter(role="admin", admin_role="super", is_active=True):
+                emails.send_renewal_request(admin.email, request.user.name, coach.app_name, coach.days_left)
+        return Response(status=status.HTTP_202_ACCEPTED)
 
 
 class CoachProfileView(APIView):
@@ -409,6 +430,28 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         self.coach_only()
         return Response(athlete_overview(self.get_object()))
 
+    @extend_schema(
+        parameters=[OpenApiParameter("section", str, enum=list(analytics.SECTIONS)), OpenApiParameter("days", int)],
+        responses={200: dict},
+    )
+    @action(detail=True, methods=["get"])
+    def analytics(self, request, pk=None):
+        """C26–C30 analytics for one athlete (coach only). `days` applies to overview (7–365) and recovery (7–60)."""
+        self.coach_only()
+        section = request.query_params.get("section", "overview")
+        if section not in analytics.SECTIONS:
+            raise ValidationError({"section": "Unknown section."})
+        a = self.get_object()
+        try:
+            days = int(request.query_params.get("days", 0))
+        except ValueError:
+            days = 0
+        if section == "overview":
+            return Response(analytics.overview(a, min(365, max(7, days or 180))))
+        if section == "recovery":
+            return Response(analytics.recovery(a, min(60, max(7, days or 14))))
+        return Response(analytics.SECTIONS[section](a))
+
     @extend_schema(methods=["GET"], responses=NoteSerializer(many=True))
     @extend_schema(methods=["POST"], request=NoteSerializer, responses=NoteSerializer)
     @action(detail=True, methods=["get", "post"])
@@ -443,7 +486,7 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 
 class MyAthleteSerializer(AthleteSerializer):
     class Meta(AthleteSerializer.Meta):
-        read_only_fields = [*AthleteSerializer.Meta.read_only_fields, "email"]
+        read_only_fields = [*AthleteSerializer.Meta.read_only_fields, "email", "goal_weight_kg", "measure_schedule"]
 
 
 class MyAthleteView(APIView):
@@ -627,5 +670,8 @@ class AdminStatsView(APIView):
                 "expiring": [
                     {"id": c.pk, "name": c.user.name, "app_name": c.app_name, "expires_at": c.expires_at, "days_left": c.days_left} for c in expiring[:20]
                 ],
+                # Coaches per sport module (A02 › ماژول‌های ورزشی).
+                "sports": dict(active.values_list("sport").annotate(n=Count("id"))),
+                "platform": {"version": settings.PLATFORM_VERSION, "region": settings.PLATFORM_REGION, "support_email": settings.SUPPORT_EMAIL},
             }
         )

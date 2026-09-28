@@ -178,6 +178,7 @@ SPECTACULAR_SETTINGS = {
         "InviteKindEnum": "accounts.models.Invite.Kind",
         "StatusChangeEnum": [("active", "active"), ("inactive", "inactive"), ("paused", "paused")],
         "ReminderDaysEnum": [(1, "1"), (2, "2"), (3, "3"), (7, "7")],
+        "WeekdayEnum": "training.models.WEEKDAYS",
     },
 }
 
@@ -186,6 +187,10 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,h
 # --- Links & email ---
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Baseline <no-reply@baseline.app>")
+# Shown on the admin dashboard (A02 › پلتفرم).
+PLATFORM_VERSION = env("PLATFORM_VERSION", "Baseline 2.4.0")
+PLATFORM_REGION = env("PLATFORM_REGION", "اروپا (فرانکفورت)")
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", "support@baseline.app")
 if env("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = env("EMAIL_HOST")

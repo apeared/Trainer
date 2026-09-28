@@ -37,6 +37,15 @@ def send_new_password(email: str, name: str, password: str, force_change: bool) 
     _send(email, "رمز عبور شما تغییر کرد", f"سلام {name}،\n\nرمز عبور جدید شما:\n\n{password}\n{tail}")
 
 
+def send_renewal_request(email: str, coach_name: str, app_name: str, days_left: int | None) -> None:
+    left = f" ({days_left} روز مانده)" if days_left is not None else ""
+    _send(
+        email,
+        f"درخواست تمدید · {app_name}",
+        f"{coach_name} ({app_name}) درخواست تمدید اعتبار حساب را ثبت کرد{left}.\nاز پنل مدیریت › مربیان می‌توانید حساب را تمدید کنید.",
+    )
+
+
 def send_expiry_reminder(email: str, name: str, days_left: int) -> None:
     _send(
         email,

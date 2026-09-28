@@ -5,7 +5,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from coaching.models import Athlete, Coach
-from core.uploads import validate_video, video_upload_to
+from core.uploads import image_upload_to, validate_photo, validate_video, video_upload_to
 
 WEEKDAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
 """Saturday-first Persian week; Friday is a valid training day."""
@@ -35,6 +35,7 @@ class Exercise(models.Model):
     difficulty = models.CharField(max_length=15, choices=Difficulty.choices, default=Difficulty.INTERMEDIATE)
     video = models.FileField(upload_to=video_upload_to, blank=True, validators=[validate_video])
     video_url = models.URLField(blank=True)
+    image = models.FileField(upload_to=image_upload_to, blank=True, validators=[validate_photo], help_text="Cover image (C15).")
     duration = models.CharField(max_length=8, blank=True, help_text="Video length, m:ss.")
     metrics = models.JSONField(default=list, blank=True)
     sport = models.CharField(max_length=40, blank=True)

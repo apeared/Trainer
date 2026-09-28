@@ -3,31 +3,32 @@ import { Fragment } from 'react';
 import { Badge, Button, Card, Checkbox, DataTable, Icon, Modal, PageHeader, Select, Sidebar, Switch, Tabs, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { ShareLinkModal } from '@/app/modals/ShareLinkModal';
-import { api, faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery, useQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { useQuery } from '@/data/hooks';
 import type { Admin } from '@/data/types';
 import { daysUntil, faDigits, faLastSeen } from '@/lib/format';
 import { toast } from '@/lib/toast';
-import { panelUser } from '@/data/session';
+import { currentUser, panelUser } from '@/data/session';
+import { pending } from '@/app/pending';
 import { Screen } from '../Screen';
 
-/** The signed-in admin (mock session). TODO(backend): read from the auth session. */
-const ME = 'ad1';
+const isMe = (a: { id: string }) => a.id === String(currentUser()?.id);
 
 function lastActivity(a: Admin): string {
   if (a.pending) {
     const d = a.invitedAt ? -daysUntil(a.invitedAt) : 0;
     return d <= 0 ? 'همین حالا دعوت شد' : faDigits(d) + ' روز پیش دعوت شد';
   }
-  if (a.id === ME) return 'اکنون';
+  if (isMe(a)) return 'اکنون';
   return faLastSeen(a.lastLoginAt, new Date(), false);
 }
 
-/** Data container: admin users, and (live) the saved permission matrix and security policy. */
+/** Data container: admin users, the saved permission matrix and the security policy. */
 export default function AdminAccessPage(props: { brand?: string }) {
   const admins = useQuery('admins', api.admins.list);
-  const settings = useLiveQuery('platform-settings', remote.platformSettings);
-  if (LIVE && !settings.data) return null;
+  const settings = useQuery('platform-settings', remote.platformSettings);
+  const wait = pending(admins, settings);
+  if (wait) return wait;
   return <AdminAccess {...props} admins={admins.data} settings={settings.data} />;
 }
 
@@ -38,7 +39,7 @@ const MONTH_DAYS = { '12': 365, '24': 730, '36': 1095 };
 class AdminAccess extends Screen {
   constructor(p) {
     super(p);
-    const base = p.settings ? toBits(p.settings.permissions) : { cm: [1, 0], br: [1, 1], ath: [1, 1], rep: [1, 1], audit: [1, 0], adm: [1, 0] };
+    const base = toBits(p.settings.permissions);
     this.state = {
       tab: 'roles',
       perm: base,
@@ -53,12 +54,10 @@ class AdminAccess extends Screen {
   }
 
   async saveSecurity(data: Record<string, unknown>, msg: string) {
-    if (LIVE) {
-      try {
-        await remote.savePlatformSettings(data);
-      } catch (e) {
-        return toast('ذخیره نشد', faError(e), 'error');
-      }
+    try {
+      await remote.savePlatformSettings(data);
+    } catch (e) {
+      return toast('ذخیره نشد', faError(e), 'error');
     }
     toast(msg);
   }
@@ -66,7 +65,7 @@ class AdminAccess extends Screen {
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { tab, perm, saved, invite, invEmail, invName, invRole, tried } = this.state;
-    const admins = ((this.props.admins as Admin[]) || []).map((a) => ({
+    const admins = (this.props.admins as Admin[]).map((a) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -140,15 +139,13 @@ class AdminAccess extends Screen {
       dirty,
       resetPerm: () => this.setState({ perm: saved }),
       savePerm: async () => {
-        if (LIVE) {
-          try {
-            await remote.savePlatformSettings({ permissions: toBools(perm) });
-          } catch (e) {
-            return toast('ذخیره نشد', faError(e), 'error');
-          }
+        try {
+          await remote.savePlatformSettings({ permissions: toBools(perm) });
+        } catch (e) {
+          return toast('ذخیره نشد', faError(e), 'error');
         }
         this.setState({ saved: perm });
-        T('مجوزها ذخیره شد', LIVE ? 'از همین حالا اعمال می‌شود.' : 'تغییرات از ورود بعدی مدیران اعمال می‌شود.');
+        T('مجوزها ذخیره شد', 'از همین حالا اعمال می‌شود.');
       },
       usersSub: fa(admins.filter((a) => !a.pending).length) + ' فعال · ' + fa(admins.filter((a) => a.pending).length) + ' دعوت در انتظار',
       adminCols: [
@@ -159,13 +156,17 @@ class AdminAccess extends Screen {
         { key: 'x', label: '', type: 'actions', width: 48 },
       ],
       admins: admins.map((a) => {
-        const me = a.id === ME;
+        const me = isMe(a);
         const acts = [];
         if (!me)
           acts.push({
             label: a.role === 'sa' ? 'تغییر به مدیر پشتیبانی' : 'تغییر به مدیر ارشد',
             icon: 'key',
-            onClick: () => api.admins.setRole(a.id, a.role === 'sa' ? 'support' : 'super').then(() => T('نقش تغییر کرد', a.name || a.email)),
+            onClick: () =>
+              api.admins.setRole(a.id, a.role === 'sa' ? 'support' : 'super').then(
+                () => T('نقش تغییر کرد', a.name || a.email),
+                (e) => toast('انجام نشد', faError(e), 'error'),
+              ),
           });
         if (a.pending)
           acts.push({
@@ -173,14 +174,27 @@ class AdminAccess extends Screen {
             icon: 'link',
             onClick: () => this.setState({ link: { kind: 'invite', id: a.id, name: a.name || a.email, email: a.email, inviteKind: 'admin' } }),
           });
-        else acts.push({ label: 'بازنشانی تأیید دومرحله‌ای', icon: 'shield', onClick: () => T('بازنشانی ارسال شد', a.email) });
+        else if (a.mfa && !me)
+          acts.push({
+            label: 'بازنشانی تأیید دومرحله‌ای',
+            icon: 'shield',
+            onClick: () =>
+              remote.resetTwoFactor(a.id).then(
+                () => T('تأیید دومرحله‌ای بازنشانی شد', a.email + ' در ورود بعدی دوباره آن را راه‌اندازی می‌کند.'),
+                (e) => toast('انجام نشد', faError(e), 'error'),
+              ),
+          });
         if (!me) {
           acts.push({ divider: true });
           acts.push({
             label: a.pending ? 'لغو دعوت' : 'حذف دسترسی',
             icon: 'trash',
             destructive: true,
-            onClick: () => api.admins.remove(a.id).then(() => T(a.pending ? 'دعوت لغو شد' : 'دسترسی حذف شد', a.email)),
+            onClick: () =>
+              api.admins.remove(a.id).then(
+                () => T(a.pending ? 'دعوت لغو شد' : 'دسترسی حذف شد', a.email),
+                (e) => toast('انجام نشد', faError(e), 'error'),
+              ),
           });
         }
         return {
@@ -211,24 +225,25 @@ class AdminAccess extends Screen {
       sendInvite: () => {
         if (!emailOk || dup) return;
         const e = invEmail.trim();
-        api.admins.invite({ name: invName.trim(), email: e, role: invRole === 'sa' ? 'super' : 'support' }).then(() => {
-          this.setState({ invite: false, tab: 'users' });
-          T('دعوت‌نامه ارسال شد', 'لینک دعوت به ' + e + ' فرستاده شد.');
-        });
+        api.admins.invite({ name: invName.trim(), email: e, role: invRole === 'sa' ? 'super' : 'support' }).then(
+          () => {
+            this.setState({ invite: false, tab: 'users' });
+            T('دعوت‌نامه ارسال شد', 'لینک دعوت به ' + e + ' فرستاده شد.');
+          },
+          (err) => toast('دعوت ارسال نشد', faError(err), 'error'),
+        );
       },
       sw1: (v) => this.saveSecurity({ requireAdmin2fa: v }, v ? 'تأیید دومرحله‌ای برای مدیران الزامی شد' : 'الزام تأیید دومرحله‌ای مدیران برداشته شد'),
       sw2: (v) => this.saveSecurity({ requireCoach2fa: v }, v ? 'تأیید دومرحله‌ای برای مربیان الزامی شد' : 'الزام تأیید دومرحله‌ای مربیان برداشته شد'),
       saved: () => T('تنظیمات ذخیره شد'),
       setTimeoutH: (h) => this.saveSecurity({ sessionTimeoutMinutes: Number(h) * 60 }, 'تنظیمات ذخیره شد'),
       setRetention: (m) => this.saveSecurity({ auditRetentionDays: MONTH_DAYS[m] ?? 730 }, 'تنظیمات ذخیره شد'),
-      sec: this.props.settings
-        ? {
-            admin2fa: this.props.settings.requireAdmin2fa,
-            coach2fa: this.props.settings.requireCoach2fa,
-            timeout: String(Math.round(this.props.settings.sessionTimeoutMinutes / 60)),
-            retention: String(Object.entries(MONTH_DAYS).find(([, d]) => d === this.props.settings.auditRetentionDays)?.[0] ?? '24'),
-          }
-        : { admin2fa: true, coach2fa: true, timeout: '8', retention: '24' },
+      sec: {
+        admin2fa: this.props.settings.requireAdmin2fa,
+        coach2fa: this.props.settings.requireCoach2fa,
+        timeout: String(Math.round(this.props.settings.sessionTimeoutMinutes / 60)),
+        retention: String(Object.entries(MONTH_DAYS).find(([, d]) => d === this.props.settings.auditRetentionDays)?.[0] ?? '24'),
+      },
       timeout: [
         { value: '1', label: '۱ ساعت' },
         { value: '4', label: '۴ ساعت' },
@@ -394,11 +409,9 @@ class AdminAccess extends Screen {
                     <Switch onChange={v.sw2} label="الزام تأیید دومرحله‌ای برای مربیان" description="توصیه می‌شود. مربیان اطلاعات سلامت را می‌بینند." checked={v.sec.coach2fa} />
                     <Select onChange={v.setTimeoutH} label="پایان نشست مدیر" value={v.sec.timeout} options={v.timeout} />
                     <Select onChange={v.setRetention} label="مدت نگهداری گزارش رویدادها" value={v.sec.retention} options={v.retention} />
-                    {LIVE ? (
-                      <Button variant="secondary" icon="shield" to="account">
-                        امنیت حساب من (ورود دومرحله‌ای، رمز)
-                      </Button>
-                    ) : null}
+                    <Button variant="secondary" icon="shield" to="account">
+                      امنیت حساب من (ورود دومرحله‌ای، رمز)
+                    </Button>
                   </div>
                 </Card>
               </div>

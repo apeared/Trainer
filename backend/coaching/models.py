@@ -166,6 +166,10 @@ class Athlete(models.Model):
     # Current assigned program (an athlete copy) and when week 1 started.
     program = models.ForeignKey("training.Program", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     program_start = models.DateField(null=True, blank=True)
+    # Body composition (C29): target weight, and the measurement schedule when it differs from the coach's
+    # default (`coach.preferences["m"]`): {freq: w1|w2|w3|m1|custom, n, day: sa…fr, remind, req: [metric keys]}.
+    goal_weight_kg = models.FloatField(null=True, blank=True)
+    measure_schedule = models.JSONField(null=True, blank=True)
     last_active_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

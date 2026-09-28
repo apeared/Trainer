@@ -1,9 +1,9 @@
 // Ported from design handoff: project/C09 Coach Login.dc.html
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
-import { api, LIVE } from '@/data/api';
+import { api } from '@/data/api';
 import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
-import { go, href, navigate } from '@/lib/nav';
+import { href, navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -82,7 +82,6 @@ export default class CoachLogin extends Screen {
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
         this.setState({ loading: true, err: null });
-        if (!LIVE) return setTimeout(() => go('coach:dashboard'), 700);
         const r = await submitPassword(email, pw, 'coach', this.state.remember);
         if ('done' in r) return navigate(landingPath(r.done));
         if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
@@ -131,7 +130,7 @@ export default class CoachLogin extends Screen {
             boxSizing: 'border-box',
           }}
         >
-          <BrandMark name="Ali Fitness" initials="AF" sub="فضای کاری مربی" size="lg" />
+          <BrandMark name="Baseline" initials="B" sub="فضای کاری مربی" size="lg" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به فضای کاری مربی</h2>
             <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>ورزشکاران، برنامه‌ها و پیشرفت را مدیریت کنید.</p>

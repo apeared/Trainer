@@ -4,31 +4,32 @@ import { Banner, Button, Card, Checkbox, DataTable, DescriptionList, ListRow, Mo
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { api, faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import type { Program } from '@/data/types';
 import { faDate } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-/** Data container: the template in `?id=` and its athlete copies (live mode). */
+/** Data container: the template in `?id=` and its athlete copies. */
 export default function CoachProgramTemplatePage(props: { brand?: string }) {
   const id = param('id') || '';
-  const program = useLiveQuery('program:' + id, () => api.programs.get(id));
-  const copies = useLiveQuery('program-copies:' + id, () => remote.programCopies(id));
-  if (LIVE && !program.data) return null;
+  const program = useQuery('program:' + id, () => api.programs.get(id));
+  const copies = useQuery('program-copies:' + id, () => remote.programCopies(id));
+  const wait = pending(program, copies);
+  if (wait) return wait;
   return <CoachProgramTemplate {...props} program={program.data} liveCopies={copies.data} />;
 }
 
 class CoachProgramTemplate extends Screen {
-  state: ScreenState = { upd: false, pick: LIVE ? [] : ['pn'], updated: [], ver: null };
+  state: ScreenState = { upd: false, pick: [], ver: null };
 
   live() {
-    const pr: Program | undefined = this.props.program;
-    if (!pr) return null;
+    const pr: Program = this.props.program;
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const weeks = pr.weeks || [];
-    const copies = (this.props.liveCopies || []).map((c) => {
+    const copies = this.props.liveCopies.map((c) => {
       const old = c.kind === 'copy' && c.version < pr.version;
       return {
         id: String(c.id),
@@ -46,9 +47,11 @@ class CoachProgramTemplate extends Screen {
         old,
       };
     });
+    const totalSets = weeks.reduce((a, w) => a + w.days.reduce((b, d) => b + d.exercises.reduce((c, x) => c + x.sets.length, 0), 0), 0);
     return {
       pr,
       copies,
+      totalSets,
       weekRows: weeks.map((w) => {
         const days = w.days.filter((d) => !d.rest && d.exercises.length);
         const sets = days.reduce((a, d) => a + d.exercises.reduce((b, x) => b + x.sets.length, 0), 0);
@@ -68,72 +71,36 @@ class CoachProgramTemplate extends Screen {
   renderVals() {
     const L = this.live();
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const P = {
-      mg: { name: 'عضله‌سازی — ۸ هفته', goal: 'عضله‌سازی', desc: 'هایپرتروفی', weeks: 8, s: 4, v: 'v3', n: 12 },
-      fl: { name: 'پایه‌های کاهش چربی', goal: 'کاهش چربی', desc: 'هوازی + قدرتی', weeks: 6, s: 3, v: 'v2', n: 5 },
-      sa: { name: 'بلوک قدرتی A', goal: 'قدرت', desc: 'تکرار کم روی حرکات اصلی', weeks: 6, s: 4, v: 'v1', n: 2 },
-      fd: { name: 'پایه — ۴ هفته', goal: 'آمادگی عمومی', desc: 'تازه‌کارها · اول تکنیک', weeks: 4, s: 3, v: 'v4', n: 2 },
-      dl: { name: 'هفته دیلود', goal: 'ریکاوری', desc: 'حجم کمتر', weeks: 1, s: 3, v: 'v1', n: 0 },
+    const p = {
+      name: L.pr.name,
+      goal: L.pr.goal || '—',
+      desc: L.pr.goal || 'قالب',
+      weeks: L.pr.durationWeeks,
+      s: L.pr.sessionsPerWeek,
+      v: 'v' + fa(L.pr.version),
+      n: L.copies.length,
     };
-    const id = param('id') || 'mg';
-    const p = L
-      ? { name: L.pr.name, goal: L.pr.goal || '—', desc: L.pr.goal || 'قالب', weeks: L.pr.durationWeeks, s: L.pr.sessionsPerWeek, v: 'v' + fa(L.pr.version), n: L.copies.length }
-      : P[id] || P.mg;
-    const { upd, pick, updated, ver } = this.state;
-    const link = { label: 'کپی از v3', tone: 'info', icon: 'link' };
-    const copies = L
-      ? L.copies
-      : [
-          { id: 'ar', a: { name: 'علی رستمی', sub: 'شروع ۱۰ شهریور' }, k: link, w: 'هفته ۴ از ۸', c: 96 },
-          { id: 'rk', a: { name: 'رضا کریمی', sub: 'شروع ۱۰ شهریور' }, k: link, w: 'هفته ۴ از ۸', c: 78 },
-          {
-            id: 'ah',
-            a: { name: 'امیر حسینی', sub: 'شروع ۱۰ شهریور' },
-            k: { label: 'شخصی‌سازی‌شده · ۲ تغییر', tone: 'brand', icon: 'git-branch' },
-            w: 'هفته ۴ از ۸',
-            c: 88,
-            custom: true,
-          },
-          { id: 'kt', a: { name: 'کیان تهرانی', sub: 'شروع ۳۰ شهریور' }, k: link, w: 'هفته ۱ از ۸', c: 100 },
-          {
-            id: 'pn',
-            a: { name: 'پریسا نوری', sub: 'شروع ۲۰ مرداد' },
-            k: updated.includes('pn') ? link : { label: 'کپی از v2 · v3 موجود است', tone: 'warning', icon: 'refresh' },
-            w: 'متوقف در هفته ۳',
-            c: null,
-            old: !updated.includes('pn'),
-          },
-        ];
-    const focus = ['تکنیک و حجم پایه', 'حجم پایه', 'افزایش', 'افزایش', 'اضافه‌بار', 'اضافه‌بار', 'اوج', 'دیلود و آزمون'];
-    const sets = [64, 68, 70, 72, 76, 78, 72, 40],
-      rpe = ['۷', '۷', '۷–۸', '۸', '۸', '۸–۹', '۹', '۶ · آزمون 1RM'];
-    const vers = L
-      ? [{ key: 'cur', icon: 'layers', title: p.v + ' · فعلی', sub: 'آخرین ذخیره در برنامه‌ساز', badge: 'فعلی' }]
-      : [
-          { key: 'v3', icon: 'layers', title: 'v3 · فعلی', sub: '۲۳ شهریور · هفته ۵–۶ سنگین‌تر، آزمون دیلود اضافه شد', badge: 'فعلی' },
-          { key: 'v2', icon: 'history', title: 'v2', sub: '۱۲ خرداد · ' + (updated.includes('pn') ? 'هیچ ورزشکاری روی آن نیست' : '۱ ورزشکار هنوز روی آن است') },
-          { key: 'v1', icon: 'history', title: 'v1', sub: '۲۲ دی · نسخه اولیه' },
-        ];
+    const { upd, pick, ver } = this.state;
+    const copies = L.copies;
+    const vers = [{ key: 'cur', icon: 'layers', title: p.v + ' · فعلی', sub: 'آخرین ذخیره ' + faDate(new Date(L.pr.updatedAt)), badge: 'فعلی' }];
     const updList = copies.filter((c) => c.old || c.custom);
     const vObj = vers.find((v) => v.key === ver);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, p.name],
       title: p.name,
-      subtitle: p.desc + ' · ' + fa(p.weeks) + ' هفته · ' + fa(p.s) + ' جلسه در هفته · فیتنس و قدرتی',
+      subtitle: p.desc + ' · ' + fa(p.weeks) + ' هفته · ' + fa(p.s) + ' جلسه در هفته',
       badges: [{ label: 'قالب ' + p.v, tone: 'neutral', icon: 'layers' }],
-      assignTo: 'coach:assign?id=' + id,
-      editTo: 'coach:program-builder' + (L ? '?id=' + L.pr.id : ''),
+      version: p.v,
+      assignTo: 'coach:assign?id=' + L.pr.id,
+      editTo: 'coach:program-builder?id=' + L.pr.id,
       duplicate: () =>
-        L
-          ? void api.programs
-              .duplicate(L.pr.id)
-              .then((d) => go('coach:program?id=' + d.id, { title: 'قالب کپی شد', desc: '«' + d.name + '» ساخته شد.' }))
-              .catch((e) => toast('کپی نشد', faError(e), 'error'))
-          : go('coach:programs', { title: 'قالب کپی شد', desc: '«' + p.name + ' (کپی)» در پیش‌نویس‌ها قرار گرفت.' }),
-      copiesSub: fa(p.n) + ' ورزشکار · ' + fa(copies.length) + ' نمایش داده شده',
+        void api.programs
+          .duplicate(L.pr.id)
+          .then((d) => go('coach:program?id=' + d.id, { title: 'قالب کپی شد', desc: '«' + d.name + '» ساخته شد.' }))
+          .catch((e) => toast('کپی نشد', faError(e), 'error')),
+      copiesSub: fa(p.n) + ' ورزشکار',
       openUpdate: () => this.setState({ upd: true }),
       copyCols: [
         { key: 'a', label: 'ورزشکار', type: 'person' },
@@ -141,33 +108,21 @@ class CoachProgramTemplate extends Screen {
         { key: 'w', label: 'پیشرفت' },
         { key: 'c', label: 'انجام تمرین', type: 'progress' },
       ],
-      copies: copies.map((c) => ({
-        ...c,
-        to: L ? (c.custom ? 'coach:program-builder?id=' + c.id : 'coach:athlete?id=' + c.athleteId) : c.custom ? 'coach:customize' : 'coach:athlete',
-      })),
+      copies: copies.map((c) => ({ ...c, to: c.custom ? 'coach:program-builder?id=' + c.id : 'coach:athlete?id=' + c.athleteId })),
       weekCols: [
         { key: 'w', label: 'هفته' },
         { key: 'f', label: 'تمرکز' },
         { key: 's', label: 'حجم', align: 'right' },
         { key: 'r', label: 'شدت' },
       ],
-      weekRows: L
-        ? L.weekRows
-        : focus.slice(0, p.weeks).map((f, i) => ({ id: String(i), w: 'هفته ' + fa(i + 1), f, s: fa(sets[i]) + ' ست', r: 'RPE ' + rpe[i], to: 'coach:program-builder' })),
+      weekRows: L.weekRows,
       one: 1,
-      about: L
-        ? [
-            { label: 'هدف', value: p.goal },
-            { label: 'هفته‌ها', value: fa(p.weeks) },
-            { label: 'جلسه در هفته', value: fa(p.s) },
-            { label: 'آخرین ویرایش', value: faDate(new Date(L.pr.updatedAt)) },
-          ]
-        : [
-            { label: 'هدف', value: p.goal },
-            { label: 'سطح', value: 'متوسط' },
-            { label: 'تجهیزات', value: 'باشگاه کامل' },
-            { label: 'ایجاد', value: '۲۲ دی ۱۴۰۴' },
-          ],
+      about: [
+        { label: 'هدف', value: p.goal },
+        { label: 'هفته‌ها', value: fa(p.weeks) },
+        { label: 'جلسه در هفته', value: fa(p.s) },
+        { label: 'آخرین ویرایش', value: faDate(new Date(L.pr.updatedAt)) },
+      ],
       versions: vers.map((v) => ({ ...v, badge: v.badge || '', open: () => this.setState({ ver: v.key }) })),
       updOpen: upd,
       updList: updList.map((c) => ({
@@ -177,38 +132,28 @@ class CoachProgramTemplate extends Screen {
         locked: !!c.custom,
         toggle: () => this.setState({ pick: pick.includes(c.id) ? pick.filter((x) => x !== c.id) : [...pick, c.id] }),
       })),
-      updNone: pick.filter((x) => !updated.includes(x)).length === 0,
-      updLabel: 'به‌روزرسانی ' + fa(pick.filter((x) => !updated.includes(x)).length) + ' نسخه',
+      updNone: pick.length === 0,
+      updLabel: 'به‌روزرسانی ' + fa(pick.length) + ' نسخه',
       doUpdate: async () => {
-        const n = pick.filter((x) => !updated.includes(x));
-        if (L) {
-          try {
-            await remote.pushProgramUpdate(L.pr.id, n.map(Number));
-          } catch (e) {
-            return toast('به‌روزرسانی نشد', faError(e), 'error');
-          }
-          this.setState({ upd: false, pick: [] });
-          return toast('نسخه‌ها به‌روز شد', fa(n.length) + ' ورزشکار ' + p.v + ' را گرفتند.');
+        try {
+          await remote.pushProgramUpdate(L.pr.id, pick.map(Number));
+        } catch (e) {
+          return toast('به‌روزرسانی نشد', faError(e), 'error');
         }
-        this.setState({ updated: [...updated, ...n], upd: false, pick: [] });
-        toast('نسخه‌ها به‌روز شد', fa(n.length) + ' ورزشکار از هفته بعد v3 را می‌گیرند.');
+        this.setState({ upd: false, pick: [] });
+        toast('نسخه‌ها به‌روز شد', fa(pick.length) + ' ورزشکار ' + p.v + ' را گرفتند.');
       },
       closeUpdate: () => this.setState({ upd: false }),
       verOpen: !!vObj,
       verTitle: vObj ? 'نسخه ' + vObj.title : '',
       verDesc: vObj ? vObj.sub : '',
-      verPrimary: L || ver === 'v3' ? 'باز کردن در برنامه‌ساز' : 'بازگردانی به‌عنوان پیش‌نویس',
+      verPrimary: 'باز کردن در برنامه‌ساز',
       verItems: [
         { label: 'هفته‌ها', value: fa(p.weeks) },
         { label: 'جلسه در هفته', value: fa(p.s) },
-        { label: 'حجم کل', value: fa(sets.slice(0, p.weeks).reduce((a, b) => a + b, 0) - (ver === 'v3' ? 0 : ver === 'v2' ? 24 : 40)) + ' ست' },
+        { label: 'حجم کل', value: fa(L.totalSets) + ' ست' },
       ],
-      verAction: () => {
-        if (L) return go('coach:program-builder?id=' + L.pr.id);
-        if (ver === 'v3') return go('coach:program-builder');
-        this.setState({ ver: null });
-        toast('پیش‌نویس ساخته شد', 'نسخه ' + ver + ' به‌عنوان پیش‌نویس جدید در برنامه‌ها قرار گرفت.');
-      },
+      verAction: () => go('coach:program-builder?id=' + L.pr.id),
       closeVer: () => this.setState({ ver: null }),
     };
   }
@@ -218,7 +163,7 @@ class CoachProgramTemplate extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="programs" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="programs" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
@@ -226,8 +171,8 @@ class CoachProgramTemplate extends Screen {
               <>
                 <div style={{ position: 'absolute', inset: '0' }}>
                   <Modal
-                    title="به‌روزرسانی نسخه‌ها به v3"
-                    description="نسخه‌های انتخاب‌شده از هفته بعد با v3 جایگزین می‌شوند. سابقه تمرین ورزشکار حفظ می‌شود."
+                    title={'به‌روزرسانی نسخه‌ها به ' + v.version}
+                    description={'نسخه‌های انتخاب‌شده با ' + v.version + ' جایگزین می‌شوند. سابقه تمرین ورزشکار حفظ می‌شود.'}
                     primaryLabel={v.updLabel}
                     primaryDisabled={v.updNone}
                     secondaryLabel="انصراف"

@@ -36,8 +36,14 @@ def test_daily_jobs(assigned, coach):
 
 def test_seed_demo(api):
     call_command("seed_demo", "--force", stdout=open("/dev/null", "w"))  # tests run with DEBUG off
-    assert Coach.objects.count() == 5
+    assert Coach.objects.count() == 6
     ali = Athlete.objects.get(email="ali.rostami@gmail.com")
-    assert ali.program_week == 4 and ali.workouts.exists() and ali.records.exists()
+    assert ali.program_week == 4 and ali.workouts.count() > 80 and ali.records.exists() and ali.recovery.count() > 30
+    assert ali.test_results.filter(test__category="end").count() >= 5
+    api.as_user(ali.coach.user)
+    for section in ("overview", "strength", "endurance", "body", "recovery"):
+        assert api.get(f"/api/athletes/{ali.pk}/analytics/", {"section": section}).status_code == 200
+    assert api.get("/api/notifications/").json()["results"]
+    api.anon()
     r = api.post("/api/auth/login/", {"email": "ali.rostami@gmail.com", "password": "baseline-demo", "role": "athlete"})
     assert r.status_code == 200

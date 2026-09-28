@@ -3,8 +3,9 @@ import { Badge, BrandMark, Button, Card, DescriptionList, MetricCard, PageHeader
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { validityBadge } from './AdminCoaches';
-import { api, effectiveCoachStatus, faError, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import type { Coach } from '@/data/types';
 import { faDate, faDigits, faLastSeen } from '@/lib/format';
 import { param } from '@/lib/nav';
@@ -13,24 +14,24 @@ import { Screen, type ScreenState } from '../Screen';
 
 const SPORT: Record<string, string> = { fitness: 'فیتنس و قدرتی', endurance: 'استقامتی', running: 'دویدن', football: 'فوتبال' };
 
-/** Data container: the coach in `?id=` and their counts (live mode). */
+/** Data container: the coach in `?id=` and their counts. */
 export default function AdminCoachDetailsPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const coach = useLiveQuery('coach:' + id, () => api.coaches.get(id));
-  const summary = useLiveQuery('coach-summary:' + id, () => remote.coachSummary(id));
+  const coach = useQuery('coach:' + id, () => api.coaches.get(id));
+  const summary = useQuery('coach-summary:' + id, () => remote.coachSummary(id));
+  const wait = pending(coach, summary);
+  if (wait) return wait;
   return <AdminCoachDetails {...props} coach={coach.data} summary={summary.data} />;
 }
 
 class AdminCoachDetails extends Screen {
-  state: ScreenState = { active: true };
+  state: ScreenState = {};
 
-  /** Values for the live coach (null in design mode). */
   live() {
-    const c: Coach | undefined = this.props.coach;
-    if (!c) return null;
-    const s = this.props.summary || {};
+    const c: Coach = this.props.coach;
+    const s = this.props.summary;
     const fa = (n: number | undefined) => (n == null ? '—' : faDigits(n));
-    const st = effectiveCoachStatus(c);
+    const st = c.status;
     const prev = s.workoutsPrevWeek;
     return {
       c,
@@ -61,45 +62,31 @@ class AdminCoachDetails extends Screen {
 
   renderVals() {
     const L = this.live();
-    const act = L ? L.status === 'active' : this.state.active;
+    const act = L.status === 'active';
     return {
       L,
       deactLabel: act ? 'غیرفعال‌سازی' : 'فعال‌سازی مجدد',
       deactivate: async () => {
-        if (L) {
-          try {
-            await api.coaches.setStatus(L.c.id, act ? 'inactive' : 'active');
-          } catch (e) {
-            return toast('انجام نشد', faError(e), 'error');
-          }
-        } else this.setState({ active: !act });
+        try {
+          await api.coaches.setStatus(L.c.id, act ? 'inactive' : 'active');
+        } catch (e) {
+          return toast('انجام نشد', faError(e), 'error');
+        }
         toast(act ? 'مربی غیرفعال شد' : 'مربی دوباره فعال شد', act ? 'داده‌های مربی و ورزشکارانش حفظ شد.' : 'دسترسی مربی بازگردانده شد.');
       },
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
-      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, L ? L.name : 'علی احمدی'],
-      badges: [{ status: L ? L.status : act ? 'active' : 'inactive' }],
+      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, L.name],
+      badges: [{ status: L.status }],
       tabs: [
         { id: 'overview', label: 'نمای کلی' },
         { id: 'branding', label: 'برندینگ' },
-        { id: 'athletes', label: 'ورزشکاران', count: L ? L.metrics.athletes : '۲۴' },
+        { id: 'athletes', label: 'ورزشکاران', count: L.metrics.athletes },
         { id: 'access', label: 'دسترسی' },
         { id: 'activity', label: 'فعالیت' },
       ],
-      delta: 4.0,
       two: 2,
-      account: L
-        ? L.account
-        : [
-            { label: 'ایمیل', value: 'ali@alifitness.app' },
-            { label: 'تلفن', value: '۰۹۱۲ ۵۵۵ ۰۱۴۲' },
-            { label: 'نام اپ', value: 'Ali Fitness' },
-            { label: 'رشته', value: 'فیتنس و قدرتی' },
-            { label: 'سقف ورزشکار', value: '۲۴ از ۴۰ استفاده‌شده' },
-            { label: 'زبان', value: 'فارسی' },
-            { label: 'تأیید دومرحله‌ای', value: 'فعال' },
-            { label: 'ایجادکننده', value: 'سینا توکلی' },
-          ],
+      account: L.account,
     };
   }
 
@@ -112,59 +99,41 @@ class AdminCoachDetails extends Screen {
         topBar={<TopBar breadcrumbs={v.crumbs} unread search searchPlaceholder="جستجوی مربی، ورزشکار" />}
       >
         <div style={{ flex: '1 1 auto', padding: '32px 32px 48px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <PageHeader
-            back="مربیان"
-            backTo="admin:coaches"
-            title={v.L ? v.L.name : 'علی احمدی'}
-            avatar={v.L ? v.L.name : 'علی احمدی'}
-            subtitle={v.L ? v.L.subtitle : 'Ali Fitness · فیتنس و قدرتی · مربی از ۱۲ اسفند ۱۴۰۴'}
-            badges={v.badges}
-          >
+          <PageHeader back="مربیان" backTo="admin:coaches" title={v.L.name} avatar={v.L.name} subtitle={v.L.subtitle} badges={v.badges}>
             <Button variant="secondary" icon="minus-circle" onClick={v.deactivate}>
               {v.deactLabel}
             </Button>
-            <Button variant="primary" icon="edit" to="admin:create-coach">
+            <Button variant="primary" icon="edit" to={'admin:branding?id=' + v.L.c.id}>
               ویرایش مربی
             </Button>
           </PageHeader>
           <Tabs value="overview" tabs={v.tabs} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
-            {v.L ? (
-              <>
-                <MetricCard label="ورزشکاران" value={v.L.metrics.athletes} caption={v.L.metrics.athletesCap} icon="users" />
-                <MetricCard label="برنامه‌ها" value={v.L.metrics.programs} caption={v.L.metrics.programsCap} icon="clipboard" />
-                <MetricCard label="تمرین‌های این هفته" value={v.L.metrics.workouts} delta={v.L.metrics.workoutsDelta} caption="نسبت به هفته قبل" icon="dumbbell" />
-                <MetricCard label="آخرین ورود" value={v.L.metrics.login} icon="clock" />
-              </>
-            ) : (
-              <>
-                <MetricCard label="ورزشکاران" value="۲۴" caption="۲۱ فعال" icon="users" />
-                <MetricCard label="برنامه‌ها" value="۹" caption="قالب · ۲۱ نسخه اختصاص‌یافته" icon="clipboard" />
-                <MetricCard label="تمرین‌های این هفته" value="۵۸" delta={v.delta} caption="نسبت به هفته قبل" icon="dumbbell" />
-                <MetricCard label="آخرین ورود" value="۰۸:۴۰" caption="امروز · وب" icon="clock" />
-              </>
-            )}
+            <MetricCard label="ورزشکاران" value={v.L.metrics.athletes} caption={v.L.metrics.athletesCap} icon="users" />
+            <MetricCard label="برنامه‌ها" value={v.L.metrics.programs} caption={v.L.metrics.programsCap} icon="clipboard" />
+            <MetricCard label="تمرین‌های این هفته" value={v.L.metrics.workouts} delta={v.L.metrics.workoutsDelta} caption="نسبت به هفته قبل" icon="dumbbell" />
+            <MetricCard label="آخرین ورود" value={v.L.metrics.login} icon="clock" />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 2', minWidth: '0' }}>
-              <Card title="حساب" actionLabel="ویرایش" actionTo="admin:create-coach">
+              <Card title="حساب" actionLabel="ویرایش" actionTo={'admin:branding?id=' + v.L.c.id}>
                 <DescriptionList columns={v.two} items={v.account} />
               </Card>
             </div>
             <div
-              data-theme={v.L ? v.L.branding.theme || 'brand' : 'ali-fitness'}
-              style={{ display: 'contents', ...(v.L ? { ['--brand-primary' as string]: v.L.branding.primary, ['--brand-secondary' as string]: v.L.branding.secondary } : {}) }}
+              data-theme={v.L.branding.theme || 'brand'}
+              style={{ display: 'contents', ['--brand-primary' as string]: v.L.branding.primary, ['--brand-secondary' as string]: v.L.branding.secondary }}
             >
-              <Card title="برندینگ" actionLabel="پیکربندی" actionTo={v.L ? 'admin:branding?id=' + v.L.c.id : 'admin:branding'}>
+              <Card title="برندینگ" actionLabel="پیکربندی" actionTo={'admin:branding?id=' + v.L.c.id}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
-                  <BrandMark name={v.L ? v.L.branding.appName : 'Ali Fitness'} initials={v.L ? v.L.branding.initials : 'AF'} sub="اپ ورزشکار" size="lg" />
+                  <BrandMark name={v.L.branding.appName} initials={v.L.branding.initials} sub="اپ ورزشکار" size="lg" />
                   <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                       <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-sm)', background: 'var(--brand-primary)' }}></div>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)' }}>اصلی</p>
                         <span dir="ltr" style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', lineHeight: '20px' }}>
-                          {v.L ? v.L.branding.primary : '#0F6B5B'}
+                          {v.L.branding.primary}
                         </span>
                       </div>
                     </div>
@@ -173,7 +142,7 @@ class AdminCoachDetails extends Screen {
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)' }}>ثانویه</p>
                         <span dir="ltr" style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', lineHeight: '20px' }}>
-                          {v.L ? v.L.branding.secondary : '#C98404'}
+                          {v.L.branding.secondary}
                         </span>
                       </div>
                     </div>
