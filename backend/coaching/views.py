@@ -195,7 +195,10 @@ class RenewalRequestView(APIView):
         if not AuditEvent.objects.filter(action="coach.renewal_request", target_type="coach", target_id=str(coach.pk), at__gte=since).exists():
             audit(request.user, "coach.renewal_request", coach, days_left=coach.days_left)
             for admin in User.objects.filter(role="admin", admin_role="super", is_active=True):
-                emails.send_renewal_request(admin.email, request.user.name, coach.app_name, coach.days_left)
+                try:
+                    emails.send_renewal_request(admin.email, request.user.name, coach.app_name, coach.days_left)
+                except emails.EmailNotSent:
+                    pass  # logged; the request still shows up in the admins' notifications
         return Response(status=status.HTTP_202_ACCEPTED)
 
 

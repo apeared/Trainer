@@ -8,6 +8,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts import mfa_views as mfa
+from accounts import otp
 from accounts import views as accounts
 from coaching import views as coaching
 from core import feed
@@ -45,6 +46,9 @@ api = [
     path("auth/password/", accounts.ChangePasswordView.as_view(), name="change-password"),
     path("auth/forgot-password/", accounts.ForgotPasswordView.as_view(), name="forgot-password"),
     path("auth/reset-password/", accounts.ResetPasswordView.as_view(), name="reset-password"),
+    path("auth/otp/send/", otp.SendEmailOTPView.as_view(), name="otp-send"),
+    path("auth/otp/verify/", otp.VerifyEmailOTPView.as_view(), name="otp-verify"),
+    path("auth/otp/reset-password/", otp.ResetPasswordWithOTPView.as_view(), name="otp-reset-password"),
     path("auth/invites/<str:token>/", accounts.InviteView.as_view(), name="invite"),
     path("auth/2fa/", mfa.MfaStatusView.as_view(), name="mfa-status"),
     path("auth/2fa/setup/", mfa.MfaSetupView.as_view(), name="mfa-setup"),

@@ -315,7 +315,9 @@ export function TopBar(p: TopBarProps) {
   const pages = (isAdmin ? ADMIN_PAGES : COACH_PAGES).filter((x) => term && x.t.indexOf(term) > -1);
   const hits = [...found.map((h) => hitEntry(h, isAdmin)), ...pages].slice(0, 10);
   const notif = useNotifications(signedIn);
-  const NOTIF = notif.items.map(notifEntry);
+  // Read notifications drop out of the panel; they don't come back after a refresh.
+  const fresh = notif.items.filter((x) => x.unread);
+  const NOTIF = fresh.map(notifEntry);
   const read = notif.unread === 0;
   const HELP: SearchEntry[] = [
     { t: 'کلید / برای جستجو', s: 'از هر صفحه‌ای' },
@@ -425,11 +427,9 @@ export function TopBar(p: TopBarProps) {
             )}
             {NOTIF.length ? null : <div style={{ padding: '14px 10px', fontSize: 13, color: 'var(--text-muted)' }}>اعلان تازه‌ای ندارید.</div>}
             {NOTIF.map((x, i) => (
-              <div key={i} style={{ position: 'relative' }}>
+              <div key={fresh[i].kind + fresh[i].at + i} style={{ position: 'relative' }}>
                 {row(x, i)}
-                {!notif.items[i].unread ? null : (
-                  <span style={{ position: 'absolute', insetInlineEnd: 10, top: 14, width: 6, height: 6, borderRadius: 3, background: 'var(--brand-primary)' }} />
-                )}
+                <span style={{ position: 'absolute', insetInlineEnd: 10, top: 14, width: 6, height: 6, borderRadius: 3, background: 'var(--brand-primary)' }} />
               </div>
             ))}
           </div>

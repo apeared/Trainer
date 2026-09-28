@@ -2,7 +2,7 @@
 import { Fragment } from 'react';
 import { Avatar, Badge, Button, DataTable, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { api } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, AttentionFlag, Goal, Program } from '@/data/types';
 import { faDigits, faLastActive } from '@/lib/format';
@@ -50,8 +50,25 @@ function toRow(a: Athlete, programs: Program[]) {
 export default function CoachAthletesPage(props: { brand?: string }) {
   const athletes = useQuery('athletes', () => api.athletes.list());
   const programs = useQuery('programs', () => api.programs.list());
+  const resend = async (r: { id: string; a: { name: string } }) => {
+    try {
+      await api.auth.inviteLink({ kind: 'athlete', id: r.id }, { send: true });
+      toast('دعوت‌نامه ارسال شد', 'ایمیل دعوت برای ' + r.a.name + ' فرستاده شد.');
+      athletes.refetch();
+    } catch (e) {
+      toast('ارسال نشد', faError(e), 'error');
+    }
+  };
   return (
-    <CoachAthletes {...props} athletes={athletes.data} programs={programs.data} loading={athletes.loading && !athletes.data} error={!!athletes.error} onRetry={athletes.refetch} />
+    <CoachAthletes
+      {...props}
+      resend={resend}
+      athletes={athletes.data}
+      programs={programs.data}
+      loading={athletes.loading && !athletes.data}
+      error={!!athletes.error}
+      onRetry={athletes.refetch}
+    />
   );
 }
 
@@ -132,6 +149,10 @@ class CoachAthletes extends Screen {
         progName: r.p ? r.p.label : 'بدون برنامه',
         progSub: r.p ? r.p.sub : 'هنوز وارد نشده',
         adhLabel: r.adh == null ? '—' : '٪' + fa(r.adh),
+        actions:
+          r.s === 'invited' || r.s === 'draft'
+            ? [{ icon: 'send', label: r.s === 'draft' ? 'ارسال دعوت‌نامه' : 'ارسال دوباره دعوت‌نامه', onClick: () => void this.props.resend(r) }]
+            : undefined,
         open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete?id=' + r.id)),
       })),
       pagination: {

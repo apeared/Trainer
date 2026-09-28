@@ -191,15 +191,30 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Baseline <no-reply@baseline.app>
 PLATFORM_VERSION = env("PLATFORM_VERSION", "Baseline 2.4.0")
 PLATFORM_REGION = env("PLATFORM_REGION", "اروپا (فرانکفورت)")
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", "support@baseline.app")
+# Real email needs SMTP (without EMAIL_HOST, emails are only printed on the runserver console).
+# Gmail: EMAIL_HOST=smtp.gmail.com, EMAIL_HOST_USER=<address>, EMAIL_HOST_PASSWORD=<16-char app password>.
 if env("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = env("EMAIL_HOST")
-    EMAIL_PORT = int(env("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = env("EMAIL_HOST_USER")
-    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD").replace(" ", "")  # Gmail shows app passwords in groups of 4
+    EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", env("EMAIL_PORT") == "465")
+    EMAIL_USE_TLS = not EMAIL_USE_SSL and env_bool("EMAIL_USE_TLS", True)
+    EMAIL_PORT = int(env("EMAIL_PORT", "465" if EMAIL_USE_SSL else "587"))
+    EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "20"))
+    # Gmail and most providers reject (or rewrite) a From address the account doesn't own.
+    if EMAIL_HOST_USER and not env("DEFAULT_FROM_EMAIL"):
+        DEFAULT_FROM_EMAIL = f"Baseline <{EMAIL_HOST_USER}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_OTP_MINUTES = int(env("EMAIL_OTP_MINUTES", "10"))
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"baseline.email": {"handlers": ["console"], "level": "INFO"}},
+}
 
 # --- File storage ---
 # Local `media/` by default. Set S3_BUCKET to store uploads in any S3-compatible object storage

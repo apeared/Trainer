@@ -41,7 +41,11 @@ export default class AdminLogin extends Screen {
         e.preventDefault();
         if (emailBad) return this.setState({ tried: true });
         // Self-service only ever emails the link.
-        await api.auth.requestReset(email.trim()).catch(() => {});
+        try {
+          await api.auth.requestReset(email.trim());
+        } catch (err) {
+          return toast('ارسال نشد', faError(err), 'error');
+        }
         toast('لینک بازیابی ارسال شد', 'اگر این ایمیل ثبت شده باشد، لینک تغییر رمز برایتان ارسال می‌شود.');
       },
       signIn: async () => {
@@ -104,9 +108,7 @@ export default class AdminLogin extends Screen {
                   v.verify();
                 }}
               >
-                <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>
-                  کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.
-                </p>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.</p>
                 <TextField key="otp" label="کد تأیید" placeholder="۱۲۳ ۴۵۶" dir="ltr" inputMode="numeric" icon="shield" onChange={v.setOtp} error={v.otpError} />
                 <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
                   تأیید و ورود

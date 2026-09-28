@@ -1,7 +1,7 @@
 // Ported from design handoff: project/C09 Coach Login.dc.html
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
-import { api } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
 import { href, navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
@@ -58,11 +58,15 @@ export default class CoachLogin extends Screen {
             ? 'این ایمیل معتبر نیست.'
             : 'ایمیل را وارد کنید.'
           : undefined,
-      fpSubmit: () => {
+      fpSubmit: async () => {
         if (this.state.fp === 'sent') return this.setState({ fp: null });
         if (!/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim())) return this.setState({ fpTried: true });
         // Self-service only ever emails the link — it is never shown here.
-        void api.auth.requestReset(this.state.fpEmail.trim()).catch(() => {});
+        try {
+          await api.auth.requestReset(this.state.fpEmail.trim());
+        } catch (e) {
+          return toast('ارسال نشد', faError(e), 'error');
+        }
         this.setState({ fp: 'sent' });
       },
       fpClose: () => this.setState({ fp: null }),
@@ -143,9 +147,7 @@ export default class CoachLogin extends Screen {
                 v.verify();
               }}
             >
-              <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>
-                کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.
-              </p>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.</p>
               <TextField key="otp" label="کد تأیید" placeholder="۱۲۳ ۴۵۶" dir="ltr" inputMode="numeric" icon="shield" onChange={v.setOtp} error={v.otpError} />
               <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
                 تأیید و ورود

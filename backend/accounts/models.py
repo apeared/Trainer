@@ -210,3 +210,62 @@ class ResetToken(OneTimeToken):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+OTP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # letters + digits, without look-alikes (0/O, 1/I)
+OTP_LENGTH = 8
+
+
+class EmailOTPQuerySet(models.QuerySet):
+    def live(self, email: str, purpose: str):
+        return self.filter(email=email.lower(), purpose=purpose, used_at__isnull=True, expires_at__gt=timezone.now())
+
+
+class EmailOTP(models.Model):
+    """One-time alphanumeric code sent by email (e.g. `K7PX3M9Q`). Only its hash is stored; a code dies
+    after use, after `MAX_ATTEMPTS` wrong guesses, or when a newer code is issued for the same email/purpose."""
+
+    class Purpose(models.TextChoices):
+        VERIFY_EMAIL = "verify_email"
+        PASSWORD_RESET = "password_reset"
+
+    email = models.EmailField(db_index=True)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = EmailOTPQuerySet.as_manager()
+
+    MAX_ATTEMPTS = 5
+    RESEND_AFTER = timedelta(seconds=60)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @staticmethod
+    def hash(email: str, code: str) -> str:
+        return hashlib.sha256(f"{settings.SECRET_KEY}:{email.lower()}:{code.strip().upper()}".encode()).hexdigest()
+
+    @classmethod
+    def issue(cls, email: str, purpose: str) -> tuple["EmailOTP", str]:
+        """New code for `email`; older live codes for the same purpose stop working. Returns `(otp, raw_code)`."""
+        email = email.lower()
+        code = "".join(secrets.choice(OTP_ALPHABET) for _ in range(OTP_LENGTH))
+        cls.objects.live(email, purpose).update(expires_at=timezone.now())
+        expires = timezone.now() + timedelta(minutes=settings.EMAIL_OTP_MINUTES)
+        return cls.objects.create(email=email, purpose=purpose, code_hash=cls.hash(email, code), expires_at=expires), code
+
+    def check_code(self, code: str) -> bool:
+        """Counts the attempt; a match consumes the code."""
+        if self.attempts >= self.MAX_ATTEMPTS:
+            return False
+        if secrets.compare_digest(self.code_hash, self.hash(self.email, code)):
+            self.used_at = timezone.now()
+            self.save(update_fields=["used_at"])
+            return True
+        self.attempts += 1
+        self.save(update_fields=["attempts"])
+        return False

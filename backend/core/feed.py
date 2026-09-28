@@ -60,18 +60,31 @@ class SearchView(APIView):
         return Response({"results": out})
 
 
+def _on_day(day, stamp):
+    """When a dated entry happened: its save time if saved that day, else the start of its day
+    (entries back-filled or imported later shouldn't read as "today")."""
+    return stamp if timezone.localdate(stamp) == day else timezone.make_aware(datetime.combine(day, time()))
+
+
 def coach_notifications(coach, since):
     items = []
     athletes = Athlete.objects.filter(coach=coach)
     records = PersonalRecord.objects.filter(athlete__in=athletes, date__gte=since.date()).select_related("athlete", "exercise", "logged_set__log")
-    for r in records.order_by("-date", "-id")[:LIMIT]:
+    best = set()
+    for r in records.order_by("-date", "-value", "-id")[:LIMIT]:
+        if (r.athlete_id, r.exercise_id) in best:  # one per lift: the latest (heaviest) record
+            continue
+        best.add((r.athlete_id, r.exercise_id))
         log = r.logged_set.log if r.logged_set_id else None
         at = (log and (log.finished_at or log.started_at)) or timezone.make_aware(datetime.combine(r.date, time()))
         items.append(
             {"kind": "pr", "at": at, "athlete_id": r.athlete_id, "athlete_name": r.athlete.name, "exercise": r.exercise.name, "value": r.value, "unit": r.unit}
         )
-    for c in RecoveryCheckIn.objects.filter(athlete__in=athletes, updated_at__gte=since, soreness__gte=8).select_related("athlete")[:LIMIT]:
-        items.append({"kind": "soreness", "at": c.updated_at, "athlete_id": c.athlete_id, "athlete_name": c.athlete.name, "value": c.soreness})
+    sore = {}
+    for c in RecoveryCheckIn.objects.filter(athlete__in=athletes, updated_at__gte=since, soreness__gte=8).select_related("athlete").order_by("-date"):
+        sore.setdefault(c.athlete_id, c)  # latest check-in per athlete
+    for c in sore.values():
+        items.append({"kind": "soreness", "at": _on_day(c.date, c.updated_at), "athlete_id": c.athlete_id, "athlete_name": c.athlete.name, "value": c.soreness})
     latest = {}
     for m in (
         Message.objects.filter(athlete__in=athletes, sender="athlete", read_at__isnull=True, created_at__gte=since)
@@ -82,11 +95,15 @@ def coach_notifications(coach, since):
     for m in latest.values():
         items.append({"kind": "message", "at": m.created_at, "athlete_id": m.athlete_id, "athlete_name": m.athlete.name, "text": m.text[:80]})
     seen = set()
-    for m in Measurement.objects.filter(athlete__in=athletes, recorded_by="athlete", created_at__gte=since).select_related("athlete").order_by("-created_at"):
+    for m in (
+        Measurement.objects.filter(athlete__in=athletes, recorded_by="athlete", created_at__gte=since)
+        .select_related("athlete")
+        .order_by("-date", "-created_at")
+    ):
         if m.athlete_id in seen:
             continue
         seen.add(m.athlete_id)
-        items.append({"kind": "measurement", "at": m.created_at, "athlete_id": m.athlete_id, "athlete_name": m.athlete.name})
+        items.append({"kind": "measurement", "at": _on_day(m.date, m.created_at), "athlete_id": m.athlete_id, "athlete_name": m.athlete.name})
     return items
 
 

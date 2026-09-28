@@ -1,15 +1,36 @@
 """Transactional emails (Persian). Links are only ever sent by email in self-service flows."""
 
+import logging
+import smtplib
+
 from django.conf import settings
 from django.core.mail import send_mail
+from rest_framework import status
+from rest_framework.exceptions import APIException
 
 from core.text import fa_digits
 
 KIND_LABEL = {"admin": "پنل مدیریت", "coach": "پنل مربی", "athlete": "اپلیکیشن ورزشکار"}
 
 
+log = logging.getLogger("baseline.email")
+
+
+class EmailNotSent(APIException):
+    """The SMTP server refused or couldn't be reached; the request fails instead of pretending it was sent."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The email could not be sent. Check the server's SMTP settings."
+    default_code = "email_failed"
+
+
 def _send(to: str, subject: str, body: str) -> None:
-    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], fail_silently=False)
+    try:
+        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], fail_silently=False)
+    except (OSError, smtplib.SMTPException) as e:
+        log.error("email to %s failed (%s): %s", to, subject, e)
+        raise EmailNotSent() from e
+    log.info("email sent to %s: %s", to, subject)
 
 
 def send_invite(email: str, name: str, url: str, kind: str, inviter: str = "", app_name: str = "Baseline") -> None:
@@ -52,4 +73,14 @@ def send_expiry_reminder(email: str, name: str, days_left: int) -> None:
         "حساب شما به‌زودی غیرفعال می‌شود",
         f"سلام {name}،\n\n{fa_digits(days_left)} روز دیگر حساب شما غیرفعال می‌شود. برای تمدید با پشتیبانی تماس بگیرید.\n"
         "اطلاعات شما حفظ می‌شود و پس از تمدید بازمی‌گردد.",
+    )
+
+
+def send_otp(email: str, code: str, purpose_label: str, minutes: int) -> None:
+    _send(
+        email,
+        f"کد تأیید Baseline: {code}",
+        f"کد تأیید شما برای {purpose_label}:\n\n{code}\n\n"
+        f"این کد {fa_digits(minutes)} دقیقه معتبر است و فقط یک بار قابل استفاده است. کد را در اختیار کسی قرار ندهید.\n"
+        "اگر شما درخواست نداده‌اید، این ایمیل را نادیده بگیرید.",
     )
