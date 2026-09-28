@@ -22,6 +22,8 @@ export type RootStackParamList = {
   Records: undefined;
   Health: undefined;
   Chat: undefined;
+  /** Change password (from the profile, or forced after signing in with an emailed temporary password). */
+  Password: undefined;
 };
 
 export type Nav = NativeStackNavigationProp<RootStackParamList>;

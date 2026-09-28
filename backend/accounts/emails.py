@@ -53,8 +53,8 @@ def send_reset(email: str, name: str, url: str) -> None:
     )
 
 
-def send_temporary_password(email: str, name: str, password: str, must_change: bool) -> None:
-    then = "بعد از ورود باید یک رمز دلخواه برای خودتان بگذارید." if must_change else "رمز قبلی دیگر کار نمی‌کند."
+def send_temporary_password(email: str, name: str, password: str) -> None:
+    then = "بعد از ورود باید یک رمز دلخواه برای خودتان بگذارید."
     _send(
         email,
         "رمز عبور جدید شما",

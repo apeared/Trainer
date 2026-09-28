@@ -102,6 +102,8 @@ export function ProfileScreen() {
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="help" title="راهنما و حریم خصوصی" onPress={() => toast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
+          <ListRow icon="key" title="تغییر رمز عبور" onPress={() => nav.navigate('Password')} />
+          <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="log-out" title="خروج از حساب" danger chevron={false} onPress={() => void signOut()} />
         </View>
       </Screen>

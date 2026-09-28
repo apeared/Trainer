@@ -19,7 +19,8 @@ export const ATHLETE = {
   programWeeks: 8,
 };
 
-export const session = createStore('session', { signedIn: false, onboarded: false, restoring: LIVE }, keep);
+/** `mustChangePassword`: signed in with a temporary password (forgot password) — only the password screen opens. */
+export const session = createStore('session', { signedIn: false, onboarded: false, restoring: LIVE, mustChangePassword: false }, keep);
 
 /* ---------------- nutrition (M40) ---------------- */
 

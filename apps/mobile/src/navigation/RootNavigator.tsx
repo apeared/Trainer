@@ -17,6 +17,7 @@ import { LogScreen } from '../screens/LogScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MeasureScreen } from '../screens/MeasureScreen';
 import { NutritionScreen } from '../screens/NutritionScreen';
+import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { RecordsScreen } from '../screens/RecordsScreen';
@@ -46,6 +47,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Records: 'records',
       Health: 'health',
       Chat: 'chat',
+      Password: 'password',
     },
   },
 };
@@ -66,7 +68,7 @@ function Tabs() {
 /** Signed out: login & invite. Signed in: tabs + detail screens (M34–M48). */
 export function RootNavigator() {
   const { c, mode } = useTheme();
-  const { signedIn, restoring } = session.use();
+  const { signedIn, restoring, mustChangePassword } = session.use();
   const { appName } = branding.use();
   useEffect(() => {
     if (!LIVE || !signedIn) return;
@@ -88,7 +90,9 @@ export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} theme={navTheme} linking={linking} documentTitle={{ formatter: () => appName }}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_left' }}>
-        {signedIn ? (
+        {signedIn && mustChangePassword ? (
+          <Stack.Screen name="Password" component={PasswordScreen} options={{ gestureEnabled: false }} />
+        ) : signedIn ? (
           <>
             <Stack.Screen name="Tabs" component={Tabs} />
             <Stack.Screen name="Exercise" component={ExerciseScreen} />
@@ -98,6 +102,7 @@ export function RootNavigator() {
             <Stack.Screen name="Records" component={RecordsScreen} />
             <Stack.Screen name="Health" component={HealthScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
+            <Stack.Screen name="Password" component={PasswordScreen} />
           </>
         ) : (
           <>

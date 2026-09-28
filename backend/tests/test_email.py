@@ -31,11 +31,11 @@ def test_random_password_mixes_letters_and_digits():
         assert len(pw) == 10 and pw.isalnum() and any(c.isdigit() for c in pw) and any(c.isalpha() for c in pw)
 
 
-def test_athlete_keeps_the_emailed_password(api, coach):
+def test_athlete_must_change_the_emailed_password(api, coach):
     make_athlete(coach, email=ME, name="مسعود")
     api.anon().post("/api/auth/forgot-password/", {"email": ME})
     r = login(api, ME, password_in(mail.outbox[0]))
-    assert r.status_code == 200 and r.json()["user"]["forcePasswordChange"] is False
+    assert r.status_code == 200 and r.json()["user"]["forcePasswordChange"] is True
 
 
 def test_coach_must_change_the_emailed_password(api, coach):

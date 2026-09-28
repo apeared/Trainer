@@ -80,8 +80,8 @@ was creating is rolled back) instead of pretending the email went out; the error
   (`send: false`) instead of emailing it, and every copy is audit-logged.
 - **Forgot password** (`auth/forgot-password` `{email}`, always 204): a new random 10-character password of
   letters and digits (e.g. `Hq7mR2xkTa`) is emailed; the old one stops working and every session ends.
-  Coaches and admins must choose their own password after signing in (`forcePasswordChange`); athletes keep
-  it. If the email can't be sent the old password stays and the request fails with `email_failed`.
+  Everyone must choose their own password after signing in (`forcePasswordChange`: the web panels open
+  the account page, the athlete app its password screen). If the email can't be sent the old password stays and the request fails with `email_failed`.
 - Auth endpoints are rate-limited (20/min per IP).
 - `auth/logout` `{refresh}` needs no access token: holding the refresh token is enough to revoke it.
 - **Admin session timeout**: admins' refresh tokens stop working `session_timeout_minutes` (A08) after
