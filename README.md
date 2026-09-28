@@ -120,7 +120,7 @@ just skips registration.
 
 | Screen | Component | Design file |
 | --- | --- | --- |
-| M34 Login (+ forgot password: email link only) | `LoginScreen` | `M34 Athlete Login.dc.html` |
+| M34 Login (+ forgot password: a new password by email) | `LoginScreen` | `M34 Athlete Login.dc.html` |
 | M35 Home | `HomeScreen` (tab) | `M35 Athlete Home.dc.html` |
 | M36 Today's workout | `WorkoutScreen` (tab) | `M36 Athlete Todays Workout.dc.html` |
 | M37 Exercise details / video | `ExerciseScreen` | `M37 Athlete Exercise Details.dc.html` |

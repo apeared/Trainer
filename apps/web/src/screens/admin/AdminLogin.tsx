@@ -40,13 +40,13 @@ export default class AdminLogin extends Screen {
       forgot: async (e) => {
         e.preventDefault();
         if (emailBad) return this.setState({ tried: true });
-        // Self-service only ever emails the link.
+        // Self-service only ever emails the new password.
         try {
           await api.auth.requestReset(email.trim());
         } catch (err) {
           return toast('ارسال نشد', faError(err), 'error');
         }
-        toast('لینک بازیابی ارسال شد', 'اگر این ایمیل ثبت شده باشد، لینک تغییر رمز برایتان ارسال می‌شود.');
+        toast('رمز جدید ارسال شد', 'اگر این ایمیل ثبت شده باشد، یک رمز جدید به آن ایمیل می‌شود. بعد از ورود، رمز دلخواه خودتان را بگذارید.');
       },
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });

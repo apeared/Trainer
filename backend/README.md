@@ -49,7 +49,7 @@ process. `.env.example` lists every setting (S3, Redis, Expo push, HTTPS).
 
 ### Email
 
-Without `EMAIL_HOST` nothing is delivered: every email (invites, reset links, codes) is only printed in the
+Without `EMAIL_HOST` nothing is delivered: every email (invites, new passwords, reset links) is only printed in the
 `runserver` terminal. To really send, e.g. with Gmail (needs 2-step verification and an
 [app password](https://myaccount.google.com/apppasswords)), put this in `backend/.env`:
 
@@ -76,14 +76,12 @@ was creating is rolled back) instead of pretending the email went out; the error
 - A coach whose account expired or was deactivated, and athletes who are inactive or paused, are refused
   on the next request. The error `code` says why.
 - **Links**: invites last 7 days and resets 24 hours, and each works once. Only a SHA-256 hash of the token
-  is stored. Issuing a new link revokes the old ones. Self-service forgot-password always answers 204 and
-  only ever *emails* the link. Admins and coaches can instead get a link back to copy (`send: false`),
-  and every copy is audit-logged.
-- **Email codes**: `auth/otp/send` `{email, purpose}` emails an 8-character code of letters and digits
-  (`K7PX3M9Q`; purpose `verify_email` or `password_reset`, the latter only to existing accounts, always 204).
-  `auth/otp/verify` `{email, otp}` → `{verified: true}`; `auth/otp/reset-password` `{email, otp, password}`
-  sets a new password and ends every session. Codes last 10 minutes (`EMAIL_OTP_MINUTES`), work once, die
-  after 5 wrong guesses, only their hash is stored, and a new one can be requested every 60 s.
+  is stored. Issuing a new link revokes the old ones. Admins and coaches can get a link back to copy
+  (`send: false`) instead of emailing it, and every copy is audit-logged.
+- **Forgot password** (`auth/forgot-password` `{email}`, always 204): a new random 10-character password of
+  letters and digits (e.g. `Hq7mR2xkTa`) is emailed; the old one stops working and every session ends.
+  Coaches and admins must choose their own password after signing in (`forcePasswordChange`); athletes keep
+  it. If the email can't be sent the old password stays and the request fails with `email_failed`.
 - Auth endpoints are rate-limited (20/min per IP).
 - `auth/logout` `{refresh}` needs no access token: holding the refresh token is enough to revoke it.
 - **Admin session timeout**: admins' refresh tokens stop working `session_timeout_minutes` (A08) after
@@ -147,7 +145,7 @@ another coach's athlete returns 404.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/otp/send` · `auth/otp/verify` · `auth/otp/reset-password` · `auth/invites/{token}` (GET info / POST accept) · `auth/2fa` (+ `setup`, `enable`, `disable`, `recovery-codes`, `verify`) |
+| Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/invites/{token}` (GET info / POST accept) · `auth/2fa` (+ `setup`, `enable`, `disable`, `recovery-codes`, `verify`) |
 | Admin | `coaches` (list/create/patch, `?status=active\|inactive\|expiring…`) · `coaches/{id}/extend` · `…/status` · `…/invite` · `admin/users/{userId}/password` · `…/reset-link` · `admin/admins` · `admin/settings` · `admin/audit-events` · `admin/stats` · `admin/users/{userId}/2fa-reset` |
 | Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` · `coach/documents` · `coach/renewal-request` · `athletes/{id}/overview` · `…/calendar` · `…/notes` · `…/analytics?section=overview\|strength\|endurance\|body\|recovery` · `recovery-plans/{athleteId}` · `exercises/{id}/programs` |
 | Both panels | `search?q=` (top-bar search) · `notifications` (+ `read`) |

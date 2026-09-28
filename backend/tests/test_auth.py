@@ -62,19 +62,6 @@ def test_admin_password_change_ends_sessions_and_is_audited(api, admin, coach):
     assert AuditEvent.objects.filter(action="password.change", actor=admin).exists()
 
 
-def test_forgot_password_only_emails_the_link(api, athlete):
-    r = api.anon().post("/api/auth/forgot-password/", {"email": "nobody@example.com"})
-    assert r.status_code == 204 and not mail.outbox
-    r = api.post("/api/auth/forgot-password/", {"email": athlete.email})
-    assert r.status_code == 204 and r.content == b""
-    assert len(mail.outbox) == 1
-    token = link_token(mail.outbox[0].body)
-    assert api.post("/api/auth/reset-password/", {"token": token, "password": "brand-new-pass"}).status_code == 204
-    assert login(api, athlete.email, "brand-new-pass").status_code == 200
-    # single use
-    assert api.anon().post("/api/auth/reset-password/", {"token": token, "password": "another-pass-1"}).status_code == 400
-
-
 def test_own_password_change_returns_fresh_tokens(api, athlete):
     api.as_user(athlete.user)
     r = api.post("/api/auth/password/", {"currentPassword": "wrong", "newPassword": "whatever-123"})

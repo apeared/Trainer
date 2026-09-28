@@ -207,7 +207,6 @@ if env("EMAIL_HOST"):
         DEFAULT_FROM_EMAIL = f"Baseline <{EMAIL_HOST_USER}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-EMAIL_OTP_MINUTES = int(env("EMAIL_OTP_MINUTES", "10"))
 
 LOGGING = {
     "version": 1,

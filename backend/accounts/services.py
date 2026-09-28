@@ -7,7 +7,7 @@ from rest_framework.exceptions import ValidationError
 from core.models import audit
 
 from . import emails
-from .models import Invite, ResetToken, User
+from .models import Invite, ResetToken, User, random_password
 
 
 def _link(obj, raw: str, sent: bool) -> dict:
@@ -54,6 +54,22 @@ def set_password(user: User, password: str, *, by, force_change: bool = False, e
     if email_user:
         emails.send_new_password(user.email, user.name, password, force_change)
     audit(by, "password.change", user, force_change=force_change, emailed=email_user)
+
+
+def email_temporary_password(user: User) -> None:
+    """Self-service "forgot password": a new random password (letters + digits) is emailed to the user.
+    Panel users (coach/admin) must change it after signing in; the athlete app has no password screen, so
+    athletes keep it. Old sessions end. If the email can't be sent, nothing changes."""
+    password = random_password()
+    must_change = user.role != User.Role.ATHLETE
+    with transaction.atomic():
+        user.set_password(password)
+        user.force_password_change = must_change
+        user.session_epoch += 1
+        user.save(update_fields=["password", "force_password_change", "session_epoch"])
+        emails.send_temporary_password(user.email, user.name, password, must_change)
+        audit(user, "password.forgot", user)
+    user.notify_sessions_ended()
 
 
 def apply_new_password(user: User, password: str) -> None:

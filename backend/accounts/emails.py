@@ -53,6 +53,15 @@ def send_reset(email: str, name: str, url: str) -> None:
     )
 
 
+def send_temporary_password(email: str, name: str, password: str, must_change: bool) -> None:
+    then = "بعد از ورود باید یک رمز دلخواه برای خودتان بگذارید." if must_change else "رمز قبلی دیگر کار نمی‌کند."
+    _send(
+        email,
+        "رمز عبور جدید شما",
+        f"سلام {name}،\n\nبه درخواست شما برای حسابتان رمز عبور جدید ساخته شد:\n\n{password}\n\nبا این رمز وارد شوید. {then}\nرمز را در اختیار کسی قرار ندهید.",
+    )
+
+
 def send_new_password(email: str, name: str, password: str, force_change: bool) -> None:
     tail = "\nپس از ورود باید رمز عبور را تغییر دهید." if force_change else ""
     _send(email, "رمز عبور شما تغییر کرد", f"سلام {name}،\n\nرمز عبور جدید شما:\n\n{password}\n{tail}")
@@ -73,14 +82,4 @@ def send_expiry_reminder(email: str, name: str, days_left: int) -> None:
         "حساب شما به‌زودی غیرفعال می‌شود",
         f"سلام {name}،\n\n{fa_digits(days_left)} روز دیگر حساب شما غیرفعال می‌شود. برای تمدید با پشتیبانی تماس بگیرید.\n"
         "اطلاعات شما حفظ می‌شود و پس از تمدید بازمی‌گردد.",
-    )
-
-
-def send_otp(email: str, code: str, purpose_label: str, minutes: int) -> None:
-    _send(
-        email,
-        f"کد تأیید Baseline: {code}",
-        f"کد تأیید شما برای {purpose_label}:\n\n{code}\n\n"
-        f"این کد {fa_digits(minutes)} دقیقه معتبر است و فقط یک بار قابل استفاده است. کد را در اختیار کسی قرار ندهید.\n"
-        "اگر شما درخواست نداده‌اید، این ایمیل را نادیده بگیرید.",
     )

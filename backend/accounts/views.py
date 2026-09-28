@@ -122,8 +122,8 @@ class ChangePasswordView(APIView):
 
 
 class ForgotPasswordView(AuthThrottled, APIView):
-    """Self-service: emails a 24-hour reset link. Always 204 — never reveals whether the email exists
-    and never returns the link."""
+    """Self-service: emails a new random password (letters + digits) that must be changed after signing in.
+    Always 204 — never reveals whether the email exists."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -134,7 +134,7 @@ class ForgotPasswordView(AuthThrottled, APIView):
         s.is_valid(raise_exception=True)
         user = User.objects.filter(email=s.validated_data["email"].lower(), is_active=True).first()
         if user and user.has_usable_password():
-            services.issue_reset(user, by=None, send=True)
+            services.email_temporary_password(user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

@@ -45,7 +45,7 @@ export default function AccountSecurity() {
 
   return (
     <AuthShell title="امنیت حساب" description={user.name + ' · ' + user.email}>
-      {user.forcePasswordChange ? <Banner tone="warning" icon="key" title="رمز عبور را تغییر دهید" description="مدیر برای حساب شما رمز موقت گذاشته است. قبل از ادامه یک رمز جدید انتخاب کنید." /> : null}
+      {user.forcePasswordChange ? <Banner tone="warning" icon="key" title="رمز عبور را تغییر دهید" description="برای حساب شما رمز موقت گذاشته شده است. قبل از ادامه یک رمز جدید انتخاب کنید." /> : null}
       {user.mfaSetupRequired ? (
         <Banner tone="warning" icon="shield" title="ورود دومرحله‌ای الزامی است" description="برای ادامه کار در پنل مدیریت، ورود دومرحله‌ای را فعال کنید." />
       ) : null}

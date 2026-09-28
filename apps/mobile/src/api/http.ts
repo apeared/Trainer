@@ -131,6 +131,7 @@ const FA: Record<string, string> = {
   invite_unknown: 'این لینک دعوت معتبر نیست.',
   conflict: 'با این ایمیل قبلاً حساب ساخته شده است.',
   throttled: 'تلاش‌ها زیاد بود. کمی بعد دوباره امتحان کن.',
+  email_failed: 'ایمیل ارسال نشد. کمی بعد دوباره امتحان کن یا به مربی‌ات خبر بده.',
 };
 
 export function faError(e: unknown, fallback = 'مشکلی پیش آمد. دوباره تلاش کن.'): string {

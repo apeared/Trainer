@@ -43,12 +43,14 @@ export default class CoachLogin extends Screen {
       },
       fpOpen: !!this.state.fp,
       fpForm: this.state.fp === 'form',
-      fpTitle: this.state.fp === 'sent' ? 'ایمیل بازیابی ارسال شد' : 'بازیابی رمز عبور',
+      fpTitle: this.state.fp === 'sent' ? 'رمز جدید ارسال شد' : 'بازیابی رمز عبور',
       fpDesc:
         this.state.fp === 'sent'
-          ? 'اگر ' + this.state.fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کنید. لینک ۲۴ ساعت معتبر است.'
-          : 'ایمیل حسابت را وارد کنید تا لینک ساخت رمز جدید برایتان ارسال شود.',
-      fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال لینک',
+          ? 'اگر ' +
+            this.state.fpEmail.trim() +
+            ' ثبت شده باشد، تا چند دقیقه یک رمز جدید به آن ایمیل می‌رسد. پوشه اسپم را هم بررسی کنید. بعد از ورود، رمز دلخواه خودتان را بگذارید.'
+          : 'ایمیل حسابتان را وارد کنید تا یک رمز جدید برایتان ایمیل شود. رمز فعلی دیگر کار نمی‌کند.',
+      fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال رمز جدید',
       fpSecondary: this.state.fp === 'sent' ? undefined : 'انصراف',
       fpEmail: this.state.fpEmail || '',
       setFpEmail: (v) => this.setState({ fpEmail: v, fpTried: false }),
@@ -61,7 +63,7 @@ export default class CoachLogin extends Screen {
       fpSubmit: async () => {
         if (this.state.fp === 'sent') return this.setState({ fp: null });
         if (!/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim())) return this.setState({ fpTried: true });
-        // Self-service only ever emails the link — it is never shown here.
+        // Self-service only ever emails the new password — it is never shown here.
         try {
           await api.auth.requestReset(this.state.fpEmail.trim());
         } catch (e) {

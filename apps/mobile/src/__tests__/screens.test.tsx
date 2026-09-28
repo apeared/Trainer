@@ -25,10 +25,10 @@ test('M34 login validates, then signs in', async () => {
   expect(session.get().signedIn).toBe(true);
 });
 
-test('M34 forgot password only emails the link', async () => {
+test('M34 forgot password asks for the email', async () => {
   await renderScreen(LoginScreen);
   await fireEvent.press(screen.getByText('رمز عبور را فراموش کرده‌اید؟'));
-  await fireEvent.press(screen.getByText('ارسال لینک'));
+  await fireEvent.press(screen.getByText('ارسال رمز جدید'));
   expect(screen.getByText('ایمیل را وارد کن.')).toBeTruthy();
 });
 
