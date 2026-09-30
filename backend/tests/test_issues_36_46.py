@@ -129,3 +129,13 @@ def test_new_coach_other_sport(api, admin):
 
 def test_make_coach_helper_still_works():
     assert make_coach("x@y.z").exercises.count() == 0
+
+
+def test_library_reads_as_utf8_whatever_the_os_default(monkeypatch):
+    """Windows opens text as cp1252 by default, which can't read the Persian names."""
+    import locale
+
+    monkeypatch.setattr(locale, "getpreferredencoding", lambda *a, **k: "cp1252")
+    monkeypatch.setattr(locale, "getencoding", lambda: "cp1252", raising=False)
+    library.entries.cache_clear()
+    assert library.entries()[0]["name"]

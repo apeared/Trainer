@@ -16,7 +16,7 @@ DIR = Path(__file__).parent / "library"
 
 @cache
 def entries() -> list[dict]:
-    return json.loads((DIR / "exercises.json").read_text())
+    return json.loads((DIR / "exercises.json").read_text(encoding="utf-8"))  # Windows defaults to cp1252
 
 
 def _stock(image: str) -> str:
