@@ -349,7 +349,9 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     @extend_schema(request=TransferSerializer, responses=AthleteSerializer)
     @action(detail=True, methods=["post"])
     def transfer(self, request, pk=None):
-        """Move an athlete (and all their data) to another coach. Admins only."""
+        """Move an athlete to another coach. Admins only. Their records, workout history, measurements,
+        health profile and chat move with them; the old coach's training program does not — the new
+        coach assigns one (the old coach's copy is archived)."""
         if not is_admin(request.user):
             raise PermissionDenied()
         athlete = self.get_object()
@@ -357,8 +359,14 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         s.is_valid(raise_exception=True)
         coach = get_object_or_404(Coach, pk=s.validated_data["coach_id"])
         old = athlete.coach_id
+        if coach.pk != old:
+            from training.models import Program
+
+            Program.objects.filter(athlete=athlete, coach_id=old).update(archived=True)
+            athlete.program = None
+            athlete.program_start = None
         athlete.coach = coach
-        athlete.save(update_fields=["coach"])
+        athlete.save(update_fields=["coach", "program", "program_start"])
         audit(request.user, "athlete.transfer", athlete, from_coach=old, to_coach=coach.pk)
         return Response(AthleteSerializer(athlete, context={"request": request}).data)
 

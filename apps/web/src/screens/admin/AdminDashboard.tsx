@@ -1,5 +1,6 @@
 // Ported from design handoff: project/A02 Admin Dashboard.dc.html
 import { Fragment } from 'react';
+import { SPORTS } from '@/data/exercises';
 import { Badge, Button, Card, DataTable, DescriptionList, ListRow, MetricCard, PageHeader, Sidebar, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { remote } from '@/data/api';
@@ -33,17 +34,6 @@ export const AUDIT_LABEL: Record<string, [string, string]> = {
   'mfa.reset': ['shield', 'ورود دومرحله‌ای بازنشانی شد'],
   'settings.update': ['settings', 'تنظیمات پلتفرم ذخیره شد'],
 };
-
-const SPORTS: Array<[string, string]> = [
-  ['fitness', 'فیتنس و قدرتی'],
-  ['endurance', 'استقامتی'],
-  ['running', 'دویدن'],
-  ['football', 'فوتبال'],
-  ['swimming', 'شنا'],
-  ['crossfit', 'کراس‌فیت'],
-  ['martial', 'هنرهای رزمی'],
-  ['cycling', 'دوچرخه‌سواری'],
-];
 
 /** Data container: platform KPIs and recent admin activity. */
 export default function AdminDashboardPage(props: { brand?: string }) {

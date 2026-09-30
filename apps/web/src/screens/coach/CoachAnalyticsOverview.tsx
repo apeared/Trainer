@@ -74,7 +74,7 @@ class CoachAnalyticsOverview extends Screen {
     const catDefs = test ? defs.filter((t) => t.category === test) : [];
     const picked = catDefs.find((t) => t.id === testId) || catDefs[0];
     const adh = (x) => ({
-      value: x.value == null ? 'ثبت نشده' : fa(x.value),
+      value: x.value == null ? null : fa(x.value),
       delta: x.value != null && x.previous != null ? x.value - x.previous : undefined,
       spark: x.spark.filter((v) => v != null),
     });
@@ -202,7 +202,7 @@ class CoachAnalyticsOverview extends Screen {
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>
                 <div onClick={m?.go} style={{ cursor: 'pointer', minWidth: '0' }}>
-                  <MetricCard label={m?.label} value={m?.value} unit="٪" delta={m?.delta} caption={m?.caption} spark={m?.spark} />
+                  <MetricCard label={m?.label} value={m?.value} emptyLabel="ثبت نشده" unit="٪" delta={m?.delta} caption={m?.caption} spark={m?.spark} />
                 </div>
               </Fragment>
             ))}

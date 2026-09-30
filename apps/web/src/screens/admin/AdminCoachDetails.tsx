@@ -1,5 +1,6 @@
 // Ported from design handoff: project/A05 Admin Coach Details.dc.html
 import { Badge, BrandMark, Button, Card, DataTable, DescriptionList, ListRow, MetricCard, PageHeader, Sidebar, Tabs, TopBar } from '@/ds';
+import { SPORT_LABEL } from '@/data/exercises';
 import { ChangePasswordModal } from '@/app/modals/ChangePasswordModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
 import { PanelLayout } from '@/app/PanelLayout';
@@ -14,8 +15,6 @@ import { faDate, faDayMonth, faDigits, faLastActive, faLastSeen, faTime } from '
 import { param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
-
-const SPORT: Record<string, string> = { fitness: 'فیتنس و قدرتی', endurance: 'استقامتی', running: 'دویدن', football: 'فوتبال' };
 
 /** Data container: the coach in `?id=` and their counts. */
 export default function AdminCoachDetailsPage(props: { brand?: string }) {
@@ -94,7 +93,7 @@ class AdminCoachDetails extends Screen {
       c,
       status: st,
       name: c.name,
-      subtitle: [c.branding.appName, SPORT[c.sport] || c.sport, 'مربی از ' + faDate(new Date(c.createdAt))].join(' · '),
+      subtitle: [c.branding.appName, SPORT_LABEL[c.sport] || c.sport, 'مربی از ' + faDate(new Date(c.createdAt))].join(' · '),
       metrics: {
         athletes: fa(s.athletes),
         athletesCap: fa(s.activeAthletes) + ' فعال' + (c.athleteCap ? ' · سقف ' + faDigits(c.athleteCap) : ''),
@@ -107,7 +106,7 @@ class AdminCoachDetails extends Screen {
       account: [
         { label: 'ایمیل', value: c.email },
         { label: 'نام اپ', value: c.branding.appName },
-        { label: 'رشته', value: SPORT[c.sport] || c.sport },
+        { label: 'رشته', value: SPORT_LABEL[c.sport] || c.sport },
         { label: 'سقف ورزشکار', value: c.athleteCap ? fa(s.athletes) + ' از ' + faDigits(c.athleteCap) + ' استفاده‌شده' : 'نامحدود' },
         { label: 'اعتبار حساب', value: validityBadge(c).label },
         { label: 'یادآوری انقضا', value: faDigits(c.reminderDays) + ' روز قبل' },

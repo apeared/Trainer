@@ -27,7 +27,8 @@ class CoachPrograms extends Screen {
   liveList() {
     return this.props.programs.map((p) => {
       const tpl = p.kind === 'template';
-      const empty = !(p.weeks || []).some((w) => w.days.some((d) => d.exercises.length));
+      // The list response has no week tree, only how many exercises are planned.
+      const empty = p.weeks?.length ? !p.weeks.some((w) => w.days.some((d) => d.exercises.length)) : !p.exerciseCount;
       return {
         id: p.id,
         name: tpl ? p.name : p.name + ' · ' + (p.athleteName || ''),

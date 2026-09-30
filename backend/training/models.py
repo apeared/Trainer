@@ -36,6 +36,7 @@ class Exercise(models.Model):
     video = models.FileField(upload_to=video_upload_to, blank=True, validators=[validate_video])
     video_url = models.URLField(blank=True)
     image = models.FileField(upload_to=image_upload_to, blank=True, validators=[validate_photo], help_text="Cover image (C15).")
+    stock_image = models.CharField(max_length=200, blank=True, help_text="Shared photo from the standard library (storage path); the coach's own `image` wins.")
     duration = models.CharField(max_length=8, blank=True, help_text="Video length, m:ss.")
     metrics = models.JSONField(default=list, blank=True)
     sport = models.CharField(max_length=40, blank=True)
@@ -125,6 +126,11 @@ class WorkoutLog(models.Model):
     duration_min = models.PositiveSmallIntegerField(null=True, blank=True)
     avg_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     rpe = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    # Cardio details the athlete enters (or the coach corrects) — running analytics (#44).
+    distance_km = models.FloatField(null=True, blank=True, help_text="Total distance; falls back to the km/m sets.")
+    max_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    cadence_spm = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Average steps per minute.")
+    elevation_m = models.PositiveIntegerField(null=True, blank=True, help_text="Total ascent.")
     athlete_note = models.TextField(blank=True)
     coach_feedback = models.JSONField(default=list, blank=True)
 

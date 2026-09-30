@@ -4,6 +4,7 @@
 Values that can't be computed are `None` («ثبت نشده») — never estimated or filled in.
 """
 
+import math
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -205,7 +206,16 @@ def strength(a: Athlete) -> dict:
             muscles[s.exercise.category][0 if s.log.date <= today_ - timedelta(days=30) else 1] += s.weight * s.reps / 1000
     weight = a.measurements.filter(metric="weight").order_by("-date", "-id").first()
     prs = PersonalRecord.objects.filter(athlete=a).select_related("exercise").order_by("-date", "-id")[:3]
+    # Hard sets per muscle group this week (10–20 is the usual hypertrophy range) and average effort.
+    week_sets = defaultdict(int)
+    for s in _done_sets(a, today_ - timedelta(days=6), today_).exclude(unit__in=["km", "m", "min", "s"]):
+        week_sets[s.exercise.category] += 1
+    rpes = list(a.workouts.filter(date__gt=today_ - timedelta(days=28), rpe__isnull=False).values_list("rpe", flat=True))
     return {
+        "weekly_tonnes": weekly_volume(a, today_, 12),
+        "week_sets": [{"category": k, "sets": v} for k, v in sorted(week_sets.items(), key=lambda kv: -kv[1])],
+        "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
+        "sessions_28d": a.workouts.filter(date__gt=today_ - timedelta(days=28), status__in=["completed", "partial"]).count(),
         "months": months,
         "body_weight": weight.value if weight else None,
         "lifts": lifts,
@@ -213,6 +223,112 @@ def strength(a: Athlete) -> dict:
         "records": [
             {"id": r.pk, "exercise": r.exercise.name, "type": r.type, "value": r.value, "unit": r.unit, "previous": r.previous, "date": r.date} for r in prs
         ],
+    }
+
+
+def max_hr(a: Athlete) -> int | None:
+    """Measured max HR, else Tanaka's estimate from age (208 − 0.7 × age)."""
+    if a.max_hr:
+        return a.max_hr
+    if a.birth_date:
+        age = (timezone.localdate() - a.birth_date).days / 365.25
+        return round(208 - 0.7 * age)
+    return None
+
+
+def vdot(distance_m: float, minutes: float) -> float | None:
+    """Daniels & Gilbert VO₂max estimate from a race-like effort (≥ 1.5 km, 3.5–240 min)."""
+    if distance_m < 1500 or not 3.5 <= minutes <= 240:
+        return None
+    v = distance_m / minutes  # m/min
+    vo2 = -4.6 + 0.182258 * v + 0.000104 * v * v
+    frac = 0.8 + 0.1894393 * math.exp(-0.012778 * minutes) + 0.2989558 * math.exp(-0.1932605 * minutes)
+    return round(vo2 / frac, 1)
+
+
+RACES = [("5k", 5.0), ("10k", 10.0), ("half", 21.0975), ("marathon", 42.195)]
+# Heart-rate zones as % of max HR (Garmin's default 50/60/70/80/90).
+ZONES = [0.5, 0.6, 0.7, 0.8, 0.9]
+
+
+def _run_distance(log) -> float | None:
+    """Session distance: what the athlete entered, else the distance sets they ticked."""
+    if log.distance_km:
+        return log.distance_km
+    km = sum((s.weight or 0) * (0.001 if s.unit == "m" else 1) for s in log.sets.all() if s.done and s.unit in ("km", "m"))
+    return round(km, 2) or None
+
+
+def running(a: Athlete, days: int = 90) -> dict:
+    """Garmin-style running summary from logged sessions: weekly distance, pace, load (acute:chronic),
+    heart-rate zones, VO₂max (VDOT) and race predictions (Riegel)."""
+    today = timezone.localdate()
+    logs = list(
+        a.workouts.filter(date__gt=today - timedelta(days=max(days, 42)), status__in=["completed", "partial"]).prefetch_related("sets").order_by("date")
+    )
+    runs = []
+    for x in logs:
+        km = _run_distance(x)
+        if not km:
+            continue
+        pace = round(x.duration_min / km, 2) if x.duration_min else None  # min/km
+        runs.append({"id": x.pk, "date": x.date, "focus": x.focus, "km": km, "minutes": x.duration_min, "pace": pace,
+                     "avg_hr": x.avg_hr, "max_hr": x.max_hr, "cadence": x.cadence_spm, "elevation": x.elevation_m, "rpe": x.rpe})  # fmt: skip
+    # Weekly distance/time, Saturday-first weeks, last 12.
+    start = today - timedelta(days=(today.weekday() - 5) % 7) - timedelta(weeks=11)
+    weeks = [{"week_start": start + timedelta(weeks=i), "km": 0.0, "minutes": 0, "runs": 0} for i in range(12)]
+    for r in runs:
+        i = (r["date"] - start).days // 7
+        if 0 <= i < 12:
+            weeks[i]["km"] = round(weeks[i]["km"] + r["km"], 2)
+            weeks[i]["minutes"] += r["minutes"] or 0
+            weeks[i]["runs"] += 1
+
+    # Session load (Foster): minutes × RPE. Acute = last 7 days, chronic = weekly average of the last 28.
+    def load(since):
+        return sum((x.duration_min or 0) * (x.rpe or 0) for x in logs if x.date > since)
+
+    acute, chronic = load(today - timedelta(days=7)), load(today - timedelta(days=28)) / 4
+    ratio = round(acute / chronic, 2) if chronic else None
+    status = None if ratio is None else "low" if ratio < 0.8 else "optimal" if ratio <= 1.3 else "high" if ratio <= 1.5 else "very_high"
+    # Minutes per heart-rate zone (each run counted in the zone of its average HR).
+    hr_max = max_hr(a)
+    zones = [0] * 5
+    if hr_max:
+        for r in runs:
+            if r["avg_hr"] and r["minutes"]:
+                pct = r["avg_hr"] / hr_max
+                z = max([i for i, lo in enumerate(ZONES) if pct >= lo], default=0)
+                zones[z] += r["minutes"]
+    # Best effort (fastest run of ≥ 3 km in the window) → VO₂max and race predictions.
+    recent = [r for r in runs if r["date"] > today - timedelta(days=days) and r["minutes"] and r["km"] >= 3]
+    best = min(recent, key=lambda r: r["minutes"] / r["km"], default=None)
+    predictions = []
+    if best:
+        for key, km in RACES:
+            predictions.append({"race": key, "km": km, "minutes": round(best["minutes"] * (km / best["km"]) ** 1.06, 1)})
+    window = [r for r in runs if r["date"] > today - timedelta(days=days)]
+    paced = [r for r in window if r["pace"]]
+    cad = [r["cadence"] for r in window if r["cadence"]]
+    return {
+        "days": days,
+        "runs": window[-30:],
+        "weeks": weeks,
+        "totals": {
+            "km_7d": round(sum(r["km"] for r in runs if r["date"] > today - timedelta(days=7)), 1),
+            "km_30d": round(sum(r["km"] for r in runs if r["date"] > today - timedelta(days=30)), 1),
+            "runs_30d": sum(1 for r in runs if r["date"] > today - timedelta(days=30)),
+            "longest_km": max((r["km"] for r in window), default=None),
+            "avg_pace": round(sum(r["minutes"] for r in paced) / sum(r["km"] for r in paced), 2) if paced else None,
+            "best_pace": min((r["pace"] for r in paced), default=None),
+            "avg_cadence": round(sum(cad) / len(cad)) if cad else None,
+            "elevation_30d": sum(r["elevation"] or 0 for r in runs if r["date"] > today - timedelta(days=30)) or None,
+        },
+        "load": {"acute": acute, "chronic": round(chronic), "ratio": ratio, "status": status},
+        "hr": {"max": hr_max, "estimated": not a.max_hr, "zones": zones},
+        "vo2max": vdot(best["km"] * 1000, best["minutes"]) if best else None,
+        "best": best,
+        "predictions": predictions,
     }
 
 
@@ -237,7 +353,9 @@ def endurance(a: Athlete) -> dict:
     ]
     # Cardio sessions: workouts with a conditioning exercise.
     cardio_ids = set(
-        LoggedSet.objects.filter(log__athlete=a, exercise__category="conditioning", log__date__gte=today - timedelta(days=90)).values_list("log_id", flat=True)
+        LoggedSet.objects.filter(
+            log__athlete=a, exercise__category__in=["conditioning", "run", "drill"], log__date__gte=today - timedelta(days=90)
+        ).values_list("log_id", flat=True)
     )
     logs = list(a.workouts.filter(pk__in=cardio_ids).order_by("-date"))
     rhr = list(a.recovery.filter(resting_hr__isnull=False, date__gte=today - timedelta(days=100)).order_by("date").values_list("date", "resting_hr"))
@@ -253,6 +371,7 @@ def endurance(a: Athlete) -> dict:
         ],
         "longest": {"duration_min": longest.duration_min, "focus": longest.focus, "date": longest.date} if longest and longest.duration_min else None,
         "resting_hr": {"current": round(sum(recent) / len(recent)) if recent else None, "previous": round(sum(old) / len(old)) if old else None},
+        "running": running(a),
     }
 
 

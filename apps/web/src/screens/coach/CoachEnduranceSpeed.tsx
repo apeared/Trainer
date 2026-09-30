@@ -9,6 +9,7 @@ import { faDayMonth } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { RunningAnalytics } from './RunningAnalytics';
 
 /** Data container: the athlete's field tests and cardio sessions, and the coach's test definitions. */
 export default function CoachEnduranceSpeedPage(props: { brand?: string }) {
@@ -252,6 +253,8 @@ class CoachEnduranceSpeed extends Screen {
               <Tabs variant="pill" value="endurance" tabs={v.tabs} onChange={v.goTab} />
             </div>
           </div>
+          {this.props.data.running ? <RunningAnalytics data={this.props.data.running} athlete={this.props.athlete} /> : null}
+          <h2 style={{ margin: 0, fontSize: '18px', lineHeight: '28px', fontWeight: 600 }}>آزمون‌های میدانی و جلسات هوازی</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: '16px', alignItems: 'stretch' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>

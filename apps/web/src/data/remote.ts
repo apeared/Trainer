@@ -57,6 +57,7 @@ export function toAthlete(a: Json): Athlete {
     customized: a.customized,
     stats: a.stats,
     lastActiveAt: str(a.lastActiveAt),
+    maxHr: a.maxHr ?? null,
     createdAt: str(a.createdAt),
   };
 }
@@ -260,7 +261,7 @@ export interface ChatMessage {
 }
 
 export const remote = {
-  allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived })),
+  allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived, exerciseCount: p.exerciseCount ?? 0 })),
   programCopies: (id: ID) => http.get<Json[]>(`/programs/${id}/copies/`),
   pushProgramUpdate: (id: ID, copyIds: number[]) => mutate(http.post<{ updated: number }>(`/programs/${id}/push-update/`, { copyIds })),
   restoreProgram: (id: ID) => mutate(http.patch<Json>(`/programs/${id}/`, { archived: false })),
@@ -269,6 +270,8 @@ export const remote = {
   platformSettings: () => http.get<Json>('/admin/settings/'),
   savePlatformSettings: (data: Json) => mutate(http.patch<Json>('/admin/settings/', data)),
   resetTwoFactor: (userId: ID) => mutate(http.post(`/admin/users/${userId}/2fa-reset/`)),
+  /** Correct a logged session's duration, RPE, heart rate and cardio details (coach or the athlete). */
+  updateSessionMetrics: (logId: ID, data: Json) => mutate(http.patch<Json>(`/workouts/${logId}/metrics/`, data)),
   auditEvents: () => http.get<{ results: Json[] }>('/admin/audit-events/?page_size=50').then((p) => p.results),
   /** Newest first: events about one record (`targetType` is the model name, e.g. `coach`, `user`). */
   auditEventsFor: (targetType: string, targetId: ID) =>

@@ -2,13 +2,28 @@
 import { Banner, Button, PageHeader, Select, Sidebar, StepIndicator, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { api, ApiError, faError } from '@/data/api';
+import { SPORTS } from '@/data/exercises';
 import { toast } from '@/lib/toast';
 import { go } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 export default class AdminCreateCoach extends Screen {
-  state: ScreenState = { name: '', email: '', phone: '', app: '', cap: '', tried: false, dur: '60', days: '', remind: '2', saving: false, emailTaken: false, phoneErr: '' };
+  state: ScreenState = {
+    sport: 'fitness',
+    name: '',
+    email: '',
+    phone: '',
+    app: '',
+    cap: '',
+    tried: false,
+    dur: '60',
+    days: '',
+    remind: '2',
+    saving: false,
+    emailTaken: false,
+    phoneErr: '',
+  };
   renderVals() {
     const { name, email, phone, app, cap, tried, dur, days, remind, saving, emailTaken, phoneErr } = this.state;
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -35,7 +50,7 @@ export default class AdminCreateCoach extends Screen {
           email: email.trim(),
           phone: String(phone || '').replace(/\s/g, ''),
           appName: app.trim() || name.trim(),
-          sport: 'fitness',
+          sport: this.state.sport,
           athleteCap: en(cap) || null,
           durationDays: limited ? nDays : null,
           reminderDays: +remind as 1 | 2 | 3 | 7,
@@ -105,10 +120,9 @@ export default class AdminCreateCoach extends Screen {
         { value: 'fa', label: 'فارسی (راست‌به‌چپ)' },
         { value: 'en', label: 'English' },
       ],
-      sports: [
-        { value: 'fitness', label: 'فیتنس و قدرتی' },
-        { value: 'running', label: 'دویدن', description: 'به‌زودی', disabled: true },
-      ],
+      sports: SPORTS.map(([value, label]) => ({ value, label })),
+      sport: this.state.sport,
+      setSport: (v) => this.setState({ sport: v }),
       units: [{ value: 'metric', label: 'متریک (kg، cm، km)' }],
     };
   }
@@ -149,7 +163,7 @@ export default class AdminCreateCoach extends Screen {
               <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>فضای کاری</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                 <TextField label="نام کسب‌وکار یا اپ" placeholder="مثلاً Kova Athletics" hint="روی اپ ورزشکار و صفحه ورود نمایش داده می‌شود." onChange={v.setApp} />
-                <Select label="رشته" value="fitness" options={v.sports} />
+                <Select label="رشته" value={v.sport} options={v.sports} onChange={v.setSport} />
                 <TextField label="سقف تعداد ورزشکار" placeholder="۵۰" inputMode="numeric" hint="هر زمان قابل افزایش است." onChange={v.setCap} />
               </div>
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>

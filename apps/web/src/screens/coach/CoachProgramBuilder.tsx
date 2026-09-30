@@ -8,7 +8,7 @@ import { EX_CATS, EX_EQUIP } from '@/data/exercises';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { fromBuilderWeeks, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { fromBuilderWeeks, loadLabel, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -53,7 +53,16 @@ class CoachProgramBuilder extends Screen {
       const n = Math.max(1, Math.min(6, np.sessions || 3));
       const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
       return {
-        meta: { name: np.name, goal: np.goalLabel, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, athleteId: np.athleteId, src: np.src, version: 'پیش‌نویس', isNew: true },
+        meta: {
+          name: np.name,
+          goal: np.goalLabel,
+          kind: np.saveAs === 'one' ? 'one' : 'template',
+          athlete: np.athlete,
+          athleteId: np.athleteId,
+          src: np.src,
+          version: 'پیش‌نویس',
+          isNew: true,
+        },
         weeks: Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) })),
         dirty: true,
         ret,
@@ -104,7 +113,22 @@ class CoachProgramBuilder extends Screen {
       fn(nw);
       this.setState({ weeks: nw, hist: [...hist.slice(-29), weeks], dirty: true, ...(extra || {}) });
     };
-    const newEx = (x) => ({ uid: Math.random().toString(36).slice(2), exId: x.id, name: x.name, sets: 3, reps: '۱۰', load: '', rest: '۶۰', rpe: '', note: '' });
+    const newEx = (x) => {
+      // Distance/time exercises (runs, intervals) start as one set; weights as 3 × 10.
+      const cardio = ['km', 'm', 's', 'min'].includes(x.unit);
+      return {
+        uid: Math.random().toString(36).slice(2),
+        exId: x.id,
+        name: x.name,
+        sets: cardio ? 1 : 3,
+        reps: cardio ? '۱' : '۱۰',
+        load: '',
+        rest: cardio ? '' : '۶۰',
+        rpe: '',
+        note: '',
+        unit: x.unit || 'kg',
+      };
+    };
     const addTo = (di, x) => {
       commit((nw) => nw[w].days[di].ex.push(newEx(x)), { sel: di });
       toast('«' + x.name + '» اضافه شد', week.days[di] ? 'به روز ' + fa(di + 1) + ' · ' + (week.days[di].focus || '') : '');
@@ -113,7 +137,7 @@ class CoachProgramBuilder extends Screen {
     const rx = (e) =>
       [
         { t: fa(e.sets) + ' ست × ' + (e.reps || '—') + ' تکرار', dir: 'rtl' },
-        e.load ? { t: e.load + ' kg', dir: 'ltr' } : null,
+        e.load ? { t: e.load + ' ' + loadLabel(e.unit).suffix, dir: 'ltr' } : null,
         e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
         e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
       ].filter(Boolean);
@@ -162,8 +186,7 @@ class CoachProgramBuilder extends Screen {
       saving,
       saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
       save: async () => {
-        if (await this.saveLive())
-          toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
+        if (await this.saveLive()) toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
       },
       weekId: 'w' + w,
       weekTabs: weeks.map((_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1) })),
@@ -330,6 +353,9 @@ class CoachProgramBuilder extends Screen {
       mSets: m ? +m.sets : 3,
       mReps: m ? m.reps : '',
       mLoad: m ? m.load : '',
+      mLoadLabel: loadLabel(m?.unit).label,
+      mLoadSuffix: loadLabel(m?.unit).suffix,
+      mLoadPh: { km: '۵', m: '۴۰۰', s: '۶۰', min: '۳۰' }[m?.unit] || '۶۰',
       mRest: m ? m.rest : '',
       mRpe: m ? m.rpe || 'none' : 'none',
       mNote: m ? m.note : '',
@@ -435,7 +461,7 @@ class CoachProgramBuilder extends Screen {
                         </div>
                       </div>
                       <TextField label="تکرار" value={v.mReps} placeholder="مثلاً ۸–۱۰" onChange={v.mSetReps} />
-                      <TextField label="وزنه" value={v.mLoad} suffix="kg" optional placeholder="۶۰" onChange={v.mSetLoad} />
+                      <TextField label={v.mLoadLabel} value={v.mLoad} suffix={v.mLoadSuffix} optional placeholder={v.mLoadPh} onChange={v.mSetLoad} />
                       <TextField label="استراحت" value={v.mRest} suffix="ثانیه" optional placeholder="۹۰" onChange={v.mSetRest} />
                       <Select label="RPE" value={v.mRpe} options={v.rpeOpts} onChange={v.mSetRpe} />
                       <Select label="انتقال به روز" value={v.mDay} options={v.dayOpts} onChange={v.mSetDay} />
@@ -757,23 +783,25 @@ class CoachProgramBuilder extends Screen {
                     </section>
                   </Fragment>
                 ))}
-                <button
-                  className="hv-border-brand-text"
-                  type="button"
-                  onClick={v.addDay}
-                  disabled={v.maxDays}
-                  style={{
-                    minHeight: '160px',
-                    border: '1.5px dashed var(--border)',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'transparent',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    font: "500 14px/22px 'Vazirmatn',sans-serif",
-                  }}
-                >
-                  + افزودن روز تمرین
-                </button>
+                {/* A week has at most 7 days: the «add day» tile disappears once all 7 exist. */}
+                {v.maxDays ? null : (
+                  <button
+                    className="hv-border-brand-text"
+                    type="button"
+                    onClick={v.addDay}
+                    style={{
+                      minHeight: '160px',
+                      border: '1.5px dashed var(--border)',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'transparent',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      font: "500 14px/22px 'Vazirmatn',sans-serif",
+                    }}
+                  >
+                    + افزودن روز تمرین
+                  </button>
+                )}
               </div>
             </div>
           </div>

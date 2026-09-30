@@ -244,7 +244,9 @@ if S3_BUCKET:
 
 # Upload limits from the design (logo ≤ 2 MB; photos ≤ 5 MB; exercise videos ≤ 200 MB).
 MAX_LOGO_BYTES = 2 * 1024 * 1024
-MAX_PHOTO_BYTES = 5 * 1024 * 1024
+# Photos are downscaled on save (core.uploads.shrink_image), so large phone photos are fine.
+MAX_PHOTO_BYTES = 20 * 1024 * 1024
+MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
 MAX_VIDEO_BYTES = 200 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 

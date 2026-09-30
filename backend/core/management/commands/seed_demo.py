@@ -100,6 +100,11 @@ class Command(BaseCommand):
         self.rng = random.Random(42)
         with transaction.atomic():
             self.seed()
+        # Every coach also gets the standard exercise library with photos (the seeded ones get photos too).
+        from training import library
+
+        for c in Coach.objects.all():
+            library.install(c)
         self.stdout.write(self.style.SUCCESS("Demo data loaded. Password for every account: " + DEMO_PASSWORD))
         for label, email in [
             ("Super admin", "sina@baseline.app"),
@@ -295,6 +300,7 @@ class Command(BaseCommand):
             log = WorkoutLog.objects.create(
                 athlete=athlete, date=d, focus="اینتروال تردمیل", status="completed", duration_min=minutes,
                 avg_hr=self.rng.randint(138, 158) if i % 3 else None, rpe=self.rng.choice([6, 7, 7, 8]),
+                max_hr=self.rng.randint(170, 186) if i % 3 else None, cadence_spm=self.rng.randint(162, 176), elevation_m=self.rng.choice([0, 20, 45]),
                 started_at=timezone.make_aware(timezone.datetime.combine(d, time(18, 0))),
                 finished_at=timezone.make_aware(timezone.datetime.combine(d, time(18, minutes))),
             )  # fmt: skip

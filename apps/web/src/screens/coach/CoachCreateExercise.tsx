@@ -68,6 +68,15 @@ export default class CoachCreateExercise extends Screen {
         metrics: ['distance', 'duration', 'pace', 'hr'],
         hint: 'ورزشکار مسافت، زمان و پیس را ثبت می‌کند.',
       },
+      interval: {
+        label: 'اینتروال (تکرار × مسافت)',
+        units: [
+          ['m', 'متر (m)'],
+          ['km', 'کیلومتر (km)'],
+        ],
+        metrics: ['reps', 'distance', 'pace', 'rest', 'hr'],
+        hint: 'مثلاً ۶ × ۴۰۰ متر: تعداد تکرار، مسافت هر تکرار، پیس هدف و استراحت بین تکرارها.',
+      },
       time: {
         label: 'زمان',
         units: [
@@ -83,12 +92,13 @@ export default class CoachCreateExercise extends Screen {
       ['sets', 'ست'],
       ['reps', 'تکرار'],
       ['weight', 'وزنه', 'kg'],
-      ['rest', 'استراحت', 'ثانیه'],
+      ['rest', 'استراحت', measure === 'interval' ? 'بین تکرارها' : 'ثانیه'],
       ['rpe', 'RPE', 'اختیاری، ۱ تا ۱۰'],
       ['tempo', 'تمپو'],
       ['duration', 'مدت'],
       ['distance', 'مسافت', unit === 'km' ? 'km' : 'm'],
-      ['pace', 'پیس', unit === 'km' ? 'دقیقه/km' : 'ثانیه/۱۰۰m'],
+      // Pace is per kilometre (min:ss/km) for running and cycling; swimmers use per 100 m.
+      ['pace', 'پیس', sport === 'swimming' ? 'دقیقه/۱۰۰m' : 'دقیقه/km'],
       ['hr', 'ضربان قلب', 'اختیاری'],
     ];
     const labelOf = (id) => (M.find((m) => m[0] === id) || [])[1];
@@ -147,7 +157,14 @@ export default class CoachCreateExercise extends Screen {
         const dur = await videoDuration(f);
         const mb = Math.max(1, Math.round(f.size / 1024 / 1024));
         const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-        this.setState({ video: 'done', progress: 100, videoFile: f, videoDur: dur, videoName: f.name, videoMeta: [f.name.split('.').pop()?.toUpperCase(), dur && fa(dur), fa(mb) + ' MB'].filter(Boolean).join(' · ') });
+        this.setState({
+          video: 'done',
+          progress: 100,
+          videoFile: f,
+          videoDur: dur,
+          videoName: f.name,
+          videoMeta: [f.name.split('.').pop()?.toUpperCase(), dur && fa(dur), fa(mb) + ' MB'].filter(Boolean).join(' · '),
+        });
       },
       videoName: this.state.videoName,
       videoMeta: this.state.videoMeta,
@@ -160,7 +177,7 @@ export default class CoachCreateExercise extends Screen {
         const f: File | undefined = e.target.files?.[0];
         e.target.value = '';
         if (!f) return;
-        if (f.size > 5 * 1024 * 1024) return toast('حجم فایل زیاد است', 'حداکثر ۵ مگابایت', 'error');
+        if (f.size > 20 * 1024 * 1024) return toast('حجم فایل زیاد است', 'حداکثر ۲۰ مگابایت', 'error');
         const kb = Math.max(1, Math.round(f.size / 1024));
         const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
         this.setState({ image: 'done', imageFile: f, imageName: f.name, imageMeta: [f.name.split('.').pop()?.toUpperCase(), fa(kb) + ' KB'].filter(Boolean).join(' · ') });

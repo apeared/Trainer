@@ -3,7 +3,7 @@ import { createRef, Fragment } from 'react';
 import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
 import { pending } from '@/app/pending';
 import { api, faError } from '@/data/api';
 import { parseCsv } from '@/lib/csv';
@@ -53,29 +53,39 @@ class CoachExerciseLibrary extends Screen {
     toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
   }
 
-  state: ScreenState = { cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  state: ScreenState = { sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
   renderVals() {
     const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const { cats, equip, diff, q, sort, view, rk } = this.state;
+    const { sports, cats, equip, diff, q, sort, view, rk } = this.state;
     let items = EX.filter(
-      (e) => (!cats.length || cats.includes(e.cat)) && (equip === 'any' || e.equip === equip) && (diff === 'all' || e.diff === diff) && (!q.trim() || e.name.includes(q.trim())),
+      (e) =>
+        (!sports.length || sports.includes(e.sport || 'fitness')) &&
+        (!cats.length || cats.includes(e.cat)) &&
+        (equip === 'any' || e.equip === equip) &&
+        (diff === 'all' || e.diff === diff) &&
+        (!q.trim() || e.name.includes(q.trim())),
     );
     items = items.slice().sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fa') : sort === 'video' ? Number(b.video) - Number(a.video) : b.used - a.used));
     const mapped = items.map((e) => ({
       ...e,
-      catLabel: CATS[e.cat],
+      catLabel: CATS[e.cat] || e.cat,
+      sportLabel: SPORT_LABEL[e.sport || 'fitness'] || e.sport,
       equipLabel: EQ[e.equip],
       diffLabel: DF[e.diff],
       dur: e.dur ? fa(e.dur) : undefined,
       usage: 'در ' + fa(e.used) + ' برنامه استفاده شده',
       to: 'coach:exercise?id=' + e.id,
     }));
+    const toggleSport = (id) => this.setState((s) => ({ sports: s.sports.includes(id) ? s.sports.filter((x) => x !== id) : [...s.sports, id] }));
+    // Sports that actually have exercises in this library, fitness first.
+    const libSports = SPORTS.filter(([k]) => EX.some((e) => (e.sport || 'fitness') === k)).map(([k]) => k);
     const toggleCat = (id) => this.setState((s) => ({ cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
     const tags = [
+      ...sports.map((c) => ({ label: SPORT_LABEL[c], remove: () => toggleSport(c) })),
       ...cats.map((c) => ({ label: CATS[c], remove: () => toggleCat(c) })),
       ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
       ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : []),
@@ -92,6 +102,13 @@ class CoachExerciseLibrary extends Screen {
         e.target.value = '';
         if (f) void this.importFile(f);
       },
+      sportBoxes: (libSports.length ? libSports : ['fitness']).map((id) => ({
+        key: id + (sports.includes(id) ? '1' : '0'),
+        label: SPORT_LABEL[id],
+        count: fa(EX.filter((e) => (e.sport || 'fitness') === id).length),
+        on: sports.includes(id),
+        toggle: () => toggleSport(id),
+      })),
       catBoxes: Object.keys(CATS).map((id) => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
       equip,
       equipKey: 'eq' + rk,
@@ -107,7 +124,7 @@ class CoachExerciseLibrary extends Screen {
         { value: 'advanced', label: 'پیشرفته' },
       ],
       hasFilters: tags.length > 0,
-      clearAll: () => this.setState({ cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      clearAll: () => this.setState({ sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
       setQ: (v) => this.setState({ q: v }),
       sortOpts: [
         { value: 'used', label: 'مرتب‌سازی: پرکاربردترین' },
@@ -194,9 +211,9 @@ class CoachExerciseLibrary extends Screen {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>رشته</p>
-                <Checkbox label="فیتنس و قدرتی" checked />
-                <Checkbox label="دویدن" description="به‌زودی" disabled />
-                <Checkbox label="شنا" description="به‌زودی" disabled />
+                {v.sportBoxes.map((c) => (
+                  <Checkbox key={c.key} label={c.label} description={c.count + ' حرکت'} checked={c.on} onChange={c.toggle} />
+                ))}
               </div>
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
@@ -245,7 +262,8 @@ class CoachExerciseLibrary extends Screen {
                           name={e?.name}
                           category={e?.catLabel}
                           equipment={e?.equipLabel}
-                          sport="فیتنس"
+                          sport={e?.sportLabel}
+                          imageSrc={e?.imageSrc}
                           difficulty={e?.diffLabel}
                           hasVideo={e?.video}
                           duration={e?.dur}

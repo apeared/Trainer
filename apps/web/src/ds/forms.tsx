@@ -499,7 +499,24 @@ export function NumberStepper(p: {
   const setV = (n: number) => {
     const c = Math.min(mx, Math.max(mn, n));
     setV0(c);
+    setDraft(null);
     p.onChange?.(c);
+  };
+  // Typing keeps a free-form draft (can be emptied, Persian/Arabic digits allowed); it is clamped
+  // and committed on blur or Enter, and ↑/↓ step like the buttons.
+  const [draft, setDraft] = useState<string | null>(null);
+  const parse = (t: string) =>
+    Number(
+      t
+        .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+        .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[٫,]/g, '.'),
+    );
+  const commit = () => {
+    if (draft == null) return;
+    const n = parse(draft);
+    if (draft.trim() === '' || Number.isNaN(n)) setDraft(null);
+    else setV(n);
   };
   return (
     <div className={cx('bl-stepper', p.size === 'md' && 'bl-stepper-md')}>
@@ -517,10 +534,24 @@ export function NumberStepper(p: {
             id={id}
             className="bl-stepper-input"
             inputMode="decimal"
-            value={String(v)}
+            value={draft ?? String(v)}
             onChange={(e) => {
-              const n = Number(e.target.value);
-              if (!Number.isNaN(n)) setV(n);
+              const t = e.target.value;
+              setDraft(t);
+              const n = parse(t);
+              // Live-update when the typed number is already valid; out-of-range values wait for blur.
+              if (t.trim() !== '' && !Number.isNaN(n) && n >= mn && n <= mx) {
+                setV0(n);
+                p.onChange?.(n);
+              }
+            }}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                setV(+(v + (e.key === 'ArrowUp' ? step : -step)).toFixed(2));
+              }
             }}
           />
           {p.unit ? <span className="bl-stepper-unit">{p.unit}</span> : null}

@@ -1,3 +1,4 @@
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from coaching.serializers import OwnAthleteField
@@ -55,9 +56,11 @@ class ExerciseSerializer(serializers.ModelSerializer):
             if ex.video:
                 ex.video.delete(save=False)
             ex.video, ex.video_url, ex.duration = "", "", ""
-        if validated.pop("remove_image", False) and ex.image:
-            ex.image.delete(save=False)
-            ex.image = ""
+        if validated.pop("remove_image", False):
+            if ex.image:
+                ex.image.delete(save=False)
+                ex.image = ""
+            ex.stock_image = ""  # the shared library photo stays in storage for the others
         return super().update(ex, validated)
 
     def create(self, validated):
@@ -66,10 +69,14 @@ class ExerciseSerializer(serializers.ModelSerializer):
         return super().create(validated)
 
     def get_image_src(self, ex) -> str | None:
-        if not ex.image:
+        if ex.image:
+            url = ex.image.url
+        elif ex.stock_image:
+            url = default_storage.url(ex.stock_image)
+        else:
             return None
         request = self.context.get("request")
-        return request.build_absolute_uri(ex.image.url) if request else ex.image.url
+        return request.build_absolute_uri(url) if request else url
 
     def get_has_video(self, ex) -> bool:
         return bool(ex.video or ex.video_url)
@@ -199,8 +206,10 @@ def _plain(value):
 
 
 class ProgramListSerializer(ProgramSerializer):
+    exercise_count = serializers.IntegerField(read_only=True, default=0, help_text="0 = nothing planned yet (a draft).")
+
     class Meta(ProgramSerializer.Meta):
-        fields = [f for f in ProgramSerializer.Meta.fields if f not in ("weeks", "description")]
+        fields = [f for f in ProgramSerializer.Meta.fields if f not in ("weeks", "description")] + ["exercise_count"]
 
 
 class AssignSerializer(serializers.Serializer):
@@ -241,6 +250,10 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
             "duration_min",
             "avg_hr",
             "rpe",
+            "distance_km",
+            "max_hr",
+            "cadence_spm",
+            "elevation_m",
             "athlete_note",
             "coach_feedback",
             "volume_kg",
@@ -254,6 +267,16 @@ class FinishSerializer(serializers.Serializer):
     note = serializers.CharField(max_length=2000, required=False, allow_blank=True)
     duration_min = serializers.IntegerField(min_value=1, max_value=600, required=False, allow_null=True)
     avg_hr = serializers.IntegerField(min_value=30, max_value=230, required=False, allow_null=True)
+    distance_km = serializers.FloatField(min_value=0, max_value=500, required=False, allow_null=True)
+    max_hr = serializers.IntegerField(min_value=60, max_value=240, required=False, allow_null=True)
+    cadence_spm = serializers.IntegerField(min_value=60, max_value=260, required=False, allow_null=True)
+    elevation_m = serializers.IntegerField(min_value=0, max_value=10000, required=False, allow_null=True)
+
+
+class SessionMetricsSerializer(FinishSerializer):
+    """Correcting a logged session later (athlete or their coach): only the fields sent change."""
+
+    note = None
 
 
 class FeedbackSerializer(serializers.Serializer):

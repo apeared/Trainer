@@ -50,6 +50,14 @@ function toRow(a: Athlete, programs: Program[]) {
 export default function CoachAthletesPage(props: { brand?: string }) {
   const athletes = useQuery('athletes', () => api.athletes.list());
   const programs = useQuery('programs', () => api.programs.list());
+  const setStatus = async (r: { id: string; a: { name: string } }, status: 'active' | 'paused' | 'inactive') => {
+    try {
+      await api.athletes.setStatus([r.id], status);
+      toast({ active: 'ورزشکار فعال شد', paused: 'ورزشکار متوقف شد', inactive: 'ورزشکار غیرفعال شد' }[status], r.a.name);
+    } catch (e) {
+      toast('انجام نشد', faError(e), 'error');
+    }
+  };
   const resend = async (r: { id: string; a: { name: string } }) => {
     try {
       await api.auth.inviteLink({ kind: 'athlete', id: r.id }, { send: true });
@@ -63,6 +71,7 @@ export default function CoachAthletesPage(props: { brand?: string }) {
     <CoachAthletes
       {...props}
       resend={resend}
+      setStatus={setStatus}
       athletes={athletes.data}
       programs={programs.data}
       loading={athletes.loading && !athletes.data}
@@ -152,7 +161,20 @@ class CoachAthletes extends Screen {
         actions:
           r.s === 'invited' || r.s === 'draft'
             ? [{ icon: 'send', label: r.s === 'draft' ? 'ارسال دعوت‌نامه' : 'ارسال دوباره دعوت‌نامه', onClick: () => void this.props.resend(r) }]
-            : undefined,
+            : [
+                { icon: 'user', label: 'مشاهده پروفایل', onClick: () => go('coach:athlete?id=' + r.id) },
+                { icon: 'chat', label: 'گفتگو', onClick: () => go('coach:chat?a=' + r.id) },
+                { icon: 'clipboard', label: r.p ? 'برنامه‌ها' : 'اختصاص برنامه', onClick: () => go('coach:programs') },
+                { icon: 'calendar', label: 'سابقه تمرین', onClick: () => go('coach:history?id=' + r.id) },
+                { icon: 'utensils', label: 'برنامه تغذیه', onClick: () => go('coach:nutrition?id=' + r.id) },
+                { icon: 'moon', label: 'برنامه ریکاوری', onClick: () => go('coach:recovery?id=' + r.id) },
+                { icon: 'progress', label: 'تحلیل‌ها', onClick: () => go('coach:analytics?id=' + r.id) },
+                { divider: true },
+                r.s === 'active'
+                  ? { icon: 'minus-circle', label: 'توقف موقت', onClick: () => void this.props.setStatus(r, 'paused') }
+                  : { icon: 'check-circle', label: 'فعال‌سازی دوباره', onClick: () => void this.props.setStatus(r, 'active') },
+                ...(r.s !== 'inactive' ? [{ icon: 'x', label: 'غیرفعال کردن', destructive: true, onClick: () => void this.props.setStatus(r, 'inactive') }] : []),
+              ],
         open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete?id=' + r.id)),
       })),
       pagination: {

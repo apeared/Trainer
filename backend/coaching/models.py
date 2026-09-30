@@ -162,6 +162,7 @@ class Athlete(models.Model):
     goal = models.CharField(max_length=4, choices=Goal.choices, blank=True)
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
     birth_date = models.DateField(null=True, blank=True)
+    max_hr = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Measured max heart rate; otherwise estimated from age (208 − 0.7 × age).")
     sport = models.CharField(max_length=40, blank=True)
     # Current assigned program (an athlete copy) and when week 1 started.
     program = models.ForeignKey("training.Program", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")

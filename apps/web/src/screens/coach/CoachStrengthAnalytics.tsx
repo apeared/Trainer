@@ -7,6 +7,7 @@ import { faLastSeen } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { StrengthVolume } from './StrengthVolume';
 
 /** Data container: the athlete's strength analytics (12 months). */
 export default function CoachStrengthAnalyticsPage(props: { brand?: string }) {
@@ -147,6 +148,7 @@ class CoachStrengthAnalytics extends Screen {
               <Tabs variant="pill" value="strength" tabs={v.tabs} onChange={v.goTab} />
             </div>
           </div>
+          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>

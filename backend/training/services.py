@@ -118,7 +118,7 @@ def log_set(s: LoggedSet, *, done: bool, actual_reps: str | None = None, actual_
     return s
 
 
-def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg_hr=None) -> dict:
+def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg_hr=None, **cardio) -> dict:
     sets = list(log.sets.all())
     done = sum(1 for s in sets if s.done)
     log.status = WorkoutLog.Status.COMPLETED if sets and done == len(sets) else WorkoutLog.Status.PARTIAL if done else WorkoutLog.Status.MISSED
@@ -126,6 +126,9 @@ def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg
     if duration_min is None and log.started_at:
         duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
     log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
+    for k in ("distance_km", "max_hr", "cadence_spm", "elevation_m"):
+        if cardio.get(k) is not None:
+            setattr(log, k, cardio[k])
     log.athlete_note = note or log.athlete_note
     log.save()
     prs = PersonalRecord.objects.filter(logged_set__log=log).select_related("exercise")

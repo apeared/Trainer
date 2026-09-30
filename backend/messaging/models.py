@@ -18,7 +18,7 @@ class Message(models.Model):
     text = models.TextField(blank=True)
     attachment = models.FileField(upload_to=attachment_upload_to, blank=True, validators=[validate_attachment])
     # Optional link to an app object, e.g. "workout:42" or "program:7".
-    ref = models.CharField(max_length=40, blank=True)
+    ref = models.CharField(max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     read_at = models.DateTimeField(null=True, blank=True)
 

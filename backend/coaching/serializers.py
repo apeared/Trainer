@@ -114,8 +114,10 @@ class CoachCreateSerializer(serializers.Serializer):
 
     @transaction.atomic
     def create(self, data):
+        from training import library
+
         user = User.objects.create_user(data["email"], name=data["name"], role=User.Role.COACH, phone=data["phone"])
-        return Coach.objects.create(
+        coach = Coach.objects.create(
             user=user,
             app_name=data["app_name"],
             sport=data["sport"],
@@ -125,6 +127,8 @@ class CoachCreateSerializer(serializers.Serializer):
             primary=data["primary"],
             status=AccountStatus.INVITED if data["send_invite"] else AccountStatus.DRAFT,
         )
+        library.install(coach)  # every new coach starts with the standard exercise library (#39)
+        return coach
 
 
 class CoachProfileSerializer(serializers.ModelSerializer):
@@ -218,7 +222,7 @@ class AthleteSerializer(serializers.ModelSerializer):
         fields = [
             "id", "coach_id", "coach_name", "user_id", "name", "email", "phone", "status", "goal", "gender", "birth_date",
             "sport", "height_cm", "program_id", "program_name", "program_week", "customized", "stats", "last_active_at", "created_at",
-            "goal_weight_kg", "measure_schedule",
+            "goal_weight_kg", "measure_schedule", "max_hr",
         ]  # fmt: skip
         read_only_fields = ["status", "last_active_at", "created_at"]
 

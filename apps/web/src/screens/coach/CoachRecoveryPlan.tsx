@@ -6,6 +6,8 @@ import { toast } from '@/lib/toast';
 import { NoAthletePage, pending } from '@/app/pending';
 import { api, faError, remote } from '@/data/api';
 import { useQuery } from '@/data/hooks';
+import { AthleteSwitcher } from './AthleteSwitcher';
+import { RecoveryTrends } from './RecoveryTrends';
 import { go, param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
@@ -24,7 +26,7 @@ export default function CoachRecoveryPlanPage(props: { brand?: string }) {
   const wait = pending(athletes, plan, recent);
   if (wait) return wait;
   if (!id) return <NoAthletePage active="recovery" title="ریکاوری" />;
-  return <CoachRecoveryPlan key={id} {...props} athlete={athletes.data?.find((a) => a.id === id)} livePlan={plan.data} recent={recent.data} />;
+  return <CoachRecoveryPlan key={id} {...props} athlete={athletes.data?.find((a) => a.id === id)} athletes={athletes.data} livePlan={plan.data} recent={recent.data} />;
 }
 
 function toState(p) {
@@ -190,6 +192,8 @@ class CoachRecoveryPlan extends Screen {
               ذخیره برنامه
             </Button>
           </PageHeader>
+          {this.props.athletes?.length > 1 ? <AthleteSwitcher athletes={this.props.athletes} current={this.props.athlete?.id} route="coach:recovery" /> : null}
+          <RecoveryTrends days={this.props.recent.days} sleepTarget={this.props.recent.sleepTarget} sorenessAlert={this.props.recent.sorenessAlert} />
           {v.alert ? (
             <>
               <Banner tone="warning" title={v.alertTitle} description={v.alertDesc} />

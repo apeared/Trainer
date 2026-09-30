@@ -2,6 +2,7 @@
 // The coach becomes «دعوت‌شده» and turns active when they accept the invite and set a password.
 // A coach who already has a password (e.g. created in Django admin) is activated directly.
 import { useState } from 'react';
+import { SPORT_LABEL } from '@/data/exercises';
 import { PanelLayout } from '@/app/PanelLayout';
 import { pending } from '@/app/pending';
 import { api, faError } from '@/data/api';
@@ -13,8 +14,6 @@ import { faDigits } from '@/lib/format';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { validityBadge } from './AdminCoaches';
-
-const SPORT: Record<string, string> = { fitness: 'فیتنس و قدرتی', endurance: 'استقامتی', running: 'دویدن', football: 'فوتبال' };
 
 export default function AdminActivateCoachPage() {
   const id = param('id') || '';
@@ -36,7 +35,7 @@ function AdminActivateCoach({ coach: c }: { coach: Coach }) {
     { label: 'نام', value: c.name },
     { label: 'ایمیل', value: c.email },
     { label: 'نام اپ', value: c.branding.appName },
-    { label: 'رشته', value: SPORT[c.sport] || c.sport },
+    { label: 'رشته', value: SPORT_LABEL[c.sport] || c.sport },
     { label: 'سقف ورزشکار', value: c.athleteCap ? faDigits(c.athleteCap) + ' ورزشکار' : 'نامحدود' },
     { label: 'مدت اعتبار', value: c.validity.kind === 'unlimited' ? 'نامحدود' : faDigits(c.validity.days) + ' روز از فعال‌سازی' },
     { label: 'یادآوری انقضا', value: c.validity.kind === 'unlimited' ? '—' : faDigits(c.reminderDays) + ' روز قبل' },

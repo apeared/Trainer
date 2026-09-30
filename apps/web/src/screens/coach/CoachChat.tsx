@@ -79,7 +79,7 @@ export default class CoachChat extends Screen {
         })
         .sort((x, y) => (y.lastAt || '').localeCompare(x.lastAt || ''));
       const want = param('a');
-      const cur = T.find((t) => t.id === want) ? want : T[0]?.id ?? null;
+      const cur = T.find((t) => t.id === want) ? want : (T[0]?.id ?? null);
       this.setState({ T, cur, quiet: profile.quietHours, loading: false });
       if (cur) await this.openThread(cur);
       this.unsub = subscribeRealtime(this.onEvent);
@@ -122,7 +122,11 @@ export default class CoachChat extends Screen {
       return;
     }
     if (e.type === 'read') {
-      if (e.reader === 'athlete') this.setRaw(id, t.raw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: e.at } : m)));
+      if (e.reader === 'athlete')
+        this.setRaw(
+          id,
+          t.raw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: e.at } : m)),
+        );
       return;
     }
     const m = e.message as unknown as ChatMessage;
@@ -157,7 +161,18 @@ export default class CoachChat extends Screen {
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { T, cur, q, filter, draft, attach, quiet, typing } = this.state;
-    const c = T.find((t) => t.id === cur) || { id: null, name: this.state.loading ? '…' : 'گفتگویی نیست', msgs: [], today: '—', program: '—', adh: '—', check: '—', last: '', online: false, unread: 0 };
+    const c = T.find((t) => t.id === cur) || {
+      id: null,
+      name: this.state.loading ? '…' : 'گفتگویی نیست',
+      msgs: [],
+      today: '—',
+      program: '—',
+      adh: '—',
+      check: '—',
+      last: '',
+      online: false,
+      unread: 0,
+    };
     const ini = (n) =>
       n
         .split(' ')
@@ -225,6 +240,7 @@ export default class CoachChat extends Screen {
               fileName: m.file ? m.file.name : '',
               fileExt: m.file ? m.file.ext : '',
               fileUrl: m.file?.url,
+              isImage: !!m.file?.url && /^(JPG|JPEG|PNG|WEBP|GIF)$/.test(m.file.ext),
             },
       ),
       typing,
@@ -531,7 +547,12 @@ export default class CoachChat extends Screen {
                               </a>
                             </>
                           ) : null}
-                          {m?.hasFile ? (
+                          {m?.isImage ? (
+                            <a href={m.fileUrl} target="_blank" rel="noreferrer" style={{ display: 'block' }}>
+                              <img src={m.fileUrl} alt={m.fileName} style={{ display: 'block', maxWidth: 260, maxHeight: 260, borderRadius: 8, objectFit: 'cover' }} />
+                            </a>
+                          ) : null}
+                          {m?.hasFile && !m?.isImage ? (
                             <>
                               <div
                                 style={{

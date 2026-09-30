@@ -333,12 +333,23 @@ async function unsaveSet(e: number, k: number): Promise<void> {
 }
 
 /** `POST /workouts/{id}/finish/` (can be repeated to update the RPE / note). */
-export async function finishLive(rpe: number | null, note = ''): Promise<void> {
+/** Optional cardio details the athlete adds when finishing (running analytics). */
+export interface CardioInput {
+  distanceKm?: number | null;
+  durationMin?: number | null;
+  avgHr?: number | null;
+  maxHr?: number | null;
+  cadenceSpm?: number | null;
+  elevationM?: number | null;
+}
+
+export async function finishLive(rpe: number | null, note = '', cardio: CardioInput = {}): Promise<void> {
   try {
     await ensureStarted();
     const id = workout.get().logId;
     if (!id) return;
-    const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note });
+    const extra = Object.fromEntries(Object.entries(cardio).filter(([, v]) => v != null));
+    const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note, ...extra });
     workout.set({ summaryPrs: (r.prs || []).map((p: Json) => ({ ex: p.exerciseName, w: p.value, r: parseInt(p.type, 10) || 0, prev: p.previous || 0 })) });
   } catch (err) {
     toast('پایان تمرین ذخیره نشد', faError(err), 'error');

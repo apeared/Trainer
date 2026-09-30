@@ -30,7 +30,8 @@ class MessageSerializer(serializers.ModelSerializer):
         return "read" if m.read_at else "sent"
 
     def validate(self, attrs):
-        if not attrs.get("text", "").strip() and not attrs.get("attachment"):
+        # A message can be just a file, or just a reference card (e.g. today's session).
+        if not attrs.get("text", "").strip() and not attrs.get("attachment") and not attrs.get("ref", "").strip():
             raise ValidationError({"text": "Write a message or attach a file."})
         return attrs
 

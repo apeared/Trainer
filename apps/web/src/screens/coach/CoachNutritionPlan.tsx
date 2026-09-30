@@ -6,6 +6,7 @@ import { toast } from '@/lib/toast';
 import { api, faError, remote } from '@/data/api';
 import { NoAthletePage, pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
+import { AthleteSwitcher } from './AthleteSwitcher';
 import { param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
@@ -337,13 +338,7 @@ class CoachNutritionPlan extends Screen {
         }
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader
-            title={'تغذیه · ' + v.whoName}
-            subtitle={v.headerSub}
-            back={v.whoName}
-            backTo={v.whoTo}
-            badges={v.badges}
-          >
+          <PageHeader title={'تغذیه · ' + v.whoName} subtitle={v.headerSub} back={v.whoName} backTo={v.whoTo} badges={v.badges}>
             <Button variant="secondary" icon="copy" onClick={v.openCopy}>
               کپی برنامه برای…
             </Button>
@@ -365,6 +360,7 @@ class CoachNutritionPlan extends Screen {
               </>
             ) : null}
           </PageHeader>
+          {this.props.athletes?.length > 1 ? <AthleteSwitcher athletes={this.props.athletes} current={this.props.athlete?.id} route="coach:nutrition" /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 2', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div

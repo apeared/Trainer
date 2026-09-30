@@ -115,6 +115,8 @@ export interface Athlete {
   health?: HealthProfile;
   lastActiveAt?: ISODate;
   createdAt?: ISODate;
+  /** Measured max heart rate (bpm); `null` = estimated from age. */
+  maxHr?: number | null;
 }
 
 export type AttentionFlag = 'pr' | 'missed' | 'down' | 'soreness' | 'nutrition';

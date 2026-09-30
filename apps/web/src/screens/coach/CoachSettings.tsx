@@ -1,6 +1,24 @@
 // Ported from design handoff: project/C32 Coach Settings.dc.html
 import { createElement, Fragment } from 'react';
-import { Button, Card, Checkbox, DescriptionList, IconButton, Modal, PageHeader, RadioGroup, SegmentedControl, Select, Sidebar, Switch, Tabs, Tag, TextField, TopBar } from '@/ds';
+import {
+  Button,
+  Card,
+  Checkbox,
+  DescriptionList,
+  IconButton,
+  Modal,
+  NumberStepper,
+  PageHeader,
+  RadioGroup,
+  SegmentedControl,
+  Select,
+  Sidebar,
+  Switch,
+  Tabs,
+  Tag,
+  TextField,
+  TopBar,
+} from '@/ds';
 import { AppearanceSettings } from '@/app/AppearanceSettings';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
@@ -9,7 +27,7 @@ import { faError, remote } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
 import { go, navigate, param } from '@/lib/nav';
-import { faDate, faLastSeen } from '@/lib/format';
+import { faDate, faLastSeen, setCalendar } from '@/lib/format';
 import { logout, panelUser, refreshUser, useSessionUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -30,6 +48,7 @@ export default function CoachSettingsPage(props: { brand?: string }) {
 /** Server data → the screen's settings object. */
 function liveSettings(profile, docs, me, base) {
   const pref = profile.preferences || {};
+  if (pref.p?.date) setCalendar(pref.p.date); // the saved calendar also applies on this device
   const n = profile.cadence === 'every-n-weeks' ? profile.cadenceWeeks || 2 : 6;
   const freq = profile.cadence === 'every-n-weeks' ? (n === 2 ? 'w2' : n === 3 ? 'w3' : 'custom') : FREQ_OF[profile.cadence] || 'w1';
   const resume = docs.find((d) => d.kind === 'resume');
@@ -42,10 +61,19 @@ function liveSettings(profile, docs, me, base) {
       bio: profile.bio || '',
       photo: me?.photo || null,
       resume: resume ? { id: resume.id, name: resume.name, size: resume.size, url: resume.file } : null,
-      certs: docs.filter((d) => d.kind === 'certificate').map((d) => ({ id: d.id, name: d.name, ext: (d.name.split('.').pop() || '').toUpperCase().slice(0, 4), size: d.size, url: d.file })),
+      certs: docs
+        .filter((d) => d.kind === 'certificate')
+        .map((d) => ({ id: d.id, name: d.name, ext: (d.name.split('.').pop() || '').toUpperCase().slice(0, 4), size: d.size, url: d.file })),
     },
     n: { ...base.n, ...(pref.n || {}) },
-    tests: (profile.customTests || []).map((t) => ({ id: String(t.id), sid: t.id, name: t.name, cat: t.category || 'other', unit: t.unit, dir: t.better === 'lower' ? 'down' : 'up' })),
+    tests: (profile.customTests || []).map((t) => ({
+      id: String(t.id),
+      sid: t.id,
+      name: t.name,
+      cat: t.category || 'other',
+      unit: t.unit,
+      dir: t.better === 'lower' ? 'down' : 'up',
+    })),
     m: { ...base.m, ...(pref.m || {}), freq, n },
   };
 }
@@ -67,10 +95,20 @@ class CoachSettings extends Screen {
   async saveLive() {
     const { s, saved } = this.state;
     const P = s.p;
-    const cadence = s.m.freq === 'm1' ? { cadence: 'monthly', cadenceWeeks: null } : s.m.freq === 'w1' ? { cadence: 'weekly', cadenceWeeks: null } : { cadence: 'every-n-weeks', cadenceWeeks: s.m.freq === 'w2' ? 2 : s.m.freq === 'w3' ? 3 : s.m.n };
+    const cadence =
+      s.m.freq === 'm1'
+        ? { cadence: 'monthly', cadenceWeeks: null }
+        : s.m.freq === 'w1'
+          ? { cadence: 'weekly', cadenceWeeks: null }
+          : { cadence: 'every-n-weeks', cadenceWeeks: s.m.freq === 'w2' ? 2 : s.m.freq === 'w3' ? 3 : s.m.n };
     const { name, phone, bio, photo, resume, certs, ...rest } = P;
     await remote.updateMe({ name: name.trim(), phone: enS(phone).replace(/\s/g, '') });
-    await remote.saveCoachProfile({ name: name.trim(), bio, ...cadence, preferences: { p: rest, n: s.n, m: { day: s.m.day, remind: s.m.remind, req: s.m.req, applyAll: s.m.applyAll } } });
+    await remote.saveCoachProfile({
+      name: name.trim(),
+      bio,
+      ...cadence,
+      preferences: { p: rest, n: s.n, m: { day: s.m.day, remind: s.m.remind, req: s.m.req, applyAll: s.m.applyAll } },
+    });
     const before = new Map<number, unknown>(saved.tests.filter((t) => t.sid).map((t) => [t.sid, t]));
     const body = (t) => ({ name: t.name, category: t.cat, unit: t.unit, better: t.dir === 'down' ? 'lower' : 'higher' });
     for (const t of s.tests) {
@@ -124,7 +162,7 @@ class CoachSettings extends Screen {
       pickPhoto: (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        if (f.size > 5 * 1048576) return toast('عکس بزرگ است', 'حداکثر ۵ مگابایت.', 'error');
+        if (f.size > 20 * 1048576) return toast('عکس بزرگ است', 'حداکثر ۲۰ مگابایت.', 'error');
         {
           const fd = new FormData();
           fd.append('photo', f);
@@ -175,7 +213,10 @@ class CoachSettings extends Screen {
           return void Promise.all(fs.map((f) => remote.uploadDocument('certificate', f as File)))
             .then((docs) => {
               const added = docs.map((d) => ({ id: d.id, name: d.name, ext: extOf(d.name), size: d.size, url: d.file, isNew: true }));
-              this.setState((st) => ({ s: { ...st.s, p: { ...st.s.p, certs: [...st.s.p.certs, ...added] } }, saved: { ...st.saved, p: { ...st.saved.p, certs: [...st.saved.p.certs, ...added] } } }));
+              this.setState((st) => ({
+                s: { ...st.s, p: { ...st.s.p, certs: [...st.s.p.certs, ...added] } },
+                saved: { ...st.saved, p: { ...st.saved.p, certs: [...st.saved.p.certs, ...added] } },
+              }));
               toast(fa(fs.length) + ' مدرک اضافه شد');
             })
             .catch((err) => toast('بارگذاری نشد', faError(err), 'error'));
@@ -268,10 +309,14 @@ class CoachSettings extends Screen {
       setWUnit: (v) => set('p', { wUnit: v }),
       setLUnit: (v) => set('p', { lUnit: v }),
       dateOpts: [
-        { value: 'j', label: 'شمسی · ' + faDate(new Date()) },
+        { value: 'j', label: 'شمسی · ' + faDate(new Date(), undefined, 'j') },
+        { value: 'h', label: 'قمری · ' + faDate(new Date(), undefined, 'h') },
         { value: 'g', label: 'میلادی · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) },
       ],
-      setDate: (v) => set('p', { date: v }),
+      setDate: (v) => {
+        setCalendar(v); // dates across the panel switch right away
+        set('p', { date: v });
+      },
       tests: s.tests.map((t, i) => ({
         name: t.name,
         cat: CAT[t.cat] || '—',
@@ -316,9 +361,7 @@ class CoachSettings extends Screen {
       m,
       setFreq: (v) => set('m', { freq: v }),
       isCustom: m.freq === 'custom',
-      nLabel: 'هر ' + fa(m.n) + ' هفته',
-      nDec: () => set('m', { n: Math.max(2, m.n - 1) }),
-      nInc: () => set('m', { n: Math.min(12, m.n + 1) }),
+      setN: (n: number) => set('m', { n }),
       dayOpts: Object.keys(DAYN).map((k) => ({ value: k, label: DAYN[k] })),
       setDay: (v) => set('m', { day: v }),
       remindOpts: [
@@ -484,7 +527,7 @@ class CoachSettings extends Screen {
                         ) : null}
                       </div>
                       <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>
-                        JPG یا PNG، مربع، حداکثر ۵ مگابایت. در اپ ورزشکاران نمایش داده می‌شود.
+                        JPG یا PNG، مربع، حداکثر ۲۰ مگابایت. در اپ ورزشکاران نمایش داده می‌شود.
                       </span>
                     </div>
                   </div>
@@ -863,53 +906,8 @@ class CoachSettings extends Screen {
                   <RadioGroup label="تناوب" value={v.m?.freq} options={v.freqOpts} onChange={v.setFreq} />
                   {v.isCustom ? (
                     <>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '220px' }}>
-                        <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '500' }}>هر چند هفته یک‌بار</span>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            height: '40px',
-                            border: '1px solid var(--border)',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--surface)',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={v.nDec}
-                            aria-label="کاهش"
-                            style={{
-                              width: '40px',
-                              height: '100%',
-                              border: '0',
-                              background: 'var(--surface-sunken)',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              font: "600 18px/1 'Vazirmatn',sans-serif",
-                            }}
-                          >
-                            −
-                          </button>
-                          <span style={{ flex: '1', textAlign: 'center', font: "600 15px/1 'Vazirmatn',sans-serif" }}>{v.nLabel}</span>
-                          <button
-                            type="button"
-                            onClick={v.nInc}
-                            aria-label="افزایش"
-                            style={{
-                              width: '40px',
-                              height: '100%',
-                              border: '0',
-                              background: 'var(--surface-sunken)',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              font: "600 18px/1 'Vazirmatn',sans-serif",
-                            }}
-                          >
-                            +
-                          </button>
-                        </div>
+                      <div style={{ maxWidth: '220px' }}>
+                        <NumberStepper label="هر چند هفته یک‌بار" value={v.m?.n} min={2} max={12} unit="هفته" onChange={v.setN} />
                       </div>
                     </>
                   ) : null}

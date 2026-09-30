@@ -1,0 +1,2520 @@
+[
+ {
+  "name": "پرس سینه هالتر",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_bench_press_-_medium_grip.jpg",
+  "source": "free-exercise-db/Barbell_Bench_Press_-_Medium_Grip"
+ },
+ {
+  "name": "پرس بالاسینه هالتر",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_incline_bench_press_-_medium_grip.jpg",
+  "source": "free-exercise-db/Barbell_Incline_Bench_Press_-_Medium_Grip"
+ },
+ {
+  "name": "پرس زیرسینه هالتر",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "decline_barbell_bench_press.jpg",
+  "source": "free-exercise-db/Decline_Barbell_Bench_Press"
+ },
+ {
+  "name": "پرس سینه دمبل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_bench_press.jpg",
+  "source": "free-exercise-db/Dumbbell_Bench_Press"
+ },
+ {
+  "name": "پرس بالاسینه دمبل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "incline_dumbbell_press.jpg",
+  "source": "free-exercise-db/Incline_Dumbbell_Press"
+ },
+ {
+  "name": "پرس زیرسینه دمبل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "decline_dumbbell_bench_press.jpg",
+  "source": "free-exercise-db/Decline_Dumbbell_Bench_Press"
+ },
+ {
+  "name": "قفسه سینه دمبل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_flyes.jpg",
+  "source": "free-exercise-db/Dumbbell_Flyes"
+ },
+ {
+  "name": "قفسه بالاسینه دمبل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "incline_dumbbell_flyes.jpg",
+  "source": "free-exercise-db/Incline_Dumbbell_Flyes"
+ },
+ {
+  "name": "قفسه سینه کابل",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_crossover.jpg",
+  "source": "free-exercise-db/Cable_Crossover"
+ },
+ {
+  "name": "پک‌دک (دستگاه قفسه)",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "butterfly.jpg",
+  "source": "free-exercise-db/Butterfly"
+ },
+ {
+  "name": "پرس سینه دستگاه",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "leverage_chest_press.jpg",
+  "source": "free-exercise-db/Leverage_Chest_Press"
+ },
+ {
+  "name": "شنا سوئدی",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "pushups.jpg",
+  "source": "free-exercise-db/Pushups"
+ },
+ {
+  "name": "دیپ پارالل (سینه)",
+  "sport": "fitness",
+  "category": "chest",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "dips_-_chest_version.jpg",
+  "source": "free-exercise-db/Dips_-_Chest_Version"
+ },
+ {
+  "name": "لت پول‌داون",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "wide-grip_lat_pulldown.jpg",
+  "source": "free-exercise-db/Wide-Grip_Lat_Pulldown"
+ },
+ {
+  "name": "لت پول‌داون دست جمع",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "close-grip_front_lat_pulldown.jpg",
+  "source": "free-exercise-db/Close-Grip_Front_Lat_Pulldown"
+ },
+ {
+  "name": "بارفیکس",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "bodyweight",
+  "difficulty": "advanced",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "pullups.jpg",
+  "source": "free-exercise-db/Pullups"
+ },
+ {
+  "name": "بارفیکس دست برعکس",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "chin-up.jpg",
+  "source": "free-exercise-db/Chin-Up"
+ },
+ {
+  "name": "زیربغل هالتر خم",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "bent_over_barbell_row.jpg",
+  "source": "free-exercise-db/Bent_Over_Barbell_Row"
+ },
+ {
+  "name": "زیربغل دمبل تک‌دست",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "one-arm_dumbbell_row.jpg",
+  "source": "free-exercise-db/One-Arm_Dumbbell_Row"
+ },
+ {
+  "name": "قایقی نشسته کابل",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "seated_cable_rows.jpg",
+  "source": "free-exercise-db/Seated_Cable_Rows"
+ },
+ {
+  "name": "زیربغل تی‌بار",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "t-bar_row_with_handle.jpg",
+  "source": "free-exercise-db/T-Bar_Row_with_Handle"
+ },
+ {
+  "name": "پول‌اور کابل دست صاف",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "straight-arm_pulldown.jpg",
+  "source": "free-exercise-db/Straight-Arm_Pulldown"
+ },
+ {
+  "name": "زیربغل معکوس (وزن بدن)",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "inverted_row.jpg",
+  "source": "free-exercise-db/Inverted_Row"
+ },
+ {
+  "name": "ددلیفت هالتر",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_deadlift.jpg",
+  "source": "free-exercise-db/Barbell_Deadlift"
+ },
+ {
+  "name": "فیله کمر (هایپراکستنشن)",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "hyperextensions_back_extensions.jpg",
+  "source": "free-exercise-db/Hyperextensions_Back_Extensions"
+ },
+ {
+  "name": "شراگ هالتر",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "barbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_shrug.jpg",
+  "source": "free-exercise-db/Barbell_Shrug"
+ },
+ {
+  "name": "شراگ دمبل",
+  "sport": "fitness",
+  "category": "back",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_shrug.jpg",
+  "source": "free-exercise-db/Dumbbell_Shrug"
+ },
+ {
+  "name": "اسکوات هالتر",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_squat.jpg",
+  "source": "free-exercise-db/Barbell_Squat"
+ },
+ {
+  "name": "اسکوات جلو هالتر",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "front_barbell_squat.jpg",
+  "source": "free-exercise-db/Front_Barbell_Squat"
+ },
+ {
+  "name": "اسکوات گابلت",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "goblet_squat.jpg",
+  "source": "free-exercise-db/Goblet_Squat"
+ },
+ {
+  "name": "اسکوات وزن بدن",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "bodyweight_squat.jpg",
+  "source": "free-exercise-db/Bodyweight_Squat"
+ },
+ {
+  "name": "پرس پا",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "leg_press.jpg",
+  "source": "free-exercise-db/Leg_Press"
+ },
+ {
+  "name": "هاک اسکوات",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "hack_squat.jpg",
+  "source": "free-exercise-db/Hack_Squat"
+ },
+ {
+  "name": "ددلیفت رومانیایی",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "romanian_deadlift.jpg",
+  "source": "free-exercise-db/Romanian_Deadlift"
+ },
+ {
+  "name": "ددلیفت پا صاف دمبل",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "stiff-legged_dumbbell_deadlift.jpg",
+  "source": "free-exercise-db/Stiff-Legged_Dumbbell_Deadlift"
+ },
+ {
+  "name": "ددلیفت سومو",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "sumo_deadlift.jpg",
+  "source": "free-exercise-db/Sumo_Deadlift"
+ },
+ {
+  "name": "لانج هالتر",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_lunge.jpg",
+  "source": "free-exercise-db/Barbell_Lunge"
+ },
+ {
+  "name": "لانج دمبل",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_lunges.jpg",
+  "source": "free-exercise-db/Dumbbell_Lunges"
+ },
+ {
+  "name": "لانج راه‌رفتنی",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "bodyweight_walking_lunge.jpg",
+  "source": "free-exercise-db/Bodyweight_Walking_Lunge"
+ },
+ {
+  "name": "لانج معکوس دمبل",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_rear_lunge.jpg",
+  "source": "free-exercise-db/Dumbbell_Rear_Lunge"
+ },
+ {
+  "name": "اسپلیت اسکوات دمبل (بلغاری)",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "split_squat_with_dumbbells.jpg",
+  "source": "free-exercise-db/Split_Squat_with_Dumbbells"
+ },
+ {
+  "name": "استپ‌آپ دمبل",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_step_ups.jpg",
+  "source": "free-exercise-db/Dumbbell_Step_Ups"
+ },
+ {
+  "name": "جلو پا دستگاه",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "leg_extensions.jpg",
+  "source": "free-exercise-db/Leg_Extensions"
+ },
+ {
+  "name": "پشت پا خوابیده",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "lying_leg_curls.jpg",
+  "source": "free-exercise-db/Lying_Leg_Curls"
+ },
+ {
+  "name": "پشت پا نشسته",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "seated_leg_curl.jpg",
+  "source": "free-exercise-db/Seated_Leg_Curl"
+ },
+ {
+  "name": "هیپ تراست هالتر",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_hip_thrust.jpg",
+  "source": "free-exercise-db/Barbell_Hip_Thrust"
+ },
+ {
+  "name": "پل باسن هالتر",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "barbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_glute_bridge.jpg",
+  "source": "free-exercise-db/Barbell_Glute_Bridge"
+ },
+ {
+  "name": "پل باسن تک‌پا",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "single_leg_glute_bridge.jpg",
+  "source": "free-exercise-db/Single_Leg_Glute_Bridge"
+ },
+ {
+  "name": "دستگاه داخل ران",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "thigh_adductor.jpg",
+  "source": "free-exercise-db/Thigh_Adductor"
+ },
+ {
+  "name": "دستگاه بیرون ران",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "thigh_abductor.jpg",
+  "source": "free-exercise-db/Thigh_Abductor"
+ },
+ {
+  "name": "ساق پا ایستاده",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "standing_calf_raises.jpg",
+  "source": "free-exercise-db/Standing_Calf_Raises"
+ },
+ {
+  "name": "ساق پا نشسته",
+  "sport": "fitness",
+  "category": "legs",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "seated_calf_raise.jpg",
+  "source": "free-exercise-db/Seated_Calf_Raise"
+ },
+ {
+  "name": "جلو بازو هالتر",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "barbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "barbell_curl.jpg",
+  "source": "free-exercise-db/Barbell_Curl"
+ },
+ {
+  "name": "جلو بازو دمبل",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "dumbbell_bicep_curl.jpg",
+  "source": "free-exercise-db/Dumbbell_Bicep_Curl"
+ },
+ {
+  "name": "جلو بازو چکشی",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "hammer_curls.jpg",
+  "source": "free-exercise-db/Hammer_Curls"
+ },
+ {
+  "name": "جلو بازو لاری",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "barbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "preacher_curl.jpg",
+  "source": "free-exercise-db/Preacher_Curl"
+ },
+ {
+  "name": "جلو بازو تمرکزی",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "concentration_curls.jpg",
+  "source": "free-exercise-db/Concentration_Curls"
+ },
+ {
+  "name": "جلو بازو دمبل روی نیمکت شیب‌دار",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "incline_dumbbell_curl.jpg",
+  "source": "free-exercise-db/Incline_Dumbbell_Curl"
+ },
+ {
+  "name": "جلو بازو چکشی کابل (طناب)",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_hammer_curls_-_rope_attachment.jpg",
+  "source": "free-exercise-db/Cable_Hammer_Curls_-_Rope_Attachment"
+ },
+ {
+  "name": "جلو بازو میله EZ",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "barbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "ez-bar_curl.jpg",
+  "source": "free-exercise-db/EZ-Bar_Curl"
+ },
+ {
+  "name": "پشت بازو سیم‌کش",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "triceps_pushdown.jpg",
+  "source": "free-exercise-db/Triceps_Pushdown"
+ },
+ {
+  "name": "پشت بازو سیم‌کش طناب",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "triceps_pushdown_-_rope_attachment.jpg",
+  "source": "free-exercise-db/Triceps_Pushdown_-_Rope_Attachment"
+ },
+ {
+  "name": "پشت بازو خوابیده (اسکال‌کراشر)",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "ez-bar_skullcrusher.jpg",
+  "source": "free-exercise-db/EZ-Bar_Skullcrusher"
+ },
+ {
+  "name": "پشت بازو دمبل از پشت سر",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "standing_dumbbell_triceps_extension.jpg",
+  "source": "free-exercise-db/Standing_Dumbbell_Triceps_Extension"
+ },
+ {
+  "name": "پشت بازو کابل از پشت سر",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_rope_overhead_triceps_extension.jpg",
+  "source": "free-exercise-db/Cable_Rope_Overhead_Triceps_Extension"
+ },
+ {
+  "name": "کیک‌بک دمبل",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "tricep_dumbbell_kickback.jpg",
+  "source": "free-exercise-db/Tricep_Dumbbell_Kickback"
+ },
+ {
+  "name": "پرس سینه دست جمع",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "close-grip_barbell_bench_press.jpg",
+  "source": "free-exercise-db/Close-Grip_Barbell_Bench_Press"
+ },
+ {
+  "name": "دیپ روی نیمکت",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "bench_dips.jpg",
+  "source": "free-exercise-db/Bench_Dips"
+ },
+ {
+  "name": "مچ دست کابل",
+  "sport": "fitness",
+  "category": "arms",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_wrist_curl.jpg",
+  "source": "free-exercise-db/Cable_Wrist_Curl"
+ },
+ {
+  "name": "پرس سرشانه هالتر ایستاده",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "standing_military_press.jpg",
+  "source": "free-exercise-db/Standing_Military_Press"
+ },
+ {
+  "name": "پرس سرشانه دمبل",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "seated_dumbbell_press.jpg",
+  "source": "free-exercise-db/Seated_Dumbbell_Press"
+ },
+ {
+  "name": "پرس آرنولدی",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "dumbbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "arnold_dumbbell_press.jpg",
+  "source": "free-exercise-db/Arnold_Dumbbell_Press"
+ },
+ {
+  "name": "پرس سرشانه دستگاه",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "machine",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "machine_shoulder_military_press.jpg",
+  "source": "free-exercise-db/Machine_Shoulder_Military_Press"
+ },
+ {
+  "name": "نشر جانب دمبل",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "side_lateral_raise.jpg",
+  "source": "free-exercise-db/Side_Lateral_Raise"
+ },
+ {
+  "name": "نشر جانب کابل",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_seated_lateral_raise.jpg",
+  "source": "free-exercise-db/Cable_Seated_Lateral_Raise"
+ },
+ {
+  "name": "نشر جلو دمبل",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "front_dumbbell_raise.jpg",
+  "source": "free-exercise-db/Front_Dumbbell_Raise"
+ },
+ {
+  "name": "نشر خم دمبل (دلتوئید خلفی)",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "reverse_flyes.jpg",
+  "source": "free-exercise-db/Reverse_Flyes"
+ },
+ {
+  "name": "فیس‌پول کابل",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_rope_rear-delt_rows.jpg",
+  "source": "free-exercise-db/Cable_Rope_Rear-Delt_Rows"
+ },
+ {
+  "name": "کول هالتر",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "barbell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "upright_barbell_row.jpg",
+  "source": "free-exercise-db/Upright_Barbell_Row"
+ },
+ {
+  "name": "پوش پرس",
+  "sport": "fitness",
+  "category": "shoulders",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "push_press.jpg",
+  "source": "free-exercise-db/Push_Press"
+ },
+ {
+  "name": "پلانک",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "plank.jpg",
+  "source": "free-exercise-db/Plank"
+ },
+ {
+  "name": "پلانک پهلو",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "side_bridge.jpg",
+  "source": "free-exercise-db/Side_Bridge"
+ },
+ {
+  "name": "کرانچ شکم",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "crunches.jpg",
+  "source": "free-exercise-db/Crunches"
+ },
+ {
+  "name": "کرانچ کابل",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "cable",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "cable_crunch.jpg",
+  "source": "free-exercise-db/Cable_Crunch"
+ },
+ {
+  "name": "بالا آوردن پا در حالت آویزان",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "hanging_leg_raise.jpg",
+  "source": "free-exercise-db/Hanging_Leg_Raise"
+ },
+ {
+  "name": "چرخش روسی",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "russian_twist.jpg",
+  "source": "free-exercise-db/Russian_Twist"
+ },
+ {
+  "name": "چرخ شکم",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "ab_roller.jpg",
+  "source": "free-exercise-db/Ab_Roller"
+ },
+ {
+  "name": "دد باگ",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "dead_bug.jpg",
+  "source": "free-exercise-db/Dead_Bug"
+ },
+ {
+  "name": "پالوف پرس",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "cable",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "pallof_press.jpg",
+  "source": "free-exercise-db/Pallof_Press"
+ },
+ {
+  "name": "قیچی پا",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "flutter_kicks.jpg",
+  "source": "free-exercise-db/Flutter_Kicks"
+ },
+ {
+  "name": "دوچرخه در هوا",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "air_bike.jpg",
+  "source": "free-exercise-db/Air_Bike"
+ },
+ {
+  "name": "کوهنورد",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "mountain_climbers.jpg",
+  "source": "free-exercise-db/Mountain_Climbers"
+ },
+ {
+  "name": "پاور کلین",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "power_clean.jpg",
+  "source": "free-exercise-db/Power_Clean"
+ },
+ {
+  "name": "دوضرب",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "clean_and_jerk.jpg",
+  "source": "free-exercise-db/Clean_and_Jerk"
+ },
+ {
+  "name": "یک‌ضرب",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "barbell",
+  "difficulty": "advanced",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "snatch.jpg",
+  "source": "free-exercise-db/Snatch"
+ },
+ {
+  "name": "پرش روی جعبه",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "box",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "front_box_jump.jpg",
+  "source": "free-exercise-db/Front_Box_Jump"
+ },
+ {
+  "name": "سوئینگ کتل‌بل",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "kettlebell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "one-arm_kettlebell_swings.jpg",
+  "source": "free-exercise-db/One-Arm_Kettlebell_Swings"
+ },
+ {
+  "name": "پاس سینه توپ طبی",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "ball",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "medicine_ball_chest_pass.jpg",
+  "source": "free-exercise-db/Medicine_Ball_Chest_Pass"
+ },
+ {
+  "name": "راه رفتن کشاورز",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "dumbbell",
+  "difficulty": "beginner",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "farmers_walk.jpg",
+  "source": "free-exercise-db/Farmers_Walk"
+ },
+ {
+  "name": "هل دادن سورتمه",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "machine",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "",
+  "image": "sled_push.jpg",
+  "source": "free-exercise-db/Sled_Push"
+ },
+ {
+  "name": "طناب نبرد",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "intermediate",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "battling_ropes.jpg",
+  "source": "free-exercise-db/Battling_Ropes"
+ },
+ {
+  "name": "طناب زدن",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "rope_jumping.jpg",
+  "source": "free-exercise-db/Rope_Jumping"
+ },
+ {
+  "name": "روئینگ (قایق‌رانی ثابت)",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "rowing_stationary.jpg",
+  "source": "free-exercise-db/Rowing_Stationary"
+ },
+ {
+  "name": "دوچرخه ثابت",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "bicycling_stationary.jpg",
+  "source": "free-exercise-db/Bicycling_Stationary"
+ },
+ {
+  "name": "الپتیکال",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "elliptical_trainer.jpg",
+  "source": "free-exercise-db/Elliptical_Trainer"
+ },
+ {
+  "name": "پله‌نورد",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "stairmaster.jpg",
+  "source": "free-exercise-db/Stairmaster"
+ },
+ {
+  "name": "اینتروال تردمیل",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "treadmill",
+  "difficulty": "intermediate",
+  "measure": "time",
+  "unit": "min",
+  "metrics": [
+   "مدت",
+   "مسافت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "running_treadmill.jpg",
+  "source": "free-exercise-db/Running_Treadmill"
+ },
+ {
+  "name": "دویدن آسان (ریکاوری)",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "با شدت کم در ناحیه ضربان ۱–۲؛ باید بتوانی راحت صحبت کنی. پایه حجم هفتگی.",
+  "image": "trail_running_walking.jpg",
+  "source": "free-exercise-db/Trail_Running_Walking"
+ },
+ {
+  "name": "دویدن طولانی",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "طولانی‌ترین دوی هفته با پیس آسان؛ معمولاً ۲۵–۳۰٪ حجم هفتگی.",
+  "image": "trail_running_walking.jpg",
+  "source": "free-exercise-db/Trail_Running_Walking"
+ },
+ {
+  "name": "دویدن تمپو",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "۲۰–۴۰ دقیقه با پیس «سخت ولی قابل‌کنترل» (حدود پیس ۱۰ کیلومتر تا نیمه‌ماراتن)، بین گرم کردن و سرد کردن.",
+  "image": "running_treadmill.jpg",
+  "source": "free-exercise-db/Running_Treadmill"
+ },
+ {
+  "name": "دویدن پیشرونده",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "با پیس آسان شروع کن و هر بخش کمی تندتر؛ کیلومترهای آخر نزدیک پیس تمپو.",
+  "image": "running_treadmill.jpg",
+  "source": "free-exercise-db/Running_Treadmill"
+ },
+ {
+  "name": "فارتلک",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "دوی پیوسته با تغییر آزاد سرعت؛ مثلاً ۱ دقیقه تند / ۲ دقیقه آسان.",
+  "image": "trail_running_walking.jpg",
+  "source": "free-exercise-db/Trail_Running_Walking"
+ },
+ {
+  "name": "جاگینگ روی تردمیل",
+  "sport": "running",
+  "category": "run",
+  "equipment": "treadmill",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": "jogging_treadmill.jpg",
+  "source": "free-exercise-db/Jogging_Treadmill"
+ },
+ {
+  "name": "پیاده‌روی سریع",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "برای شروع یا روزهای ریکاوری.",
+  "image": "walking_treadmill.jpg",
+  "source": "free-exercise-db/Walking_Treadmill"
+ },
+ {
+  "name": "اینتروال ۴۰۰ متر",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "advanced",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "مثلاً ۸ × ۴۰۰ متر با پیس ۵ کیلومتر یا تندتر؛ بین تکرارها ۶۰–۹۰ ثانیه جاگ آرام.",
+  "image": "wind_sprints.jpg",
+  "source": "free-exercise-db/Wind_Sprints"
+ },
+ {
+  "name": "اینتروال ۱ کیلومتر",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "advanced",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "مثلاً ۵ × ۱۰۰۰ متر با پیس ۵ تا ۱۰ کیلومتر؛ استراحت ۲–۳ دقیقه.",
+  "image": "running_treadmill.jpg",
+  "source": "free-exercise-db/Running_Treadmill"
+ },
+ {
+  "name": "اینتروال ۲۰۰ متر",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "۸–۱۲ × ۲۰۰ متر سریع با ریکاوری کامل؛ برای سرعت و فرم.",
+  "image": "wind_sprints.jpg",
+  "source": "free-exercise-db/Wind_Sprints"
+ },
+ {
+  "name": "تکرار سربالایی",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "۶–۱۰ × ۶۰–۹۰ ثانیه بالا رفتن با تلاش زیاد؛ برگشت با پیاده‌روی یا جاگ.",
+  "image": "wind_sprints.jpg",
+  "source": "free-exercise-db/Wind_Sprints"
+ },
+ {
+  "name": "استرایدز (شتاب‌گیری کوتاه)",
+  "sport": "running",
+  "category": "run",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "۴–۶ × ۱۰۰ متر شتاب‌گیری تا ۹۰٪ سرعت، بعد از دوی آسان.",
+  "image": "wind_sprints.jpg",
+  "source": "free-exercise-db/Wind_Sprints"
+ },
+ {
+  "name": "اسکیپ A",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "زانو تا ارتفاع لگن، فرود روی جلوی پا، حرکت هماهنگ دست.",
+  "image": "fast_skipping.jpg",
+  "source": "free-exercise-db/Fast_Skipping"
+ },
+ {
+  "name": "اسکیپ B",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "مثل اسکیپ A و در بالا ساق را باز کن و پنجه را زیر لگن پایین بیاور.",
+  "image": "fast_skipping.jpg",
+  "source": "free-exercise-db/Fast_Skipping"
+ },
+ {
+  "name": "بات کیک (پاشنه به باسن)",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "",
+  "image": "single_leg_butt_kick.jpg",
+  "source": "free-exercise-db/Single_Leg_Butt_Kick"
+ },
+ {
+  "name": "دریل سرعت دور مخروط",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "",
+  "image": "single-cone_sprint_drill.jpg",
+  "source": "free-exercise-db/Single-Cone_Sprint_Drill"
+ },
+ {
+  "name": "اسکیپ روی جعبه",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "box",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": "box_skip.jpg",
+  "source": "free-exercise-db/Box_Skip"
+ },
+ {
+  "name": "پرش جانبی و اسپرینت",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "",
+  "image": "side_hop-sprint.jpg",
+  "source": "free-exercise-db/Side_Hop-Sprint"
+ },
+ {
+  "name": "ددلیفت تک‌پا کتل‌بل",
+  "sport": "running",
+  "category": "legs",
+  "equipment": "kettlebell",
+  "difficulty": "intermediate",
+  "measure": "load",
+  "unit": "kg",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "وزنه",
+   "استراحت",
+   "RPE"
+  ],
+  "description": "تعادل و قدرت زنجیره خلفی برای دونده‌ها.",
+  "image": "kettlebell_one-legged_deadlift.jpg",
+  "source": "free-exercise-db/Kettlebell_One-Legged_Deadlift"
+ },
+ {
+  "name": "ساق پا تک‌پا (دونده)",
+  "sport": "running",
+  "category": "legs",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "برای استحکام ساق و تاندون آشیل.",
+  "image": "standing_calf_raises.jpg",
+  "source": "free-exercise-db/Standing_Calf_Raises"
+ },
+ {
+  "name": "کشش همسترینگ",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "hamstring_stretch.jpg",
+  "source": "free-exercise-db/Hamstring_Stretch"
+ },
+ {
+  "name": "کشش دونده",
+  "sport": "running",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "runners_stretch.jpg",
+  "source": "free-exercise-db/Runners_Stretch"
+ },
+ {
+  "name": "کشش خم‌کننده ران",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "standing_hip_flexors.jpg",
+  "source": "free-exercise-db/Standing_Hip_Flexors"
+ },
+ {
+  "name": "کشش ساق روی دیوار",
+  "sport": "running",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "calf_stretch_hands_against_wall.jpg",
+  "source": "free-exercise-db/Calf_Stretch_Hands_Against_Wall"
+ },
+ {
+  "name": "کشش چهارسر ران",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "quad_stretch.jpg",
+  "source": "free-exercise-db/Quad_Stretch"
+ },
+ {
+  "name": "فوم رولر نوار ایلیوتیبیال",
+  "sport": "running",
+  "category": "mobility",
+  "equipment": "roller",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "iliotibial_tract-smr.jpg",
+  "source": "free-exercise-db/Iliotibial_Tract-SMR"
+ },
+ {
+  "name": "فوم رولر ساق",
+  "sport": "running",
+  "category": "mobility",
+  "equipment": "roller",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "calves-smr.jpg",
+  "source": "free-exercise-db/Calves-SMR"
+ },
+ {
+  "name": "حالت کودک",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "childs_pose.jpg",
+  "source": "free-exercise-db/Childs_Pose"
+ },
+ {
+  "name": "کشش گربه",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "cat_stretch.jpg",
+  "source": "free-exercise-db/Cat_Stretch"
+ },
+ {
+  "name": "بهترین کشش دنیا (لانج با چرخش)",
+  "sport": "fitness",
+  "category": "mobility",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "time",
+  "unit": "s",
+  "metrics": [
+   "ست",
+   "مدت"
+  ],
+  "description": "",
+  "image": "worlds_greatest_stretch.jpg",
+  "source": "free-exercise-db/Worlds_Greatest_Stretch"
+ }
+]

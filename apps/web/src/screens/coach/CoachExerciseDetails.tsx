@@ -4,7 +4,7 @@ import { Button, Card, Checkbox, DataTable, DescriptionList, FileUpload, ListRow
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL } from '@/data/exercises';
 import type { Exercise } from '@/data/types';
 import { api, faError, remote } from '@/data/api';
 import { pending } from '@/app/pending';
@@ -27,7 +27,6 @@ export default function CoachExerciseDetailsPage(props: { brand?: string }) {
 }
 
 const WEEKDAY_FA: Record<string, string> = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
-const SPORT: Record<string, string> = { fitness: 'فیتنس و قدرتی', endurance: 'استقامتی', running: 'دویدن', football: 'فوتبال' };
 
 class CoachExerciseDetails extends Screen {
   state: ScreenState = {
@@ -79,7 +78,7 @@ class CoachExerciseDetails extends Screen {
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, base.name],
       title: base.name,
-      subtitle: [CATS[base.cat], EQ[base.equip], SPORT[ex.sport || 'fitness'] || ex.sport].filter(Boolean).join(' · '),
+      subtitle: [CATS[base.cat], EQ[base.equip], SPORT_LABEL[ex.sport || 'fitness'] || ex.sport].filter(Boolean).join(' · '),
       badges: [{ label: DF[base.diff], tone: 'neutral', icon: 'gauge' }],
       dName: dr.name,
       dCat: dr.cat,
@@ -220,9 +219,7 @@ class CoachExerciseDetails extends Screen {
       usedIn: this.props.programs.map((p) => ({
         icon: p.kind === 'template' ? 'layers' : 'git-branch',
         title: p.kind === 'template' ? p.name : (p.athleteName || '') + ' · ' + (p.kind === 'customized' ? 'نسخه شخصی‌سازی‌شده' : p.name),
-        subtitle:
-          (p.kind === 'template' ? 'قالب نسخه ' + fa(p.version) : 'نسخه اختصاصی') +
-          (p.weekdays.length ? ' · ' + p.weekdays.map((d) => WEEKDAY_FA[d] || d).join('، ') : ''),
+        subtitle: (p.kind === 'template' ? 'قالب نسخه ' + fa(p.version) : 'نسخه اختصاصی') + (p.weekdays.length ? ' · ' + p.weekdays.map((d) => WEEKDAY_FA[d] || d).join('، ') : ''),
         to: p.kind === 'template' ? 'coach:program?id=' + p.id : 'coach:program-builder?id=' + p.id,
       })),
       usedTitle: ex.used ? 'استفاده در ' + fa(ex.used) + ' برنامه' : 'هنوز در برنامه‌ای استفاده نشده',
@@ -236,7 +233,13 @@ class CoachExerciseDetails extends Screen {
           if (!acc[r.athleteId] || acc[r.athleteId].value < r.value) acc[r.athleteId] = r;
           return acc;
         }, {}),
-      ).map((r: any) => ({ id: String(r.id), a: { name: r.athleteName || 'ورزشکار', sub: r.type }, v: faN(r.value) + ' ' + r.unit, d: faDayMonth(new Date(r.date)), to: 'coach:athlete?id=' + r.athleteId })),
+      ).map((r: any) => ({
+        id: String(r.id),
+        a: { name: r.athleteName || 'ورزشکار', sub: r.type },
+        v: faN(r.value) + ' ' + r.unit,
+        d: faDayMonth(new Date(r.date)),
+        to: 'coach:athlete?id=' + r.athleteId,
+      })),
     };
   }
 
