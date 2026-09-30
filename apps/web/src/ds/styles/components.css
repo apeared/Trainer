@@ -589,8 +589,9 @@ textarea.bl-input-el { resize: vertical; line-height: 22px; }
 .bl-excard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .bl-excard.is-hover, .bl-excard:hover { border-color: var(--border-strong); box-shadow: var(--shadow-1); }
 .bl-excard.is-selected { border-color: var(--brand-primary-text); box-shadow: 0 0 0 1px var(--brand-primary-text); }
-.bl-excard-media { position: relative; height: 112px; overflow: hidden; background: var(--surface-sunken); display: flex; align-items: center; justify-content: center; }
-.bl-excard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bl-excard-media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-sunken); display: flex; align-items: center; justify-content: center; }
+/* Whole figure visible (illustrations and photos differ in shape): contain, never crop. */
+.bl-excard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .bl-excard-media .bl-excard-play { position: relative; z-index: 1; }
 .bl-excard-media .bl-excard-sport { z-index: 1; }
 .bl-excard-play { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-full); background: var(--surface-inverse); color: var(--text-inverse); font: 500 12px/16px var(--font-sans); }
@@ -611,7 +612,7 @@ textarea.bl-input-el { resize: vertical; line-height: 22px; }
 .bl-exrow.is-selected { border-color: var(--brand-primary-text); background: var(--brand-primary-subtle); }
 .bl-exrow.is-dragging { box-shadow: var(--shadow-2); border-color: var(--border); }
 .bl-exrow-thumb { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
-.bl-exrow-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.bl-exrow-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .bl-exrow-name { font: 500 14px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-exrow-meta { font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
 .bl-grip { color: var(--text-muted); cursor: grab; display: inline-flex; flex: none; }

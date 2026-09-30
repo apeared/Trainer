@@ -54,7 +54,7 @@ export function ExerciseImageCard({ ex }: { ex: Exercise }) {
             fontSize: 12,
           }}
         >
-          {ex.imageSrc ? <img src={ex.imageSrc} alt={ex.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : 'بدون تصویر'}
+          {ex.imageSrc ? <img src={ex.imageSrc} alt={ex.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : 'بدون تصویر'}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, flex: 1 }}>
           <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>تصویر بندانگشتی حرکت در کتابخانه، برنامه‌ها و اپ ورزشکار. JPG، PNG یا WebP تا ۲۰ مگابایت.</span>

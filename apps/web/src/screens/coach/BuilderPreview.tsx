@@ -82,7 +82,7 @@ export function BuilderPreview({
                   style={{ display: 'flex', gap: 10, alignItems: 'center', background: 'var(--surface)', borderRadius: 12, padding: 8, border: '1px solid var(--border-subtle)' }}
                 >
                   <div style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', background: 'var(--surface-sunken)', flex: 'none' }}>
-                    {ex?.imageSrc ? <img src={ex.imageSrc} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+                    {ex?.imageSrc ? <img src={ex.imageSrc} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : null}
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
