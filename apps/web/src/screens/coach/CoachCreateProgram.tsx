@@ -1,5 +1,6 @@
 // Ported from design handoff: project/C18 Coach Create Program.dc.html
 import { Button, NumberStepper, PageHeader, ProgramDay, RadioGroup, SegmentedControl, Select, Sidebar, TextField, TopBar } from '@/ds';
+import { SPORTS } from '@/data/exercises';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { api } from '@/data/api';
@@ -19,7 +20,19 @@ export default function CoachCreateProgramPage(props: { brand?: string }) {
 }
 
 class CoachCreateProgram extends Screen {
-  state: ScreenState = { name: '', goal: 'gain', weeks: 10, sessions: '4', from: 'blank', src: null, saveAs: 'template', athlete: null, tried: false, saving: false };
+  state: ScreenState = {
+    sport: 'fitness',
+    name: '',
+    goal: 'gain',
+    weeks: 10,
+    sessions: '4',
+    from: 'blank',
+    src: null,
+    saveAs: 'template',
+    athlete: null,
+    tried: false,
+    saving: false,
+  };
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { name, goal, weeks, sessions, from, src, saveAs, athlete, tried, saving } = this.state;
@@ -53,7 +66,9 @@ class CoachCreateProgram extends Screen {
         { value: 'gen', label: 'آمادگی عمومی' },
       ],
       setGoal: (v) => this.setState({ goal: v }),
-      sports: [{ value: 'fitness', label: 'فیتنس و قدرتی' }],
+      sports: SPORTS.map(([value, label]) => ({ value, label })),
+      sport: this.state.sport,
+      setSport: (v) => this.setState({ sport: v }),
       weeks,
       setWeeks: (v) => this.setState({ weeks: v }),
       sessionOpts: ['2', '3', '4', '5', '6'].map((v) => ({ value: v, label: fa(v) })),
@@ -63,8 +78,7 @@ class CoachCreateProgram extends Screen {
         { value: 'tpl', label: 'کپی از یک قالب موجود', description: 'برنامه جدید از قالب مبدأ مستقل است.' },
         { value: 'ath', label: 'کپی از برنامه یک ورزشکار', description: 'برای تبدیل یک نسخه شخصی‌سازی‌شده به قالب جدید مفید است.' },
       ],
-      setFrom: (v) =>
-        this.setState({ from: v, src: v === 'tpl' ? tplOpts[0]?.value : v === 'ath' ? copyOpts[0]?.value : null }),
+      setFrom: (v) => this.setState({ from: v, src: v === 'tpl' ? tplOpts[0]?.value : v === 'ath' ? copyOpts[0]?.value : null }),
       fromTpl: from === 'tpl',
       fromAth: from === 'ath',
       tplOpts,
@@ -91,6 +105,7 @@ class CoachCreateProgram extends Screen {
             'bl-new-program',
             JSON.stringify({
               name: name.trim(),
+              sport: this.state.sport,
               goal,
               goalLabel: { gain: 'عضله‌سازی', loss: 'کاهش چربی', str: 'قدرت', gen: 'آمادگی عمومی' }[goal],
               weeks,
@@ -135,7 +150,7 @@ class CoachCreateProgram extends Screen {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                 <TextField label="نام برنامه" placeholder="مثلاً هایپرتروفی — بالاتنه / پایین‌تنه" onChange={v.setName} error={v.nameErr} />
                 <Select label="هدف" value="gain" options={v.goals} onChange={v.setGoal} />
-                <Select label="رشته" value="fitness" options={v.sports} />
+                <Select label="رشته" value={v.sport} options={v.sports} onChange={v.setSport} />
                 <NumberStepper label="مدت (هفته)" value={v.weeks} min={v.one} max={v.maxWeeks} unit="هفته" size="md" onChange={v.setWeeks} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>

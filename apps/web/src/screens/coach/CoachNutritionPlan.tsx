@@ -1,6 +1,6 @@
 // Ported from design handoff: project/C24 Coach Nutrition Plan.dc.html
 import { Fragment } from 'react';
-import { Badge, BarChart, Button, Card, ChartLegend, Checkbox, MacroSummary, Modal, PageHeader, ProgressBar, Sidebar, TextField, TopBar } from '@/ds';
+import { Badge, BarChart, Button, Card, ChartLegend, Checkbox, MacroSummary, Modal, PageHeader, ProgressBar, Sidebar, Tabs, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { api, faError, remote } from '@/data/api';
@@ -21,6 +21,13 @@ const enN = (s) =>
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace('٫', '.')
     .replace(/[^\d.]/g, '') || 0;
+
+// #47: each meal is served on some weekdays (empty = every day), so every day can have its own menu.
+const WEEK = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+const DAY_FA = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
+const DAY_SHORT = { sat: 'ش', sun: 'ی', mon: 'د', tue: 'س', wed: 'چ', thu: 'پ', fri: 'ج' };
+const weekday = (d: Date) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getDay()];
+const servedOn = (m, day: string) => day === 'all' || !m.days?.length || m.days.includes(day);
 
 /** Data container: the athlete in `?id=` (or the first one), their plan and last week's logs. */
 export default function CoachNutritionPlanPage(props: { brand?: string }) {
@@ -50,6 +57,7 @@ function toDesignPlan(p, logs) {
       meal: m.name,
       time: m.time ? faS(m.time.slice(0, 5)) : '',
       st: st.get(m.id) || 'unlogged',
+      days: m.days || [],
       foods: m.foods.map((f) => ({
         id: f.id,
         sid: f.id,
@@ -76,6 +84,7 @@ function toApiPlan(plan, keepIds = true) {
       ...(keepIds && m.sid ? { id: m.sid } : {}),
       name: m.meal.trim() || 'وعده',
       time: time(m.time),
+      days: WEEK.filter((d) => (m.days || []).includes(d)),
       foods: m.foods
         .filter((f) => f.name.trim())
         .map((f) => ({
@@ -94,7 +103,7 @@ function toApiPlan(plan, keepIds = true) {
 class CoachNutritionPlan extends Screen {
   constructor(p) {
     super(p);
-    this.state = { plan: toDesignPlan(p.livePlan, p.logs), draft: null, saving: false, copy: false, pick: [] };
+    this.state = { plan: toDesignPlan(p.livePlan, p.logs), draft: null, saving: false, copy: false, pick: [], day: weekday(new Date()) };
   }
   /** Last 7 days of meal logs → adherence, stacked bars and today's totals (followed 100 %, partial 50 %). */
   liveStats(plan, en) {
@@ -112,6 +121,7 @@ class CoachNutritionPlan extends Screen {
     const mealP = (m) => m.foods.reduce((a, x) => a + (en(x.g) * (x.p100 || 0)) / 100, 0);
     const eaten = (fn) => Math.round(today.reduce((a, l) => a + f[l.status] * fn(plan.meals.find((m) => m.sid === l.mealId) || { foods: [] }), 0));
     const water = this.props.water.find((w) => w.date === iso(new Date()));
+    const todays = plan.meals.filter((m) => servedOn(m, weekday(new Date())));
     return {
       adh,
       chartLabels: days.map((d) => ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'][d.getDay()]),
@@ -120,7 +130,7 @@ class CoachNutritionPlan extends Screen {
         { name: 'تا حدی', values: count('partial'), color: 'warning' },
         { name: 'رد شد', values: count('skipped'), color: 'error' },
       ],
-      chartTarget: { value: plan.meals.length, label: faS(plan.meals.length) + ' وعده' },
+      chartTarget: { value: todays.length, label: faS(todays.length) + ' وعده' },
       today: [
         { label: 'کالری', value: eaten(mealKcal), target: en(plan.t.kcal), unit: 'kcal' },
         { label: 'پروتئین', value: eaten(mealP), target: en(plan.t.p), unit: 'g' },
@@ -136,7 +146,7 @@ class CoachNutritionPlan extends Screen {
         .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
         .replace('٫', '.')
         .replace(/[^\d.]/g, '') || 0;
-    const { plan, draft, saving, copy, pick } = this.state;
+    const { plan, draft, saving, copy, pick, day } = this.state;
     const cur = draft || plan,
       editing = !!draft;
     const upd = (fn) => {
@@ -157,8 +167,11 @@ class CoachNutritionPlan extends Screen {
     const ATH = this.props.athletes.filter((a) => a.id !== who.id && a.userId).map((a) => [a.id, a.name, a.programName || '']);
     const fk = (f) => Math.round((en(f.g) * en(f.k100)) / 100);
     const ev = (e) => (e && e.target ? e.target.value : e);
+    const kcalOf = (m) => m.foods.reduce((a, f) => a + fk(f), 0);
+    const dayKcal = Object.fromEntries(WEEK.map((d) => [d, cur.meals.filter((m) => servedOn(m, d)).reduce((a, m) => a + kcalOf(m), 0)]));
     const mealRows = cur.meals.map((m, i) => {
       const s = ST[m.st || 'unlogged'];
+      const days = m.days || [];
       const total = m.foods.reduce((a, f) => a + fk(f), 0);
       return {
         ...m,
@@ -167,6 +180,37 @@ class CoachNutritionPlan extends Screen {
         icon: s[2],
         totalFa: fa(total) + ' kcal',
         total,
+        shown: servedOn(m, day),
+        daysLabel: days.length ? days.map((d) => DAY_FA[d]).join('، ') : 'هر روز',
+        dayChips: WEEK.map((d) => ({
+          d,
+          label: DAY_SHORT[d],
+          title: DAY_FA[d],
+          on: !days.length || days.includes(d),
+          toggle: () =>
+            upd((x) => {
+              const cur = x.meals[i].days?.length ? x.meals[i].days : [...WEEK];
+              const next = cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d];
+              if (!next.length) return; // a meal is served on at least one day
+              x.meals[i].days = next.length === WEEK.length ? [] : WEEK.filter((y) => next.includes(y));
+            }),
+        })),
+        duplicate: () =>
+          upd((x) => {
+            const copy = JSON.parse(JSON.stringify(x.meals[i]));
+            copy.id = Date.now();
+            copy.sid = undefined;
+            copy.st = 'unlogged';
+            copy.foods = copy.foods.map((f, k) => ({ ...f, id: Date.now() + k + 1, sid: undefined }));
+            // A copy for the day being edited, taken off that day in the original so the two can differ.
+            if (day !== 'all') {
+              copy.days = [day];
+              const was = x.meals[i].days?.length ? x.meals[i].days : [...WEEK];
+              const rest = was.filter((y) => y !== day);
+              if (rest.length) x.meals[i].days = rest;
+            }
+            x.meals.splice(i + 1, 0, copy);
+          }),
         foods: m.foods.map((f, j) => ({
           ...f,
           gFa: f.g ? f.g + ' g' : '—',
@@ -207,7 +251,7 @@ class CoachNutritionPlan extends Screen {
           }),
       };
     });
-    const dayTotal = mealRows.reduce((a, m) => a + m.total, 0);
+    const dayTotal = day === 'all' ? Math.round(WEEK.reduce((a, d) => a + dayKcal[d], 0) / 7) : dayKcal[day];
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
@@ -256,7 +300,12 @@ class CoachNutritionPlan extends Screen {
             d.t[k] = v;
           }),
       })),
-      meals: mealRows,
+      meals: mealRows.filter((m) => m.shown),
+      day,
+      dayTabs: [{ id: 'all', label: 'همه وعده‌ها' }, ...WEEK.map((d) => ({ id: d, label: DAY_FA[d] + (d === weekday(new Date()) ? ' (امروز)' : '') }))],
+      setDay: (d) => this.setState({ day: d }),
+      dayTitle: day === 'all' ? 'میانگین کالری روزانه' : 'کالری کل ' + DAY_FA[day],
+      emptyDay: !mealRows.some((m) => m.shown),
       dayTotalFa: fa(dayTotal) + ' kcal',
       dayCheck:
         'هدف ' +
@@ -264,11 +313,12 @@ class CoachNutritionPlan extends Screen {
         ' kcal · ' +
         (Math.abs(dayTotal - kcal) <= 50 ? 'هماهنگ با هدف' : dayTotal > kcal ? fa(dayTotal - kcal) + ' kcal بیشتر از هدف' : fa(kcal - dayTotal) + ' kcal کمتر از هدف'),
       addMeal: () => {
-        const nm = { id: Date.now(), meal: '', time: '', st: 'unlogged', foods: [{ id: Date.now() + 1, name: '', g: '', k100: '' }] };
+        const nm = { id: Date.now(), meal: '', time: '', st: 'unlogged', days: day === 'all' ? [] : [day], foods: [{ id: Date.now() + 1, name: '', g: '', k100: '' }] };
         if (editing) upd((d) => d.meals.push(nm));
         else this.setState({ draft: { ...JSON.parse(JSON.stringify(plan)), meals: [...plan.meals, nm] } });
       },
-      todaySub: 'امروز: ' + fa(plan.meals.filter((m) => m.st !== 'unlogged').length) + ' از ' + fa(plan.meals.length) + ' وعده ثبت شده',
+      todaySub:
+        'امروز: ' + fa(plan.meals.filter((m) => m.st !== 'unlogged').length) + ' از ' + fa(plan.meals.filter((m) => servedOn(m, weekday(new Date()))).length) + ' وعده ثبت شده',
       adhTarget: 80,
       chartH: 160,
       chartW: 360,
@@ -389,6 +439,17 @@ class CoachNutritionPlan extends Screen {
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                  <div style={{ overflowX: 'auto' }}>
+                    <Tabs variant="pill" value={v.day} tabs={v.dayTabs} onChange={v.setDay} />
+                  </div>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    هر روز هفته می‌تواند منوی خودش را داشته باشد. وعده‌ای که روزش مشخص نشده، هر روز نمایش داده می‌شود.
+                  </span>
+                </div>
+                {v.emptyDay ? (
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>برای این روز وعده‌ای تعریف نشده. با «افزودن وعده» منوی این روز را بسازید.</p>
+                ) : null}
                 {(v.meals || []).map((m: any, $index: number) => (
                   <Fragment key={$index}>
                     <article
@@ -408,6 +469,7 @@ class CoachNutritionPlan extends Screen {
                           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                             <span style={{ fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>{m?.meal}</span>
                             <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>{m?.time}</span>
+                            <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-secondary)' }}>{m?.daysLabel}</span>
                             <div style={{ flex: '1' }}></div>
                             <Badge tone={m?.tone} icon={m?.icon} size="sm">
                               {m?.stLabel}
@@ -438,6 +500,34 @@ class CoachNutritionPlan extends Screen {
                             >
                               ×
                             </button>
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>روزها:</span>
+                            {(m?.dayChips || []).map((c: any) => (
+                              <button
+                                key={c.d}
+                                type="button"
+                                title={c.title}
+                                aria-pressed={c.on}
+                                onClick={c.toggle}
+                                style={{
+                                  width: 30,
+                                  height: 30,
+                                  borderRadius: 15,
+                                  border: '1px solid ' + (c.on ? 'var(--brand-primary)' : 'var(--border)'),
+                                  background: c.on ? 'var(--brand-primary)' : 'var(--surface)',
+                                  color: c.on ? 'var(--brand-on-primary, #fff)' : 'var(--text-secondary)',
+                                  font: "600 12px/1 'Vazirmatn',sans-serif",
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                            <div style={{ flex: 1 }} />
+                            <Button size="sm" variant="ghost" icon="copy" onClick={m?.duplicate}>
+                              {v.day === 'all' ? 'تکثیر وعده' : 'نسخه جدا برای این روز'}
+                            </Button>
                           </div>
                         </>
                       ) : null}
@@ -614,7 +704,7 @@ class CoachNutritionPlan extends Screen {
                 <div
                   style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '14px 20px', borderRadius: 'var(--radius-md)', background: 'var(--brand-primary-subtle)' }}
                 >
-                  <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>کالری کل روز</span>
+                  <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>{v.dayTitle}</span>
                   <div style={{ flex: '1' }}></div>
                   <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-secondary)' }}>{v.dayCheck}</span>
                   <span style={{ font: "700 18px/26px 'Vazirmatn',sans-serif", whiteSpace: 'nowrap' }}>{v.dayTotalFa}</span>
@@ -630,7 +720,7 @@ class CoachNutritionPlan extends Screen {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
               <Card title="پایبندی" subtitle={v.todaySub}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '0' }}>
-                  <ProgressBar label="وعده‌های رعایت‌شده، ۳۰ روز" value={v.adh} valueLabel="۸۷٪" target={v.adhTarget} />
+                  <ProgressBar label="وعده‌های رعایت‌شده، ۷ روز" value={v.adh} valueLabel={faS(v.adh) + '٪'} target={v.adhTarget} />
                   <BarChart labels={v.chartLabels} stacked height={v.chartH} width={v.chartW} series={v.series} target={v.chartTarget} />
                   <ChartLegend items={v.legend} />
                 </div>

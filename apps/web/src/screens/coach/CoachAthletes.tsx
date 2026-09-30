@@ -1,6 +1,6 @@
 // Ported from design handoff: project/C11 Coach Athletes.dc.html
 import { Fragment } from 'react';
-import { Avatar, Badge, Button, DataTable, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
+import { Avatar, Badge, Button, DataTable, Modal, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { api, faError } from '@/data/api';
 import { useQuery } from '@/data/hooks';
@@ -32,6 +32,7 @@ function toRow(a: Athlete, programs: Program[]) {
   if (flag && a.stats?.flag === 'nutrition' && a.stats.flagValue != null) flag.label = 'تغذیه ' + faDigits(a.stats.flagValue) + '٪';
   return {
     id: a.id,
+    email: a.email || '',
     a: { name: a.name, sub: a.goal ? GOAL_LABEL[a.goal] : '' },
     p: p
       ? { label: p.name, sub: a.status === 'paused' ? 'متوقف در هفته ' + week : 'هفته ' + week + ' از ' + faDigits(p.durationWeeks) + (a.customized ? ' · شخصی‌سازی‌شده' : '') }
@@ -58,8 +59,10 @@ export default function CoachAthletesPage(props: { brand?: string }) {
       toast('انجام نشد', faError(e), 'error');
     }
   };
-  const resend = async (r: { id: string; a: { name: string } }) => {
+  /** Invite by email; a draft without an email first gets one (`email` from the prompt). */
+  const resend = async (r: { id: string; a: { name: string } }, email?: string) => {
     try {
+      if (email) await api.athletes.update(r.id, { email });
       await api.auth.inviteLink({ kind: 'athlete', id: r.id }, { send: true });
       toast('دعوت‌نامه ارسال شد', 'ایمیل دعوت برای ' + r.a.name + ' فرستاده شد.');
       athletes.refetch();
@@ -160,7 +163,14 @@ class CoachAthletes extends Screen {
         adhLabel: r.adh == null ? '—' : '٪' + fa(r.adh),
         actions:
           r.s === 'invited' || r.s === 'draft'
-            ? [{ icon: 'send', label: r.s === 'draft' ? 'ارسال دعوت‌نامه' : 'ارسال دوباره دعوت‌نامه', onClick: () => void this.props.resend(r) }]
+            ? [
+                {
+                  icon: 'send',
+                  label: r.s === 'draft' ? 'ارسال دعوت‌نامه' : 'ارسال دوباره دعوت‌نامه',
+                  // No email yet (saved as a draft without one): ask for it first (#49).
+                  onClick: () => (r.email ? void this.props.resend(r) : this.setState({ ask: r, askEmail: '', askTried: false })),
+                },
+              ]
             : [
                 { icon: 'user', label: 'مشاهده پروفایل', onClick: () => go('coach:athlete?id=' + r.id) },
                 { icon: 'chat', label: 'گفتگو', onClick: () => go('coach:chat?a=' + r.id) },
@@ -194,6 +204,33 @@ class CoachAthletes extends Screen {
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="athletes" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
+        overlays={
+          this.state.ask ? (
+            <Modal
+              title={'ارسال دعوت‌نامه · ' + this.state.ask.a.name}
+              description="برای این ورزشکار ایمیلی ثبت نشده است. ایمیلش را وارد کنید تا ذخیره و لینک دعوت برایش فرستاده شود."
+              primaryLabel="ذخیره و ارسال"
+              secondaryLabel="انصراف"
+              onPrimary={() => {
+                const e = (this.state.askEmail || '').trim();
+                if (!/^\S+@\S+\.\S+$/.test(e)) return this.setState({ askTried: true });
+                const who = this.state.ask;
+                this.setState({ ask: null });
+                void this.props.resend(who, e);
+              }}
+              onClose={() => this.setState({ ask: null })}
+            >
+              <TextField
+                label="ایمیل"
+                dir="ltr"
+                placeholder="name@example.com"
+                value={this.state.askEmail}
+                onChange={(val) => this.setState({ askEmail: val })}
+                error={this.state.askTried ? 'یک ایمیل معتبر وارد کنید.' : undefined}
+              />
+            </Modal>
+          ) : null
+        }
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader title="ورزشکاران" subtitle={v.subtitle}>

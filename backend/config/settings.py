@@ -248,6 +248,10 @@ MAX_LOGO_BYTES = 2 * 1024 * 1024
 MAX_PHOTO_BYTES = 20 * 1024 * 1024
 MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
 MAX_VIDEO_BYTES = 200 * 1024 * 1024
+# Standard exercise library pictures (#48): illustrations from RepDB's free tier, fetched when the
+# library is installed (credit "Exercise data by RepDB (repdb.co)" is shown in the app). Off → photos.
+EXERCISE_ILLUSTRATIONS = env_bool("EXERCISE_ILLUSTRATIONS", True)
+EXERCISE_ILLUSTRATION_URL = env("EXERCISE_ILLUSTRATION_URL", "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/{id}-{pose}.webp")
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 if not DEBUG:

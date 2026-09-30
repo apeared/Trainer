@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from coaching.models import Athlete
 from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
+from training.models import PY_WEEKDAY
 
 from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 from .serializers import (
@@ -118,7 +119,10 @@ class NutritionDayView(APIView):
         plan_data = NutritionPlanSerializer(plan).data
         logs = {m.meal_id: m for m in MealLog.objects.filter(athlete=athlete, date=day)}
         meals, eaten = [], []
+        weekday = PY_WEEKDAY[day.weekday()]
         for meal in plan.meals.prefetch_related("foods"):
+            if not meal.on(weekday) and meal.pk not in logs:
+                continue  # not on today's menu
             log = logs.get(meal.pk)
             totals = sum_totals(food_totals(f) for f in meal.foods.all())
             factor = MealLog.FACTOR[log.status] if log else 0.0

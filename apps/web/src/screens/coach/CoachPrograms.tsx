@@ -1,5 +1,6 @@
 // Ported from design handoff: project/C17 Coach Programs.dc.html
 import { Fragment } from 'react';
+import { SPORT_LABEL } from '@/data/exercises';
 import { Badge, Button, EmptyState, PageHeader, ProgramCard, SearchField, Select, Sidebar, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
@@ -35,6 +36,7 @@ class CoachPrograms extends Screen {
         goal: p.goal || (tpl ? 'قالب' : 'نسخه اختصاصی'),
         g: GOAL_KEY[p.goal || ''] || 'gen',
         kind: p.kind,
+        sport: p.sport,
         version: tpl ? 'v' + faDigits(p.version) : 'از v' + faDigits(p.version),
         weeks: faDigits(p.durationWeeks) + ' هفته',
         freq: faDigits(p.sessionsPerWeek) + ' / هفته',
@@ -181,7 +183,7 @@ class CoachPrograms extends Screen {
                       version={p?.version}
                       weeks={p?.weeks}
                       frequency={p?.freq}
-                      sport="فیتنس"
+                      sport={SPORT_LABEL[p?.sport || 'fitness'] || p?.sport}
                       assigned={p?.assignedLabel}
                       updated={p?.updated}
                       actions={p?.actions}

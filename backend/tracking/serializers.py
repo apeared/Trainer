@@ -37,11 +37,17 @@ def sum_totals(items) -> dict:
 class MealSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False)
     foods = FoodItemSerializer(many=True, default=list)
+    days = serializers.ListField(child=serializers.ChoiceField(choices=WEEKDAYS), default=list, max_length=7, help_text="Empty = every day")
     totals = serializers.SerializerMethodField()
 
     class Meta:
         model = Meal
-        fields = ["id", "name", "time", "foods", "totals"]
+        fields = ["id", "name", "time", "days", "foods", "totals"]
+
+    def validate_days(self, v: list) -> list:
+        # Keep week order, drop repeats; all seven days is the same as "every day".
+        days = [d for d in WEEKDAYS if d in v]
+        return [] if len(days) == len(WEEKDAYS) else days
 
     def get_totals(self, meal) -> dict:
         return sum_totals(food_totals(f) for f in meal.foods.all())
@@ -62,15 +68,21 @@ class NutritionPlanSerializer(serializers.ModelSerializer):
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
     targets = TargetsSerializer(source="*")
     meals = MealSerializer(many=True, default=list)
-    totals = serializers.SerializerMethodField()
+    totals = serializers.SerializerMethodField(help_text="Average day of the week")
+    day_totals = serializers.SerializerMethodField(help_text="Planned totals per weekday (sat … fri)")
 
     class Meta:
         model = NutritionPlan
-        fields = ["athlete_id", "targets", "meals", "totals", "updated_at"]
+        fields = ["athlete_id", "targets", "meals", "totals", "day_totals", "updated_at"]
         read_only_fields = ["updated_at"]
 
+    def get_day_totals(self, plan) -> dict:
+        meals = [(m, [food_totals(f) for f in m.foods.all()]) for m in plan.meals.all()]
+        return {d: sum_totals(t for m, fs in meals if m.on(d) for t in fs) for d in WEEKDAYS}
+
     def get_totals(self, plan) -> dict:
-        return sum_totals(food_totals(f) for m in plan.meals.all() for f in m.foods.all())
+        days = self.get_day_totals(plan).values()
+        return {k: round(sum(t[k] for t in days) / len(WEEKDAYS), 1) for k in MACROS}
 
     @transaction.atomic
     def save_plan(self, athlete) -> NutritionPlan:
@@ -83,7 +95,7 @@ class NutritionPlanSerializer(serializers.ModelSerializer):
         for i, m in enumerate(data.get("meals", [])):
             meal = plan.meals.filter(pk=m.get("id")).first() if m.get("id") else None
             meal = meal or Meal(plan=plan)
-            meal.order, meal.name, meal.time = i, m["name"], m.get("time")
+            meal.order, meal.name, meal.time, meal.days = i, m["name"], m.get("time"), m.get("days", [])
             meal.save()
             keep_meals.append(meal.pk)
             keep_foods = []
@@ -118,18 +130,34 @@ class WaterLogSerializer(serializers.ModelSerializer):
         fields = ["date", "liters"]
 
 
+class CustomFieldSerializer(serializers.Serializer):
+    """A coach-defined check-in question (#53)."""
+
+    key = serializers.RegexField(r"^[a-z][a-z0-9_]{0,30}$", help_text="Stable id for the answers, e.g. `c_mood`.")
+    label = serializers.CharField(max_length=60)
+    kind = serializers.ChoiceField(choices=RecoveryPlan.FIELD_KINDS, default="scale")
+    unit = serializers.CharField(max_length=16, required=False, allow_blank=True, default="")
+
+
 class RecoveryPlanSerializer(serializers.ModelSerializer):
     """C25 recovery plan. `waterL` is the nutrition plan's water target (shared with C24)."""
 
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
     water_l = serializers.FloatField(min_value=0, max_value=10, required=False)
     rest_days = serializers.ListField(child=serializers.ChoiceField(choices=WEEKDAYS), max_length=7, required=False)
-    checks = serializers.ListField(child=serializers.ChoiceField(choices=RecoveryPlan.CHECKS), max_length=6, required=False)
+    checks = serializers.ListField(child=serializers.ChoiceField(choices=RecoveryPlan.ALL_CHECKS), max_length=len(RecoveryPlan.ALL_CHECKS), required=False)
+    custom_fields = CustomFieldSerializer(many=True, required=False, max_length=12)
 
     class Meta:
         model = RecoveryPlan
-        fields = ["athlete_id", "sleep_hours", "water_l", "stretch_min", "rest_days", "note", "checks", "soreness_alert", "updated_at"]
+        fields = ["athlete_id", "sleep_hours", "water_l", "stretch_min", "rest_days", "note", "checks", "custom_fields", "soreness_alert", "updated_at"]
         read_only_fields = ["updated_at"]
+
+    def validate_custom_fields(self, fields):
+        keys = [f["key"] for f in fields]
+        if len(keys) != len(set(keys)):
+            raise serializers.ValidationError("Field keys must be unique.")
+        return fields
 
     def to_representation(self, plan):
         data = super().to_representation(plan)
@@ -152,8 +180,21 @@ class RecoveryCheckInSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RecoveryCheckIn
-        fields = ["id", "athlete_id", "date", "sleep_hours", "sleep_quality", "energy", "stress", "soreness", "fatigue", "resting_hr", "note", "updated_at"]
+        fields = [
+            "id", "athlete_id", "date", "sleep_hours", "sleep_quality", "energy", "stress", "soreness", "fatigue", "resting_hr",
+            "hrv_ms", "sleep_score", "body_battery", "spo2", "steps", "extra", "note", "updated_at",
+        ]  # fmt: skip
         read_only_fields = ["updated_at"]
+
+    def validate_extra(self, extra):
+        """Answers to custom fields: short scalars only (number, yes/no or up to 200 characters)."""
+        if not isinstance(extra, dict) or len(extra) > 20:
+            raise serializers.ValidationError("Expected up to 20 answers keyed by field.")
+        for k, v in extra.items():
+            ok = v is None or isinstance(v, bool) or isinstance(v, (int, float)) or (isinstance(v, str) and len(v) <= 200)
+            if not (isinstance(k, str) and len(k) <= 32 and ok):
+                raise serializers.ValidationError(f"Invalid answer for {k!r}.")
+        return extra
 
 
 class MeasurementSerializer(serializers.ModelSerializer):

@@ -1,5 +1,6 @@
 // Ported from design handoff: project/C13 Coach Create Athlete.dc.html
 import { Button, Checkbox, PageHeader, Select, SensitiveSection, Sidebar, TextField, TopBar } from '@/ds';
+import { SPORTS } from '@/data/exercises';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href } from '@/lib/nav';
 import { api, faError } from '@/data/api';
@@ -79,6 +80,7 @@ export class CoachCreateAthlete extends Screen {
             phone: phone.trim() || undefined,
             gender: (gender as Gender) || undefined,
             goal: (goal as Goal) || undefined,
+            sport: this.state.sport || 'fitness',
             programId: program && program !== 'custom' ? program : undefined,
             startDate: start,
             invite: invite ? 'email' : false,
@@ -108,7 +110,9 @@ export class CoachCreateAthlete extends Screen {
         { value: 'm', label: 'مرد' },
         { value: 'x', label: 'ترجیح می‌دهم نگویم' },
       ],
-      sports: [{ value: 'fitness', label: 'فیتنس و قدرتی' }],
+      sports: SPORTS.map(([value, label]) => ({ value, label })),
+      sport: this.state.sport || 'fitness',
+      setSport: (v) => this.setState({ sport: v }),
       goals: [
         { value: 'loss', label: 'کاهش چربی' },
         { value: 'gain', label: 'عضله‌سازی' },
@@ -186,6 +190,7 @@ export class CoachCreateAthlete extends Screen {
               const a = await api.athletes.create({
                 name: name.trim(),
                 email: email.trim(),
+                sport: this.state.sport || 'fitness',
                 programId: program && program !== 'custom' ? program : undefined,
                 startDate: start,
                 invite: 'link',
@@ -254,7 +259,7 @@ export class CoachCreateAthlete extends Screen {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                   <TextField label="تاریخ تولد" placeholder="مثلاً ۱۳۸۰/۰۴/۱۳" />
                   <Select label="جنسیت" placeholder="انتخاب کنید" options={v.genders} onChange={v.setGender} />
-                  <Select label="رشته" value="fitness" options={v.sports} />
+                  <Select label="رشته" value={v.sport} options={v.sports} onChange={v.setSport} />
                   <TextField label="قد" placeholder="۱۶۶" suffix="cm" />
                   <TextField label="وزن" placeholder="۶۳٫۵" suffix="kg" />
                   <Select label="هدف" placeholder="انتخاب کنید" options={v.goals} onChange={v.setGoal} />

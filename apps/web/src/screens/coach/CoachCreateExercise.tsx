@@ -4,7 +4,7 @@ import { Button, Checkbox, ExerciseCard, FileUpload, PageHeader, RadioGroup, Sel
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
 import { api, faError } from '@/data/api';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -87,7 +87,17 @@ export default class CoachCreateExercise extends Screen {
         hint: 'مثلاً پلانک یا اینتروال؛ مدت هر ست ثبت می‌شود.',
       },
     };
-    const SPORT_DEF = { fitness: 'load', running: 'distance', swimming: 'distance', cycling: 'distance' };
+    const SPORT_DEF = {
+      fitness: 'load',
+      crossfit: 'load',
+      martial: 'reps',
+      football: 'reps',
+      running: 'distance',
+      swimming: 'distance',
+      cycling: 'distance',
+      triathlon: 'distance',
+      endurance: 'distance',
+    };
     const M = [
       ['sets', 'ست'],
       ['reps', 'تکرار'],
@@ -111,14 +121,9 @@ export default class CoachCreateExercise extends Screen {
       three: 3,
       setName: (v) => this.setState({ name: v }),
       nameErr: tried && bad.name ? 'نام حرکت را وارد کنید.' : undefined,
-      sports: [
-        { value: 'fitness', label: 'فیتنس و قدرتی' },
-        { value: 'running', label: 'دویدن' },
-        { value: 'swimming', label: 'شنا' },
-        { value: 'cycling', label: 'دوچرخه‌سواری' },
-      ],
+      sports: SPORTS.map(([value, label]) => ({ value, label })),
       sport,
-      sportLabel: { fitness: 'فیتنس', running: 'دویدن', swimming: 'شنا', cycling: 'دوچرخه‌سواری' }[sport],
+      sportLabel: SPORT_LABEL[sport] || sport,
       setSport: (v) => {
         const m = SPORT_DEF[v] || 'load';
         this.setState({ sport: v, measure: m, unit: MEAS[m].units[0][0], metrics: MEAS[m].metrics });

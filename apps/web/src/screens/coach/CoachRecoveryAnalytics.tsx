@@ -7,6 +7,7 @@ import { toast } from '@/lib/toast';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { WatchTrends } from './RecoveryTrends';
 
 /** Data container: the athlete's last 14 days of morning check-ins. */
 export default function CoachRecoveryAnalyticsPage(props: { brand?: string }) {
@@ -196,6 +197,7 @@ class CoachRecoveryAnalytics extends Screen {
             </ChartContainer>
           </div>
           <Banner tone="info" title="هشدارها چطور کار می‌کنند" description={v.ruleDesc} actionLabel="تغییر قوانین" onAction={v.toPlan} />
+          <WatchTrends title="ساعت ورزشی و سؤال‌های شما" days={this.props.data.days} customFields={this.props.data.customFields} />
         </div>
       </PanelLayout>
     );

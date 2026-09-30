@@ -129,7 +129,13 @@ export async function loadNutrition(): Promise<void> {
   }));
   MEALS.splice(0, MEALS.length, ...meals);
   Object.assign(TARGETS, day.targets);
-  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0 });
+  const week = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].map((d) => ({
+    day: d,
+    meals: (plan.meals || [])
+      .filter((m: Json) => !m.days?.length || m.days.includes(d))
+      .map((m: Json) => ({ meal: m.name, time: m.time ? faDigits(String(m.time).slice(0, 5)) : '', kcal: Math.round(m.totals?.kcal || 0) })),
+  }));
+  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0, week, updated: plan.updatedAt || null });
 }
 
 export async function setMealStatus(i: number, st: MealStatus): Promise<void> {
@@ -163,14 +169,30 @@ export function setWater(liters: number): void {
 
 const REC: Record<RecoveryKey, string> = { q: 'sleepQuality', e: 'energy', t: 'stress', o: 'soreness', f: 'fatigue' };
 
+/** Watch metrics (#54): check key → API field. */
+export const WATCH_API: Record<string, string> = { rhr: 'restingHr', hrv: 'hrvMs', sleep_score: 'sleepScore', body_battery: 'bodyBattery', spo2: 'spo2', steps: 'steps' };
+
 export async function loadRecovery(): Promise<void> {
-  const rows = await getAll<Json>(`/recovery/?from=${iso()}&to=${iso()}`);
+  const [rows, plan] = await Promise.all([getAll<Json>(`/recovery/?from=${iso()}&to=${iso()}`), http.get<Json>('/recovery-plans/me/').catch(() => null)]);
+  const info = plan
+    ? {
+        sleepHours: plan.sleepHours,
+        waterL: plan.waterL,
+        stretchMin: plan.stretchMin,
+        restDays: plan.restDays || [],
+        checks: plan.checks || [],
+        customFields: plan.customFields || [],
+      }
+    : null;
   const r = rows[0];
-  if (!r) return recovery.set({ saved: false, sleep: 7, v: { q: null, e: null, t: null, o: null, f: null } });
+  if (!r) return recovery.set({ plan: info, saved: false, sleep: 7, v: { q: null, e: null, t: null, o: null, f: null }, watch: {}, extra: {} });
   recovery.set({
+    plan: info,
     saved: true,
     sleep: r.sleepHours ?? 7,
     v: Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [k, r[REC[k]] ?? null])) as Record<RecoveryKey, number | null>,
+    watch: Object.fromEntries(Object.entries(WATCH_API).map(([k, f]) => [k, r[f] != null ? String(r[f]) : ''])),
+    extra: r.extra || {},
   });
 }
 
@@ -181,7 +203,17 @@ export async function saveRecovery(): Promise<boolean> {
   }
   const s = recovery.get();
   try {
-    await http.post('/recovery/', { date: iso(), sleepHours: s.sleep, ...Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [REC[k], s.v[k]])) });
+    const num = (t: string | undefined) => {
+      const n = Number(String(t ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))));
+      return t && String(t).trim() && Number.isFinite(n) ? Math.round(n) : null;
+    };
+    await http.post('/recovery/', {
+      date: iso(),
+      sleepHours: s.sleep,
+      ...Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [REC[k], s.v[k]])),
+      ...Object.fromEntries(Object.entries(WATCH_API).map(([k, f]) => [f, num(s.watch[k])])),
+      extra: s.extra,
+    });
     recovery.set({ saved: true });
     return true;
   } catch (e) {

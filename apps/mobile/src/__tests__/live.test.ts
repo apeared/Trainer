@@ -46,7 +46,13 @@ const ROUTES: Record<string, unknown> = {
     ],
     log: { id: 40, status: 'in_progress', finishedAt: null, rpe: null },
   },
-  'GET /nutrition-plans/me/': { meals: [{ id: 3, foods: [{ name: 'تخم‌مرغ', grams: 150 }] }] },
+  'GET /nutrition-plans/me/': {
+    updatedAt: '2026-09-20T10:00:00Z',
+    meals: [
+      { id: 3, name: 'صبحانه', time: '07:30:00', days: [], totals: { kcal: 300 }, foods: [{ name: 'تخم‌مرغ', grams: 150 }] },
+      { id: 4, name: 'ناهار جمعه', time: null, days: ['fri'], totals: { kcal: 500 }, foods: [] },
+    ],
+  },
   [`GET /me/nutrition/?date=${today}`]: {
     targets: { kcal: 2400, protein: 150, carbs: 250, fat: 70, waterL: 3 },
     meals: [{ id: 3, name: 'صبحانه', time: '07:30:00', status: 'followed', totals: { kcal: 300, protein: 20, carbs: 10, fat: 20 } }],
@@ -116,7 +122,11 @@ test('sign-in as athlete applies branding and loads every tab from the API', asy
 
   expect(athlete.MEALS).toEqual([{ id: 3, meal: 'صبحانه', time: '۰۷:۳۰', items: 'تخم‌مرغ ۱۵۰ گرم', k: [300, 20, 10, 20] }]);
   expect(athlete.TARGETS.kcal).toBe(2400);
-  expect(athlete.nutrition.get()).toEqual({ st: ['followed'], water: 1.25 });
+  expect(athlete.nutrition.get()).toMatchObject({ st: ['followed'], water: 1.25, updated: '2026-09-20T10:00:00Z' });
+  // #47: the week preview has each day's own menu
+  const week = athlete.nutrition.get().week!;
+  expect(week.find((w) => w.day === 'sat')!.meals).toEqual([{ meal: 'صبحانه', time: '۰۷:۳۰', kcal: 300 }]);
+  expect(week.find((w) => w.day === 'fri')!.meals.map((m) => m.meal)).toEqual(['صبحانه', 'ناهار جمعه']);
   expect(athlete.recovery.get().saved).toBe(false);
   expect(athlete.MEASURE_HISTORY.map((e) => [e.iso, e.by, e.v.w])).toEqual([
     ['2026-09-20', 'a', 82],

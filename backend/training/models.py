@@ -70,6 +70,7 @@ class Program(models.Model):
     coach = models.ForeignKey(Coach, on_delete=models.CASCADE, related_name="programs")
     name = models.CharField(max_length=120)
     goal = models.CharField(max_length=60, blank=True)
+    sport = models.CharField(max_length=20, default="fitness", help_text="fitness, running, swimming, cycling, …")
     description = models.TextField(blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEMPLATE)
     template = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="copies")

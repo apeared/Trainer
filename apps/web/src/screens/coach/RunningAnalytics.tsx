@@ -196,6 +196,63 @@ export function RunningAnalytics({ data: r, athlete, onChanged }: { data: Json; 
           ) : null}
         </Card>
       </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 16, alignItems: 'start' }}>
+        <Card title="بهترین رکوردها (Best efforts)" subtitle="سریع‌ترین پیس در دویدن‌های هم‌اندازه یا بلندتر · ۹۰ روز">
+          {r.bestEfforts?.length ? (
+            <Table
+              columns={[
+                { key: 'race', label: 'مسافت' },
+                { key: 'time', label: 'زمان', type: 'mono' },
+                { key: 'date', label: 'تاریخ' },
+              ]}
+              rows={r.bestEfforts.map((b: Json) => ({
+                race: RACE[b.race] || (b.race === '1k' ? '۱ کیلومتر' : b.race),
+                time: mmss(b.minutes),
+                date: faDayMonth(new Date(b.date + 'T12:00:00')),
+              }))}
+            />
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>هنوز دویدنی با زمان ثبت نشده.</p>
+          )}
+        </Card>
+        <Card title="تمرکز بار (Load focus)" subtitle="دقیقه‌ها بر اساس ناحیه ضربان — تعادل هوازی پایه، هوازی شدید و بی‌هوازی">
+          {r.loadFocus && r.loadFocus.lowAerobic + r.loadFocus.highAerobic + r.loadFocus.anaerobic > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {(
+                [
+                  ['lowAerobic', 'هوازی پایه (ناحیه ۱–۲)', 'var(--viz-2)'],
+                  ['highAerobic', 'هوازی شدید (ناحیه ۳–۴)', 'var(--viz-1)'],
+                  ['anaerobic', 'بی‌هوازی (ناحیه ۵)', 'var(--error)'],
+                ] as const
+              ).map(([k, label, color]) => {
+                const tot = r.loadFocus.lowAerobic + r.loadFocus.highAerobic + r.loadFocus.anaerobic;
+                return (
+                  <div key={k} style={{ display: 'grid', gridTemplateColumns: '140px 1fr 70px', gap: 8, alignItems: 'center', fontSize: 12 }}>
+                    <span>{label}</span>
+                    <div style={{ height: 10, borderRadius: 5, background: 'var(--surface-sunken)', overflow: 'hidden' }}>
+                      <div style={{ width: (r.loadFocus[k] / tot) * 100 + '%', height: '100%', background: color }} />
+                    </div>
+                    <span>٪{fa(Math.round((r.loadFocus[k] / tot) * 100))}</span>
+                  </div>
+                );
+              })}
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>برای دونده‌های استقامتی معمولاً حدود ۸۰٪ هوازی پایه توصیه می‌شود.</span>
+            </div>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>با ثبت میانگین ضربان دویدن‌ها نمایش داده می‌شود.</p>
+          )}
+        </Card>
+        <ChartContainer title="مسافت ماهانه" summary="۶ ماه اخیر">
+          <BarChart
+            labels={(r.months || []).map((m: Json) => new Date(m.month + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { month: 'short' }))}
+            series={[{ name: 'مسافت', values: (r.months || []).map((m: Json) => m.km), color: 'viz-2' }]}
+            unit="km"
+            height={160}
+            width={340}
+            maxBar={28}
+          />
+        </ChartContainer>
+      </div>
       <Card title="دویدن‌های اخیر" subtitle="برای اصلاح مسافت، زمان، ضربان، کادنس یا RPE روی «ویرایش» بزنید.">
         <Table
           columns={[
@@ -206,6 +263,7 @@ export function RunningAnalytics({ data: r, athlete, onChanged }: { data: Json; 
             { key: 'p', label: 'پیس', type: 'mono' },
             { key: 'hr', label: 'ضربان (میانگین/حداکثر)' },
             { key: 'cad', label: 'کادنس' },
+            { key: 'st', label: 'طول گام' },
             { key: 'rpe', label: 'RPE' },
             { key: 'x', label: '', type: 'actions', width: 48 },
           ]}
@@ -221,6 +279,7 @@ export function RunningAnalytics({ data: r, athlete, onChanged }: { data: Json; 
               p: x.pace ? mmss(x.pace) : '—',
               hr: x.avgHr || x.maxHr ? (x.avgHr ? fa(x.avgHr) : '—') + ' / ' + (x.maxHr ? fa(x.maxHr) : '—') : 'ثبت نشده',
               cad: x.cadence ? fa(x.cadence) : '—',
+              st: x.strideM ? fa(x.strideM) + ' m' : '—',
               rpe: x.rpe ? fa(x.rpe) : '—',
               x: '',
               actions: [{ icon: 'edit', label: 'ویرایش', onClick: () => setEdit({ ...x, ...Object.fromEntries(FIELDS.map(([k]) => [k, x[k] != null ? fa(x[k]) : ''])) }) }],

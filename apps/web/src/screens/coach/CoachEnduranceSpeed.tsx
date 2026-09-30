@@ -1,15 +1,14 @@
 // Ported from design handoff: project/C28 Coach Endurance Speed.dc.html
 import { Fragment } from 'react';
-import { Button, Card, ChartContainer, LineChart, MetricCard, Modal, PageHeader, Select, Sidebar, Table, Tabs, TextField, TopBar } from '@/ds';
+import { Button, Card, ChartContainer, LineChart, MetricCard, PageHeader, Select, Sidebar, Table, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { faError, remote } from '@/data/api';
 import { faDayMonth } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
 import { RunningAnalytics } from './RunningAnalytics';
+import { TestLogModal, unitLabel } from './TestLogModal';
 
 /** Data container: the athlete's field tests and cardio sessions, and the coach's test definitions. */
 export default function CoachEnduranceSpeedPage(props: { brand?: string }) {
@@ -17,28 +16,22 @@ export default function CoachEnduranceSpeedPage(props: { brand?: string }) {
   return empty ?? <CoachEnduranceSpeed key={p.athlete.id} {...props} {...p} />;
 }
 
-const UN = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'bpm' };
 const dayLabel = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' });
 
 class CoachEnduranceSpeed extends Screen {
-  state: ScreenState = { log: false, kind: null, val: '', hr: '', rpe: '9', saving: false };
+  state: ScreenState = { log: false };
   renderVals() {
     const fa = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
-    const en = (s) =>
-      String(s || '')
-        .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-        .replace('٫', '.');
     const mmss = (m) => {
       const mm = Math.floor(m),
         ss = Math.round((m - mm) * 60);
       return fa(mm) + ':' + fa(String(ss).padStart(2, '0'));
     };
-    const { log, val, hr, rpe, saving } = this.state;
-    const { athlete: a, athletes, data: d, tests: defs } = this.props;
-    const first = a.name.split(' ')[0];
+    const { log } = this.state;
+    const { athlete: a, athletes, data: d } = this.props;
     const tests = d.tests;
     const speed = tests.find((t) => t.category === 'spd');
     const timed = tests.find((t) => t.category === 'end' && t.unit === 'min');
@@ -51,9 +44,6 @@ class CoachEnduranceSpeed extends Screen {
     const pct = (x, y) => +(((y - x) / x) * 100).toFixed(1);
     const series = timed ? timed.results.slice(-6) : [];
     const hrRows = d.sessions.filter((x) => x.avgHr).reverse();
-    const logDefs = defs.filter((t) => ['end', 'spd'].includes(t.category));
-    const kind = this.state.kind ?? logDefs[0]?.id ?? null;
-    const def = logDefs.find((t) => t.id === kind);
     const rows = [
       ...tests.flatMap((t) =>
         t.results
@@ -62,7 +52,7 @@ class CoachEnduranceSpeed extends Screen {
             date: r.date,
             id: 't' + r.id,
             t: 'آزمون ' + t.name,
-            u: t.unit === 'min' ? mmss(r.value) : fa(r.value) + ' ' + (UN[t.unit] || t.unit),
+            u: t.unit === 'min' ? mmss(r.value) : fa(r.value) + ' ' + unitLabel(t.unit),
             k: '',
             h: '',
             r: r.note || '',
@@ -102,7 +92,7 @@ class CoachEnduranceSpeed extends Screen {
           ? {
               label: speed.name,
               value: fa(sp[1].value),
-              unit: UN[speed.unit] || speed.unit,
+              unit: unitLabel(speed.unit),
               delta: sp[0] !== sp[1] ? pct(sp[0].value, sp[1].value) : null,
               du: '٪',
               good: speed.better === 'lower' ? 'down' : 'up',
@@ -164,36 +154,8 @@ class CoachEnduranceSpeed extends Screen {
       ],
       rows: rows.map((x) => ({ ...x, d: dayLabel(x.date) })),
       logOpen: log,
-      testsHref: href('coach:settings?tab=tests'),
-      openLog: () => this.setState({ log: true, val: '', hr: '' }),
+      openLog: () => this.setState({ log: true }),
       closeLog: () => this.setState({ log: false }),
-      logKind: kind != null ? String(kind) : '',
-      logKinds: logDefs.map((t) => ({ value: String(t.id), label: t.name })),
-      setLogKind: (v) => this.setState({ kind: +v }),
-      logVal: val,
-      logUnit: def ? UN[def.unit] || def.unit : '',
-      logPh: '',
-      setLogVal: (v) => this.setState({ val: v }),
-      noLogVal: !def || !(+en(val) > 0) || saving,
-      logHr: hr,
-      setLogHr: (v) => this.setState({ hr: v }),
-      logRpe: rpe,
-      rpeOpts: [5, 6, 7, 8, 9, 10].map((v) => ({ value: String(v), label: 'RPE ' + fa(v) })),
-      setLogRpe: (v) => this.setState({ rpe: v }),
-      saveLog: async () => {
-        const t = new Date();
-        const iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
-        const note = [hr.trim() ? 'ضربان ' + hr.trim() : '', 'RPE ' + rpe].filter(Boolean).join(' · ');
-        this.setState({ saving: true });
-        try {
-          await remote.addTestResult(a.id, def.id, +en(val), iso, note);
-        } catch (e) {
-          this.setState({ saving: false });
-          return toast('ثبت نشد', faError(e), 'error');
-        }
-        this.setState({ log: false, saving: false });
-        toast('آزمون ثبت شد', def.name + ': ' + val + ' ' + (UN[def.unit] || def.unit) + ' · برای ' + first);
-      },
     };
   }
 
@@ -204,37 +166,7 @@ class CoachEnduranceSpeed extends Screen {
         theme={v.brand}
         sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
-        overlays={
-          <>
-            {v.logOpen ? (
-              <>
-                <div style={{ position: 'absolute', inset: '0' }}>
-                  <Modal
-                    title="ثبت آزمون میدانی"
-                    description="نتیجه در جدول جلسات و کارت‌های بالا اعمال می‌شود."
-                    primaryLabel="ثبت"
-                    primaryDisabled={v.noLogVal}
-                    secondaryLabel="انصراف"
-                    onPrimary={v.saveLog}
-                    onClose={v.closeLog}
-                  >
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '12px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '0' }}>
-                        <Select label="آزمون" value={v.logKind} options={v.logKinds} onChange={v.setLogKind} />
-                        <a href={v.testsHref} style={{ fontSize: '12px', lineHeight: '18px' }}>
-                          تعریف آزمون جدید در تنظیمات
-                        </a>
-                      </div>
-                      <TextField label="نتیجه" value={v.logVal} suffix={v.logUnit} placeholder={v.logPh} onChange={v.setLogVal} />
-                      <TextField label="میانگین ضربان" optional value={v.logHr} suffix="bpm" placeholder="۱۶۰" onChange={v.setLogHr} />
-                      <Select label="RPE" value={v.logRpe} options={v.rpeOpts} onChange={v.setLogRpe} />
-                    </div>
-                  </Modal>
-                </div>
-              </>
-            ) : null}
-          </>
-        }
+        overlays={<>{v.logOpen ? <TestLogModal athlete={this.props.athlete} tests={this.props.tests} categories={['end', 'spd']} onClose={v.closeLog} /> : null}</>}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader title="استقامت و سرعت" subtitle={v.subtitle} back="تحلیل‌ها" backTo={v.backTo}>

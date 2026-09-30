@@ -130,6 +130,7 @@ class TestDefinition(models.Model):
     category = models.CharField(max_length=16, blank=True, help_text="str · spd · end · pow · mob · agi · other")
     unit = models.CharField(max_length=16)
     better = models.CharField(max_length=6, choices=Better.choices, default=Better.HIGHER)
+    protocol = models.TextField(blank=True, help_text="How to run the test (warm-up, distance, rest…), shown when logging it.")
 
     class Meta:
         ordering = ["name"]

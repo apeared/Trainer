@@ -16,7 +16,8 @@
   ],
   "description": "",
   "image": "barbell_bench_press_-_medium_grip.jpg",
-  "source": "free-exercise-db/Barbell_Bench_Press_-_Medium_Grip"
+  "source": "free-exercise-db/Barbell_Bench_Press_-_Medium_Grip",
+  "illustration": "bench-press"
  },
  {
   "name": "پرس بالاسینه هالتر",
@@ -35,7 +36,8 @@
   ],
   "description": "",
   "image": "barbell_incline_bench_press_-_medium_grip.jpg",
-  "source": "free-exercise-db/Barbell_Incline_Bench_Press_-_Medium_Grip"
+  "source": "free-exercise-db/Barbell_Incline_Bench_Press_-_Medium_Grip",
+  "illustration": "incline-bench-press"
  },
  {
   "name": "پرس زیرسینه هالتر",
@@ -54,7 +56,8 @@
   ],
   "description": "",
   "image": "decline_barbell_bench_press.jpg",
-  "source": "free-exercise-db/Decline_Barbell_Bench_Press"
+  "source": "free-exercise-db/Decline_Barbell_Bench_Press",
+  "illustration": "decline-bench-press-barbell"
  },
  {
   "name": "پرس سینه دمبل",
@@ -73,7 +76,8 @@
   ],
   "description": "",
   "image": "dumbbell_bench_press.jpg",
-  "source": "free-exercise-db/Dumbbell_Bench_Press"
+  "source": "free-exercise-db/Dumbbell_Bench_Press",
+  "illustration": "db-bench-press"
  },
  {
   "name": "پرس بالاسینه دمبل",
@@ -92,7 +96,8 @@
   ],
   "description": "",
   "image": "incline_dumbbell_press.jpg",
-  "source": "free-exercise-db/Incline_Dumbbell_Press"
+  "source": "free-exercise-db/Incline_Dumbbell_Press",
+  "illustration": "incline-db-press"
  },
  {
   "name": "پرس زیرسینه دمبل",
@@ -111,7 +116,8 @@
   ],
   "description": "",
   "image": "decline_dumbbell_bench_press.jpg",
-  "source": "free-exercise-db/Decline_Dumbbell_Bench_Press"
+  "source": "free-exercise-db/Decline_Dumbbell_Bench_Press",
+  "illustration": "decline-bench-press"
  },
  {
   "name": "قفسه سینه دمبل",
@@ -130,7 +136,8 @@
   ],
   "description": "",
   "image": "dumbbell_flyes.jpg",
-  "source": "free-exercise-db/Dumbbell_Flyes"
+  "source": "free-exercise-db/Dumbbell_Flyes",
+  "illustration": "db-fly"
  },
  {
   "name": "قفسه بالاسینه دمبل",
@@ -149,7 +156,8 @@
   ],
   "description": "",
   "image": "incline_dumbbell_flyes.jpg",
-  "source": "free-exercise-db/Incline_Dumbbell_Flyes"
+  "source": "free-exercise-db/Incline_Dumbbell_Flyes",
+  "illustration": "incline-dumbbell-fly"
  },
  {
   "name": "قفسه سینه کابل",
@@ -168,7 +176,8 @@
   ],
   "description": "",
   "image": "cable_crossover.jpg",
-  "source": "free-exercise-db/Cable_Crossover"
+  "source": "free-exercise-db/Cable_Crossover",
+  "illustration": "cable-fly"
  },
  {
   "name": "پک‌دک (دستگاه قفسه)",
@@ -187,7 +196,8 @@
   ],
   "description": "",
   "image": "butterfly.jpg",
-  "source": "free-exercise-db/Butterfly"
+  "source": "free-exercise-db/Butterfly",
+  "illustration": "pec-deck"
  },
  {
   "name": "پرس سینه دستگاه",
@@ -206,7 +216,8 @@
   ],
   "description": "",
   "image": "leverage_chest_press.jpg",
-  "source": "free-exercise-db/Leverage_Chest_Press"
+  "source": "free-exercise-db/Leverage_Chest_Press",
+  "illustration": "chest-press-machine"
  },
  {
   "name": "شنا سوئدی",
@@ -223,7 +234,8 @@
   ],
   "description": "",
   "image": "pushups.jpg",
-  "source": "free-exercise-db/Pushups"
+  "source": "free-exercise-db/Pushups",
+  "illustration": "push-up"
  },
  {
   "name": "دیپ پارالل (سینه)",
@@ -240,7 +252,8 @@
   ],
   "description": "",
   "image": "dips_-_chest_version.jpg",
-  "source": "free-exercise-db/Dips_-_Chest_Version"
+  "source": "free-exercise-db/Dips_-_Chest_Version",
+  "illustration": "dips"
  },
  {
   "name": "لت پول‌داون",
@@ -259,7 +272,8 @@
   ],
   "description": "",
   "image": "wide-grip_lat_pulldown.jpg",
-  "source": "free-exercise-db/Wide-Grip_Lat_Pulldown"
+  "source": "free-exercise-db/Wide-Grip_Lat_Pulldown",
+  "illustration": "lat-pulldown"
  },
  {
   "name": "لت پول‌داون دست جمع",
@@ -278,7 +292,8 @@
   ],
   "description": "",
   "image": "close-grip_front_lat_pulldown.jpg",
-  "source": "free-exercise-db/Close-Grip_Front_Lat_Pulldown"
+  "source": "free-exercise-db/Close-Grip_Front_Lat_Pulldown",
+  "illustration": "close-grip-lat-pulldown"
  },
  {
   "name": "بارفیکس",
@@ -295,7 +310,8 @@
   ],
   "description": "",
   "image": "pullups.jpg",
-  "source": "free-exercise-db/Pullups"
+  "source": "free-exercise-db/Pullups",
+  "illustration": "pull-up"
  },
  {
   "name": "بارفیکس دست برعکس",
@@ -312,7 +328,8 @@
   ],
   "description": "",
   "image": "chin-up.jpg",
-  "source": "free-exercise-db/Chin-Up"
+  "source": "free-exercise-db/Chin-Up",
+  "illustration": "chin-ups"
  },
  {
   "name": "زیربغل هالتر خم",
@@ -331,7 +348,8 @@
   ],
   "description": "",
   "image": "bent_over_barbell_row.jpg",
-  "source": "free-exercise-db/Bent_Over_Barbell_Row"
+  "source": "free-exercise-db/Bent_Over_Barbell_Row",
+  "illustration": "barbell-row"
  },
  {
   "name": "زیربغل دمبل تک‌دست",
@@ -350,7 +368,8 @@
   ],
   "description": "",
   "image": "one-arm_dumbbell_row.jpg",
-  "source": "free-exercise-db/One-Arm_Dumbbell_Row"
+  "source": "free-exercise-db/One-Arm_Dumbbell_Row",
+  "illustration": "single-arm-db-row"
  },
  {
   "name": "قایقی نشسته کابل",
@@ -369,7 +388,8 @@
   ],
   "description": "",
   "image": "seated_cable_rows.jpg",
-  "source": "free-exercise-db/Seated_Cable_Rows"
+  "source": "free-exercise-db/Seated_Cable_Rows",
+  "illustration": "seated-cable-row"
  },
  {
   "name": "زیربغل تی‌بار",
@@ -388,7 +408,8 @@
   ],
   "description": "",
   "image": "t-bar_row_with_handle.jpg",
-  "source": "free-exercise-db/T-Bar_Row_with_Handle"
+  "source": "free-exercise-db/T-Bar_Row_with_Handle",
+  "illustration": "t-bar-row"
  },
  {
   "name": "پول‌اور کابل دست صاف",
@@ -407,7 +428,8 @@
   ],
   "description": "",
   "image": "straight-arm_pulldown.jpg",
-  "source": "free-exercise-db/Straight-Arm_Pulldown"
+  "source": "free-exercise-db/Straight-Arm_Pulldown",
+  "illustration": "straight-arm-pulldown"
  },
  {
   "name": "زیربغل معکوس (وزن بدن)",
@@ -424,7 +446,8 @@
   ],
   "description": "",
   "image": "inverted_row.jpg",
-  "source": "free-exercise-db/Inverted_Row"
+  "source": "free-exercise-db/Inverted_Row",
+  "illustration": "inverted-row"
  },
  {
   "name": "ددلیفت هالتر",
@@ -443,7 +466,8 @@
   ],
   "description": "",
   "image": "barbell_deadlift.jpg",
-  "source": "free-exercise-db/Barbell_Deadlift"
+  "source": "free-exercise-db/Barbell_Deadlift",
+  "illustration": "deadlift"
  },
  {
   "name": "فیله کمر (هایپراکستنشن)",
@@ -460,7 +484,8 @@
   ],
   "description": "",
   "image": "hyperextensions_back_extensions.jpg",
-  "source": "free-exercise-db/Hyperextensions_Back_Extensions"
+  "source": "free-exercise-db/Hyperextensions_Back_Extensions",
+  "illustration": "back-extension"
  },
  {
   "name": "شراگ هالتر",
@@ -479,7 +504,8 @@
   ],
   "description": "",
   "image": "barbell_shrug.jpg",
-  "source": "free-exercise-db/Barbell_Shrug"
+  "source": "free-exercise-db/Barbell_Shrug",
+  "illustration": "shrug"
  },
  {
   "name": "شراگ دمبل",
@@ -498,7 +524,8 @@
   ],
   "description": "",
   "image": "dumbbell_shrug.jpg",
-  "source": "free-exercise-db/Dumbbell_Shrug"
+  "source": "free-exercise-db/Dumbbell_Shrug",
+  "illustration": "db-shrug"
  },
  {
   "name": "اسکوات هالتر",
@@ -517,7 +544,8 @@
   ],
   "description": "",
   "image": "barbell_squat.jpg",
-  "source": "free-exercise-db/Barbell_Squat"
+  "source": "free-exercise-db/Barbell_Squat",
+  "illustration": "squat"
  },
  {
   "name": "اسکوات جلو هالتر",
@@ -536,7 +564,8 @@
   ],
   "description": "",
   "image": "front_barbell_squat.jpg",
-  "source": "free-exercise-db/Front_Barbell_Squat"
+  "source": "free-exercise-db/Front_Barbell_Squat",
+  "illustration": "front-squat"
  },
  {
   "name": "اسکوات گابلت",
@@ -555,7 +584,8 @@
   ],
   "description": "",
   "image": "goblet_squat.jpg",
-  "source": "free-exercise-db/Goblet_Squat"
+  "source": "free-exercise-db/Goblet_Squat",
+  "illustration": "goblet-squat"
  },
  {
   "name": "اسکوات وزن بدن",
@@ -572,7 +602,8 @@
   ],
   "description": "",
   "image": "bodyweight_squat.jpg",
-  "source": "free-exercise-db/Bodyweight_Squat"
+  "source": "free-exercise-db/Bodyweight_Squat",
+  "illustration": "bodyweight-squat"
  },
  {
   "name": "پرس پا",
@@ -591,7 +622,8 @@
   ],
   "description": "",
   "image": "leg_press.jpg",
-  "source": "free-exercise-db/Leg_Press"
+  "source": "free-exercise-db/Leg_Press",
+  "illustration": "leg-press"
  },
  {
   "name": "هاک اسکوات",
@@ -610,7 +642,8 @@
   ],
   "description": "",
   "image": "hack_squat.jpg",
-  "source": "free-exercise-db/Hack_Squat"
+  "source": "free-exercise-db/Hack_Squat",
+  "illustration": "hack-squat"
  },
  {
   "name": "ددلیفت رومانیایی",
@@ -629,7 +662,8 @@
   ],
   "description": "",
   "image": "romanian_deadlift.jpg",
-  "source": "free-exercise-db/Romanian_Deadlift"
+  "source": "free-exercise-db/Romanian_Deadlift",
+  "illustration": "romanian-deadlift"
  },
  {
   "name": "ددلیفت پا صاف دمبل",
@@ -648,7 +682,8 @@
   ],
   "description": "",
   "image": "stiff-legged_dumbbell_deadlift.jpg",
-  "source": "free-exercise-db/Stiff-Legged_Dumbbell_Deadlift"
+  "source": "free-exercise-db/Stiff-Legged_Dumbbell_Deadlift",
+  "illustration": "stiff-leg-deadlift"
  },
  {
   "name": "ددلیفت سومو",
@@ -667,7 +702,8 @@
   ],
   "description": "",
   "image": "sumo_deadlift.jpg",
-  "source": "free-exercise-db/Sumo_Deadlift"
+  "source": "free-exercise-db/Sumo_Deadlift",
+  "illustration": "sumo-deadlift"
  },
  {
   "name": "لانج هالتر",
@@ -686,7 +722,8 @@
   ],
   "description": "",
   "image": "barbell_lunge.jpg",
-  "source": "free-exercise-db/Barbell_Lunge"
+  "source": "free-exercise-db/Barbell_Lunge",
+  "illustration": "barbell-lunge"
  },
  {
   "name": "لانج دمبل",
@@ -705,7 +742,8 @@
   ],
   "description": "",
   "image": "dumbbell_lunges.jpg",
-  "source": "free-exercise-db/Dumbbell_Lunges"
+  "source": "free-exercise-db/Dumbbell_Lunges",
+  "illustration": "db-lunge"
  },
  {
   "name": "لانج راه‌رفتنی",
@@ -722,7 +760,8 @@
   ],
   "description": "",
   "image": "bodyweight_walking_lunge.jpg",
-  "source": "free-exercise-db/Bodyweight_Walking_Lunge"
+  "source": "free-exercise-db/Bodyweight_Walking_Lunge",
+  "illustration": "walking-lunge"
  },
  {
   "name": "لانج معکوس دمبل",
@@ -741,7 +780,8 @@
   ],
   "description": "",
   "image": "dumbbell_rear_lunge.jpg",
-  "source": "free-exercise-db/Dumbbell_Rear_Lunge"
+  "source": "free-exercise-db/Dumbbell_Rear_Lunge",
+  "illustration": "reverse-lunge"
  },
  {
   "name": "اسپلیت اسکوات دمبل (بلغاری)",
@@ -760,7 +800,8 @@
   ],
   "description": "",
   "image": "split_squat_with_dumbbells.jpg",
-  "source": "free-exercise-db/Split_Squat_with_Dumbbells"
+  "source": "free-exercise-db/Split_Squat_with_Dumbbells",
+  "illustration": "bulgarian-split-squat"
  },
  {
   "name": "استپ‌آپ دمبل",
@@ -779,7 +820,8 @@
   ],
   "description": "",
   "image": "dumbbell_step_ups.jpg",
-  "source": "free-exercise-db/Dumbbell_Step_Ups"
+  "source": "free-exercise-db/Dumbbell_Step_Ups",
+  "illustration": "step-ups"
  },
  {
   "name": "جلو پا دستگاه",
@@ -798,7 +840,8 @@
   ],
   "description": "",
   "image": "leg_extensions.jpg",
-  "source": "free-exercise-db/Leg_Extensions"
+  "source": "free-exercise-db/Leg_Extensions",
+  "illustration": "leg-extension"
  },
  {
   "name": "پشت پا خوابیده",
@@ -817,7 +860,8 @@
   ],
   "description": "",
   "image": "lying_leg_curls.jpg",
-  "source": "free-exercise-db/Lying_Leg_Curls"
+  "source": "free-exercise-db/Lying_Leg_Curls",
+  "illustration": "leg-curl"
  },
  {
   "name": "پشت پا نشسته",
@@ -836,7 +880,8 @@
   ],
   "description": "",
   "image": "seated_leg_curl.jpg",
-  "source": "free-exercise-db/Seated_Leg_Curl"
+  "source": "free-exercise-db/Seated_Leg_Curl",
+  "illustration": "seated-leg-curl"
  },
  {
   "name": "هیپ تراست هالتر",
@@ -855,7 +900,8 @@
   ],
   "description": "",
   "image": "barbell_hip_thrust.jpg",
-  "source": "free-exercise-db/Barbell_Hip_Thrust"
+  "source": "free-exercise-db/Barbell_Hip_Thrust",
+  "illustration": "hip-thrust"
  },
  {
   "name": "پل باسن هالتر",
@@ -874,7 +920,8 @@
   ],
   "description": "",
   "image": "barbell_glute_bridge.jpg",
-  "source": "free-exercise-db/Barbell_Glute_Bridge"
+  "source": "free-exercise-db/Barbell_Glute_Bridge",
+  "illustration": "barbell-glute-bridge"
  },
  {
   "name": "پل باسن تک‌پا",
@@ -891,7 +938,8 @@
   ],
   "description": "",
   "image": "single_leg_glute_bridge.jpg",
-  "source": "free-exercise-db/Single_Leg_Glute_Bridge"
+  "source": "free-exercise-db/Single_Leg_Glute_Bridge",
+  "illustration": "single-leg-glute-bridge"
  },
  {
   "name": "دستگاه داخل ران",
@@ -910,7 +958,8 @@
   ],
   "description": "",
   "image": "thigh_adductor.jpg",
-  "source": "free-exercise-db/Thigh_Adductor"
+  "source": "free-exercise-db/Thigh_Adductor",
+  "illustration": "hip-adduction"
  },
  {
   "name": "دستگاه بیرون ران",
@@ -929,7 +978,8 @@
   ],
   "description": "",
   "image": "thigh_abductor.jpg",
-  "source": "free-exercise-db/Thigh_Abductor"
+  "source": "free-exercise-db/Thigh_Abductor",
+  "illustration": "hip-abduction"
  },
  {
   "name": "ساق پا ایستاده",
@@ -948,7 +998,8 @@
   ],
   "description": "",
   "image": "standing_calf_raises.jpg",
-  "source": "free-exercise-db/Standing_Calf_Raises"
+  "source": "free-exercise-db/Standing_Calf_Raises",
+  "illustration": "standing-calf-raise"
  },
  {
   "name": "ساق پا نشسته",
@@ -967,7 +1018,8 @@
   ],
   "description": "",
   "image": "seated_calf_raise.jpg",
-  "source": "free-exercise-db/Seated_Calf_Raise"
+  "source": "free-exercise-db/Seated_Calf_Raise",
+  "illustration": "seated-calf-raise"
  },
  {
   "name": "جلو بازو هالتر",
@@ -986,7 +1038,8 @@
   ],
   "description": "",
   "image": "barbell_curl.jpg",
-  "source": "free-exercise-db/Barbell_Curl"
+  "source": "free-exercise-db/Barbell_Curl",
+  "illustration": "barbell-curl"
  },
  {
   "name": "جلو بازو دمبل",
@@ -1005,7 +1058,8 @@
   ],
   "description": "",
   "image": "dumbbell_bicep_curl.jpg",
-  "source": "free-exercise-db/Dumbbell_Bicep_Curl"
+  "source": "free-exercise-db/Dumbbell_Bicep_Curl",
+  "illustration": "bicep-curl"
  },
  {
   "name": "جلو بازو چکشی",
@@ -1024,7 +1078,8 @@
   ],
   "description": "",
   "image": "hammer_curls.jpg",
-  "source": "free-exercise-db/Hammer_Curls"
+  "source": "free-exercise-db/Hammer_Curls",
+  "illustration": "hammer-curl"
  },
  {
   "name": "جلو بازو لاری",
@@ -1043,7 +1098,8 @@
   ],
   "description": "",
   "image": "preacher_curl.jpg",
-  "source": "free-exercise-db/Preacher_Curl"
+  "source": "free-exercise-db/Preacher_Curl",
+  "illustration": "preacher-curl"
  },
  {
   "name": "جلو بازو تمرکزی",
@@ -1062,7 +1118,8 @@
   ],
   "description": "",
   "image": "concentration_curls.jpg",
-  "source": "free-exercise-db/Concentration_Curls"
+  "source": "free-exercise-db/Concentration_Curls",
+  "illustration": "concentration-curl"
  },
  {
   "name": "جلو بازو دمبل روی نیمکت شیب‌دار",
@@ -1081,7 +1138,8 @@
   ],
   "description": "",
   "image": "incline_dumbbell_curl.jpg",
-  "source": "free-exercise-db/Incline_Dumbbell_Curl"
+  "source": "free-exercise-db/Incline_Dumbbell_Curl",
+  "illustration": "incline-db-curl"
  },
  {
   "name": "جلو بازو چکشی کابل (طناب)",
@@ -1100,7 +1158,8 @@
   ],
   "description": "",
   "image": "cable_hammer_curls_-_rope_attachment.jpg",
-  "source": "free-exercise-db/Cable_Hammer_Curls_-_Rope_Attachment"
+  "source": "free-exercise-db/Cable_Hammer_Curls_-_Rope_Attachment",
+  "illustration": "cable-hammer-curl"
  },
  {
   "name": "جلو بازو میله EZ",
@@ -1119,7 +1178,8 @@
   ],
   "description": "",
   "image": "ez-bar_curl.jpg",
-  "source": "free-exercise-db/EZ-Bar_Curl"
+  "source": "free-exercise-db/EZ-Bar_Curl",
+  "illustration": "ez-bar-curl"
  },
  {
   "name": "پشت بازو سیم‌کش",
@@ -1138,7 +1198,8 @@
   ],
   "description": "",
   "image": "triceps_pushdown.jpg",
-  "source": "free-exercise-db/Triceps_Pushdown"
+  "source": "free-exercise-db/Triceps_Pushdown",
+  "illustration": "tricep-pushdown"
  },
  {
   "name": "پشت بازو سیم‌کش طناب",
@@ -1157,7 +1218,8 @@
   ],
   "description": "",
   "image": "triceps_pushdown_-_rope_attachment.jpg",
-  "source": "free-exercise-db/Triceps_Pushdown_-_Rope_Attachment"
+  "source": "free-exercise-db/Triceps_Pushdown_-_Rope_Attachment",
+  "illustration": "tricep-pushdown"
  },
  {
   "name": "پشت بازو خوابیده (اسکال‌کراشر)",
@@ -1176,7 +1238,8 @@
   ],
   "description": "",
   "image": "ez-bar_skullcrusher.jpg",
-  "source": "free-exercise-db/EZ-Bar_Skullcrusher"
+  "source": "free-exercise-db/EZ-Bar_Skullcrusher",
+  "illustration": "skull-crusher"
  },
  {
   "name": "پشت بازو دمبل از پشت سر",
@@ -1195,7 +1258,8 @@
   ],
   "description": "",
   "image": "standing_dumbbell_triceps_extension.jpg",
-  "source": "free-exercise-db/Standing_Dumbbell_Triceps_Extension"
+  "source": "free-exercise-db/Standing_Dumbbell_Triceps_Extension",
+  "illustration": "dumbbell-tricep-extension"
  },
  {
   "name": "پشت بازو کابل از پشت سر",
@@ -1214,7 +1278,8 @@
   ],
   "description": "",
   "image": "cable_rope_overhead_triceps_extension.jpg",
-  "source": "free-exercise-db/Cable_Rope_Overhead_Triceps_Extension"
+  "source": "free-exercise-db/Cable_Rope_Overhead_Triceps_Extension",
+  "illustration": "overhead-tricep-extension"
  },
  {
   "name": "کیک‌بک دمبل",
@@ -1233,7 +1298,8 @@
   ],
   "description": "",
   "image": "tricep_dumbbell_kickback.jpg",
-  "source": "free-exercise-db/Tricep_Dumbbell_Kickback"
+  "source": "free-exercise-db/Tricep_Dumbbell_Kickback",
+  "illustration": "tricep-kickback"
  },
  {
   "name": "پرس سینه دست جمع",
@@ -1252,7 +1318,8 @@
   ],
   "description": "",
   "image": "close-grip_barbell_bench_press.jpg",
-  "source": "free-exercise-db/Close-Grip_Barbell_Bench_Press"
+  "source": "free-exercise-db/Close-Grip_Barbell_Bench_Press",
+  "illustration": "close-grip-bench-press"
  },
  {
   "name": "دیپ روی نیمکت",
@@ -1269,7 +1336,8 @@
   ],
   "description": "",
   "image": "bench_dips.jpg",
-  "source": "free-exercise-db/Bench_Dips"
+  "source": "free-exercise-db/Bench_Dips",
+  "illustration": "bench-dips"
  },
  {
   "name": "مچ دست کابل",
@@ -1288,7 +1356,8 @@
   ],
   "description": "",
   "image": "cable_wrist_curl.jpg",
-  "source": "free-exercise-db/Cable_Wrist_Curl"
+  "source": "free-exercise-db/Cable_Wrist_Curl",
+  "illustration": "cable-wrist-curl"
  },
  {
   "name": "پرس سرشانه هالتر ایستاده",
@@ -1307,7 +1376,8 @@
   ],
   "description": "",
   "image": "standing_military_press.jpg",
-  "source": "free-exercise-db/Standing_Military_Press"
+  "source": "free-exercise-db/Standing_Military_Press",
+  "illustration": "seated-barbell-overhead-press"
  },
  {
   "name": "پرس سرشانه دمبل",
@@ -1326,7 +1396,8 @@
   ],
   "description": "",
   "image": "seated_dumbbell_press.jpg",
-  "source": "free-exercise-db/Seated_Dumbbell_Press"
+  "source": "free-exercise-db/Seated_Dumbbell_Press",
+  "illustration": "seated-db-press"
  },
  {
   "name": "پرس آرنولدی",
@@ -1345,7 +1416,8 @@
   ],
   "description": "",
   "image": "arnold_dumbbell_press.jpg",
-  "source": "free-exercise-db/Arnold_Dumbbell_Press"
+  "source": "free-exercise-db/Arnold_Dumbbell_Press",
+  "illustration": "arnold-press"
  },
  {
   "name": "پرس سرشانه دستگاه",
@@ -1364,7 +1436,8 @@
   ],
   "description": "",
   "image": "machine_shoulder_military_press.jpg",
-  "source": "free-exercise-db/Machine_Shoulder_Military_Press"
+  "source": "free-exercise-db/Machine_Shoulder_Military_Press",
+  "illustration": "machine-shoulder-press"
  },
  {
   "name": "نشر جانب دمبل",
@@ -1383,7 +1456,8 @@
   ],
   "description": "",
   "image": "side_lateral_raise.jpg",
-  "source": "free-exercise-db/Side_Lateral_Raise"
+  "source": "free-exercise-db/Side_Lateral_Raise",
+  "illustration": "lateral-raise"
  },
  {
   "name": "نشر جانب کابل",
@@ -1402,7 +1476,8 @@
   ],
   "description": "",
   "image": "cable_seated_lateral_raise.jpg",
-  "source": "free-exercise-db/Cable_Seated_Lateral_Raise"
+  "source": "free-exercise-db/Cable_Seated_Lateral_Raise",
+  "illustration": "cable-lateral-raise"
  },
  {
   "name": "نشر جلو دمبل",
@@ -1421,7 +1496,8 @@
   ],
   "description": "",
   "image": "front_dumbbell_raise.jpg",
-  "source": "free-exercise-db/Front_Dumbbell_Raise"
+  "source": "free-exercise-db/Front_Dumbbell_Raise",
+  "illustration": "dumbbell-front-raise"
  },
  {
   "name": "نشر خم دمبل (دلتوئید خلفی)",
@@ -1440,7 +1516,8 @@
   ],
   "description": "",
   "image": "reverse_flyes.jpg",
-  "source": "free-exercise-db/Reverse_Flyes"
+  "source": "free-exercise-db/Reverse_Flyes",
+  "illustration": "dumbbell-reverse-fly"
  },
  {
   "name": "فیس‌پول کابل",
@@ -1459,7 +1536,8 @@
   ],
   "description": "",
   "image": "cable_rope_rear-delt_rows.jpg",
-  "source": "free-exercise-db/Cable_Rope_Rear-Delt_Rows"
+  "source": "free-exercise-db/Cable_Rope_Rear-Delt_Rows",
+  "illustration": "face-pull"
  },
  {
   "name": "کول هالتر",
@@ -1478,7 +1556,8 @@
   ],
   "description": "",
   "image": "upright_barbell_row.jpg",
-  "source": "free-exercise-db/Upright_Barbell_Row"
+  "source": "free-exercise-db/Upright_Barbell_Row",
+  "illustration": "upright-row"
  },
  {
   "name": "پوش پرس",
@@ -1497,7 +1576,8 @@
   ],
   "description": "",
   "image": "push_press.jpg",
-  "source": "free-exercise-db/Push_Press"
+  "source": "free-exercise-db/Push_Press",
+  "illustration": "push-press"
  },
  {
   "name": "پلانک",
@@ -1514,7 +1594,8 @@
   ],
   "description": "",
   "image": "plank.jpg",
-  "source": "free-exercise-db/Plank"
+  "source": "free-exercise-db/Plank",
+  "illustration": "plank"
  },
  {
   "name": "پلانک پهلو",
@@ -1531,7 +1612,8 @@
   ],
   "description": "",
   "image": "side_bridge.jpg",
-  "source": "free-exercise-db/Side_Bridge"
+  "source": "free-exercise-db/Side_Bridge",
+  "illustration": "side-plank"
  },
  {
   "name": "کرانچ شکم",
@@ -1548,7 +1630,8 @@
   ],
   "description": "",
   "image": "crunches.jpg",
-  "source": "free-exercise-db/Crunches"
+  "source": "free-exercise-db/Crunches",
+  "illustration": "crunches"
  },
  {
   "name": "کرانچ کابل",
@@ -1567,7 +1650,8 @@
   ],
   "description": "",
   "image": "cable_crunch.jpg",
-  "source": "free-exercise-db/Cable_Crunch"
+  "source": "free-exercise-db/Cable_Crunch",
+  "illustration": "cable-crunch"
  },
  {
   "name": "بالا آوردن پا در حالت آویزان",
@@ -1584,7 +1668,8 @@
   ],
   "description": "",
   "image": "hanging_leg_raise.jpg",
-  "source": "free-exercise-db/Hanging_Leg_Raise"
+  "source": "free-exercise-db/Hanging_Leg_Raise",
+  "illustration": "hanging-leg-raise"
  },
  {
   "name": "چرخش روسی",
@@ -1601,7 +1686,8 @@
   ],
   "description": "",
   "image": "russian_twist.jpg",
-  "source": "free-exercise-db/Russian_Twist"
+  "source": "free-exercise-db/Russian_Twist",
+  "illustration": "russian-twist"
  },
  {
   "name": "چرخ شکم",
@@ -1618,7 +1704,8 @@
   ],
   "description": "",
   "image": "ab_roller.jpg",
-  "source": "free-exercise-db/Ab_Roller"
+  "source": "free-exercise-db/Ab_Roller",
+  "illustration": "ab-wheel-rollout"
  },
  {
   "name": "دد باگ",
@@ -1635,7 +1722,8 @@
   ],
   "description": "",
   "image": "dead_bug.jpg",
-  "source": "free-exercise-db/Dead_Bug"
+  "source": "free-exercise-db/Dead_Bug",
+  "illustration": "dead-bug"
  },
  {
   "name": "پالوف پرس",
@@ -1654,7 +1742,8 @@
   ],
   "description": "",
   "image": "pallof_press.jpg",
-  "source": "free-exercise-db/Pallof_Press"
+  "source": "free-exercise-db/Pallof_Press",
+  "illustration": "cable-pallof-press"
  },
  {
   "name": "قیچی پا",
@@ -1671,7 +1760,8 @@
   ],
   "description": "",
   "image": "flutter_kicks.jpg",
-  "source": "free-exercise-db/Flutter_Kicks"
+  "source": "free-exercise-db/Flutter_Kicks",
+  "illustration": "flutter-kicks"
  },
  {
   "name": "دوچرخه در هوا",
@@ -1688,7 +1778,8 @@
   ],
   "description": "",
   "image": "air_bike.jpg",
-  "source": "free-exercise-db/Air_Bike"
+  "source": "free-exercise-db/Air_Bike",
+  "illustration": "bicycle-crunch"
  },
  {
   "name": "کوهنورد",
@@ -1705,7 +1796,8 @@
   ],
   "description": "",
   "image": "mountain_climbers.jpg",
-  "source": "free-exercise-db/Mountain_Climbers"
+  "source": "free-exercise-db/Mountain_Climbers",
+  "illustration": "mountain-climbers"
  },
  {
   "name": "پاور کلین",
@@ -1724,7 +1816,8 @@
   ],
   "description": "",
   "image": "power_clean.jpg",
-  "source": "free-exercise-db/Power_Clean"
+  "source": "free-exercise-db/Power_Clean",
+  "illustration": "hang-power-clean"
  },
  {
   "name": "دوضرب",
@@ -1743,7 +1836,8 @@
   ],
   "description": "",
   "image": "clean_and_jerk.jpg",
-  "source": "free-exercise-db/Clean_and_Jerk"
+  "source": "free-exercise-db/Clean_and_Jerk",
+  "illustration": "clean-and-jerk"
  },
  {
   "name": "یک‌ضرب",
@@ -1762,7 +1856,8 @@
   ],
   "description": "",
   "image": "snatch.jpg",
-  "source": "free-exercise-db/Snatch"
+  "source": "free-exercise-db/Snatch",
+  "illustration": "snatch"
  },
  {
   "name": "پرش روی جعبه",
@@ -1779,7 +1874,8 @@
   ],
   "description": "",
   "image": "front_box_jump.jpg",
-  "source": "free-exercise-db/Front_Box_Jump"
+  "source": "free-exercise-db/Front_Box_Jump",
+  "illustration": "box-jump"
  },
  {
   "name": "سوئینگ کتل‌بل",
@@ -1798,7 +1894,8 @@
   ],
   "description": "",
   "image": "one-arm_kettlebell_swings.jpg",
-  "source": "free-exercise-db/One-Arm_Kettlebell_Swings"
+  "source": "free-exercise-db/One-Arm_Kettlebell_Swings",
+  "illustration": "kettlebell-swing"
  },
  {
   "name": "پاس سینه توپ طبی",
@@ -1815,7 +1912,8 @@
   ],
   "description": "",
   "image": "medicine_ball_chest_pass.jpg",
-  "source": "free-exercise-db/Medicine_Ball_Chest_Pass"
+  "source": "free-exercise-db/Medicine_Ball_Chest_Pass",
+  "illustration": "medicine-ball-slam"
  },
  {
   "name": "راه رفتن کشاورز",
@@ -1834,7 +1932,8 @@
   ],
   "description": "",
   "image": "farmers_walk.jpg",
-  "source": "free-exercise-db/Farmers_Walk"
+  "source": "free-exercise-db/Farmers_Walk",
+  "illustration": "dumbbell-farmers-walk"
  },
  {
   "name": "هل دادن سورتمه",
@@ -1853,7 +1952,8 @@
   ],
   "description": "",
   "image": "sled_push.jpg",
-  "source": "free-exercise-db/Sled_Push"
+  "source": "free-exercise-db/Sled_Push",
+  "illustration": null
  },
  {
   "name": "طناب نبرد",
@@ -1871,7 +1971,8 @@
   ],
   "description": "",
   "image": "battling_ropes.jpg",
-  "source": "free-exercise-db/Battling_Ropes"
+  "source": "free-exercise-db/Battling_Ropes",
+  "illustration": "battle-ropes"
  },
  {
   "name": "طناب زدن",
@@ -1889,7 +1990,8 @@
   ],
   "description": "",
   "image": "rope_jumping.jpg",
-  "source": "free-exercise-db/Rope_Jumping"
+  "source": "free-exercise-db/Rope_Jumping",
+  "illustration": "jump-rope"
  },
  {
   "name": "روئینگ (قایق‌رانی ثابت)",
@@ -1907,7 +2009,8 @@
   ],
   "description": "",
   "image": "rowing_stationary.jpg",
-  "source": "free-exercise-db/Rowing_Stationary"
+  "source": "free-exercise-db/Rowing_Stationary",
+  "illustration": "rowing-machine"
  },
  {
   "name": "دوچرخه ثابت",
@@ -1925,7 +2028,8 @@
   ],
   "description": "",
   "image": "bicycling_stationary.jpg",
-  "source": "free-exercise-db/Bicycling_Stationary"
+  "source": "free-exercise-db/Bicycling_Stationary",
+  "illustration": "stationary-bike"
  },
  {
   "name": "الپتیکال",
@@ -1943,7 +2047,8 @@
   ],
   "description": "",
   "image": "elliptical_trainer.jpg",
-  "source": "free-exercise-db/Elliptical_Trainer"
+  "source": "free-exercise-db/Elliptical_Trainer",
+  "illustration": "elliptical-trainer"
  },
  {
   "name": "پله‌نورد",
@@ -1961,7 +2066,8 @@
   ],
   "description": "",
   "image": "stairmaster.jpg",
-  "source": "free-exercise-db/Stairmaster"
+  "source": "free-exercise-db/Stairmaster",
+  "illustration": "stair-climber"
  },
  {
   "name": "اینتروال تردمیل",
@@ -1979,7 +2085,8 @@
   ],
   "description": "",
   "image": "running_treadmill.jpg",
-  "source": "free-exercise-db/Running_Treadmill"
+  "source": "free-exercise-db/Running_Treadmill",
+  "illustration": "treadmill-running"
  },
  {
   "name": "دویدن آسان (ریکاوری)",
@@ -1998,7 +2105,8 @@
   ],
   "description": "با شدت کم در ناحیه ضربان ۱–۲؛ باید بتوانی راحت صحبت کنی. پایه حجم هفتگی.",
   "image": "trail_running_walking.jpg",
-  "source": "free-exercise-db/Trail_Running_Walking"
+  "source": "free-exercise-db/Trail_Running_Walking",
+  "illustration": "running"
  },
  {
   "name": "دویدن طولانی",
@@ -2017,7 +2125,8 @@
   ],
   "description": "طولانی‌ترین دوی هفته با پیس آسان؛ معمولاً ۲۵–۳۰٪ حجم هفتگی.",
   "image": "trail_running_walking.jpg",
-  "source": "free-exercise-db/Trail_Running_Walking"
+  "source": "free-exercise-db/Trail_Running_Walking",
+  "illustration": "running"
  },
  {
   "name": "دویدن تمپو",
@@ -2036,7 +2145,8 @@
   ],
   "description": "۲۰–۴۰ دقیقه با پیس «سخت ولی قابل‌کنترل» (حدود پیس ۱۰ کیلومتر تا نیمه‌ماراتن)، بین گرم کردن و سرد کردن.",
   "image": "running_treadmill.jpg",
-  "source": "free-exercise-db/Running_Treadmill"
+  "source": "free-exercise-db/Running_Treadmill",
+  "illustration": "running"
  },
  {
   "name": "دویدن پیشرونده",
@@ -2055,7 +2165,8 @@
   ],
   "description": "با پیس آسان شروع کن و هر بخش کمی تندتر؛ کیلومترهای آخر نزدیک پیس تمپو.",
   "image": "running_treadmill.jpg",
-  "source": "free-exercise-db/Running_Treadmill"
+  "source": "free-exercise-db/Running_Treadmill",
+  "illustration": "running"
  },
  {
   "name": "فارتلک",
@@ -2074,7 +2185,8 @@
   ],
   "description": "دوی پیوسته با تغییر آزاد سرعت؛ مثلاً ۱ دقیقه تند / ۲ دقیقه آسان.",
   "image": "trail_running_walking.jpg",
-  "source": "free-exercise-db/Trail_Running_Walking"
+  "source": "free-exercise-db/Trail_Running_Walking",
+  "illustration": "running"
  },
  {
   "name": "جاگینگ روی تردمیل",
@@ -2093,7 +2205,8 @@
   ],
   "description": "",
   "image": "jogging_treadmill.jpg",
-  "source": "free-exercise-db/Jogging_Treadmill"
+  "source": "free-exercise-db/Jogging_Treadmill",
+  "illustration": "treadmill-running"
  },
  {
   "name": "پیاده‌روی سریع",
@@ -2112,7 +2225,8 @@
   ],
   "description": "برای شروع یا روزهای ریکاوری.",
   "image": "walking_treadmill.jpg",
-  "source": "free-exercise-db/Walking_Treadmill"
+  "source": "free-exercise-db/Walking_Treadmill",
+  "illustration": "walking"
  },
  {
   "name": "اینتروال ۴۰۰ متر",
@@ -2131,7 +2245,8 @@
   ],
   "description": "مثلاً ۸ × ۴۰۰ متر با پیس ۵ کیلومتر یا تندتر؛ بین تکرارها ۶۰–۹۰ ثانیه جاگ آرام.",
   "image": "wind_sprints.jpg",
-  "source": "free-exercise-db/Wind_Sprints"
+  "source": "free-exercise-db/Wind_Sprints",
+  "illustration": "running"
  },
  {
   "name": "اینتروال ۱ کیلومتر",
@@ -2150,7 +2265,8 @@
   ],
   "description": "مثلاً ۵ × ۱۰۰۰ متر با پیس ۵ تا ۱۰ کیلومتر؛ استراحت ۲–۳ دقیقه.",
   "image": "running_treadmill.jpg",
-  "source": "free-exercise-db/Running_Treadmill"
+  "source": "free-exercise-db/Running_Treadmill",
+  "illustration": "running"
  },
  {
   "name": "اینتروال ۲۰۰ متر",
@@ -2169,7 +2285,8 @@
   ],
   "description": "۸–۱۲ × ۲۰۰ متر سریع با ریکاوری کامل؛ برای سرعت و فرم.",
   "image": "wind_sprints.jpg",
-  "source": "free-exercise-db/Wind_Sprints"
+  "source": "free-exercise-db/Wind_Sprints",
+  "illustration": "running"
  },
  {
   "name": "تکرار سربالایی",
@@ -2188,7 +2305,8 @@
   ],
   "description": "۶–۱۰ × ۶۰–۹۰ ثانیه بالا رفتن با تلاش زیاد؛ برگشت با پیاده‌روی یا جاگ.",
   "image": "wind_sprints.jpg",
-  "source": "free-exercise-db/Wind_Sprints"
+  "source": "free-exercise-db/Wind_Sprints",
+  "illustration": "incline-treadmill-walk"
  },
  {
   "name": "استرایدز (شتاب‌گیری کوتاه)",
@@ -2207,7 +2325,8 @@
   ],
   "description": "۴–۶ × ۱۰۰ متر شتاب‌گیری تا ۹۰٪ سرعت، بعد از دوی آسان.",
   "image": "wind_sprints.jpg",
-  "source": "free-exercise-db/Wind_Sprints"
+  "source": "free-exercise-db/Wind_Sprints",
+  "illustration": "running"
  },
  {
   "name": "اسکیپ A",
@@ -2226,7 +2345,8 @@
   ],
   "description": "زانو تا ارتفاع لگن، فرود روی جلوی پا، حرکت هماهنگ دست.",
   "image": "fast_skipping.jpg",
-  "source": "free-exercise-db/Fast_Skipping"
+  "source": "free-exercise-db/Fast_Skipping",
+  "illustration": "high-knees"
  },
  {
   "name": "اسکیپ B",
@@ -2245,7 +2365,8 @@
   ],
   "description": "مثل اسکیپ A و در بالا ساق را باز کن و پنجه را زیر لگن پایین بیاور.",
   "image": "fast_skipping.jpg",
-  "source": "free-exercise-db/Fast_Skipping"
+  "source": "free-exercise-db/Fast_Skipping",
+  "illustration": "high-knees"
  },
  {
   "name": "بات کیک (پاشنه به باسن)",
@@ -2264,7 +2385,8 @@
   ],
   "description": "",
   "image": "single_leg_butt_kick.jpg",
-  "source": "free-exercise-db/Single_Leg_Butt_Kick"
+  "source": "free-exercise-db/Single_Leg_Butt_Kick",
+  "illustration": "high-knees"
  },
  {
   "name": "دریل سرعت دور مخروط",
@@ -2283,7 +2405,8 @@
   ],
   "description": "",
   "image": "single-cone_sprint_drill.jpg",
-  "source": "free-exercise-db/Single-Cone_Sprint_Drill"
+  "source": "free-exercise-db/Single-Cone_Sprint_Drill",
+  "illustration": null
  },
  {
   "name": "اسکیپ روی جعبه",
@@ -2300,7 +2423,8 @@
   ],
   "description": "",
   "image": "box_skip.jpg",
-  "source": "free-exercise-db/Box_Skip"
+  "source": "free-exercise-db/Box_Skip",
+  "illustration": "box-jump"
  },
  {
   "name": "پرش جانبی و اسپرینت",
@@ -2319,7 +2443,8 @@
   ],
   "description": "",
   "image": "side_hop-sprint.jpg",
-  "source": "free-exercise-db/Side_Hop-Sprint"
+  "source": "free-exercise-db/Side_Hop-Sprint",
+  "illustration": null
  },
  {
   "name": "ددلیفت تک‌پا کتل‌بل",
@@ -2338,7 +2463,8 @@
   ],
   "description": "تعادل و قدرت زنجیره خلفی برای دونده‌ها.",
   "image": "kettlebell_one-legged_deadlift.jpg",
-  "source": "free-exercise-db/Kettlebell_One-Legged_Deadlift"
+  "source": "free-exercise-db/Kettlebell_One-Legged_Deadlift",
+  "illustration": "kettlebell-single-leg-deadlift"
  },
  {
   "name": "ساق پا تک‌پا (دونده)",
@@ -2355,7 +2481,8 @@
   ],
   "description": "برای استحکام ساق و تاندون آشیل.",
   "image": "standing_calf_raises.jpg",
-  "source": "free-exercise-db/Standing_Calf_Raises"
+  "source": "free-exercise-db/Standing_Calf_Raises",
+  "illustration": "single-leg-calf-raise"
  },
  {
   "name": "کشش همسترینگ",
@@ -2371,7 +2498,8 @@
   ],
   "description": "",
   "image": "hamstring_stretch.jpg",
-  "source": "free-exercise-db/Hamstring_Stretch"
+  "source": "free-exercise-db/Hamstring_Stretch",
+  "illustration": "bench-hamstring-stretch"
  },
  {
   "name": "کشش دونده",
@@ -2387,7 +2515,8 @@
   ],
   "description": "",
   "image": "runners_stretch.jpg",
-  "source": "free-exercise-db/Runners_Stretch"
+  "source": "free-exercise-db/Runners_Stretch",
+  "illustration": "lizard-stretch"
  },
  {
   "name": "کشش خم‌کننده ران",
@@ -2403,7 +2532,8 @@
   ],
   "description": "",
   "image": "standing_hip_flexors.jpg",
-  "source": "free-exercise-db/Standing_Hip_Flexors"
+  "source": "free-exercise-db/Standing_Hip_Flexors",
+  "illustration": "kneeling-hip-flexor-stretch"
  },
  {
   "name": "کشش ساق روی دیوار",
@@ -2419,7 +2549,8 @@
   ],
   "description": "",
   "image": "calf_stretch_hands_against_wall.jpg",
-  "source": "free-exercise-db/Calf_Stretch_Hands_Against_Wall"
+  "source": "free-exercise-db/Calf_Stretch_Hands_Against_Wall",
+  "illustration": "standing-calf-stretch"
  },
  {
   "name": "کشش چهارسر ران",
@@ -2435,7 +2566,8 @@
   ],
   "description": "",
   "image": "quad_stretch.jpg",
-  "source": "free-exercise-db/Quad_Stretch"
+  "source": "free-exercise-db/Quad_Stretch",
+  "illustration": "standing-quad-stretch"
  },
  {
   "name": "فوم رولر نوار ایلیوتیبیال",
@@ -2451,7 +2583,8 @@
   ],
   "description": "",
   "image": "iliotibial_tract-smr.jpg",
-  "source": "free-exercise-db/Iliotibial_Tract-SMR"
+  "source": "free-exercise-db/Iliotibial_Tract-SMR",
+  "illustration": "banded-it-band-stretch"
  },
  {
   "name": "فوم رولر ساق",
@@ -2467,7 +2600,8 @@
   ],
   "description": "",
   "image": "calves-smr.jpg",
-  "source": "free-exercise-db/Calves-SMR"
+  "source": "free-exercise-db/Calves-SMR",
+  "illustration": null
  },
  {
   "name": "حالت کودک",
@@ -2483,7 +2617,8 @@
   ],
   "description": "",
   "image": "childs_pose.jpg",
-  "source": "free-exercise-db/Childs_Pose"
+  "source": "free-exercise-db/Childs_Pose",
+  "illustration": "childs-pose"
  },
  {
   "name": "کشش گربه",
@@ -2499,7 +2634,8 @@
   ],
   "description": "",
   "image": "cat_stretch.jpg",
-  "source": "free-exercise-db/Cat_Stretch"
+  "source": "free-exercise-db/Cat_Stretch",
+  "illustration": "cat-stretch"
  },
  {
   "name": "بهترین کشش دنیا (لانج با چرخش)",
@@ -2515,6 +2651,257 @@
   ],
   "description": "",
   "image": "worlds_greatest_stretch.jpg",
-  "source": "free-exercise-db/Worlds_Greatest_Stretch"
+  "source": "free-exercise-db/Worlds_Greatest_Stretch",
+  "illustration": "lizard-stretch"
+ },
+ {
+  "name": "برپی",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": "burpees"
+ },
+ {
+  "name": "جامپینگ جک",
+  "sport": "fitness",
+  "category": "conditioning",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": "jumping-jacks"
+ },
+ {
+  "name": "زانو بلند (های‌نیز)",
+  "sport": "running",
+  "category": "drill",
+  "equipment": "outdoor",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "زانو تا ارتفاع لگن با ریتم سریع؛ فرود روی جلوی پا.",
+  "image": null,
+  "source": "",
+  "illustration": "high-knees"
+ },
+ {
+  "name": "راه رفتن خرسی",
+  "sport": "fitness",
+  "category": "core",
+  "equipment": "bodyweight",
+  "difficulty": "beginner",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": "bear-crawl"
+ },
+ {
+  "name": "اسکوات پرشی",
+  "sport": "fitness",
+  "category": "power",
+  "equipment": "bodyweight",
+  "difficulty": "intermediate",
+  "measure": "reps",
+  "unit": "rep",
+  "metrics": [
+   "ست",
+   "تکرار",
+   "استراحت"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": "jump-squat"
+ },
+ {
+  "name": "رکاب‌زنی استقامتی",
+  "sport": "cycling",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "km",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "سرعت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "رکاب‌زنی پیوسته در ناحیه ضربان ۲؛ پایه استقامت.",
+  "image": null,
+  "source": "",
+  "illustration": "stationary-bike"
+ },
+ {
+  "name": "اینتروال دوچرخه",
+  "sport": "cycling",
+  "category": "conditioning",
+  "equipment": "cardio",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "min",
+  "metrics": [
+   "تکرار",
+   "مدت",
+   "استراحت",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "مثلاً ۶ × ۳ دقیقه تند با ۲ دقیقه رکاب آرام.",
+  "image": null,
+  "source": "",
+  "illustration": "stationary-bike"
+ },
+ {
+  "name": "شنای کرال سینه",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "m",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": null
+ },
+ {
+  "name": "شنای کرال پشت",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "m",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": null
+ },
+ {
+  "name": "شنای قورباغه",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "m",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": null
+ },
+ {
+  "name": "شنای پروانه",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "advanced",
+  "measure": "distance",
+  "unit": "m",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "",
+  "image": null,
+  "source": "",
+  "illustration": null
+ },
+ {
+  "name": "اینتروال شنا ۱۰۰ متر",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "intermediate",
+  "measure": "interval",
+  "unit": "m",
+  "metrics": [
+   "تکرار",
+   "مسافت",
+   "پیس",
+   "استراحت",
+   "ضربان قلب"
+  ],
+  "description": "مثلاً ۸ × ۱۰۰ متر با ۲۰ ثانیه استراحت بین تکرارها.",
+  "image": null,
+  "source": "",
+  "illustration": null
+ },
+ {
+  "name": "پای‌زدن با تخته شنا",
+  "sport": "swimming",
+  "category": "conditioning",
+  "equipment": "pool",
+  "difficulty": "beginner",
+  "measure": "distance",
+  "unit": "m",
+  "metrics": [
+   "مسافت",
+   "مدت",
+   "پیس",
+   "ضربان قلب",
+   "RPE"
+  ],
+  "description": "تقویت ضربه پا؛ تخته در دست.",
+  "image": null,
+  "source": "",
+  "illustration": null
  }
 ]

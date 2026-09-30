@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from django.db.models import Count
 from django.utils import timezone
 
-from .models import Athlete
+from .models import Athlete, TestDefinition
 
 EPLEY_MAX_REPS = 12
 
@@ -211,8 +211,19 @@ def strength(a: Athlete) -> dict:
     for s in _done_sets(a, today_ - timedelta(days=6), today_).exclude(unit__in=["km", "m", "min", "s"]):
         week_sets[s.exercise.category] += 1
     rpes = list(a.workouts.filter(date__gt=today_ - timedelta(days=28), rpe__isnull=False).values_list("rpe", flat=True))
+    # Muscle freshness (as recovery heat maps): days since each group was last trained and sets in 7 days.
+    last = {}
+    for s in _done_sets(a, today_ - timedelta(days=13), today_).exclude(unit__in=["km", "m", "min", "s"]).order_by("log__date"):
+        last[s.exercise.category] = s.log.date
+    fresh = [{"category": k, "days_since": (today_ - d).days, "sets_7d": week_sets.get(k, 0)} for k, d in sorted(last.items())]
     return {
         "weekly_tonnes": weekly_volume(a, today_, 12),
+        "freshness": fresh,
+        "relative": [
+            {"exercise_id": x["exercise_id"], "name": x["name"], "e1rm": x["current"], "ratio": round(x["current"] / weight.value, 2)}
+            for x in lifts
+            if x["current"] and weight and weight.value
+        ],
         "week_sets": [{"category": k, "sets": v} for k, v in sorted(week_sets.items(), key=lambda kv: -kv[1])],
         "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
         "sessions_28d": a.workouts.filter(date__gt=today_ - timedelta(days=28), status__in=["completed", "partial"]).count(),
@@ -309,6 +320,25 @@ def running(a: Athlete, days: int = 90) -> dict:
             predictions.append({"race": key, "km": km, "minutes": round(best["minutes"] * (km / best["km"]) ** 1.06, 1)})
     window = [r for r in runs if r["date"] > today - timedelta(days=days)]
     paced = [r for r in window if r["pace"]]
+    # Best efforts (Strava): fastest pace among runs at least that long, as the equivalent time.
+    best_efforts = []
+    for key, km in (("1k", 1.0), ("5k", 5.0), ("10k", 10.0), ("half", 21.0975)):
+        fit = [r for r in paced if r["km"] >= km]
+        if fit:
+            b = min(fit, key=lambda r: r["pace"])
+            best_efforts.append({"race": key, "km": km, "minutes": round(b["pace"] * km, 1), "date": b["date"], "run_km": b["km"]})
+    # Load focus (Garmin): minutes in low aerobic (zones 1–2), high aerobic (3–4) and anaerobic (5).
+    focus = {"low_aerobic": sum(zones[:2]), "high_aerobic": sum(zones[2:4]), "anaerobic": zones[4]}
+    # Monthly distance, last 6 months (oldest first).
+    months = []
+    for i in range(5, -1, -1):
+        m = date(today.year, today.month, 1)
+        for _ in range(i):
+            m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
+        nxt = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+        months.append({"month": m, "km": round(sum(r["km"] for r in runs if m <= r["date"] < nxt), 1)})
+    for r in window:  # stride length (m) = speed ÷ cadence
+        r["stride_m"] = round((1000 / r["pace"]) / r["cadence"], 2) if r["pace"] and r["cadence"] else None
     cad = [r["cadence"] for r in window if r["cadence"]]
     return {
         "days": days,
@@ -329,6 +359,9 @@ def running(a: Athlete, days: int = 90) -> dict:
         "vo2max": vdot(best["km"] * 1000, best["minutes"]) if best else None,
         "best": best,
         "predictions": predictions,
+        "best_efforts": best_efforts,
+        "load_focus": focus,
+        "months": months,
     }
 
 
@@ -400,9 +433,7 @@ def recovery(a: Athlete, days: int = 14) -> dict:
     for i in range(days):
         d = since + timedelta(days=i)
         c = checkins.get(d)
-        rows.append(
-            {"date": d, **({k: getattr(c, k) for k in ("sleep_hours", "sleep_quality", "energy", "stress", "soreness", "fatigue", "resting_hr")} if c else {})}
-        )
+        rows.append({"date": d, **({k: getattr(c, k) for k in CHECKIN_FIELDS} if c else {}), "extra": (c.extra if c else {})})
     prev = [c.sleep_hours for d, c in checkins.items() if d < since and c.sleep_hours is not None]
     return {
         "days": rows,
@@ -410,7 +441,188 @@ def recovery(a: Athlete, days: int = 14) -> dict:
         "sleep_target": plan.sleep_hours if plan else 8,
         "soreness_alert": plan.soreness_alert if plan else 8,
         "previous_sleep": round(sum(prev) / len(prev), 1) if prev else None,
+        "custom_fields": plan.custom_fields if plan else [],
+        "checks": plan.checks if plan else list(RecoveryPlan.CHECKS),
     }
 
 
-SECTIONS = {"overview": overview, "strength": strength, "endurance": endurance, "body": body, "recovery": recovery}
+CHECKIN_FIELDS = (
+    "sleep_hours",
+    "sleep_quality",
+    "energy",
+    "stress",
+    "soreness",
+    "fatigue",
+    "resting_hr",
+    "hrv_ms",
+    "sleep_score",
+    "body_battery",
+    "spo2",
+    "steps",
+)
+
+
+def _daily_load(a: Athlete, since: date, until: date) -> dict:
+    """Session load per day (Foster's sRPE = minutes × RPE; 5 when RPE is missing), all sports."""
+    out = defaultdict(float)
+    for x in a.workouts.filter(date__gte=since, date__lte=until, status__in=["completed", "partial"]):
+        if x.duration_min:
+            out[x.date] += x.duration_min * (x.rpe or 5)
+    return out
+
+
+def fitness_fatigue(a: Athlete, days: int = 120) -> list[dict]:
+    """Banister impulse-response, as Strava «Fitness & Freshness» / TrainingPeaks PMC: fitness (CTL) is a
+    42-day exponentially weighted load, fatigue (ATL) a 7-day one, form (TSB) = yesterday's CTL − ATL.
+    Loads are sRPE ÷ 10 so the numbers sit in the familiar 0–150 range."""
+    today = timezone.localdate()
+    warm = 42 * 2  # history before the window so the averages have settled
+    start = today - timedelta(days=days + warm - 1)
+    loads = _daily_load(a, start, today)
+    ctl = atl = 0.0
+    out = []
+    for i in range(days + warm):
+        d = start + timedelta(days=i)
+        form = ctl - atl
+        load = loads.get(d, 0) / 10
+        ctl += (load - ctl) / 42
+        atl += (load - atl) / 7
+        if i >= warm:
+            out.append({"date": d, "load": round(load, 1), "fitness": round(ctl, 1), "fatigue": round(atl, 1), "form": round(form, 1)})
+    return out
+
+
+def _baseline(values: list, n: int = 7):
+    v = [x for x in values[-n:] if x is not None]
+    return sum(v) / len(v) if v else None
+
+
+def readiness(a: Athlete, pmc: list[dict]) -> dict:
+    """Garmin-style Training Readiness (0–100) from what's logged this morning — each factor only when
+    present: HRV and resting HR against the athlete's 7-day baseline, sleep against the target,
+    soreness / fatigue / stress, and form. Returns the score, a level and the factors behind it."""
+    from tracking.models import RecoveryPlan
+
+    today = timezone.localdate()
+    hist = list(a.recovery.filter(date__gte=today - timedelta(days=21), date__lte=today).order_by("date"))
+    c = hist[-1] if hist and hist[-1].date >= today - timedelta(days=1) else None
+    if c is None:
+        return {"score": None, "level": None, "factors": [], "date": None}
+    before = [h for h in hist if h.date < c.date]
+    plan = RecoveryPlan.objects.filter(athlete=a).first()
+    target = plan.sleep_hours if plan else 8
+    factors = []  # (key, 0–100 score, weight, detail)
+
+    def add(key, score, weight, detail):
+        factors.append({"key": key, "score": max(0, min(100, round(score))), "weight": weight, "detail": detail})
+
+    if c.sleep_hours is not None:
+        add("sleep", 100 * min(1, c.sleep_hours / target) ** 2, 25, {"value": c.sleep_hours, "target": target})
+    elif c.sleep_score is not None:
+        add("sleep", c.sleep_score, 25, {"score": c.sleep_score})
+    base = _baseline([h.hrv_ms for h in before])
+    if c.hrv_ms is not None and base:
+        add("hrv", 70 + 150 * (c.hrv_ms - base) / base, 25, {"value": c.hrv_ms, "baseline": round(base)})
+    base = _baseline([h.resting_hr for h in before])
+    if c.resting_hr is not None and base:
+        add("rhr", 80 - 8 * (c.resting_hr - base), 15, {"value": c.resting_hr, "baseline": round(base)})
+    for k, w in (("soreness", 12), ("fatigue", 12), ("stress", 8)):
+        v = getattr(c, k)
+        if v is not None:
+            add(k, 100 - (v - 1) * 11, w, {"value": v})
+    if c.body_battery is not None:
+        add("body_battery", c.body_battery, 10, {"value": c.body_battery})
+    if pmc:
+        form = pmc[-1]["form"]
+        add("form", 60 + 3 * form, 15, {"value": form})
+    if not factors:
+        return {"score": None, "level": None, "factors": [], "date": c.date}
+    score = round(sum(f["score"] * f["weight"] for f in factors) / sum(f["weight"] for f in factors))
+    level = "prime" if score >= 75 else "high" if score >= 60 else "moderate" if score >= 40 else "low"
+    return {"score": score, "level": level, "factors": factors, "date": c.date}
+
+
+def training_status(pmc: list[dict]) -> dict:
+    """Garmin-style status from the fitness trend (7-day CTL change) and the fatigue/fitness balance."""
+    if len(pmc) < 8 or not any(p["fitness"] for p in pmc):
+        return {"status": None, "fitness_change": None}
+    now, week = pmc[-1], pmc[-8]
+    change = round(now["fitness"] - week["fitness"], 1)
+    ratio = now["fatigue"] / now["fitness"] if now["fitness"] else 0
+    if ratio > 1.5:
+        status = "overreaching"
+    elif change > 1:
+        status = "productive"
+    elif change < -2 and ratio < 0.8:
+        status = "detraining"
+    elif change < -1:
+        status = "recovery"
+    else:
+        status = "maintaining"
+    return {"status": status, "fitness_change": change}
+
+
+def consistency(a: Athlete, weeks: int = 12) -> dict:
+    """Training calendar (one cell per day, last N weeks) and the streak of weeks that hit the plan."""
+    today = timezone.localdate()
+    start = today - timedelta(days=(today.weekday() - 5) % 7) - timedelta(weeks=weeks - 1)
+    logs = {x.date: x.status for x in a.workouts.filter(date__gte=start, date__lte=today)}
+    target = (a.program.sessions_per_week if a.program_id else None) or 3
+    days = [{"date": start + timedelta(days=i), "status": logs.get(start + timedelta(days=i))} for i in range((today - start).days + 1)]
+    per_week = [sum(1 for d in days[i : i + 7] if d["status"] in ("completed", "partial")) for i in range(0, len(days), 7)]
+    streak = 0
+    for n in reversed(per_week[:-1]):  # the current week isn't over yet
+        if n < target:
+            break
+        streak += 1
+    return {"days": days, "per_week": per_week, "target": target, "streak_weeks": streak}
+
+
+def test_board(a: Athlete) -> list[dict]:
+    """Every test the coach designed (any category), with this athlete's latest, best and trend (#54)."""
+    from tracking.models import TestResult
+
+    by_test = defaultdict(list)
+    for r in TestResult.objects.filter(athlete=a).order_by("date", "id"):
+        by_test[r.test_id].append(r)
+    board = []
+    for t in TestDefinition.objects.filter(coach=a.coach).order_by("category", "name"):
+        rs = by_test.get(t.id, [])
+        lower = t.better == TestDefinition.Better.LOWER
+        best = (min if lower else max)(rs, key=lambda r: r.value) if rs else None
+        first, last = (rs[0], rs[-1]) if rs else (None, None)
+        change = None
+        if first and last and first is not last and first.value:
+            change = round((last.value - first.value) / first.value * 100, 1)
+        board.append(
+            {
+                "test_id": t.id,
+                "name": t.name,
+                "category": t.category,
+                "unit": t.unit,
+                "better": t.better,
+                "protocol": t.protocol,
+                "count": len(rs),
+                "latest": {"value": last.value, "date": last.date} if last else None,
+                "best": {"value": best.value, "date": best.date} if best else None,
+                "change_pct": change,
+                # Improvement in the test's own direction: positive = better.
+                "improved": None if change is None else (change < 0 if lower else change > 0),
+                "points": [{"date": r.date, "value": r.value} for r in rs[-8:]],
+            }
+        )
+    return board
+
+
+def performance(a: Athlete, days: int = 120) -> dict:
+    pmc = fitness_fatigue(a, days)
+    return {
+        "pmc": pmc,
+        "readiness": readiness(a, pmc),
+        "status": training_status(pmc),
+        "consistency": consistency(a),
+        "tests": test_board(a),
+    }
+
+
+SECTIONS = {"overview": overview, "strength": strength, "endurance": endurance, "body": body, "recovery": recovery, "performance": performance}

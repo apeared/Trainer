@@ -244,8 +244,10 @@ class Command(BaseCommand):
         self.measurements(ali, today)
         self.tests(coach, [ali, *others[:3]], today)
         RecoveryPlan.objects.create(
-            athlete=ali, sleep_hours=8, stretch_min=15, rest_days=["fri"], note="جمعه استراحت کامل است. ۲۰ دقیقه پیاده‌روی اشکالی ندارد."
-        )
+            athlete=ali, sleep_hours=8, stretch_min=15, rest_days=["fri"], note="جمعه استراحت کامل است. ۲۰ دقیقه پیاده‌روی اشکالی ندارد.",
+            checks=[*RecoveryPlan.CHECKS, "rhr", "hrv", "sleep_score", "body_battery"],
+            custom_fields=[{"key": "c_mood", "label": "حال و انگیزه", "kind": "scale", "unit": ""}],
+        )  # fmt: skip
         coach.preferences = {"m": {"freq": "w2", "n": 6, "day": "fr", "remind": "morning", "req": ["w", "f", "wa"], "applyAll": False}}
         coach.save(update_fields=["preferences"])
         for i, a in enumerate(others):
@@ -311,10 +313,17 @@ class Command(BaseCommand):
         plan = NutritionPlan.objects.create(athlete=athlete, kcal=2600, protein=160, carbs=300, fat=75, water_l=2.5)
         meals = []
         for i, (name, t, foods) in enumerate(MEALS):
-            meal = Meal.objects.create(plan=plan, order=i, name=name, time=t)
+            served = ["sat", "sun", "mon", "tue", "wed", "thu"] if name == "ناهار" else []  # Friday has its own lunch
+            meal = Meal.objects.create(plan=plan, order=i, name=name, time=t, days=served)
             for j, (fname, grams, kcal, p, c, f) in enumerate(foods):
                 FoodItem.objects.create(meal=meal, order=j, name=fname, grams=grams, kcal_per_100g=kcal, protein_per_100g=p, carbs_per_100g=c, fat_per_100g=f)
             meals.append(meal)
+        # #47: a pre-workout snack only on training days and a lighter Friday lunch.
+        pre = Meal.objects.create(plan=plan, order=len(MEALS), name="میان‌وعده قبل از تمرین", time=time(16, 30), days=["sat", "mon", "wed"])
+        FoodItem.objects.create(meal=pre, name="موز", grams=120, kcal_per_100g=89, protein_per_100g=1.1, carbs_per_100g=23, fat_per_100g=0.3)
+        FoodItem.objects.create(meal=pre, name="کره بادام‌زمینی", grams=20, kcal_per_100g=588, protein_per_100g=25, carbs_per_100g=20, fat_per_100g=50)
+        fri = Meal.objects.create(plan=plan, order=len(MEALS) + 1, name="ناهار سبک جمعه", time=time(13, 30), days=["fri"])
+        FoodItem.objects.create(meal=fri, name="سالاد مرغ", grams=300, kcal_per_100g=120, protein_per_100g=14, carbs_per_100g=5, fat_per_100g=5)
         for back in range(1, days + 1):
             d = today - timedelta(days=back)
             for meal in meals:
@@ -337,6 +346,10 @@ class Command(BaseCommand):
                 sleep_quality=self.rng.randint(5, 9), energy=self.rng.randint(5, 9), stress=self.rng.randint(2, 6),
                 soreness=sore, fatigue=self.rng.randint(2, 6),
                 resting_hr=round(62 - 6 * (days - back) / days + self.rng.uniform(-1.5, 1.5)),
+                # watch data (optional): HRV drops after the sore days, as it would
+                hrv_ms=round(58 + 8 * (days - back) / days + self.rng.uniform(-6, 6) - (12 if sore >= 8 else 0)),
+                sleep_score=self.rng.randint(58, 90), body_battery=self.rng.randint(35, 95), steps=self.rng.randint(4000, 14000),
+                extra={"c_mood": self.rng.randint(5, 9)},
             )  # fmt: skip
 
     def measurements(self, athlete, today, scale=1.0):
@@ -390,7 +403,15 @@ class Command(BaseCommand):
             ("نشستن و رسیدن", "mob", "cm", "higher", 22, 0.8),
             ("تی‌تست چابکی", "agi", "s", "lower", 11.4, -0.12),
         ]
-        tests = [TestDefinition.objects.create(coach=coach, name=n, category=c, unit=u, better=b) for n, c, u, b, *_ in defs]
+        protocols = {
+            "دوی ۱۰۰ متر": "۱۰ دقیقه گرم کردن و ۳ استارت سبک. شروع ایستاده، بهترین زمان از ۲ تکرار با ۵ دقیقه استراحت.",
+            "دوی ۵ کیلومتر": "روی پیست یا مسیر صاف، ۱۰ دقیقه گرم کردن. زمان کل به دقیقه ثبت شود.",
+            "کوپر ۱۲ دقیقه": "۱۲ دقیقه با بیشترین سرعت ممکن روی پیست ۴۰۰ متری؛ مسافت طی‌شده به متر ثبت شود.",
+            "پرش عمودی": "ایستاده کنار دیوار، بدون قدم. بهترین از ۳ پرش؛ اختلاف ارتفاع با دست کشیده.",
+            "نشستن و رسیدن": "بدون گرم کردن سنگین، زانوها صاف. بهترین از ۲ تلاش، ۲ ثانیه نگه داشتن.",
+            "تی‌تست چابکی": "مخروط‌ها با فاصله ۵ و ۱۰ متر. جلو، چپ، راست، عقب؛ بهترین از ۲ تکرار.",
+        }
+        tests = [TestDefinition.objects.create(coach=coach, name=n, category=c, unit=u, better=b, protocol=protocols.get(n, "")) for n, c, u, b, *_ in defs]
         for k, athlete in enumerate(athletes):
             for t, (_n, _c, _u, _b, v0, dv) in zip(tests, defs, strict=True):
                 count = 6 if k == 0 else 3

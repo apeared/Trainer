@@ -26,6 +26,10 @@ class RecoveryPlan(models.Model):
     Water is part of the nutrition plan (one target, shown on both screens)."""
 
     CHECKS = ["sleep", "quality", "energy", "stress", "soreness", "fatigue"]
+    # Optional numbers from a sports watch (Garmin/Polar/Apple…), asked only when the coach enables them.
+    WATCH = ["rhr", "hrv", "sleep_score", "body_battery", "spo2", "steps"]
+    ALL_CHECKS = CHECKS + WATCH
+    FIELD_KINDS = ["scale", "number", "yesno", "text"]
 
     athlete = models.OneToOneField(Athlete, on_delete=models.CASCADE, primary_key=True, related_name="recovery_plan")
     sleep_hours = models.FloatField(default=8, validators=[MinValueValidator(4), MaxValueValidator(12)])
@@ -36,6 +40,8 @@ class RecoveryPlan(models.Model):
     soreness_alert = models.PositiveSmallIntegerField(
         default=8, validators=[MinValueValidator(6), MaxValueValidator(10)], help_text="Flag soreness ≥ this two days running."
     )
+    # Coach's own check-in questions (#53): [{"key", "label", "kind": scale|number|yesno|text, "unit"}].
+    custom_fields = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 
@@ -44,9 +50,14 @@ class Meal(models.Model):
     order = models.PositiveSmallIntegerField(default=0)
     name = models.CharField(max_length=60)
     time = models.TimeField(null=True, blank=True)
+    # Weekday codes (sat … fri) this meal is served on; empty = every day (#47: a different menu per day).
+    days = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["order", "id"]
+
+    def on(self, day: str) -> bool:
+        return not self.days or day in self.days
 
 
 class FoodItem(models.Model):
@@ -115,6 +126,14 @@ class RecoveryCheckIn(models.Model):
     soreness = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
     fatigue = models.PositiveSmallIntegerField(null=True, blank=True, validators=scale())
     resting_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Optional watch metrics (#54): overnight HRV (rMSSD, ms), sleep score and Body Battery (0–100),
+    # blood oxygen (%), yesterday's steps.
+    hrv_ms = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(300)])
+    sleep_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    body_battery = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    spo2 = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(70), MaxValueValidator(100)])
+    steps = models.PositiveIntegerField(null=True, blank=True, validators=[MaxValueValidator(100000)])
+    extra = models.JSONField(default=dict, blank=True, help_text="Answers to the coach's custom fields, by key.")
     note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

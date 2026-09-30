@@ -20,6 +20,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
     cues = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     remove_video = serializers.BooleanField(write_only=True, required=False)
     image_src = serializers.SerializerMethodField()
+    has_own_image = serializers.SerializerMethodField(help_text="True when the coach uploaded the picture (vs the library one).")
     remove_image = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
@@ -45,6 +46,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "remove_video",
             "image",
             "image_src",
+            "has_own_image",
             "remove_image",
             "updated_at",
         ]
@@ -57,10 +59,13 @@ class ExerciseSerializer(serializers.ModelSerializer):
                 ex.video.delete(save=False)
             ex.video, ex.video_url, ex.duration = "", "", ""
         if validated.pop("remove_image", False):
+            # First removal drops the coach's own picture (back to the library illustration); with none,
+            # it hides the library picture too. The shared library file stays in storage for others.
             if ex.image:
                 ex.image.delete(save=False)
                 ex.image = ""
-            ex.stock_image = ""  # the shared library photo stays in storage for the others
+            else:
+                ex.stock_image = ""
         return super().update(ex, validated)
 
     def create(self, validated):
@@ -77,6 +82,9 @@ class ExerciseSerializer(serializers.ModelSerializer):
             return None
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
+
+    def get_has_own_image(self, ex) -> bool:
+        return bool(ex.image)
 
     def get_has_video(self, ex) -> bool:
         return bool(ex.video or ex.video_url)
@@ -138,6 +146,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             "coach_id",
             "name",
             "goal",
+            "sport",
             "description",
             "kind",
             "template_id",

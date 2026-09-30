@@ -42,7 +42,17 @@ export const MEALS: PlanMeal[] = [
 ];
 export const TARGETS = { kcal: 2600, protein: 160, carbs: 300, fat: 75, waterL: 2.5 };
 
-export const nutrition = createStore<{ st: MealStatus[]; water: number }>('nutrition', { st: ['followed', 'partial', 'unlogged', 'unlogged'], water: 1.5 }, keep);
+/** #47: the coach's menu per weekday (sat … fri) — meal names and planned kcal — for the week preview. */
+export interface WeekDayMenu {
+  day: string;
+  meals: { meal: string; time: string; kcal: number }[];
+}
+
+export const nutrition = createStore<{ st: MealStatus[]; water: number; week?: WeekDayMenu[]; updated?: string | null }>(
+  'nutrition',
+  { st: ['followed', 'partial', 'unlogged', 'unlogged'], water: 1.5 },
+  keep,
+);
 
 /** Totals counted from logged meals: followed = 100%, partial = 50%, skipped/unlogged = 0. */
 export function nutritionTotals(st: MealStatus[]): number[] {
@@ -53,12 +63,40 @@ export function nutritionTotals(st: MealStatus[]): number[] {
 /* ---------------- recovery (M41) ---------------- */
 
 export type RecoveryKey = 'q' | 'e' | 't' | 'o' | 'f';
-export const recovery = createStore<{ sleep: number; v: Record<RecoveryKey, number | null>; saved: boolean }>(
+/** A coach-defined check-in question (#53). */
+export interface CustomField {
+  key: string;
+  label: string;
+  kind: 'scale' | 'number' | 'yesno' | 'text';
+  unit?: string;
+}
+/** The coach's recovery plan as the check-in needs it (live mode). */
+export interface RecoveryPlanInfo {
+  sleepHours: number;
+  waterL: number;
+  stretchMin: number;
+  restDays: string[];
+  checks: string[];
+  customFields: CustomField[];
+}
+export const recovery = createStore<{
+  sleep: number;
+  v: Record<RecoveryKey, number | null>;
+  saved: boolean;
+  plan: RecoveryPlanInfo | null;
+  /** Watch numbers as typed (rhr, hrv, sleep_score, body_battery, spo2, steps). */
+  watch: Record<string, string>;
+  /** Answers to the coach's own questions, by key. */
+  extra: Record<string, number | boolean | string | null>;
+}>(
   'recovery',
   {
     sleep: 7.5,
     v: { q: 7, e: 8, t: 3, o: null, f: null },
     saved: false,
+    plan: null,
+    watch: {},
+    extra: {},
   },
   keep,
 );

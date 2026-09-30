@@ -30,6 +30,7 @@ import { go, navigate, param } from '@/lib/nav';
 import { faDate, faLastSeen, setCalendar } from '@/lib/format';
 import { logout, panelUser, refreshUser, useSessionUser } from '@/data/session';
 import { Screen } from '../Screen';
+import { TEST_CAT, TEST_UNIT } from './TestLogModal';
 
 const faS = (v) => String(v ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const enS = (v) => String(v ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -73,6 +74,7 @@ function liveSettings(profile, docs, me, base) {
       cat: t.category || 'other',
       unit: t.unit,
       dir: t.better === 'lower' ? 'down' : 'up',
+      protocol: t.protocol || '',
     })),
     m: { ...base.m, ...(pref.m || {}), freq, n },
   };
@@ -110,7 +112,7 @@ class CoachSettings extends Screen {
       preferences: { p: rest, n: s.n, m: { day: s.m.day, remind: s.m.remind, req: s.m.req, applyAll: s.m.applyAll } },
     });
     const before = new Map<number, unknown>(saved.tests.filter((t) => t.sid).map((t) => [t.sid, t]));
-    const body = (t) => ({ name: t.name, category: t.cat, unit: t.unit, better: t.dir === 'down' ? 'lower' : 'higher' });
+    const body = (t) => ({ name: t.name, category: t.cat, unit: t.unit, better: t.dir === 'down' ? 'lower' : 'higher', protocol: t.protocol || '' });
     for (const t of s.tests) {
       if (!t.sid) await remote.addTest(body(t) as Parameters<typeof remote.addTest>[0]);
       else if (JSON.stringify(before.get(t.sid)) !== JSON.stringify(t)) await remote.updateTest(t.sid, body(t));
@@ -123,8 +125,8 @@ class CoachSettings extends Screen {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { tab, s, saved, saving, draft } = this.state;
     const set = (k, patch) => this.setState({ s: { ...s, [k]: Array.isArray(patch) ? patch : { ...s[k], ...patch } } });
-    const CAT = { str: 'قدرت', spd: 'سرعت', end: 'استقامت', pow: 'توان', mob: 'تحرک', agi: 'چابکی', other: 'سایر' };
-    const UNIT = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'سانتی‌متر', kg: 'کیلوگرم', rep: 'تکرار', bpm: 'ضربان در دقیقه' };
+    const CAT = TEST_CAT;
+    const UNIT = TEST_UNIT;
     const DAYN = { sa: 'شنبه', su: 'یکشنبه', mo: 'دوشنبه', tu: 'سه‌شنبه', we: 'چهارشنبه', th: 'پنجشنبه', fr: 'جمعه' };
     const FREQ = { w1: 'هر هفته', w2: 'هر ۲ هفته', w3: 'هر ۳ هفته', m1: 'هر ماه', custom: 'سفارشی' };
     const FL = { w: 'وزن', f: 'چربی', m: 'عضله', ch: 'سینه', wa: 'کمر', ar: 'بازو', th: 'ران', hi: 'باسن', ca: 'ساق', ne: 'گردن' };
@@ -323,7 +325,7 @@ class CoachSettings extends Screen {
         unit: UNIT[t.unit] || t.unit,
         dir: t.dir === 'down' ? 'کمتر' : 'بیشتر',
         custom: true,
-        src: 'تعریف‌شده توسط شما',
+        src: t.protocol ? 'روش اجرا: ' + (t.protocol.length > 90 ? t.protocol.slice(0, 90) + '…' : t.protocol) : 'تعریف‌شده توسط شما · بدون روش اجرا',
         edit: () => this.setState({ draft: { ...t, i } }),
         remove: () => {
           set(
@@ -343,7 +345,10 @@ class CoachSettings extends Screen {
       dUnit: (v) => this.setState({ draft: { ...draft, unit: v, dir: ['s', 'min'].includes(v) ? 'down' : 'up' } }),
       dDir: (v) => this.setState({ draft: { ...draft, dir: v } }),
       catOpts: Object.keys(CAT).map((k) => ({ value: k, label: CAT[k] })),
-      unitOpts: Object.keys(UNIT).map((k) => ({ value: k, label: UNIT[k] })),
+      // Any unit the coach types is allowed too (e.g. «بار»، «سانتی‌متر پرش»).
+      unitOpts: [...Object.keys(UNIT), ...(draft && draft.unit && !UNIT[draft.unit] ? [draft.unit] : [])].map((k) => ({ value: k, label: UNIT[k] || k })),
+      dProtocol: (v) => this.setState({ draft: { ...draft, protocol: v } }),
+      dCustomUnit: (v) => v.trim() && this.setState({ draft: { ...draft, unit: v.trim().slice(0, 16) } }),
       dirOpts: [
         { value: 'up', label: 'بیشتر بهتر است', description: 'مثل وزنه، مسافت یا ارتفاع' },
         { value: 'down', label: 'کمتر بهتر است', description: 'مثل زمان دویدن' },
@@ -426,7 +431,16 @@ class CoachSettings extends Screen {
                         <Select label="دسته" value={v.d?.cat} options={v.catOpts} onChange={v.dCat} />
                         <Select label="واحد" value={v.d?.unit} options={v.unitOpts} onChange={v.dUnit} />
                       </div>
+                      <TextField label="یا واحد دلخواه" optional placeholder="مثلاً وات، سطح، امتیاز" onChange={v.dCustomUnit} />
                       <RadioGroup label="کدام بهتر است؟" value={v.d?.dir} options={v.dirOpts} onChange={v.dDir} />
+                      <TextField
+                        label="روش اجرا (پروتکل)"
+                        optional
+                        multiline
+                        value={v.d?.protocol}
+                        placeholder="مثلاً ۱۰ دقیقه گرم کردن، سپس ۳ کیلومتر با حداکثر توان روی پیست. زمان کل ثبت شود."
+                        onChange={v.dProtocol}
+                      />
                     </div>
                   </Modal>
                 </div>

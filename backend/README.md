@@ -168,12 +168,44 @@ The full request and response shapes are in `/api/docs/`. Lists are paginated as
   Undoing the set removes the PR. Coaches can also record PRs by hand.
 - **Nutrition**: foods are stored as per-100 g values × grams, and totals are computed. Eaten totals
   count followed meals at 100 %, partial at 50 % and skipped at 0. Editing a plan keeps meal ids, so the
-  logs stay valid.
+  logs stay valid. Each meal has `days` (weekday codes; empty = every day), so every day of the week can
+  have its own menu; `me/nutrition?date=` returns that weekday's meals and the plan has `dayTotals`.
+- **Recovery check-in**: the coach picks the questions (`checks`), optional sports-watch numbers (resting
+  HR, HRV, sleep score, Body Battery, SpO₂, steps) and up to 12 own questions (`customFields`: scale,
+  number, yes/no or text). Answers to custom questions are stored in `extra`.
 - **Analytics** (C26–C30, `athletes/{id}/analytics`): adherence per period (training from logged
   sessions, nutrition from meal logs, recovery from check-ins), estimated 1RM (Epley, best set per
   session/month) of the most-trained lifts, tested 1RM records, weekly tonnage, volume per muscle group,
   field-test series, cardio sessions, resting heart rate, body measurements and check-ins. Only logged
   data is used; gaps stay empty.
+  - `section=performance`, modelled on Garmin, Strava and TrainingPeaks:
+    - Fitness / fatigue / form: session load = minutes × RPE (Foster) ÷ 10; fitness is a 42-day
+      exponentially weighted load, fatigue a 7-day one, and form is yesterday's fitness − fatigue.
+    - Training status: productive, maintaining, recovery, detraining or overreaching.
+    - Training readiness (0–100): HRV and resting HR against the athlete's 7-day baseline, sleep against
+      the target, soreness, fatigue, stress, Body Battery and form. Each factor counts only when logged.
+    - A 12-week consistency calendar with a weekly-goal streak.
+    - A board of every test the coach designed: latest, best, change and trend.
+  - Running (`section=endurance`):
+    - Weekly distance and pace.
+    - Best efforts at 1 km, 5 km, 10 km and half marathon.
+    - VO₂max (Daniels VDOT) and race predictions (Riegel).
+    - Acute:chronic load ratio.
+    - HR zones (Tanaka HRmax unless the coach sets one) and load focus.
+    - Cadence and stride.
+  - Strength: estimated 1RM relative to body weight, and days since each lift was last trained.
+- **Field tests**: coaches design their own tests (any category, any unit, which direction is better,
+  and a `protocol` shown when the result is logged).
+- **Exercise library**: `install_exercise_library` (also run for every new coach) adds the standard
+  exercises. Pictures come from two sources:
+  - Photos from free-exercise-db (Unlicense), bundled with the app.
+  - Flat illustrations from [RepDB](https://repdb.co), downloaded once at install time into
+    `media/library/illustrations/`. They are not shipped in the repo because RepDB's terms don't allow
+    redistributing the dataset.
+
+  The server needs access to `raw.githubusercontent.com`; offline, the bundled photos stay. Turn this off
+  with `EXERCISE_ILLUSTRATIONS=false`. The attribution «Exercise data by RepDB (repdb.co)» is shown in
+  the coach library. A coach's own picture or video always wins over the library picture.
 - **Notifications** are derived from recent activity (no separate table): coaches see new records, high
   soreness, unread athlete messages and athlete-recorded measurements; admins see pending invites,
   coaches near their cap, expiring accounts and renewal requests. `notifications/read` marks everything

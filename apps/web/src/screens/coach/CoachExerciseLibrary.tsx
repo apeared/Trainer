@@ -3,7 +3,7 @@ import { createRef, Fragment } from 'react';
 import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, LIBRARY_CREDIT, SPORT_LABEL, SPORTS } from '@/data/exercises';
 import { pending } from '@/app/pending';
 import { api, faError } from '@/data/api';
 import { parseCsv } from '@/lib/csv';
@@ -53,7 +53,7 @@ class CoachExerciseLibrary extends Screen {
     toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
   }
 
-  state: ScreenState = { sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
   renderVals() {
     const EX = this.props.exercises,
       CATS = EX_CATS || {},
@@ -61,6 +61,7 @@ class CoachExerciseLibrary extends Screen {
       DF = EX_DIFF || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { sports, cats, equip, diff, q, sort, view, rk } = this.state;
+    const PER = 24; // cards per page — keeps the page short (#51)
     let items = EX.filter(
       (e) =>
         (!sports.length || sports.includes(e.sport || 'fitness')) &&
@@ -80,16 +81,19 @@ class CoachExerciseLibrary extends Screen {
       usage: 'در ' + fa(e.used) + ' برنامه استفاده شده',
       to: 'coach:exercise?id=' + e.id,
     }));
-    const toggleSport = (id) => this.setState((s) => ({ sports: s.sports.includes(id) ? s.sports.filter((x) => x !== id) : [...s.sports, id] }));
+    const toggleSport = (id) => this.setState((s) => ({ pg: 0, sports: s.sports.includes(id) ? s.sports.filter((x) => x !== id) : [...s.sports, id] }));
     // Sports that actually have exercises in this library, fitness first.
-    const libSports = SPORTS.filter(([k]) => EX.some((e) => (e.sport || 'fitness') === k)).map(([k]) => k);
-    const toggleCat = (id) => this.setState((s) => ({ cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
+    const libSports = SPORTS.filter(([k]) => ['fitness', 'running', 'swimming', 'cycling'].includes(k) || EX.some((e) => (e.sport || 'fitness') === k)).map(([k]) => k);
+    const toggleCat = (id) => this.setState((s) => ({ pg: 0, cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
     const tags = [
       ...sports.map((c) => ({ label: SPORT_LABEL[c], remove: () => toggleSport(c) })),
       ...cats.map((c) => ({ label: CATS[c], remove: () => toggleCat(c) })),
       ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
       ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : []),
     ];
+    const pages = Math.max(1, Math.ceil(mapped.length / PER));
+    const pg = Math.min(this.state.pg || 0, pages - 1);
+    const pageItems = mapped.slice(pg * PER, pg * PER + PER);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
@@ -112,11 +116,11 @@ class CoachExerciseLibrary extends Screen {
       catBoxes: Object.keys(CATS).map((id) => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
       equip,
       equipKey: 'eq' + rk,
-      setEquip: (v) => this.setState({ equip: v }),
+      setEquip: (v) => this.setState({ equip: v, pg: 0 }),
       equipOpts: [{ value: 'any', label: 'همه تجهیزات' }, ...Object.keys(EQ).map((k) => ({ value: k, label: EQ[k] }))],
       diff,
       diffKey: 'df' + rk,
-      setDiff: (v) => this.setState({ diff: v }),
+      setDiff: (v) => this.setState({ diff: v, pg: 0 }),
       diffOpts: [
         { value: 'all', label: 'همه' },
         { value: 'beginner', label: 'مبتدی' },
@@ -124,14 +128,14 @@ class CoachExerciseLibrary extends Screen {
         { value: 'advanced', label: 'پیشرفته' },
       ],
       hasFilters: tags.length > 0,
-      clearAll: () => this.setState({ sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
-      setQ: (v) => this.setState({ q: v }),
+      clearAll: () => this.setState({ pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      setQ: (v) => this.setState({ q: v, pg: 0 }),
       sortOpts: [
         { value: 'used', label: 'مرتب‌سازی: پرکاربردترین' },
         { value: 'name', label: 'مرتب‌سازی: الفبا' },
         { value: 'video', label: 'مرتب‌سازی: دارای ویدیو' },
       ],
-      setSort: (v) => this.setState({ sort: v }),
+      setSort: (v) => this.setState({ sort: v, pg: 0 }),
       views: [
         { value: 'grid', label: 'شبکه', icon: 'grid' },
         { value: 'list', label: 'فهرست', icon: 'list' },
@@ -142,7 +146,12 @@ class CoachExerciseLibrary extends Screen {
       empty: items.length === 0,
       isGrid: view === 'grid' && items.length > 0,
       isList: view === 'list' && items.length > 0,
-      items: mapped,
+      items: pageItems,
+      pages,
+      pg,
+      pageLabel: 'صفحه ' + fa(pg + 1) + ' از ' + fa(pages),
+      prevPage: () => (this.setState({ pg: Math.max(0, pg - 1) }), window.scrollTo({ top: 0, behavior: 'smooth' })),
+      nextPage: () => (this.setState({ pg: Math.min(pages - 1, pg + 1) }), window.scrollTo({ top: 0, behavior: 'smooth' })),
       columns: [
         { key: 'n', label: 'حرکت' },
         { key: 'c', label: 'دسته' },
@@ -151,7 +160,7 @@ class CoachExerciseLibrary extends Screen {
         { key: 'v', label: 'ویدیو', type: 'badge' },
         { key: 'u', label: 'استفاده', type: 'number', align: 'right' },
       ],
-      rows: mapped.map((e) => ({
+      rows: pageItems.map((e) => ({
         id: e.id,
         n: e.name,
         c: e.catLabel,
@@ -193,6 +202,11 @@ class CoachExerciseLibrary extends Screen {
                 flexDirection: 'column',
                 gap: '14px',
                 minWidth: '0',
+                // Filters stay in view while scrolling the grid (#51).
+                position: 'sticky',
+                top: '16px',
+                maxHeight: 'calc(100vh - 32px)',
+                overflowY: 'auto',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -281,6 +295,20 @@ class CoachExerciseLibrary extends Screen {
                   <DataTable columns={v.columns} rows={v.rows} emptyTitle="حرکتی یافت نشد" />
                 </>
               ) : null}
+              {v.pages > 1 ? (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
+                  <Button variant="secondary" size="sm" icon="chevron-right" disabled={v.pg === 0} onClick={v.prevPage}>
+                    قبلی
+                  </Button>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{v.pageLabel}</span>
+                  <Button variant="secondary" size="sm" iconRight="chevron-left" disabled={v.pg >= v.pages - 1} onClick={v.nextPage}>
+                    بعدی
+                  </Button>
+                </div>
+              ) : null}
+              <a href={LIBRARY_CREDIT.href} target="_blank" rel="noreferrer" dir="ltr" style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>
+                Illustrations: {LIBRARY_CREDIT.text}
+              </a>
               {v.empty ? (
                 <>
                   <EmptyState

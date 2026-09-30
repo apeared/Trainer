@@ -9,7 +9,7 @@ import { useQuery } from '@/data/hooks';
 import type { Athlete } from '@/data/types';
 import { go, param } from '@/lib/nav';
 
-export type Section = 'overview' | 'strength' | 'endurance' | 'body' | 'recovery';
+export type Section = 'overview' | 'strength' | 'endurance' | 'body' | 'recovery' | 'performance';
 
 const ROUTE: Record<string, string> = {
   overview: 'coach:analytics',

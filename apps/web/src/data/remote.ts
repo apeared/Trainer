@@ -76,6 +76,7 @@ export function toExercise(e: Json): Exercise {
     video: !!e.hasVideo,
     videoSrc: str(e.videoSrc),
     imageSrc: str(e.imageSrc),
+    hasOwnImage: !!e.hasOwnImage,
     dur: str(e.dur),
     metrics: e.metrics || [],
     used: e.used ?? 0,
@@ -119,6 +120,7 @@ export function toProgram(p: Json): Program & { athleteName?: string; assignedCo
     coachId: String(p.coachId),
     name: p.name,
     goal: str(p.goal),
+    sport: str(p.sport),
     description: str(p.description),
     kind: p.kind,
     templateId: str(p.templateId),
@@ -228,7 +230,7 @@ export const remoteApi = {
 };
 
 function exerciseBody(ex: Partial<Exercise>): Json {
-  const { id: _id, video: _video, videoSrc: _src, imageSrc: _img, used: _used, ...rest } = ex;
+  const { id: _id, video: _video, videoSrc: _src, imageSrc: _img, hasOwnImage: _own, used: _used, ...rest } = ex;
   return rest;
 }
 
@@ -282,7 +284,7 @@ export const remote = {
   coachProfile: () => http.get<Json>('/coach/profile/'),
   saveCoachProfile: (data: Json) => mutate(http.patch<Json>('/coach/profile/', data)),
   tests: () => http.get<Json[]>('/tests/'),
-  addTest: (t: { name: string; unit: string; better: 'higher' | 'lower'; category?: string }) => mutate(http.post<Json>('/tests/', t)),
+  addTest: (t: { name: string; unit: string; better: 'higher' | 'lower'; category?: string; protocol?: string }) => mutate(http.post<Json>('/tests/', t)),
   updateTest: (id: number, t: Json) => mutate(http.patch<Json>(`/tests/${id}/`, t)),
   removeTest: (id: number) => mutate(http.del(`/tests/${id}/`)),
   documents: () => http.get<Json[]>('/coach/documents/'),
@@ -321,7 +323,7 @@ export const remote = {
   waterLogs: (athleteId: ID, from?: string) => getAll<Json>(`/water-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
 
   /** C26–C30: `overview` · `strength` · `endurance` · `body` · `recovery` for one athlete. */
-  analytics: (athleteId: ID, section: 'overview' | 'strength' | 'endurance' | 'body' | 'recovery', days?: number) =>
+  analytics: (athleteId: ID, section: 'overview' | 'strength' | 'endurance' | 'body' | 'recovery' | 'performance', days?: number) =>
     http.get<Json>(`/athletes/${athleteId}/analytics/?section=${section}${days ? '&days=' + days : ''}`),
   recoveryPlan: (athleteId: ID) => http.get<Json>(`/recovery-plans/${athleteId}/`),
   saveRecoveryPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/recovery-plans/${athleteId}/`, plan)),

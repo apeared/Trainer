@@ -43,7 +43,9 @@ def test_library_is_installed_for_new_coaches_with_photos(api, admin):
     coach_id = r.json()["id"]
     exs = Exercise.objects.filter(coach_id=coach_id)
     assert exs.count() == len(library.entries()) >= 130
-    assert exs.filter(sport="running", category="run").exists() and not exs.filter(stock_image="").exists()
+    with_photo = {e["name"] for e in library.entries() if e.get("image")}
+    assert exs.filter(sport="running", category="run").exists() and exs.filter(sport="swimming").exists()
+    assert not exs.filter(name__in=with_photo, stock_image="").exists()  # offline: every bundled photo is used
     # re-running only fills gaps
     assert library.install(exs.first().coach) == 0
 
@@ -139,3 +141,34 @@ def test_library_reads_as_utf8_whatever_the_os_default(monkeypatch):
     monkeypatch.setattr(locale, "getencoding", lambda: "cp1252", raising=False)
     library.entries.cache_clear()
     assert library.entries()[0]["name"]
+
+
+def test_library_illustrations_replace_photos_but_not_the_coachs_own(coach, settings, monkeypatch):
+    """#48: illustrated poses (downloaded once, shared) replace the bundled photos; offline → photos."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    library.install(coach)  # offline: photos
+    squat = Exercise.objects.get(coach=coach, name="اسکوات هالتر")
+    assert squat.stock_image.startswith("library/") and "illustrations" not in squat.stock_image
+    own = Exercise.objects.get(coach=coach, name="پرس سینه هالتر")
+    own.image = SimpleUploadedFile("mine.png", b"x")
+    own.save()
+    calls = []
+
+    def fake_urlopen(url, timeout=0):
+        calls.append(url)
+        return io.BytesIO(b"RIFF....WEBPVP8 ")
+
+    settings.EXERCISE_ILLUSTRATIONS = True
+    library._failed.clear()
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    library.install(coach)
+    squat.refresh_from_db()
+    own.refresh_from_db()
+    assert squat.stock_image == "library/illustrations/squat.webp"
+    assert own.image.name.endswith(".png")  # the coach's own picture is kept
+    n = len(calls)
+    library.install(coach)  # already stored → no new downloads
+    assert len(calls) == n

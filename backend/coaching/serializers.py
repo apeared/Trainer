@@ -13,7 +13,7 @@ from .models import AccountStatus, Athlete, AthleteNote, Coach, CoachDocument, H
 class TestDefinitionSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestDefinition
-        fields = ["id", "name", "category", "unit", "better"]
+        fields = ["id", "name", "category", "unit", "better", "protocol"]
 
 
 def validity(coach: Coach) -> dict:

@@ -73,6 +73,43 @@ export function StrengthVolume({ data: d }: { data: Json }) {
           )}
         </Card>
       </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 16, alignItems: 'start' }}>
+        <Card title="تازگی عضلات (Muscle recovery)" subtitle="روزهای گذشته از آخرین تمرین هر گروه و ست‌های ۷ روز اخیر">
+          {(d.freshness || []).length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
+              {d.freshness.map((m: Json) => {
+                // 0–1 day: still recovering (red) · 2 days: almost (amber) · 3+: fresh (green)
+                const tone = m.daysSince <= 1 ? 'var(--error)' : m.daysSince === 2 ? 'var(--warning)' : 'var(--success)';
+                return (
+                  <div key={m.category} style={{ borderRadius: 10, padding: 10, border: '1px solid var(--border)', borderInlineStart: '4px solid ' + tone }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{EX_CATS[m.category] || m.category}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      {m.daysSince === 0 ? 'امروز' : fa(m.daysSince) + ' روز پیش'} · {fa(m.sets7d)} ست
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14 }}>در ۲ هفته اخیر تمرین مقاومتی ثبت نشده است.</p>
+          )}
+        </Card>
+        <Card title="قدرت نسبی" subtitle="۱RM تخمینی ÷ وزن بدن — برای مقایسه با استانداردها (مثلاً اسکوات ۱٫۵×، پرس سینه ۱٫۲۵×، ددلیفت ۲× برای سطح پیشرفته)">
+          {(d.relative || []).length ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {d.relative.map((x: Json) => (
+                <div key={x.exerciseId} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 80px', gap: 8, fontSize: 13, alignItems: 'center' }}>
+                  <span>{x.name}</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{fa(x.e1rm)} kg</span>
+                  <span style={{ fontWeight: 700 }}>{fa(x.ratio)}×</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14 }}>با ثبت وزن بدن و ست‌های وزنه‌دار محاسبه می‌شود.</p>
+          )}
+        </Card>
+      </div>
     </section>
   );
 }

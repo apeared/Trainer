@@ -177,6 +177,7 @@ export interface NewAthlete {
   programId?: ID;
   /** `email`: send the invite by email · `link`: coach shares the link manually · `false`: save only. */
   invite: 'email' | 'link' | false;
+  sport?: string;
 }
 
 export interface ResetToken {
@@ -225,6 +226,8 @@ export interface Exercise {
   unit?: string;
   description?: string;
   cues?: string[];
+  /** The coach uploaded this picture (otherwise it's the library illustration). */
+  hasOwnImage?: boolean;
 }
 
 /** Load unit of a set: kilograms, metres (distance), seconds, … */
@@ -265,6 +268,7 @@ export interface Program {
   coachId: ID;
   name: string;
   goal?: string;
+  sport?: string;
   kind: 'template' | 'copy' | 'customized';
   /** For athlete copies: the template it came from. Edits never flow back to the template. */
   templateId?: ID;

@@ -1,5 +1,6 @@
 // Ported from design handoff: project/C16 Coach Exercise Details.dc.html
 import { createElement, createRef, Fragment } from 'react';
+import { ExerciseImageCard } from './ExerciseImageCard';
 import { Button, Card, Checkbox, DataTable, DescriptionList, FileUpload, ListRow, PageHeader, RadioGroup, Select, Sidebar, TextField, TopBar, VideoPlayer } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
@@ -202,6 +203,7 @@ class CoachExerciseDetails extends Screen {
         ? createElement('video', {
             key: videoUrl,
             src: videoUrl,
+            poster: this.props.exercise?.imageSrc || undefined,
             controls: true,
             playsInline: true,
             style: { width: '100%', height: 400, display: 'block', borderRadius: 'var(--radius-md)', background: '#000', objectFit: 'contain' },
@@ -311,6 +313,7 @@ class CoachExerciseDetails extends Screen {
                   </div>
                 </>
               ) : null}
+              <ExerciseImageCard ex={this.props.exercise} />
               <Card title="توضیحات و نکات مربیگری">
                 {v.viewMode ? (
                   <>

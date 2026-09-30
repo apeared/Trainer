@@ -1,19 +1,34 @@
 // Ported from design handoff: project/C25 Coach Recovery Plan.dc.html
 import { Fragment } from 'react';
-import { Banner, Button, Card, PageHeader, Select, Sidebar, Slider, Switch, Table, Tag, TextField, TopBar } from '@/ds';
+import { Banner, Button, Card, IconButton, PageHeader, Select, Sidebar, Slider, Switch, Table, Tag, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { NoAthletePage, pending } from '@/app/pending';
 import { api, faError, remote } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import { AthleteSwitcher } from './AthleteSwitcher';
-import { RecoveryTrends } from './RecoveryTrends';
+import { RecoveryTrends, WatchTrends } from './RecoveryTrends';
 import { go, param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
 /** UI key ↔ API check name, and the weekday codes (UI sa…fr ↔ API sat…fri). */
 const CHECK = { s: 'sleep', q: 'quality', e: 'energy', t: 'stress', o: 'soreness', f: 'fatigue' };
+/** Optional numbers from a sports watch (#54): asked only when switched on. */
+const WATCH: Array<[string, string]> = [
+  ['rhr', 'ضربان استراحت (bpm)'],
+  ['hrv', 'HRV شبانه (ms)'],
+  ['sleep_score', 'امتیاز خواب ساعت (۰–۱۰۰)'],
+  ['body_battery', 'Body Battery صبح (۰–۱۰۰)'],
+  ['spo2', 'اکسیژن خون SpO₂ (٪)'],
+  ['steps', 'قدم‌های دیروز'],
+];
+const KINDS = [
+  { value: 'scale', label: 'امتیاز ۱ تا ۱۰' },
+  { value: 'number', label: 'عدد' },
+  { value: 'yesno', label: 'بله / خیر' },
+  { value: 'text', label: 'متن کوتاه' },
+];
 const DAY = { sa: 'sat', su: 'sun', mo: 'mon', tu: 'tue', we: 'wed', th: 'thu', fr: 'fri' };
 const invert = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 
@@ -38,6 +53,8 @@ function toState(p) {
     rest: (p.restDays || []).map((d) => days[d]).filter(Boolean),
     note: p.note || '',
     checks: Object.fromEntries(Object.keys(CHECK).map((k) => [k, (p.checks || []).includes(CHECK[k])])),
+    watch: Object.fromEntries(WATCH.map(([k]) => [k, (p.checks || []).includes(k)])),
+    custom: (p.customFields || []).map((f) => ({ ...f })),
     alertAt: String(p.sorenessAlert),
   };
 }
@@ -113,9 +130,13 @@ class CoachRecoveryPlan extends Screen {
             stretchMin: plan.stretch,
             restDays: plan.rest.map((d) => DAY[d]),
             note: plan.note,
-            checks: Object.keys(CHECK)
-              .filter((k) => plan.checks[k])
-              .map((k) => CHECK[k]),
+            checks: [
+              ...Object.keys(CHECK)
+                .filter((k) => plan.checks[k])
+                .map((k) => CHECK[k]),
+              ...WATCH.filter(([k]) => plan.watch[k]).map(([k]) => k),
+            ],
+            customFields: plan.custom,
             sorenessAlert: +plan.alertAt,
           });
           const next = toState(savedPlan);
@@ -194,6 +215,7 @@ class CoachRecoveryPlan extends Screen {
           </PageHeader>
           {this.props.athletes?.length > 1 ? <AthleteSwitcher athletes={this.props.athletes} current={this.props.athlete?.id} route="coach:recovery" /> : null}
           <RecoveryTrends days={this.props.recent.days} sleepTarget={this.props.recent.sleepTarget} sorenessAlert={this.props.recent.sorenessAlert} />
+          <WatchTrends days={this.props.recent.days} customFields={this.props.recent.customFields} />
           {v.alert ? (
             <>
               <Banner tone="warning" title={v.alertTitle} description={v.alertDesc} />
@@ -259,6 +281,75 @@ class CoachRecoveryPlan extends Screen {
                   <Switch label={c?.label} checked={c?.on} onChange={c?.toggle} />
                 </Fragment>
               ))}
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <strong style={{ fontSize: '14px' }}>از ساعت ورزشی (اختیاری)</strong>
+              <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>
+                اگر ورزشکار ساعت Garmin، Polar، Apple Watch یا مشابه دارد، این اعداد را هر صبح از اپ ساعت وارد می‌کند. در «آمادگی امروز» و تحلیل ریکاوری استفاده می‌شوند.
+              </span>
+              {WATCH.map(([k, label]) => (
+                <Switch
+                  key={k}
+                  label={label}
+                  checked={!!this.state.plan.watch[k]}
+                  onChange={(on) => this.setState({ plan: { ...this.state.plan, watch: { ...this.state.plan.watch, [k]: on } } })}
+                />
+              ))}
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <strong style={{ fontSize: '14px' }}>سؤال‌های شما</strong>
+              {this.state.plan.custom.map((f, i) => (
+                <div key={f.key} style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px' }}>
+                  <span>
+                    {f.label}{' '}
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      · {KINDS.find((k) => k.value === f.kind)?.label}
+                      {f.unit ? ' · ' + f.unit : ''}
+                    </span>
+                  </span>
+                  <IconButton
+                    icon="trash"
+                    label="حذف"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => this.setState({ plan: { ...this.state.plan, custom: this.state.plan.custom.filter((_, j) => j !== i) } })}
+                  />
+                </div>
+              ))}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px', gap: '8px', alignItems: 'end' }}>
+                <TextField
+                  label="سؤال جدید"
+                  placeholder="مثلاً درد زانو، انگیزه، دمای بدن"
+                  value={this.state.nf?.label || ''}
+                  onChange={(x) => this.setState({ nf: { ...(this.state.nf || { kind: 'scale' }), label: x } })}
+                />
+                <Select label="نوع پاسخ" value={this.state.nf?.kind || 'scale'} options={KINDS} onChange={(x) => this.setState({ nf: { ...(this.state.nf || {}), kind: x } })} />
+              </div>
+              {this.state.nf?.kind === 'number' ? (
+                <TextField
+                  label="واحد"
+                  optional
+                  placeholder="مثلاً °C یا kg"
+                  value={this.state.nf?.unit || ''}
+                  onChange={(x) => this.setState({ nf: { ...this.state.nf, unit: x } })}
+                />
+              ) : null}
+              <div>
+                <Button
+                  variant="secondary"
+                  icon="plus"
+                  size="sm"
+                  disabled={!(this.state.nf?.label || '').trim() || this.state.plan.custom.length >= 12}
+                  onClick={() => {
+                    const nf = this.state.nf;
+                    const key = 'c_' + Date.now().toString(36);
+                    this.setState({
+                      plan: { ...this.state.plan, custom: [...this.state.plan.custom, { key, label: nf.label.trim(), kind: nf.kind || 'scale', unit: nf.unit || '' }] },
+                      nf: null,
+                    });
+                  }}
+                >
+                  افزودن سؤال
+                </Button>
+              </div>
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
               <Select label="هشدار به من وقتی کوفتگی" value={v.alertAt} options={v.alertOpts} onChange={v.setAlertAt} disabled={v.noSoreness} />
               <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.checkNote}</span>

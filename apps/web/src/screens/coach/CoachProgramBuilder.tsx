@@ -4,7 +4,8 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
+import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
@@ -41,7 +42,7 @@ class CoachProgramBuilder extends Screen {
     if (p.program) {
       const pr = p.program;
       return {
-        meta: { id: pr.id, name: pr.name, goal: pr.goal, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
+        meta: { id: pr.id, name: pr.name, goal: pr.goal, sport: pr.sport, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
         weeks: toBuilderWeeks(pr.weeks, EXL),
         dirty: false,
         ret,
@@ -56,6 +57,7 @@ class CoachProgramBuilder extends Screen {
         meta: {
           name: np.name,
           goal: np.goalLabel,
+          sport: np.sport || 'fitness',
           kind: np.saveAs === 'one' ? 'one' : 'template',
           athlete: np.athlete,
           athleteId: np.athleteId,
@@ -86,7 +88,14 @@ class CoachProgramBuilder extends Screen {
   /** Save to the API; returns false on failure. */
   async saveLive(): Promise<boolean> {
     const { meta, weeks } = this.state;
-    const body = { name: meta.name, goal: meta.goal || '', durationWeeks: weeks.length, sessionsPerWeek: sessionsPerWeek(weeks), weeks: fromBuilderWeeks(weeks) };
+    const body = {
+      name: meta.name,
+      goal: meta.goal || '',
+      ...(meta.sport ? { sport: meta.sport } : {}),
+      durationWeeks: weeks.length,
+      sessionsPerWeek: sessionsPerWeek(weeks),
+      weeks: fromBuilderWeeks(weeks),
+    };
     this.setState({ saving: true });
     try {
       const saved = meta.id ? await api.programs.update(meta.id, body) : await api.programs.create({ ...body, ...(meta.athleteId ? { forAthlete: meta.athleteId } : {}) });
@@ -169,11 +178,8 @@ class CoachProgramBuilder extends Screen {
         if (!hist.length) return;
         this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true });
       },
-      preview: () =>
-        toast(
-          'پیش‌نمایش ورزشکار',
-          'روز ' + fa(sel + 1) + ' هفته ' + fa(w + 1) + ': ' + fa((week.days[sel] || { ex: [] }).ex.length) + ' حرکت · نمای اپ ورزشکار در صفحات موبایل ساخته می‌شود.',
-        ),
+      preview: () => this.setState({ preview: true }),
+      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness' } }),
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
       saveReturn: async () => {
@@ -403,6 +409,48 @@ class CoachProgramBuilder extends Screen {
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
+            {this.state.preview ? (
+              <BuilderPreview
+                weeks={this.state.weeks}
+                week={this.state.w}
+                day={Math.min(this.state.sel ?? 0, (this.state.weeks[this.state.w]?.days.length || 1) - 1)}
+                exercises={this.props.exercises}
+                programName={this.state.meta.name}
+                onDay={(wk, d) => this.setState({ w: wk, sel: d })}
+                onClose={() => this.setState({ preview: false })}
+              />
+            ) : null}
+            {this.state.metaEdit ? (
+              <Modal
+                title="مشخصات برنامه"
+                description="نام، هدف و رشته برنامه. با «ذخیره» بالای صفحه ثبت می‌شود."
+                primaryLabel="اعمال"
+                secondaryLabel="انصراف"
+                onPrimary={() => {
+                  const m = this.state.metaEdit;
+                  if (!m.name.trim()) return toast('نام برنامه خالی است', 'یک نام وارد کنید.', 'error');
+                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport }, metaEdit: null, dirty: true });
+                }}
+                onClose={() => this.setState({ metaEdit: null })}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <TextField label="نام برنامه" value={this.state.metaEdit.name} onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, name: x } })} />
+                  <TextField
+                    label="هدف"
+                    optional
+                    placeholder="مثلاً عضله‌سازی"
+                    value={this.state.metaEdit.goal}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, goal: x } })}
+                  />
+                  <Select
+                    label="رشته"
+                    value={this.state.metaEdit.sport}
+                    options={SPORTS.map(([value, label]) => ({ value, label }))}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, sport: x } })}
+                  />
+                </div>
+              </Modal>
+            ) : null}
             {v.modalOpen ? (
               <>
                 <div style={{ position: 'absolute', inset: '0' }}>
@@ -479,6 +527,9 @@ class CoachProgramBuilder extends Screen {
         <div style={{ flex: '1 1 auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
           <PageHeader back={v.backLabel} backTo={v.backTo} title={v.title} subtitle={v.subtitle} badges={v.badges}>
             <IconButton icon="undo" label="واگرد" variant="secondary" disabled={v.noUndo} onClick={v.undo} />
+            <Button variant="secondary" icon="edit" onClick={v.openMeta}>
+              مشخصات برنامه
+            </Button>
             <Button variant="secondary" icon="eye" onClick={v.preview}>
               پیش‌نمایش ورزشکار
             </Button>

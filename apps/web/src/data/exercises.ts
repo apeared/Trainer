@@ -26,6 +26,7 @@ export const EX_EQUIP: Record<string, string> = {
   outdoor: 'فضای باز',
   cardio: 'دستگاه هوازی',
   roller: 'فوم رولر',
+  pool: 'استخر',
 };
 export const EX_DIFF: Record<string, string> = { beginner: 'مبتدی', intermediate: 'متوسط', advanced: 'پیشرفته' };
 
@@ -41,4 +42,7 @@ export const SPORTS: Array<[string, string]> = [
   ['martial', 'هنرهای رزمی'],
   ['endurance', 'استقامتی'],
 ];
+/** Required credit for the library illustrations (RepDB free tier licence). */
+export const LIBRARY_CREDIT = { text: 'Exercise data by RepDB (repdb.co)', href: 'https://repdb.co/' };
+
 export const SPORT_LABEL: Record<string, string> = Object.fromEntries(SPORTS);

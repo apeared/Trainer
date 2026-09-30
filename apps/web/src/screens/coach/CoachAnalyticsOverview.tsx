@@ -26,6 +26,7 @@ import { toast } from '@/lib/toast';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { PerformancePanel } from './PerformancePanel';
 
 const RANGE = { w: ['هفته', 7], m: ['ماه', 30], '3m': ['۳ ماه', 90], '6m': ['۶ ماه', 180], y: ['۱ سال', 365] } as const;
 type RangeKey = keyof typeof RANGE;
@@ -198,6 +199,7 @@ class CoachAnalyticsOverview extends Screen {
             </div>
             <SegmentedControl options={v.ranges} value={v.range} size="sm" label="بازه زمانی" onChange={v.setRange} />
           </div>
+          <PerformancePanel athlete={this.props.athlete} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>
