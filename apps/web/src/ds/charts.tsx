@@ -1,4 +1,4 @@
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ErrorState, Skeleton } from './feedback';
 import { SegmentedControl, type Option } from './forms';
 import { Icon, type IconName } from './Icon';
@@ -67,10 +67,26 @@ export interface LineChartProps {
   xLabel?: string;
 }
 
+/**
+ * Width of the chart's box. Charts draw in their design width (`width`), but in a narrower box (a phone)
+ * they draw at the box's width instead of shrinking the whole picture, so text keeps its size.
+ */
+function useFitWidth(design: number): [(el: HTMLDivElement | null) => void, number] {
+  const [box, setBox] = useState(0);
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    ro.current = new ResizeObserver(([e]) => setBox(Math.round(e.contentRect.width)));
+    ro.current.observe(el);
+  }, []);
+  return [ref, box > 0 && box < design ? Math.max(box, 240) : design];
+}
+
 export function LineChart(p: LineChartProps) {
   const series = p.series || [];
   const labels = p.labels || [];
-  const W0 = num(p.width, 640);
+  const [fit, W0] = useFitWidth(num(p.width, 640));
   const H0 = num(p.height, 220);
   const m = { t: 16, r: num(p.padRight, 24), b: 28, l: 44 };
   const tgt = p.target;
@@ -196,7 +212,7 @@ export function LineChart(p: LineChartProps) {
     );
   });
   return (
-    <div className="bl-chart">
+    <div className="bl-chart" ref={fit}>
       <svg width="100%" height={H0} viewBox={'0 0 ' + W0 + ' ' + H0} preserveAspectRatio="xMinYMin meet" role="img" aria-label={p.summary || p.ariaLabel || 'Line chart'}>
         {g}
       </svg>
@@ -226,7 +242,7 @@ export interface BarChartProps {
 export function BarChart(p: BarChartProps) {
   const labels = p.labels || [];
   const series = p.series || [];
-  const W0 = num(p.width, 640);
+  const [fit, W0] = useFitWidth(num(p.width, 640));
   const H0 = num(p.height, 220);
   const stacked = !!p.stacked;
   const m = { t: 16, r: 16, b: 28, l: 44 };
@@ -331,7 +347,7 @@ export function BarChart(p: BarChartProps) {
     );
   }
   return (
-    <div className="bl-chart">
+    <div className="bl-chart" ref={fit}>
       <svg width="100%" height={H0} viewBox={'0 0 ' + W0 + ' ' + H0} preserveAspectRatio="xMinYMin meet" role="img" aria-label={p.summary || 'Bar chart'}>
         {g}
       </svg>

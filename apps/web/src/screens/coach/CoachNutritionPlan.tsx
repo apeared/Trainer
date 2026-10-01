@@ -430,7 +430,7 @@ class CoachNutritionPlan extends Screen {
                   <div style={{ flex: '1' }}></div>
                   <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.kcalCheck}</p>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                   {(v.targets || []).map((t: any, $index: number) => (
                     <Fragment key={$index}>
                       <TextField label={t?.label} value={t?.value} suffix={t?.unit} disabled={v.viewing} onChange={t?.set} />
@@ -541,6 +541,7 @@ class CoachNutritionPlan extends Screen {
                         }}
                       >
                         <div
+                          className="bl-foodrow"
                           style={{
                             display: 'grid',
                             gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',
@@ -559,6 +560,7 @@ class CoachNutritionPlan extends Screen {
                         {(m?.foods || []).map((f: any, $index: number) => (
                           <Fragment key={$index}>
                             <div
+                              className="bl-foodrow"
                               style={{
                                 display: 'grid',
                                 gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',

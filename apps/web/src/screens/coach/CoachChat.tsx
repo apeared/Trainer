@@ -51,7 +51,8 @@ export default class CoachChat extends Screen {
 
   constructor(p) {
     super(p);
-    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true };
+    // `thread`: on a phone only one pane shows — the list, or the open conversation (`?a=` opens it).
+    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true, thread: !!param('a') };
   }
   async componentDidMount() {
     try {
@@ -213,7 +214,10 @@ export default class CoachChat extends Screen {
           prevColor: t.unread ? 'var(--text-primary)' : 'var(--text-muted)',
           dot: t.online ? 'var(--success, #2e7d32)' : 'var(--border)',
           bg: t.id === cur ? 'var(--brand-primary-subtle)' : 'transparent',
-          open: () => void this.openThread(t.id),
+          open: () => {
+            this.setState({ thread: true });
+            void this.openThread(t.id);
+          },
         };
       }),
       cur: { id: c.id, name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
@@ -293,8 +297,9 @@ export default class CoachChat extends Screen {
         sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
-        <div style={{ flex: '1 1 0', minHeight: '0', display: 'flex' }}>
+        <div className={'bl-chat ' + (this.state.thread ? 'is-thread' : 'is-list')} style={{ flex: '1 1 0', minHeight: '0', display: 'flex' }}>
           <aside
+            className="bl-chat-list"
             style={{
               width: '320px',
               flexShrink: '0',
@@ -428,8 +433,11 @@ export default class CoachChat extends Screen {
               ) : null}
             </div>
           </aside>
-          <section style={{ flex: '1 1 0', minWidth: '0', display: 'flex', flexDirection: 'column', minHeight: '0', background: 'var(--background)' }}>
-            <header style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+          <section className="bl-chat-thread" style={{ flex: '1 1 0', minWidth: '0', display: 'flex', flexDirection: 'column', minHeight: '0', background: 'var(--background)' }}>
+            <header className="bl-chat-head" style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+              <span className="bl-chat-back">
+                <IconButton icon="arrow-right" label="همه گفتگوها" size="sm" onClick={() => this.setState({ thread: false })} />
+              </span>
               <span
                 style={{
                   width: '40px',
@@ -453,9 +461,11 @@ export default class CoachChat extends Screen {
               <Button variant="ghost" size="sm" icon="user" to={v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
                 پروفایل
               </Button>
-              <Button variant="ghost" size="sm" icon="calendar" to={v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
-                سابقه تمرین
-              </Button>
+              <span className="bl-chat-hist">
+                <Button variant="ghost" size="sm" icon="calendar" to={v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
+                  سابقه تمرین
+                </Button>
+              </span>
             </header>
             {v.quietNow ? (
               <>
@@ -724,6 +734,7 @@ export default class CoachChat extends Screen {
             </footer>
           </section>
           <aside
+            className="bl-chat-info"
             style={{
               width: '280px',
               flexShrink: '0',

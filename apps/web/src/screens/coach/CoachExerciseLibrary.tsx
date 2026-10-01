@@ -53,7 +53,7 @@ class CoachExerciseLibrary extends Screen {
     toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
   }
 
-  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0, filtersOpen: false };
   renderVals() {
     const EX = this.props.exercises,
       CATS = EX_CATS || {},
@@ -128,6 +128,8 @@ class CoachExerciseLibrary extends Screen {
         { value: 'advanced', label: 'پیشرفته' },
       ],
       hasFilters: tags.length > 0,
+      filtersOpen: !!this.state.filtersOpen,
+      toggleFilters: () => this.setState({ filtersOpen: !this.state.filtersOpen }),
       clearAll: () => this.setState({ pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
       setQ: (v) => this.setState({ q: v, pg: 0 }),
       sortOpts: [
@@ -193,6 +195,7 @@ class CoachExerciseLibrary extends Screen {
           </PageHeader>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div
+              className={'bl-collapse-mobile bl-unstick-mobile' + (v.filtersOpen ? ' is-open' : '')}
               style={{
                 background: 'var(--surface)',
                 border: '1px solid var(--border)',
@@ -209,8 +212,13 @@ class CoachExerciseLibrary extends Screen {
                 overflowY: 'auto',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>فیلترها</h3>
+              <div className="bl-collapse-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>
+                  <button type="button" className="bl-collapse-toggle" aria-expanded={v.filtersOpen} onClick={v.toggleFilters}>
+                    فیلترها{v.hasFilters ? ' •' : ''}
+                  </button>
+                  <span className="bl-collapse-title">فیلترها</span>
+                </h3>
                 {v.hasFilters ? (
                   <>
                     <button
@@ -269,7 +277,7 @@ class CoachExerciseLibrary extends Screen {
               </div>
               {v.isGrid ? (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                  <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                     {(v.items || []).map((e: any, $index: number) => (
                       <Fragment key={$index}>
                         <ExerciseCard

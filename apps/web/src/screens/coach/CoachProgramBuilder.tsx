@@ -559,8 +559,9 @@ class CoachProgramBuilder extends Screen {
               حذف هفته
             </Button>
           </div>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'stretch', minWidth: '0', flex: '1 1 auto' }}>
+          <div className="bl-stack-mobile" style={{ display: 'flex', gap: '12px', alignItems: 'stretch', minWidth: '0', flex: '1 1 auto' }}>
             <div
+              className="bl-unstick-mobile bl-last-mobile"
               style={{
                 width: '280px',
                 flexShrink: '0',

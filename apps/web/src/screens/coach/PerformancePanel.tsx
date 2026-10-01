@@ -86,7 +86,7 @@ function TestBoard({ athlete, board }: { athlete: { id: string; name: string }; 
     >
       {board.length ? (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'start' }}>
                 {['آزمون', 'آخرین', 'بهترین', 'تغییر از اولین', 'روند', 'دفعات'].map((h) => (
@@ -182,7 +182,7 @@ export function PerformancePanel({ athlete }: { athlete: { id: string; name: str
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ fontSize: 24, fontWeight: 700 }}>{st[0]}</span>
               <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{st[1]}</span>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 8 }}>
+              <div className="bl-keep-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 8 }}>
                 {[
                   ['آمادگی', last.fitness, (d.status.fitnessChange >= 0 ? '+' : '') + fa(d.status.fitnessChange) + ' در هفته'],
                   ['خستگی', last.fatigue, ''],

@@ -5,6 +5,7 @@ import { logout } from '@/data/session';
 import { faDigits, faLastSeen } from '@/lib/format';
 import { go, href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { setNavOpen, useMedia } from '@/lib/navDrawer';
 import { IconButton } from './actions';
 import { Badge } from './data';
 import { SearchField } from './forms';
@@ -62,7 +63,8 @@ export function Sidebar(p: SidebarProps) {
   if (brand) p = { ...p, brandName: brand.appName, brandInitials: brand.initials };
   const counts: Record<string, ReactNode> = liveCount != null ? { ...p.counts, athletes: faDigits(liveCount) } : { ...p.counts };
   const fixed = p.collapsed !== undefined && p.collapsed !== null;
-  const [rail, setRail] = useState<boolean>(() => {
+  const narrow = useMedia();
+  const [railPref, setRail] = useState<boolean>(() => {
     if (fixed) return !!p.collapsed;
     try {
       return localStorage.getItem(RAIL_KEY) === '1';
@@ -70,7 +72,10 @@ export function Sidebar(p: SidebarProps) {
       return false;
     }
   });
+  // On a phone the sidebar is a full-width drawer: never the icon rail, and its button closes it.
+  const rail = railPref && !narrow;
   const toggle = () => {
+    if (narrow) return setNavOpen(false);
     const v = !rail;
     setRail(v);
     if (!fixed) {
@@ -114,7 +119,13 @@ export function Sidebar(p: SidebarProps) {
     );
   };
   return (
-    <nav className={cx('bl-sidebar', rail && 'is-rail')} aria-label="Main">
+    <nav
+      className={cx('bl-sidebar', rail && 'is-rail')}
+      aria-label="Main"
+      onClick={(e) => {
+        if (narrow && (e.target as Element).closest?.('a[href]')) setNavOpen(false);
+      }}
+    >
       <div className="bl-sidebar-brand">
         <div className="bl-grow bl-minw0">
           <BrandMark
@@ -130,11 +141,11 @@ export function Sidebar(p: SidebarProps) {
           type="button"
           className="bl-sidebar-toggle"
           onClick={toggle}
-          aria-label={rail ? 'باز کردن منو' : 'جمع کردن منو'}
-          title={rail ? 'باز کردن منو' : 'جمع کردن منو'}
+          aria-label={narrow ? 'بستن منو' : rail ? 'باز کردن منو' : 'جمع کردن منو'}
+          title={narrow ? 'بستن منو' : rail ? 'باز کردن منو' : 'جمع کردن منو'}
           aria-expanded={!rail}
         >
-          <Icon name={rail ? 'chevron-left' : 'chevron-right'} size={16} />
+          <Icon name={narrow ? 'x' : rail ? 'chevron-left' : 'chevron-right'} size={16} />
         </button>
       </div>
       <ul className="bl-nav-list">{NAV[app].map(item)}</ul>
@@ -369,6 +380,9 @@ export function TopBar(p: TopBarProps) {
   );
   return (
     <header className="bl-topbar">
+      <span className="bl-topbar-menu">
+        <IconButton icon="list" label="منو" onClick={() => setNavOpen(true)} />
+      </span>
       {(p.breadcrumbs || []).length ? <Breadcrumbs items={p.breadcrumbs} /> : <span />}
       <div className="bl-grow" />
       {showSearch ? (
@@ -400,7 +414,7 @@ export function TopBar(p: TopBarProps) {
           ) : null}
         </div>
       ) : null}
-      <div className="bl-topbar-anchor" style={{ position: 'relative' }}>
+      <div className="bl-topbar-anchor bl-topbar-help" style={{ position: 'relative' }}>
         <IconButton icon="help" label="راهنما" onClick={() => setOpen(open === 'help' ? null : 'help')} />
         {open === 'help' ? (
           <div className="bl-topbar-pop" style={{ ...popStyle, width: 280 }}>
