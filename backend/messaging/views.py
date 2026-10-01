@@ -135,8 +135,8 @@ class DeviceSerializer(serializers.ModelSerializer):
         extra_kwargs = {"token": {"validators": []}}
 
     def validate_token(self, value):
-        if not (value.startswith("ExponentPushToken[") or value.startswith("ExpoPushToken[")):
-            raise ValidationError("Expected an Expo push token.")
+        if not push.token_ok(value):
+            raise ValidationError("Expected an Expo push token." if push.backend() == "expo" else "Invalid push token.")
         return value
 
 

@@ -109,11 +109,26 @@ can't disable it.
   `message`, `read` and `typing` events (the protocol is documented in `messaging/consumers.py`). Ending a
   user's sessions closes their sockets (code 4003). Channels uses Redis when `REDIS_URL` is set, otherwise
   an in-memory layer (single process only). `messages?after=` polling still works as a fallback.
-- **Push**: the athlete app registers its Expo push token with `POST devices/` `{token, platform}` and
-  removes it with `DELETE devices/` on sign-out. A coach's message is pushed to the athlete (unless the
-  coach is inside their quiet hours) through the Expo push service, after the transaction commits and off
-  the request thread. Tokens Expo reports as `DeviceNotRegistered` are deleted. Turn it off with
-  `EXPO_PUSH_ENABLED=false`.
+- **Push is optional.** Everything push would say is also in the athlete's in-app list
+  (`GET notifications/`): unread coach messages, program / nutrition / recovery-plan changes and today's
+  check-in reminder; `POST notifications/read/` marks them seen. Chat is live over the WebSocket anyway.
+- **Push delivery** (`PUSH_BACKEND`, `messaging/push.py`):
+  - The app registers its token with `POST devices/` `{token, platform}` and removes it with
+    `DELETE devices/` on sign-out.
+  - A coach's message is pushed after the transaction commits, off the request thread, unless the coach
+    is inside their quiet hours.
+  - Backends:
+    - `log` (development default) prints the notification.
+    - `expo` (production default) uses Expo's push service and deletes tokens Expo reports as
+      `DeviceNotRegistered`. Expo refuses requests from sanctioned regions, Iran included.
+    - `webhook` POSTs `{tokens, title, body, data}` to `PUSH_WEBHOOK_URL`, HMAC-signed with
+      `PUSH_WEBHOOK_SECRET`, for a relay abroad or a local push service. The relay may answer
+      `{"invalid": [...]}` to remove dead tokens.
+    - `off` sends nothing.
+  - `python manage.py send_test_push <email>` shows the setup and sends a test notification.
+- **A phone in development**: run `python manage.py runserver 0.0.0.0:8000` and start the app with
+  `EXPO_PUBLIC_API_URL=http://<your LAN IP>:8000/api`. With `DJANGO_DEBUG=true` any host is accepted
+  (`DJANGO_ALLOWED_HOSTS` matters only in production).
 
 ### Uploads
 

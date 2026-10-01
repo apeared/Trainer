@@ -64,7 +64,24 @@ export async function loadAll(): Promise<void> {
     safe(loadChat),
     safe(loadRecords),
     safe(() => loadProgress()),
+    safe(loadInbox),
   ]);
+}
+
+/* ---------------- in-app notifications ---------------- */
+
+/** What the coach changed or said, from `/notifications/` — the in-app copy of push, so the app needs none. */
+export const inbox = createStore<{ items: Json[]; unread: number; loaded: boolean }>('inbox', { items: [], unread: 0, loaded: false }, { persist: false });
+
+export async function loadInbox(): Promise<void> {
+  const r = await http.get<Json>('/notifications/');
+  inbox.set({ items: r.results || [], unread: r.unread || 0, loaded: true });
+}
+
+export async function markInboxRead(): Promise<void> {
+  if (!inbox.get().unread) return;
+  inbox.set((s) => ({ unread: 0, items: s.items.map((x) => ({ ...x, unread: false })) }));
+  await http.post('/notifications/read/', {}).catch(() => {});
 }
 
 /* ---------------- profile ---------------- */

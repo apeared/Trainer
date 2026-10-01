@@ -3,7 +3,9 @@ notifications list (`GET /api/notifications/`, `POST /api/notifications/read/`).
 
 Notifications are derived from recent activity rather than stored: coaches see new records, high
 soreness check-ins, unread athlete messages and athlete-recorded measurements; admins see invites
-that haven't been accepted, coaches near their athlete cap and accounts about to expire. Anything
+that haven't been accepted, coaches near their athlete cap and accounts about to expire. Athletes
+see unread coach messages, changes the coach made to their program, nutrition or recovery plan, and
+today's check-in reminder — the in-app copy of what push would say, so the app needs no push. Anything
 newer than `user.notifications_seen_at` is unread.
 """
 
@@ -18,10 +20,10 @@ from rest_framework.views import APIView
 
 from coaching.models import AccountStatus, Athlete, Coach
 from messaging.models import Message
-from tracking.models import Measurement, RecoveryCheckIn
+from tracking.models import Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan
 from training.models import Exercise, PersonalRecord, Program
 
-from .permissions import admin_can, is_admin, is_coach
+from .permissions import admin_can, is_admin, is_athlete, is_coach
 
 WINDOW_DAYS = 14
 LIMIT = 20
@@ -107,6 +109,33 @@ def coach_notifications(coach, since):
     return items
 
 
+CHECKIN_REMINDER = time(8, 0)
+
+
+def athlete_notifications(athlete, since):
+    items = []
+    unread = Message.objects.filter(athlete=athlete, sender="coach", read_at__isnull=True, created_at__gte=since).order_by("-created_at")
+    last = unread.first()
+    if last:
+        items.append({"kind": "message", "at": last.created_at, "coach_name": athlete.coach.user.name, "text": last.text[:80], "value": unread.count()})
+    program = athlete.program
+    if program and program.updated_at >= since and program.updated_at > program.created_at + timedelta(seconds=5):
+        items.append({"kind": "program", "at": program.updated_at, "title": program.name})
+    elif program and program.created_at >= since:
+        items.append({"kind": "program.assigned", "at": program.created_at, "title": program.name})
+    plan = NutritionPlan.objects.filter(athlete=athlete, updated_at__gte=since, meals__isnull=False).distinct().first()
+    if plan:
+        items.append({"kind": "nutrition", "at": plan.updated_at})
+    rplan = RecoveryPlan.objects.filter(athlete=athlete, updated_at__gte=since).first()
+    if rplan:
+        items.append({"kind": "recovery_plan", "at": rplan.updated_at})
+    today = timezone.localdate()
+    remind_at = timezone.make_aware(datetime.combine(today, CHECKIN_REMINDER))
+    if timezone.now() >= remind_at and not RecoveryCheckIn.objects.filter(athlete=athlete, date=today).exists():
+        items.append({"kind": "checkin", "at": remind_at})
+    return items
+
+
 def admin_notifications(since):
     items = []
     now = timezone.now()
@@ -144,9 +173,12 @@ def admin_notifications(since):
 class NotificationsView(APIView):
     @extend_schema(responses={200: dict})
     def get(self, request):
-        _staff(request.user)
         since = timezone.now() - timedelta(days=WINDOW_DAYS)
-        items = coach_notifications(request.user.coach, since) if is_coach(request.user) else admin_notifications(since)
+        if is_athlete(request.user):
+            items = athlete_notifications(request.user.athlete, since)
+        else:
+            _staff(request.user)
+            items = coach_notifications(request.user.coach, since) if is_coach(request.user) else admin_notifications(since)
         items = sorted(items, key=lambda x: x["at"], reverse=True)[:LIMIT]
         seen = request.user.notifications_seen_at
         for x in items:
@@ -157,7 +189,8 @@ class NotificationsView(APIView):
 class NotificationsReadView(APIView):
     @extend_schema(request=None, responses={204: None})
     def post(self, request):
-        _staff(request.user)
+        if not is_athlete(request.user):
+            _staff(request.user)
         request.user.notifications_seen_at = timezone.now()
         request.user.save(update_fields=["notifications_seen_at"])
         return Response(status=204)

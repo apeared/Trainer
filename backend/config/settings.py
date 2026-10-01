@@ -40,7 +40,9 @@ DEBUG = env_bool("DJANGO_DEBUG", True)
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-in-production" if DEBUG else "")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false")
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
+# Development accepts any host so a phone on the LAN can reach `runserver 0.0.0.0:8000` by your
+# computer's IP; production must list its domains.
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
     "daphne",  # `runserver` serves HTTP + WebSockets (ASGI)
@@ -88,9 +90,14 @@ CHANNEL_LAYERS = {
     else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 }
 
-# Push notifications to the athlete app through Expo's push service.
+# Push notifications to the athlete app (messaging/push.py): expo · webhook · log · off.
+# Optional — the app also shows every notification in-app. Development logs them instead of sending;
+# EXPO_PUSH_ENABLED=false (older setting) still turns push off.
 EXPO_PUSH_ENABLED = env_bool("EXPO_PUSH_ENABLED", True)
+PUSH_BACKEND = env("PUSH_BACKEND", ("log" if DEBUG else "expo") if EXPO_PUSH_ENABLED else "off")
 EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN")
+PUSH_WEBHOOK_URL = env("PUSH_WEBHOOK_URL")
+PUSH_WEBHOOK_SECRET = env("PUSH_WEBHOOK_SECRET")
 
 TEMPLATES = [
     {

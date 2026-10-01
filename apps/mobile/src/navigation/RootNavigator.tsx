@@ -19,6 +19,7 @@ import { MeasureScreen } from '../screens/MeasureScreen';
 import { NutritionScreen } from '../screens/NutritionScreen';
 import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { RecordsScreen } from '../screens/RecordsScreen';
 import { RecoveryScreen } from '../screens/RecoveryScreen';
@@ -47,6 +48,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Records: 'records',
       Health: 'health',
       Chat: 'chat',
+      Notifications: 'notifications',
       Password: 'password',
     },
   },
@@ -102,6 +104,7 @@ export function RootNavigator() {
             <Stack.Screen name="Records" component={RecordsScreen} />
             <Stack.Screen name="Health" component={HealthScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="Password" component={PasswordScreen} />
           </>
         ) : (

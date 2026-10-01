@@ -72,10 +72,18 @@ await page
   );
 await shot('chat');
 
+step('in-app notifications (no push needed)');
+await page.goto(MOBILE + '/home');
+await page.getByRole('button', { name: 'اعلان‌ها' }).click();
+await page.getByText('اعلان‌ها').first().waitFor();
+await page.waitForTimeout(1200);
+console.log('  items:', (await page.locator('body').innerText()).split('\n').filter((l) => /پیام|برنامه|چک‌این/.test(l)).slice(0, 5).join(' | '));
+await shot('notifications');
+
 step('reload restores the session');
 await page.reload();
 await page.waitForTimeout(2500);
-console.log('  still signed in:', (await page.getByPlaceholder('پیام به مربی…').count()) > 0);
+console.log('  still signed in:', (await page.getByPlaceholder('name@example.com').count()) === 0 && (await page.getByText('اعلان‌ها').count()) > 0);
 
 step('profile + sign out');
 await page.goto(MOBILE + '/profile');

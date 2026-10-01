@@ -3,7 +3,7 @@ import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { Pressable, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { ATHLETE, measures, MEALS, MEASURE_HISTORY, nutrition, nutritionTotals, profile, recovery } from '../data/athlete';
-import { chatMeta, records } from '../data/live';
+import { chatMeta, inbox, records } from '../data/live';
 import { EXERCISES, SESSION, stats, workout } from '../data/workout';
 import { greeting, todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
@@ -22,6 +22,7 @@ export function HomeScreen() {
   const logged = n.st.filter((x) => x !== 'unlogged').length;
   const kcal = nutritionTotals(n.st)[0];
   const unread = chatMeta.use().unread;
+  const notes = inbox.use();
   const recs = records.use();
   // Live: measured in the last 7 days; latest PR and the last two weigh-ins for «recent progress».
   const measuredThisWeek = LIVE ? MEASURE_HISTORY.some((e) => e.iso && Date.now() - Date.parse(e.iso) < 7 * 86400000) : m.extra.length > 0;
@@ -52,7 +53,9 @@ export function HomeScreen() {
           title={greeting() + '، ' + ATHLETE.first}
           actions={[
             { icon: 'chat', label: 'گفتگو با مربی', onPress: () => nav.navigate('Chat'), dot: LIVE ? unread > 0 : true },
-            ...(LIVE ? [] : [{ icon: 'bell' as const, label: 'اعلان‌ها', onPress: () => toast('اعلان‌ها', 'مربی برنامه هفته ۴ را به‌روز کرد · دیروز ۲۱:۰۴') }]),
+            LIVE
+              ? { icon: 'bell' as const, label: 'اعلان‌ها', onPress: () => nav.navigate('Notifications'), dot: notes.unread > 0 }
+              : { icon: 'bell' as const, label: 'اعلان‌ها', onPress: () => toast('اعلان‌ها', 'مربی برنامه هفته ۴ را به‌روز کرد · دیروز ۲۱:۰۴') },
           ]}
         />
       }

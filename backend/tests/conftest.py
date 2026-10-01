@@ -28,6 +28,7 @@ def pushes(settings, monkeypatch):
     """Push notifications are captured here instead of calling Expo."""
     sent: list[dict] = []
     settings.PUSH_SYNC = True
+    settings.PUSH_BACKEND = "expo"
 
     def fake_post(messages):
         sent.extend(messages)

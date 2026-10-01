@@ -52,8 +52,9 @@ All data lives in the Django backend; the demo data is created by `python manage
   Start the API, then `pnpm dev`, and sign in with a demo account from `backend/README.md` (password
   `baseline-demo`).
 - **Athlete app** uses the API when `EXPO_PUBLIC_API_URL` is set, e.g.
-  `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000/api pnpm mobile` (a phone needs your computer's LAN
-  address; add it to `DJANGO_ALLOWED_HOSTS`). Without it the app shows the design's sample data (design
+  `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000/api pnpm mobile`. A phone needs your computer's LAN
+  address and the API listening on it: `python manage.py runserver 0.0.0.0:8000`. In development any
+  host is allowed. Without it the app shows the design's sample data (design
   review, jest tests).
 
 ## Architecture (web)
@@ -110,9 +111,14 @@ digits with separators use `faJoin()` (RLM-wrapped `·`) so Persian digit groups
 `pnpm --filter @baseline/mobile export:web` then serve `apps/mobile/dist-web` (the API allows
 `http://localhost:8081` by default; build with `EXPO_PUBLIC_API_URL=http://localhost:8000/api` for live data).
 
-**Push notifications** need a development or store build (Expo Go no longer receives remote push) and an
-EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`). Without them the app
-just skips registration.
+**Push notifications are optional.** The bell on the home screen lists everything push would say (coach
+messages, plan changes, check-in reminder) and chat is live over the WebSocket, so Expo Go and the web
+build are fully usable. Real push needs:
+
+- a development or store build (Expo Go no longer receives remote push);
+- an EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`);
+- a push backend the server can reach. Expo's service is blocked from Iran; see `PUSH_BACKEND` in
+  `backend/README.md`.
 `node tools/mobile-shots.mjs <url> <outDir> [--dark] [--only=Home,Log]` screenshots every screen at
 390×844.
 
