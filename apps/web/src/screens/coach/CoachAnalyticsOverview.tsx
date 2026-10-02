@@ -19,148 +19,134 @@ import {
   ValueDisplay,
 } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go } from '@/lib/nav';
+import { faError, remote } from '@/data/api';
+import { faDayMonth } from '@/lib/format';
+import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { PerformancePanel } from './PerformancePanel';
+import { TrendsPanel } from './TrendsPanel';
 
-export default class CoachAnalyticsOverview extends Screen {
-  state: ScreenState = { ath: 'ali', range: '6m', test: null, testKind: null, testVal: '', tests: {} };
+const RANGE = { w: ['هفته', 7], m: ['ماه', 30], '3m': ['۳ ماه', 90], '6m': ['۶ ماه', 180], y: ['۱ سال', 365] } as const;
+type RangeKey = keyof typeof RANGE;
+
+/** Data container: the athlete's overview for the chosen range (`?range=`). */
+export default function CoachAnalyticsOverviewPage(props: { brand?: string }) {
+  const range = (param('range') as RangeKey) in RANGE ? (param('range') as RangeKey) : '6m';
+  const { empty, props: p } = useAnalyticsPage('overview', 'analytics', 'تحلیل‌ها', RANGE[range][1], { tests: true });
+  return empty ?? <CoachAnalyticsOverview key={p.athlete.id + range} {...props} {...p} range={range} />;
+}
+
+const CAT = {
+  pow: ['توان', 'zap', 'پرش عمودی'],
+  spd: ['سرعت', 'stopwatch', 'دوی سرعت'],
+  mob: ['آزمون تحرک', 'activity', 'نشستن و رسیدن'],
+  agi: ['آزمون چابکی', 'route', 'تی‌تست'],
+};
+const UNIT = { s: 'ثانیه', min: 'دقیقه', m: 'متر', km: 'کیلومتر', cm: 'cm', kg: 'kg', rep: 'تکرار', bpm: 'bpm' };
+
+class CoachAnalyticsOverview extends Screen {
+  state: ScreenState = { test: null, testId: null, testVal: '' };
   renderVals() {
     const fa = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
-    const { ath, range, test, testKind, testVal, tests } = this.state;
-    const A = {
-      ali: {
-        name: 'علی رستمی',
-        c: [93, 4.1, [82, 85, 88, 90, 91, 93]],
-        n: [87, 2.0, [80, 83, 82, 85, 86, 87]],
-        r: [80, -3.0, [86, 84, 85, 83, 81, 80]],
-        lifts: [
-          [60, 82.5],
-          [85, 110],
-          [120, 150],
-        ],
-        sess: [86, 4, 3],
-        vol: [7.8, 8.1, 8.4, 6.2, 8.8, 9.0, 9.3, 5.1, 9.4, 9.6, 9.9, 10.2],
-      },
-      reza: {
-        name: 'رضا کریمی',
-        c: [78, -2.4, [84, 82, 80, 79, 80, 78]],
-        n: [71, -1.2, [74, 72, 73, 70, 72, 71]],
-        r: [65, 1.5, [60, 62, 63, 64, 64, 65]],
-        lifts: [
-          [55, 70],
-          [80, 105],
-          [110, 135],
-        ],
-        sess: [70, 8, 12],
-        vol: [6.1, 6.4, 6.0, 4.8, 6.6, 6.9, 5.8, 4.2, 7.0, 7.1, 6.8, 7.3],
-      },
-      amir: {
-        name: 'امیر حسینی',
-        c: [88, 1.3, [84, 85, 86, 87, 87, 88]],
-        n: [90, 3.1, [82, 84, 86, 88, 89, 90]],
-        r: [84, 0.8, [82, 83, 83, 84, 83, 84]],
-        lifts: [
-          [70, 85],
-          [115, 140],
-          [150, 180],
-        ],
-        sess: [79, 6, 5],
-        vol: [9.2, 9.6, 9.9, 7.1, 10.2, 10.6, 10.9, 6.3, 11.1, 11.4, 11.2, 11.8],
-      },
-    };
-    const R = { w: ['هفته', 1 / 26], m: ['ماه', 1 / 6], '3m': ['۳ ماه', 0.5], '6m': ['۶ ماه', 1], y: ['۱ سال', 2] };
-    const a = A[ath],
-      rf = R[range][1];
-    const liftNames = ['1RM پرس سینه', '1RM اسکوات', '1RM ددلیفت'],
-      dates = ['۲۴ شهریور', '۱۷ شهریور', '۱۰ شهریور'];
-    const firstDate = range === '6m' ? '۲۲ دی' : range === 'y' ? '۲ مهر ۱۴۰۴' : range === '3m' ? '۲۵ تیر' : range === 'm' ? '۱ شهریور' : '۲۵ شهریور';
-    const lifts = a.lifts.map(([f, c], i) => ({ label: liftNames[i], a: +(c - (c - f) * Math.min(1, rf)).toFixed(1), b: c, da: firstDate, db: dates[i] }));
-    const pcts = lifts.map((l) => Math.round(((l.b - l.a) / l.a) * 100));
-    const nWeeks = range === 'w' ? 1 : range === 'm' ? 4 : 12;
-    const volL = Array.from({ length: 12 }, (_, i) => 'ه' + fa(13 + i)).slice(-nWeeks),
-      volV = a.vol.slice(-nWeeks);
-    const sessK = Math.max(rf, 1 / 26);
-    const sess = a.sess.map((v) => Math.max(0, Math.round(v * sessK)));
-    const planned = sess.reduce((x, y) => x + y, 0);
-    const TK = { mob: ['آزمون تحرک', 'activity', 'cm', 'نشستن و رسیدن'], agi: ['آزمون چابکی', 'route', 'ثانیه', 'تی‌تست'] };
-    const k = testKind || test;
+    const en = (v) =>
+      +String(v)
+        .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+        .replace('٫', '.');
+    const { test, testId, testVal } = this.state;
+    const { athlete: a, athletes, data: d, tests: defs } = this.props;
+    const range: RangeKey = this.props.range;
+    const since = faDayMonth(new Date(d.since + 'T12:00:00'));
+    const lifts = d.lifts.map((l) => ({
+      label: '1RM تخمینی ' + l.name,
+      a: l.first,
+      b: l.current,
+      da: faDayMonth(new Date(l.firstDate + 'T12:00:00')),
+      db: faDayMonth(new Date(l.currentDate + 'T12:00:00')),
+    }));
+    const pcts = d.lifts.filter((l) => l.first).map((l) => Math.round(((l.current - l.first) / l.first) * 100));
+    const vol = d.volume.map((w) => w.tonnes);
+    const volL = d.volume.map((w) => faDayMonth(new Date(w.weekStart + 'T12:00:00')));
+    const lastVol = [...vol].reverse().find((x) => x > 0);
+    const catDefs = test ? defs.filter((t) => t.category === test) : [];
+    const picked = catDefs.find((t) => t.id === testId) || catDefs[0];
+    const adh = (x) => ({
+      value: x.value == null ? null : fa(x.value),
+      delta: x.value != null && x.previous != null ? x.value - x.previous : undefined,
+      spark: x.spark.filter((v) => v != null),
+    });
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: ['تحلیل‌ها', a.name],
-      subtitle: a.name + ' · ' + R[range][0] + ' اخیر · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند، نه پیش‌بینی.',
-      exportIt: () => toast('خروجی آماده شد', 'تحلیل-' + a.name + '.pdf'),
-      ath,
-      athOpts: Object.keys(A).map((k) => ({ value: k, label: A[k].name })),
-      setAth: (v) => this.setState({ ath: v }),
-      tabs: [
-        { id: 'overview', label: 'نمای کلی' },
-        { id: 'strength', label: 'قدرت' },
-        { id: 'endurance', label: 'استقامت و سرعت' },
-        { id: 'body', label: 'ترکیب بدن' },
-        { id: 'recovery', label: 'ریکاوری' },
-        { id: 'records', label: 'رکوردها' },
-      ],
-      goTab: (id) => {
-        const m = { strength: 'coach:strength', endurance: 'coach:endurance', body: 'coach:body', recovery: 'coach:recovery-analytics', records: 'coach:records' };
-        if (m[id]) go(m[id]);
-      },
-      ranges: Object.keys(R).map((k) => ({ value: k, label: R[k][0] })),
+      subtitle: a.name + ' · ' + RANGE[range][0] + ' اخیر · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند، نه پیش‌بینی.',
+      exportIt: () => window.print(),
+      ath: a.id,
+      ...athletePicker(athletes, 'overview'),
+      tabs: ANALYTICS_TABS,
+      goTab: (id) => goSection(id, a.id),
+      ranges: Object.keys(RANGE).map((k) => ({ value: k, label: RANGE[k][0] })),
       range,
-      setRange: (v) => this.setState({ range: v }),
+      setRange: (v) => go('coach:analytics?id=' + a.id + '&range=' + v),
       metrics: [
-        { label: 'پایبندی تمرین', v: a.c, caption: 'جلسات انجام‌شده نسبت به برنامه', to: 'coach:history' },
-        { label: 'پایبندی تغذیه', v: a.n, caption: 'وعده‌های رعایت‌شده', to: 'coach:nutrition' },
-        { label: 'پایبندی ریکاوری', v: a.r, caption: 'چک‌این‌های تکمیل‌شده', to: 'coach:recovery-analytics' },
-      ].map((m) => ({ label: m.label, value: fa(m.v[0]), delta: m.v[1], caption: m.caption, spark: m.v[2], go: () => go(m.to) })),
-      strSummary: 'هر سه حرکت اصلی از ' + firstDate + ' بین ' + fa(Math.min(...pcts)) + '٪ تا ' + fa(Math.max(...pcts)) + '٪ پیشرفت داشته‌اند.',
+        { label: 'پایبندی تمرین', v: d.adherence.training, caption: 'جلسات انجام‌شده نسبت به برنامه', to: 'coach:history?id=' + a.id },
+        { label: 'پایبندی تغذیه', v: d.adherence.nutrition, caption: 'وعده‌های رعایت‌شده', to: 'coach:nutrition?id=' + a.id },
+        { label: 'پایبندی ریکاوری', v: d.adherence.recovery, caption: 'چک‌این‌های تکمیل‌شده', to: 'coach:recovery-analytics?id=' + a.id },
+      ].map((m) => ({ label: m.label, ...adh(m.v), caption: m.caption, go: () => go(m.to) })),
+      strSummary: pcts.length
+        ? 'حرکات اصلی از ' + since + ' بین ' + fa(Math.min(...pcts)) + '٪ تا ' + fa(Math.max(...pcts)) + '٪ تغییر داشته‌اند.'
+        : 'در این بازه ست وزنه‌داری ثبت نشده است.',
       lifts,
-      toEndurance: () => go('coach:endurance'),
-      tests: ['mob', 'agi'].map((t) => ({
-        label: TK[t][0] + (tests[t] ? ' · ' + TK[t][3] : ''),
-        icon: TK[t][1],
-        none: !tests[t],
-        value: tests[t] || '',
-        unit: tests[t] ? TK[t][2] : '',
-        add: () => this.setState({ test: t, testKind: t, testVal: '' }),
+      toEndurance: () => go('coach:endurance?id=' + a.id),
+      tests: d.tests.map((t) => ({
+        label: t.name || CAT[t.category][0],
+        icon: CAT[t.category][1],
+        none: t.value == null,
+        value: t.value == null ? '' : fa(t.value),
+        unit: t.value == null ? '' : UNIT[t.unit] || t.unit,
+        add: () => this.setState({ test: t.category, testId: null, testVal: '' }),
       })),
-      sessTitle: 'جلسات، ' + R[range][0],
-      sessSub: fa(planned) + ' برنامه‌ریزی‌شده',
+      sessTitle: 'جلسات، ' + RANGE[range][0],
+      sessSub: fa(d.sessions.completed + d.sessions.partial + d.sessions.missed) + ' جلسه ثبت‌شده',
       sess: [
-        { status: 'completed', value: sess[0] },
-        { status: 'partial', value: sess[1] },
-        { status: 'missed', value: sess[2] },
+        { status: 'completed', value: d.sessions.completed },
+        { status: 'partial', value: d.sessions.partial },
+        { status: 'missed', value: d.sessions.missed },
       ],
-      toHistory: () => go('coach:history'),
-      volSummary: fa(volV[volV.length - 1]) + ' تن هفته گذشته · هفته‌های دیلود (ه۱۶، ه۲۰) افت برنامه‌ریزی‌شده هستند',
+      toHistory: () => go('coach:history?id=' + a.id),
+      volSummary: lastVol != null ? fa(lastVol) + ' تن در آخرین هفته تمرینی' : 'در این بازه حجمی ثبت نشده است.',
       volLabels: volL,
-      volSeries: [{ name: 'حجم', values: volV, color: 'viz-1' }],
+      volSeries: [{ name: 'حجم', values: vol, color: 'viz-1' }],
       n180: 180,
       n1100: 1100,
       n36: 36,
       testOpen: !!test,
-      testTitle: k ? 'افزودن ' + TK[k][0] : '',
-      testKind: k || 'mob',
-      testKinds: [
-        { value: 'mob', label: 'تحرک · نشستن و رسیدن' },
-        { value: 'agi', label: 'چابکی · تی‌تست' },
-      ],
-      setTestKind: (v) => this.setState({ testKind: v }),
+      testTitle: test ? 'افزودن ' + CAT[test][0] : '',
+      testKind: picked ? String(picked.id) : '',
+      testKinds: catDefs.map((t) => ({ value: String(t.id), label: t.name })),
+      noTestDefs: test && !catDefs.length,
+      setTestKind: (v) => this.setState({ testId: +v }),
       testVal,
-      testUnit: k ? TK[k][2] : '',
+      testUnit: picked ? UNIT[picked.unit] || picked.unit : '',
       setTestVal: (v) => this.setState({ testVal: v }),
-      noTestVal: !testVal.trim(),
-      saveTest: () => {
-        this.setState({ tests: { ...tests, [k]: testVal.trim() }, test: null, testKind: null });
-        toast('آزمون ثبت شد', TK[k][0] + ': ' + testVal.trim() + ' ' + TK[k][2]);
+      noTestVal: !testVal.trim() || !picked || !(en(testVal) > 0),
+      saveTest: async () => {
+        const today = new Date();
+        const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+        try {
+          await remote.addTestResult(a.id, picked.id, en(testVal), iso);
+        } catch (e) {
+          return toast('ثبت نشد', faError(e), 'error');
+        }
+        this.setState({ test: null, testId: null });
+        toast('آزمون ثبت شد', picked.name + ': ' + testVal.trim() + ' ' + (UNIT[picked.unit] || picked.unit));
       },
-      closeTest: () => this.setState({ test: null, testKind: null }),
+      closeTest: () => this.setState({ test: null, testId: null }),
     };
   }
 
@@ -168,9 +154,8 @@ export default class CoachAnalyticsOverview extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
-        sampleData
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
@@ -187,6 +172,9 @@ export default class CoachAnalyticsOverview extends Screen {
                     onClose={v.closeTest}
                   >
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '12px' }}>
+                      {v.noTestDefs ? (
+                        <p style={{ margin: 0, gridColumn: 'span 2', fontSize: 13, color: 'var(--text-muted)' }}>ابتدا در تنظیمات › آزمون‌ها یک آزمون در این دسته تعریف کنید.</p>
+                      ) : null}
                       <Select label="آزمون" value={v.testKind} options={v.testKinds} onChange={v.setTestKind} />
                       <TextField label="نتیجه" value={v.testVal} suffix={v.testUnit} placeholder="مثلاً ۱۲" onChange={v.setTestVal} />
                     </div>
@@ -212,11 +200,13 @@ export default class CoachAnalyticsOverview extends Screen {
             </div>
             <SegmentedControl options={v.ranges} value={v.range} size="sm" label="بازه زمانی" onChange={v.setRange} />
           </div>
+          <PerformancePanel athlete={this.props.athlete} />
+          <TrendsPanel athleteId={this.props.athlete.id} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>
                 <div onClick={m?.go} style={{ cursor: 'pointer', minWidth: '0' }}>
-                  <MetricCard label={m?.label} value={m?.value} unit="٪" delta={m?.delta} caption={m?.caption} spark={m?.spark} />
+                  <MetricCard label={m?.label} value={m?.value} emptyLabel="ثبت نشده" unit="٪" delta={m?.delta} caption={m?.caption} spark={m?.spark} />
                 </div>
               </Fragment>
             ))}
@@ -231,10 +221,10 @@ export default class CoachAnalyticsOverview extends Screen {
                     </Fragment>
                   ))}
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <Button variant="secondary" size="sm" icon="trending-up" to="coach:strength">
+                    <Button variant="secondary" size="sm" icon="trending-up" to={'coach:strength?id=' + v.ath}>
                       تحلیل قدرت
                     </Button>
-                    <Button variant="ghost" size="sm" icon="trophy" to="coach:records">
+                    <Button variant="ghost" size="sm" icon="trophy" to={'coach:records?id=' + v.ath}>
                       رکوردهای شخصی
                     </Button>
                   </div>
@@ -244,8 +234,6 @@ export default class CoachAnalyticsOverview extends Screen {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
               <Card title="توان، سرعت، تحرک، چابکی" actionLabel="استقامت و سرعت" onAction={v.toEndurance}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: '0' }}>
-                  <ValueDisplay label="پرش عمودی" icon="zap" value="۵۱" unit="cm" layout="row" />
-                  <ValueDisplay label="دوی ۱۰۰ متر" icon="stopwatch" value="۱۲٫۸" unit="ثانیه" layout="row" />
                   {(v.tests || []).map((t: any, $index: number) => (
                     <Fragment key={$index}>
                       <ValueDisplay

@@ -13,14 +13,16 @@ from rest_framework.views import APIView
 from coaching.models import Athlete
 from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
+from training.models import PY_WEEKDAY
 
-from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, TestResult, WaterLog
+from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 from .serializers import (
     MealLogSerializer,
     MeasurementBatchSerializer,
     MeasurementSerializer,
     NutritionPlanSerializer,
     RecoveryCheckInSerializer,
+    RecoveryPlanSerializer,
     TestResultSerializer,
     WaterLogSerializer,
     food_totals,
@@ -84,6 +86,25 @@ class NutritionPlanView(APIView):
         return Response(NutritionPlanSerializer(s.save_plan(athlete)).data)
 
 
+class RecoveryPlanView(NutritionPlanView):
+    """C25: the athlete's recovery plan. Coach reads and edits it; the athlete reads their own (`me`)."""
+
+    @extend_schema(responses=RecoveryPlanSerializer)
+    def get(self, request, athlete_id):
+        plan, _ = RecoveryPlan.objects.get_or_create(athlete=self.athlete(request, athlete_id))
+        return Response(RecoveryPlanSerializer(plan).data)
+
+    @extend_schema(request=RecoveryPlanSerializer, responses=RecoveryPlanSerializer)
+    def put(self, request, athlete_id):
+        athlete = self.athlete(request, athlete_id)
+        if not is_coach(request.user):
+            raise PermissionDenied()
+        plan, _ = RecoveryPlan.objects.get_or_create(athlete=athlete)
+        s = RecoveryPlanSerializer(plan, data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        return Response(RecoveryPlanSerializer(s.save()).data)
+
+
 class NutritionDayView(APIView):
     """M40: the athlete's plan for a day with meal statuses, eaten totals and water.
     Totals count followed meals 100 %, partial 50 %, skipped/unlogged 0."""
@@ -98,7 +119,10 @@ class NutritionDayView(APIView):
         plan_data = NutritionPlanSerializer(plan).data
         logs = {m.meal_id: m for m in MealLog.objects.filter(athlete=athlete, date=day)}
         meals, eaten = [], []
+        weekday = PY_WEEKDAY[day.weekday()]
         for meal in plan.meals.prefetch_related("foods"):
+            if not meal.on(weekday) and meal.pk not in logs:
+                continue  # not on today's menu
             log = logs.get(meal.pk)
             totals = sum_totals(food_totals(f) for f in meal.foods.all())
             factor = MealLog.FACTOR[log.status] if log else 0.0

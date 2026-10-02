@@ -64,7 +64,24 @@ export async function loadAll(): Promise<void> {
     safe(loadChat),
     safe(loadRecords),
     safe(() => loadProgress()),
+    safe(loadInbox),
   ]);
+}
+
+/* ---------------- in-app notifications ---------------- */
+
+/** What the coach changed or said, from `/notifications/` — the in-app copy of push, so the app needs none. */
+export const inbox = createStore<{ items: Json[]; unread: number; loaded: boolean }>('inbox', { items: [], unread: 0, loaded: false }, { persist: false });
+
+export async function loadInbox(): Promise<void> {
+  const r = await http.get<Json>('/notifications/');
+  inbox.set({ items: r.results || [], unread: r.unread || 0, loaded: true });
+}
+
+export async function markInboxRead(): Promise<void> {
+  if (!inbox.get().unread) return;
+  inbox.set((s) => ({ unread: 0, items: s.items.map((x) => ({ ...x, unread: false })) }));
+  await http.post('/notifications/read/', {}).catch(() => {});
 }
 
 /* ---------------- profile ---------------- */
@@ -129,7 +146,13 @@ export async function loadNutrition(): Promise<void> {
   }));
   MEALS.splice(0, MEALS.length, ...meals);
   Object.assign(TARGETS, day.targets);
-  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0 });
+  const week = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].map((d) => ({
+    day: d,
+    meals: (plan.meals || [])
+      .filter((m: Json) => !m.days?.length || m.days.includes(d))
+      .map((m: Json) => ({ meal: m.name, time: m.time ? faDigits(String(m.time).slice(0, 5)) : '', kcal: Math.round(m.totals?.kcal || 0) })),
+  }));
+  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0, week, updated: plan.updatedAt || null });
 }
 
 export async function setMealStatus(i: number, st: MealStatus): Promise<void> {
@@ -163,14 +186,30 @@ export function setWater(liters: number): void {
 
 const REC: Record<RecoveryKey, string> = { q: 'sleepQuality', e: 'energy', t: 'stress', o: 'soreness', f: 'fatigue' };
 
+/** Watch metrics (#54): check key → API field. */
+export const WATCH_API: Record<string, string> = { rhr: 'restingHr', hrv: 'hrvMs', sleep_score: 'sleepScore', body_battery: 'bodyBattery', spo2: 'spo2', steps: 'steps' };
+
 export async function loadRecovery(): Promise<void> {
-  const rows = await getAll<Json>(`/recovery/?from=${iso()}&to=${iso()}`);
+  const [rows, plan] = await Promise.all([getAll<Json>(`/recovery/?from=${iso()}&to=${iso()}`), http.get<Json>('/recovery-plans/me/').catch(() => null)]);
+  const info = plan
+    ? {
+        sleepHours: plan.sleepHours,
+        waterL: plan.waterL,
+        stretchMin: plan.stretchMin,
+        restDays: plan.restDays || [],
+        checks: plan.checks || [],
+        customFields: plan.customFields || [],
+      }
+    : null;
   const r = rows[0];
-  if (!r) return recovery.set({ saved: false, sleep: 7, v: { q: null, e: null, t: null, o: null, f: null } });
+  if (!r) return recovery.set({ plan: info, saved: false, sleep: 7, v: { q: null, e: null, t: null, o: null, f: null }, watch: {}, extra: {} });
   recovery.set({
+    plan: info,
     saved: true,
     sleep: r.sleepHours ?? 7,
     v: Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [k, r[REC[k]] ?? null])) as Record<RecoveryKey, number | null>,
+    watch: Object.fromEntries(Object.entries(WATCH_API).map(([k, f]) => [k, r[f] != null ? String(r[f]) : ''])),
+    extra: r.extra || {},
   });
 }
 
@@ -181,7 +220,17 @@ export async function saveRecovery(): Promise<boolean> {
   }
   const s = recovery.get();
   try {
-    await http.post('/recovery/', { date: iso(), sleepHours: s.sleep, ...Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [REC[k], s.v[k]])) });
+    const num = (t: string | undefined) => {
+      const n = Number(String(t ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))));
+      return t && String(t).trim() && Number.isFinite(n) ? Math.round(n) : null;
+    };
+    await http.post('/recovery/', {
+      date: iso(),
+      sleepHours: s.sleep,
+      ...Object.fromEntries((Object.keys(REC) as RecoveryKey[]).map((k) => [REC[k], s.v[k]])),
+      ...Object.fromEntries(Object.entries(WATCH_API).map(([k, f]) => [f, num(s.watch[k])])),
+      extra: s.extra,
+    });
     recovery.set({ saved: true });
     return true;
   } catch (e) {
@@ -284,6 +333,8 @@ interface ChatMessage {
   ref: string;
   createdAt: string;
   readAt: string | null;
+  editedAt?: string | null;
+  deleted?: boolean;
 }
 let chatRaw: ChatMessage[] = [];
 export const chatMeta = createStore<{ unread: number; typing: boolean; lastRead: boolean }>('chat-meta', { unread: 0, typing: false, lastRead: false }, { persist: false });
@@ -308,6 +359,9 @@ function renderChat() {
       from: m.sender === 'coach' ? 'c' : 'a',
       t: m.text,
       at: faTime(new Date(m.createdAt)),
+      id: m.id,
+      ...(m.editedAt ? { edited: true } : {}),
+      ...(m.deleted ? { deleted: true } : {}),
       ...(m.attachment ? { file: m.attachment } : {}),
       ...(m.ref ? { ref: m.ref.replace(/^session:/, '') } : {}),
     });
@@ -328,6 +382,34 @@ export function receiveMessage(m: ChatMessage): void {
   chatRaw = [...chatRaw, m].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
   if (m.sender === 'coach') chatMeta.set({ typing: false });
   renderChat();
+}
+
+/** A message was edited or deleted (socket, or our own change). */
+export function receiveUpdate(m: ChatMessage): void {
+  chatRaw = chatRaw.map((x) => (x.id === m.id ? m : x));
+  renderChat();
+}
+
+/** Edit your own message's text (#59). */
+export async function editChat(id: number, text: string): Promise<boolean> {
+  try {
+    receiveUpdate(await http.patch<ChatMessage>(`/messages/${id}/`, { text }));
+    return true;
+  } catch (e) {
+    toast('ویرایش نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/** Delete your own message for both sides (#59). */
+export async function deleteChat(id: number): Promise<boolean> {
+  try {
+    receiveUpdate(await http.del<ChatMessage>(`/messages/${id}/`));
+    return true;
+  } catch (e) {
+    toast('حذف نشد', faError(e), 'error');
+    return false;
+  }
 }
 
 export function receiveRead(reader: 'coach' | 'athlete', at: string): void {

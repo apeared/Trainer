@@ -4,8 +4,8 @@ import { Button, Checkbox, ExerciseCard, FileUpload, PageHeader, RadioGroup, Sel
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF, addExercise } from '@/data/exercises';
-import { api, faError, LIVE } from '@/data/api';
+import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { api, faError } from '@/data/api';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -26,8 +26,8 @@ export function videoDuration(file: File): Promise<string | undefined> {
 }
 
 export default class CoachCreateExercise extends Screen {
-  timer: any;
   videoRef = createRef<HTMLInputElement>();
+  imageRef = createRef<HTMLInputElement>();
   state: ScreenState = {
     name: '',
     sport: 'fitness',
@@ -43,9 +43,6 @@ export default class CoachCreateExercise extends Screen {
     tried: false,
     saving: false,
   };
-  componentWillUnmount() {
-    clearInterval(this.timer);
-  }
   renderVals() {
     const CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
@@ -71,6 +68,15 @@ export default class CoachCreateExercise extends Screen {
         metrics: ['distance', 'duration', 'pace', 'hr'],
         hint: 'ورزشکار مسافت، زمان و پیس را ثبت می‌کند.',
       },
+      interval: {
+        label: 'اینتروال (تکرار × مسافت)',
+        units: [
+          ['m', 'متر (m)'],
+          ['km', 'کیلومتر (km)'],
+        ],
+        metrics: ['reps', 'distance', 'pace', 'rest', 'hr'],
+        hint: 'مثلاً ۶ × ۴۰۰ متر: تعداد تکرار، مسافت هر تکرار، پیس هدف و استراحت بین تکرارها.',
+      },
       time: {
         label: 'زمان',
         units: [
@@ -81,17 +87,28 @@ export default class CoachCreateExercise extends Screen {
         hint: 'مثلاً پلانک یا اینتروال؛ مدت هر ست ثبت می‌شود.',
       },
     };
-    const SPORT_DEF = { fitness: 'load', running: 'distance', swimming: 'distance', cycling: 'distance' };
+    const SPORT_DEF = {
+      fitness: 'load',
+      crossfit: 'load',
+      martial: 'reps',
+      football: 'reps',
+      running: 'distance',
+      swimming: 'distance',
+      cycling: 'distance',
+      triathlon: 'distance',
+      endurance: 'distance',
+    };
     const M = [
       ['sets', 'ست'],
       ['reps', 'تکرار'],
       ['weight', 'وزنه', 'kg'],
-      ['rest', 'استراحت', 'ثانیه'],
+      ['rest', 'استراحت', measure === 'interval' ? 'بین تکرارها' : 'ثانیه'],
       ['rpe', 'RPE', 'اختیاری، ۱ تا ۱۰'],
       ['tempo', 'تمپو'],
       ['duration', 'مدت'],
       ['distance', 'مسافت', unit === 'km' ? 'km' : 'm'],
-      ['pace', 'پیس', unit === 'km' ? 'دقیقه/km' : 'ثانیه/۱۰۰m'],
+      // Pace is per kilometre (min:ss/km) for running and cycling; swimmers use per 100 m.
+      ['pace', 'پیس', sport === 'swimming' ? 'دقیقه/۱۰۰m' : 'دقیقه/km'],
       ['hr', 'ضربان قلب', 'اختیاری'],
     ];
     const labelOf = (id) => (M.find((m) => m[0] === id) || [])[1];
@@ -100,19 +117,13 @@ export default class CoachCreateExercise extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, 'حرکت جدید'],
       three: 3,
       setName: (v) => this.setState({ name: v }),
       nameErr: tried && bad.name ? 'نام حرکت را وارد کنید.' : undefined,
-      sports: [
-        { value: 'fitness', label: 'فیتنس و قدرتی' },
-        { value: 'running', label: 'دویدن' },
-        { value: 'swimming', label: 'شنا' },
-        { value: 'cycling', label: 'دوچرخه‌سواری' },
-      ],
+      sports: SPORTS.map(([value, label]) => ({ value, label })),
       sport,
-      sportLabel: { fitness: 'فیتنس', running: 'دویدن', swimming: 'شنا', cycling: 'دوچرخه‌سواری' }[sport],
+      sportLabel: SPORT_LABEL[sport] || sport,
       setSport: (v) => {
         const m = SPORT_DEF[v] || 'load';
         this.setState({ sport: v, measure: m, unit: MEAS[m].units[0][0], metrics: MEAS[m].metrics });
@@ -139,22 +150,7 @@ export default class CoachCreateExercise extends Screen {
       videoState: video,
       videoProgress: progress,
       uploadVideo: () => {
-        if (LIVE) return this.videoRef.current?.click();
-        clearInterval(this.timer);
-        this.setState({ video: 'uploading', progress: 0 });
-        this.timer = setInterval(
-          () =>
-            this.setState((s) => {
-              const p = Math.min(100, s.progress + 12);
-              if (p >= 100) {
-                clearInterval(this.timer);
-                toast('ویدیو بارگذاری شد');
-                return { progress: 100, video: 'done' };
-              }
-              return { progress: p };
-            }),
-          250,
-        );
+        this.videoRef.current?.click();
       },
       removeVideo: () => this.setState({ video: 'idle', progress: 0, videoFile: null }),
       videoRef: this.videoRef,
@@ -166,16 +162,32 @@ export default class CoachCreateExercise extends Screen {
         const dur = await videoDuration(f);
         const mb = Math.max(1, Math.round(f.size / 1024 / 1024));
         const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-        this.setState({ video: 'done', progress: 100, videoFile: f, videoDur: dur, videoName: f.name, videoMeta: [f.name.split('.').pop()?.toUpperCase(), dur && fa(dur), fa(mb) + ' MB'].filter(Boolean).join(' · ') });
+        this.setState({
+          video: 'done',
+          progress: 100,
+          videoFile: f,
+          videoDur: dur,
+          videoName: f.name,
+          videoMeta: [f.name.split('.').pop()?.toUpperCase(), dur && fa(dur), fa(mb) + ' MB'].filter(Boolean).join(' · '),
+        });
       },
-      videoName: this.state.videoName || 'close-grip-bench.mp4',
-      videoMeta: this.state.videoMeta || 'MP4 · ۰:۴۰ · ۱۸ MB',
+      videoName: this.state.videoName,
+      videoMeta: this.state.videoMeta,
       imageState: image,
-      uploadImage: () => {
-        this.setState({ image: 'uploading' });
-        setTimeout(() => this.setState({ image: 'done' }), 700);
+      imageRef: this.imageRef,
+      imageName: this.state.imageName,
+      imageMeta: this.state.imageMeta,
+      uploadImage: () => this.imageRef.current?.click(),
+      onImageFile: (e) => {
+        const f: File | undefined = e.target.files?.[0];
+        e.target.value = '';
+        if (!f) return;
+        if (f.size > 20 * 1024 * 1024) return toast('حجم فایل زیاد است', 'حداکثر ۲۰ مگابایت', 'error');
+        const kb = Math.max(1, Math.round(f.size / 1024));
+        const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        this.setState({ image: 'done', imageFile: f, imageName: f.name, imageMeta: [f.name.split('.').pop()?.toUpperCase(), fa(kb) + ' KB'].filter(Boolean).join(' · ') });
       },
-      removeImage: () => this.setState({ image: 'idle' }),
+      removeImage: () => this.setState({ image: 'idle', imageFile: null }),
       metricBoxes: M.map(([id, label, desc]) => ({ label, desc, on: metrics.includes(id), toggle: () => toggle(id) })),
       saveDisabled: video === 'uploading',
       uploadingNote: video === 'uploading',
@@ -184,7 +196,7 @@ export default class CoachCreateExercise extends Screen {
         if (bad.name || bad.cat || bad.equip) return this.setState({ tried: true });
         if (!metrics.length) return toast('شاخصی انتخاب نشده', 'حداقل یک شاخص برای ثبت انتخاب کنید.', 'error');
         this.setState({ saving: true });
-        if (LIVE) {
+        {
           const fd = new FormData();
           const add = (k: string, val: string | undefined | null) => val != null && fd.append(k, val);
           add('name', name.trim());
@@ -199,6 +211,7 @@ export default class CoachCreateExercise extends Screen {
             fd.append('video', this.state.videoFile);
             add('dur', this.state.videoDur);
           }
+          if (this.state.imageFile) fd.append('image', this.state.imageFile);
           api.exercises
             .create(fd)
             .then((ex) => go('coach:exercise?id=' + ex.id, { title: 'حرکت ذخیره شد', desc: '«' + name.trim() + '» به کتابخانه اضافه شد.' }))
@@ -208,21 +221,6 @@ export default class CoachCreateExercise extends Screen {
             });
           return;
         }
-        addExercise({
-          id: 'new' + Date.now(),
-          name: name.trim(),
-          cat,
-          equip,
-          diff,
-          sport,
-          measure,
-          unit,
-          video: video === 'done',
-          dur: video === 'done' ? '0:40' : undefined,
-          metrics: metrics.map(labelOf),
-          used: 0,
-        });
-        setTimeout(() => go('coach:library', { title: 'حرکت ذخیره شد', desc: '«' + name.trim() + '» به کتابخانه اضافه شد.' }), 500);
       },
       previewName: name.trim() || 'نام حرکت',
       previewCat: cat ? CATS[cat] : 'دسته',
@@ -238,7 +236,7 @@ export default class CoachCreateExercise extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="library" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="library" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -302,13 +300,14 @@ export default class CoachCreateExercise extends Screen {
                     label="تصویر"
                     optional
                     state={v.imageState}
-                    fileName="close-grip.jpg"
-                    fileMeta="JPG · ۴:۳ · ۲۴۰ KB"
+                    fileName={v.imageName}
+                    fileMeta={v.imageMeta}
                     hint="JPG یا PNG، نسبت ۴:۳"
                     onBrowse={v.uploadImage}
                     onReplace={v.uploadImage}
                     onRemove={v.removeImage}
                   />
+                  <input ref={v.imageRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={v.onImageFile} style={{ display: 'none' }} />
                 </div>
               </div>
               <div

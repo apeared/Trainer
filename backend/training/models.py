@@ -5,7 +5,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from coaching.models import Athlete, Coach
-from core.uploads import validate_video, video_upload_to
+from core.uploads import image_upload_to, validate_photo, validate_video, video_upload_to
 
 WEEKDAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
 """Saturday-first Persian week; Friday is a valid training day."""
@@ -35,6 +35,8 @@ class Exercise(models.Model):
     difficulty = models.CharField(max_length=15, choices=Difficulty.choices, default=Difficulty.INTERMEDIATE)
     video = models.FileField(upload_to=video_upload_to, blank=True, validators=[validate_video])
     video_url = models.URLField(blank=True)
+    image = models.FileField(upload_to=image_upload_to, blank=True, validators=[validate_photo], help_text="Cover image (C15).")
+    stock_image = models.CharField(max_length=200, blank=True, help_text="Shared photo from the standard library (storage path); the coach's own `image` wins.")
     duration = models.CharField(max_length=8, blank=True, help_text="Video length, m:ss.")
     metrics = models.JSONField(default=list, blank=True)
     sport = models.CharField(max_length=40, blank=True)
@@ -68,6 +70,7 @@ class Program(models.Model):
     coach = models.ForeignKey(Coach, on_delete=models.CASCADE, related_name="programs")
     name = models.CharField(max_length=120)
     goal = models.CharField(max_length=60, blank=True)
+    sport = models.CharField(max_length=20, default="fitness", help_text="fitness, running, swimming, cycling, …")
     description = models.TextField(blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEMPLATE)
     template = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="copies")
@@ -124,8 +127,19 @@ class WorkoutLog(models.Model):
     duration_min = models.PositiveSmallIntegerField(null=True, blank=True)
     avg_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     rpe = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    # Cardio details the athlete enters (or the coach corrects) — running analytics (#44).
+    distance_km = models.FloatField(null=True, blank=True, help_text="Total distance; falls back to the km/m sets.")
+    max_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    cadence_spm = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Average steps per minute.")
+    elevation_m = models.PositiveIntegerField(null=True, blank=True, help_text="Total ascent.")
+    # Read off the athlete's sports watch (Garmin / Polar / Coros…), never estimated by us.
+    aerobic_te = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(5)], help_text="Aerobic Training Effect 0–5")
+    anaerobic_te = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(5)], help_text="Anaerobic Training Effect 0–5")
+    lt_hr = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Lactate-threshold heart rate (bpm) from the watch")
+    lt_pace = models.FloatField(null=True, blank=True, help_text="Lactate-threshold pace (min/km) from the watch")
     athlete_note = models.TextField(blank=True)
     coach_feedback = models.JSONField(default=list, blank=True)
+    feedback_at = models.DateTimeField(null=True, blank=True, help_text="When the coach last left feedback (the athlete is notified).")
 
     class Meta:
         ordering = ["-date"]

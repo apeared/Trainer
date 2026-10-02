@@ -1,10 +1,12 @@
 // Ported from design handoff: project/C24 Coach Nutrition Plan.dc.html
 import { Fragment } from 'react';
-import { Badge, BarChart, Button, Card, ChartLegend, Checkbox, MacroSummary, Modal, PageHeader, ProgressBar, Sidebar, TextField, TopBar } from '@/ds';
+import { Badge, BarChart, Button, Card, ChartLegend, Checkbox, MacroSummary, Modal, PageHeader, ProgressBar, Sidebar, Tabs, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { api, faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { NoAthletePage, pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
+import { AthleteSwitcher } from './AthleteSwitcher';
 import { param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
@@ -20,16 +22,25 @@ const enN = (s) =>
     .replace('٫', '.')
     .replace(/[^\d.]/g, '') || 0;
 
+// #47: each meal is served on some weekdays (empty = every day), so every day can have its own menu.
+const WEEK = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+const DAY_FA = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
+const DAY_SHORT = { sat: 'ش', sun: 'ی', mon: 'د', tue: 'س', wed: 'چ', thu: 'پ', fri: 'ج' };
+const weekday = (d: Date) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getDay()];
+const servedOn = (m, day: string) => day === 'all' || !m.days?.length || m.days.includes(day);
+
 /** Data container: the athlete in `?id=` (or the first one), their plan and last week's logs. */
 export default function CoachNutritionPlanPage(props: { brand?: string }) {
-  const athletes = useLiveQuery('athletes', () => api.athletes.list());
+  const athletes = useQuery('athletes', () => api.athletes.list());
   const id = param('id') || athletes.data?.find((a) => a.userId)?.id || '';
   const week = new Date();
   week.setDate(week.getDate() - 6);
-  const plan = useLiveQuery('nutrition-plan:' + id, () => (id ? remote.nutritionPlan(id) : Promise.resolve(null)));
-  const logs = useLiveQuery('meal-logs:' + id, () => (id ? remote.mealLogs(id, iso(week)) : Promise.resolve([])));
-  const water = useLiveQuery('water-logs:' + id, () => (id ? remote.waterLogs(id, iso(new Date())) : Promise.resolve([])));
-  if (LIVE && (!athletes.data || (id && !plan.data))) return null;
+  const plan = useQuery('nutrition-plan:' + id, () => (id ? remote.nutritionPlan(id) : Promise.resolve(null)));
+  const logs = useQuery('meal-logs:' + id, () => (id ? remote.mealLogs(id, iso(week)) : Promise.resolve([])));
+  const water = useQuery('water-logs:' + id, () => (id ? remote.waterLogs(id, iso(new Date())) : Promise.resolve([])));
+  const wait = pending(athletes, plan, logs, water);
+  if (wait) return wait;
+  if (!id) return <NoAthletePage active="nutrition" title="تغذیه" />;
   const athlete = athletes.data?.find((a) => a.id === id);
   return <CoachNutritionPlan key={id} {...props} athlete={athlete} athletes={athletes.data} livePlan={plan.data} logs={logs.data} water={water.data} />;
 }
@@ -37,7 +48,7 @@ export default function CoachNutritionPlanPage(props: { brand?: string }) {
 /** API plan → the screen's editable plan (Persian digits, kcal per 100 g). */
 function toDesignPlan(p, logs) {
   const today = iso(new Date());
-  const st = new Map((logs || []).filter((l) => l.date === today).map((l) => [l.mealId, l.status]));
+  const st = new Map(logs.filter((l) => l.date === today).map((l) => [l.mealId, l.status]));
   return {
     t: { kcal: faS(p.targets.kcal), p: faS(p.targets.protein), c: faS(p.targets.carbs), f: faS(p.targets.fat), w: faS(p.targets.waterL) },
     meals: p.meals.map((m) => ({
@@ -46,6 +57,7 @@ function toDesignPlan(p, logs) {
       meal: m.name,
       time: m.time ? faS(m.time.slice(0, 5)) : '',
       st: st.get(m.id) || 'unlogged',
+      days: m.days || [],
       foods: m.foods.map((f) => ({
         id: f.id,
         sid: f.id,
@@ -72,6 +84,7 @@ function toApiPlan(plan, keepIds = true) {
       ...(keepIds && m.sid ? { id: m.sid } : {}),
       name: m.meal.trim() || 'وعده',
       time: time(m.time),
+      days: WEEK.filter((d) => (m.days || []).includes(d)),
       foods: m.foods
         .filter((f) => f.name.trim())
         .map((f) => ({
@@ -90,74 +103,11 @@ function toApiPlan(plan, keepIds = true) {
 class CoachNutritionPlan extends Screen {
   constructor(p) {
     super(p);
-    if (p.livePlan) {
-      this.state = { plan: toDesignPlan(p.livePlan, p.logs), draft: null, saving: false, copy: false, pick: [] };
-      return;
-    }
-    const plan = {
-      t: { kcal: '۲۶۰۰', p: '۱۶۰', c: '۳۰۰', f: '۷۵', w: '۲٫۵' },
-      meals: [
-        {
-          id: 1,
-          meal: 'صبحانه',
-          time: '۰۷:۳۰',
-          st: 'followed',
-          foods: [
-            ['تخم‌مرغ', 150, 155],
-            ['نان سبوس‌دار', 60, 250],
-            ['شیر کم‌چرب', 250, 42],
-            ['عسل', 15, 304],
-          ],
-        },
-        {
-          id: 2,
-          meal: 'ناهار',
-          time: '۱۳:۰۰',
-          st: 'partial',
-          foods: [
-            ['سینه مرغ گریل', 200, 165],
-            ['برنج پخته', 200, 130],
-            ['سالاد', 150, 20],
-            ['روغن زیتون', 10, 884],
-          ],
-        },
-        {
-          id: 3,
-          meal: 'میان‌وعده',
-          time: '۱۶:۳۰',
-          st: 'followed',
-          foods: [
-            ['ماست یونانی', 200, 97],
-            ['موز', 120, 89],
-            ['آجیل مخلوط', 30, 607],
-          ],
-        },
-        {
-          id: 4,
-          meal: 'شام',
-          time: '۲۰:۳۰',
-          st: 'unlogged',
-          foods: [
-            ['ماهی سالمون', 180, 208],
-            ['سیب‌زمینی آب‌پز', 250, 87],
-            ['سبزیجات بخارپز', 150, 35],
-          ],
-        },
-      ].map((m) => ({
-        ...m,
-        foods: m.foods.map(([name, g, k], i) => ({
-          id: m.id * 100 + i,
-          name,
-          g: String(g).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]),
-          k100: String(k).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]),
-        })),
-      })),
-    };
-    this.state = { plan, draft: null, saving: false, copy: false, pick: [] };
+    this.state = { plan: toDesignPlan(p.livePlan, p.logs), draft: null, saving: false, copy: false, pick: [], day: weekday(new Date()) };
   }
   /** Last 7 days of meal logs → adherence, stacked bars and today's totals (followed 100 %, partial 50 %). */
   liveStats(plan, en) {
-    const logs = this.props.logs || [];
+    const logs = this.props.logs;
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - 6 + i);
@@ -170,7 +120,8 @@ class CoachNutritionPlan extends Screen {
     const mealKcal = (m) => m.foods.reduce((a, x) => a + (en(x.g) * en(x.k100)) / 100, 0);
     const mealP = (m) => m.foods.reduce((a, x) => a + (en(x.g) * (x.p100 || 0)) / 100, 0);
     const eaten = (fn) => Math.round(today.reduce((a, l) => a + f[l.status] * fn(plan.meals.find((m) => m.sid === l.mealId) || { foods: [] }), 0));
-    const water = (this.props.water || []).find((w) => w.date === iso(new Date()));
+    const water = this.props.water.find((w) => w.date === iso(new Date()));
+    const todays = plan.meals.filter((m) => servedOn(m, weekday(new Date())));
     return {
       adh,
       chartLabels: days.map((d) => ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'][d.getDay()]),
@@ -179,7 +130,7 @@ class CoachNutritionPlan extends Screen {
         { name: 'تا حدی', values: count('partial'), color: 'warning' },
         { name: 'رد شد', values: count('skipped'), color: 'error' },
       ],
-      chartTarget: { value: plan.meals.length, label: faS(plan.meals.length) + ' وعده' },
+      chartTarget: { value: todays.length, label: faS(todays.length) + ' وعده' },
       today: [
         { label: 'کالری', value: eaten(mealKcal), target: en(plan.t.kcal), unit: 'kcal' },
         { label: 'پروتئین', value: eaten(mealP), target: en(plan.t.p), unit: 'g' },
@@ -195,7 +146,7 @@ class CoachNutritionPlan extends Screen {
         .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
         .replace('٫', '.')
         .replace(/[^\d.]/g, '') || 0;
-    const { plan, draft, saving, copy, pick } = this.state;
+    const { plan, draft, saving, copy, pick, day } = this.state;
     const cur = draft || plan,
       editing = !!draft;
     const upd = (fn) => {
@@ -212,21 +163,15 @@ class CoachNutritionPlan extends Screen {
     const macroKcal = en(cur.t.p) * 4 + en(cur.t.c) * 4 + en(cur.t.f) * 9,
       kcal = en(cur.t.kcal);
     const diff = Math.round(macroKcal - kcal);
-    const live = !!this.props.livePlan;
     const who = this.props.athlete;
-    const ATH = live
-      ? (this.props.athletes || []).filter((a) => a.id !== who?.id && a.userId).map((a) => [a.id, a.name, a.programName || ''])
-      : [
-          ['rk', 'رضا کریمی', 'عضله‌سازی'],
-          ['ah', 'امیر حسینی', 'عضله‌سازی'],
-          ['kt', 'کیان تهرانی', 'عضله‌سازی'],
-          ['sm', 'سارا مرادی', 'کاهش چربی'],
-          ['nj', 'ندا جعفری', 'کاهش چربی'],
-        ];
+    const ATH = this.props.athletes.filter((a) => a.id !== who.id && a.userId).map((a) => [a.id, a.name, a.programName || '']);
     const fk = (f) => Math.round((en(f.g) * en(f.k100)) / 100);
     const ev = (e) => (e && e.target ? e.target.value : e);
+    const kcalOf = (m) => m.foods.reduce((a, f) => a + fk(f), 0);
+    const dayKcal = Object.fromEntries(WEEK.map((d) => [d, cur.meals.filter((m) => servedOn(m, d)).reduce((a, m) => a + kcalOf(m), 0)]));
     const mealRows = cur.meals.map((m, i) => {
       const s = ST[m.st || 'unlogged'];
+      const days = m.days || [];
       const total = m.foods.reduce((a, f) => a + fk(f), 0);
       return {
         ...m,
@@ -235,6 +180,37 @@ class CoachNutritionPlan extends Screen {
         icon: s[2],
         totalFa: fa(total) + ' kcal',
         total,
+        shown: servedOn(m, day),
+        daysLabel: days.length ? days.map((d) => DAY_FA[d]).join('، ') : 'هر روز',
+        dayChips: WEEK.map((d) => ({
+          d,
+          label: DAY_SHORT[d],
+          title: DAY_FA[d],
+          on: !days.length || days.includes(d),
+          toggle: () =>
+            upd((x) => {
+              const cur = x.meals[i].days?.length ? x.meals[i].days : [...WEEK];
+              const next = cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d];
+              if (!next.length) return; // a meal is served on at least one day
+              x.meals[i].days = next.length === WEEK.length ? [] : WEEK.filter((y) => next.includes(y));
+            }),
+        })),
+        duplicate: () =>
+          upd((x) => {
+            const copy = JSON.parse(JSON.stringify(x.meals[i]));
+            copy.id = Date.now();
+            copy.sid = undefined;
+            copy.st = 'unlogged';
+            copy.foods = copy.foods.map((f, k) => ({ ...f, id: Date.now() + k + 1, sid: undefined }));
+            // A copy for the day being edited, taken off that day in the original so the two can differ.
+            if (day !== 'all') {
+              copy.days = [day];
+              const was = x.meals[i].days?.length ? x.meals[i].days : [...WEEK];
+              const rest = was.filter((y) => y !== day);
+              if (rest.length) x.meals[i].days = rest;
+            }
+            x.meals.splice(i + 1, 0, copy);
+          }),
         foods: m.foods.map((f, j) => ({
           ...f,
           gFa: f.g ? f.g + ' g' : '—',
@@ -275,19 +251,20 @@ class CoachNutritionPlan extends Screen {
           }),
       };
     });
-    const dayTotal = mealRows.reduce((a, m) => a + m.total, 0);
+    const dayTotal = day === 'all' ? Math.round(WEEK.reduce((a, d) => a + dayKcal[d], 0) / 7) : dayKcal[day];
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
-      whoName: who ? who.name : 'علی رستمی',
-      headerSub: live
-        ? [who?.programName, this.props.livePlan?.updatedAt ? 'به‌روزرسانی ' + new Date(this.props.livePlan.updatedAt).toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }) : null, 'کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود']
-            .filter(Boolean)
-            .join(' · ')
-        : 'عضله‌سازی · به‌روزرسانی ۱۰ شهریور · کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود',
-      whoTo: who ? 'coach:athlete?id=' + who.id : 'coach:athlete',
-      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: who ? who.name : 'علی رستمی', to: who ? 'coach:athlete?id=' + who.id : 'coach:athlete' }, 'تغذیه'],
+      whoName: who.name,
+      headerSub: [
+        who.programName,
+        this.props.livePlan.updatedAt ? 'به‌روزرسانی ' + new Date(this.props.livePlan.updatedAt).toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }) : null,
+        'کالری هر غذا بر اساس ۱۰۰ گرم و مقدار آن محاسبه می‌شود',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      whoTo: 'coach:athlete?id=' + who.id,
+      crumbs: [{ label: 'ورزشکاران', to: 'coach:athletes' }, { label: who.name, to: 'coach:athlete?id=' + who.id }, 'تغذیه'],
       badges: editing ? [{ label: 'در حال ویرایش', tone: 'info', icon: 'edit' }] : [],
       viewing: !editing,
       editing,
@@ -297,24 +274,14 @@ class CoachNutritionPlan extends Screen {
       cancelEdit: () => this.setState({ draft: null }),
       saveEdit: async () => {
         this.setState({ saving: true });
-        if (live) {
-          try {
-            const saved = await remote.saveNutritionPlan(who.id, toApiPlan(draft));
-            this.setState({ plan: toDesignPlan(saved, this.props.logs), draft: null, saving: false });
-            return toast('برنامه تغذیه ذخیره شد', who.name.split(' ')[0] + ' در اپ نسخه جدید را می‌بیند.');
-          } catch (e) {
-            this.setState({ saving: false });
-            return toast('ذخیره نشد', faError(e), 'error');
-          }
+        try {
+          const saved = await remote.saveNutritionPlan(who.id, toApiPlan(draft));
+          this.setState({ plan: toDesignPlan(saved, this.props.logs), draft: null, saving: false });
+          toast('برنامه تغذیه ذخیره شد', who.name.split(' ')[0] + ' در اپ نسخه جدید را می‌بیند.');
+        } catch (e) {
+          this.setState({ saving: false });
+          toast('ذخیره نشد', faError(e), 'error');
         }
-        setTimeout(() => {
-          this.setState({
-            plan: { ...draft, meals: draft.meals.map((m) => ({ ...m, foods: m.foods.filter((f) => f.name.trim()) })).filter((m) => m.meal.trim() || m.foods.length) },
-            draft: null,
-            saving: false,
-          });
-          toast('برنامه تغذیه ذخیره شد', 'علی در اپ نسخه جدید را می‌بیند.');
-        }, 400);
       },
       kcalCheck: Math.abs(diff) <= 50 ? 'ماکروها با کالری هدف هماهنگ است' : 'ماکروها ' + fa(macroKcal) + ' kcal می‌شود (' + (diff > 0 ? fa(diff) + '+' : fa(-diff) + '−') + ')',
       targets: [
@@ -333,7 +300,12 @@ class CoachNutritionPlan extends Screen {
             d.t[k] = v;
           }),
       })),
-      meals: mealRows,
+      meals: mealRows.filter((m) => m.shown),
+      day,
+      dayTabs: [{ id: 'all', label: 'همه وعده‌ها' }, ...WEEK.map((d) => ({ id: d, label: DAY_FA[d] + (d === weekday(new Date()) ? ' (امروز)' : '') }))],
+      setDay: (d) => this.setState({ day: d }),
+      dayTitle: day === 'all' ? 'میانگین کالری روزانه' : 'کالری کل ' + DAY_FA[day],
+      emptyDay: !mealRows.some((m) => m.shown),
       dayTotalFa: fa(dayTotal) + ' kcal',
       dayCheck:
         'هدف ' +
@@ -341,31 +313,19 @@ class CoachNutritionPlan extends Screen {
         ' kcal · ' +
         (Math.abs(dayTotal - kcal) <= 50 ? 'هماهنگ با هدف' : dayTotal > kcal ? fa(dayTotal - kcal) + ' kcal بیشتر از هدف' : fa(kcal - dayTotal) + ' kcal کمتر از هدف'),
       addMeal: () => {
-        const nm = { id: Date.now(), meal: '', time: '', st: 'unlogged', foods: [{ id: Date.now() + 1, name: '', g: '', k100: '' }] };
+        const nm = { id: Date.now(), meal: '', time: '', st: 'unlogged', days: day === 'all' ? [] : [day], foods: [{ id: Date.now() + 1, name: '', g: '', k100: '' }] };
         if (editing) upd((d) => d.meals.push(nm));
         else this.setState({ draft: { ...JSON.parse(JSON.stringify(plan)), meals: [...plan.meals, nm] } });
       },
-      todaySub: 'امروز: ' + fa(plan.meals.filter((m) => m.st !== 'unlogged').length) + ' از ' + fa(plan.meals.length) + ' وعده ثبت شده',
-      adh: 87,
+      todaySub:
+        'امروز: ' + fa(plan.meals.filter((m) => m.st !== 'unlogged').length) + ' از ' + fa(plan.meals.filter((m) => servedOn(m, weekday(new Date()))).length) + ' وعده ثبت شده',
       adhTarget: 80,
-      chartLabels: ['چ', 'پ', 'ج', 'ش', 'ی', 'د', 'س'],
       chartH: 160,
       chartW: 360,
-      series: [
-        { name: 'رعایت شد', values: [4, 3, 4, 3, 2, 4, 2], color: 'success' },
-        { name: 'تا حدی', values: [0, 1, 0, 1, 1, 0, 1], color: 'warning' },
-        { name: 'رد شد', values: [0, 0, 0, 0, 1, 0, 0], color: 'error' },
-      ],
-      chartTarget: { value: 4, label: '۴ وعده' },
       legend: [
         { label: 'رعایت شد', color: 'success', shape: 'bar' },
         { label: 'تا حدی', color: 'warning', shape: 'bar' },
         { label: 'رد شد', color: 'error', shape: 'bar' },
-      ],
-      today: [
-        { label: 'کالری', value: 1840, target: en(plan.t.kcal), unit: 'kcal' },
-        { label: 'پروتئین', value: 118, target: en(plan.t.p), unit: 'g' },
-        { label: 'آب', value: 1.5, target: en(plan.t.w), unit: 'L' },
       ],
       copyOpen: copy,
       openCopy: () => this.setState({ copy: true }),
@@ -380,18 +340,15 @@ class CoachNutritionPlan extends Screen {
       copyLabel: 'کپی برای ' + fa(pick.length) + ' ورزشکار',
       doCopy: async () => {
         const n = ATH.filter((a) => pick.includes(a[0])).map((a) => a[1]);
-        if (live) {
-          try {
-            await Promise.all(pick.map((aid) => remote.saveNutritionPlan(aid, toApiPlan(plan, false))));
-          } catch (e) {
-            return toast('کپی نشد', faError(e), 'error');
-          }
+        try {
+          await Promise.all(pick.map((aid) => remote.saveNutritionPlan(aid, toApiPlan(plan, false))));
+        } catch (e) {
+          return toast('کپی نشد', faError(e), 'error');
         }
         this.setState({ copy: false, pick: [] });
         toast('برنامه کپی شد', n.join('، '));
       },
-      // live values override the design's sample chart/today numbers
-      ...(live ? this.liveStats(plan, en) : {}),
+      ...this.liveStats(plan, en),
     };
   }
 
@@ -400,7 +357,7 @@ class CoachNutritionPlan extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="nutrition" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="nutrition" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
@@ -431,13 +388,7 @@ class CoachNutritionPlan extends Screen {
         }
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader
-            title={'تغذیه · ' + v.whoName}
-            subtitle={v.headerSub}
-            back={v.whoName}
-            backTo={v.whoTo}
-            badges={v.badges}
-          >
+          <PageHeader title={'تغذیه · ' + v.whoName} subtitle={v.headerSub} back={v.whoName} backTo={v.whoTo} badges={v.badges}>
             <Button variant="secondary" icon="copy" onClick={v.openCopy}>
               کپی برنامه برای…
             </Button>
@@ -459,6 +410,7 @@ class CoachNutritionPlan extends Screen {
               </>
             ) : null}
           </PageHeader>
+          {this.props.athletes?.length > 1 ? <AthleteSwitcher athletes={this.props.athletes} current={this.props.athlete?.id} route="coach:nutrition" /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 2', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div
@@ -478,7 +430,7 @@ class CoachNutritionPlan extends Screen {
                   <div style={{ flex: '1' }}></div>
                   <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.kcalCheck}</p>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                   {(v.targets || []).map((t: any, $index: number) => (
                     <Fragment key={$index}>
                       <TextField label={t?.label} value={t?.value} suffix={t?.unit} disabled={v.viewing} onChange={t?.set} />
@@ -487,6 +439,17 @@ class CoachNutritionPlan extends Screen {
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                  <div style={{ overflowX: 'auto' }}>
+                    <Tabs variant="pill" value={v.day} tabs={v.dayTabs} onChange={v.setDay} />
+                  </div>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    هر روز هفته می‌تواند منوی خودش را داشته باشد. وعده‌ای که روزش مشخص نشده، هر روز نمایش داده می‌شود.
+                  </span>
+                </div>
+                {v.emptyDay ? (
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>برای این روز وعده‌ای تعریف نشده. با «افزودن وعده» منوی این روز را بسازید.</p>
+                ) : null}
                 {(v.meals || []).map((m: any, $index: number) => (
                   <Fragment key={$index}>
                     <article
@@ -506,6 +469,7 @@ class CoachNutritionPlan extends Screen {
                           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                             <span style={{ fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>{m?.meal}</span>
                             <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>{m?.time}</span>
+                            <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-secondary)' }}>{m?.daysLabel}</span>
                             <div style={{ flex: '1' }}></div>
                             <Badge tone={m?.tone} icon={m?.icon} size="sm">
                               {m?.stLabel}
@@ -537,6 +501,34 @@ class CoachNutritionPlan extends Screen {
                               ×
                             </button>
                           </div>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>روزها:</span>
+                            {(m?.dayChips || []).map((c: any) => (
+                              <button
+                                key={c.d}
+                                type="button"
+                                title={c.title}
+                                aria-pressed={c.on}
+                                onClick={c.toggle}
+                                style={{
+                                  width: 30,
+                                  height: 30,
+                                  borderRadius: 15,
+                                  border: '1px solid ' + (c.on ? 'var(--brand-primary)' : 'var(--border)'),
+                                  background: c.on ? 'var(--brand-primary)' : 'var(--surface)',
+                                  color: c.on ? 'var(--brand-on-primary, #fff)' : 'var(--text-secondary)',
+                                  font: "600 12px/1 'Vazirmatn',sans-serif",
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                            <div style={{ flex: 1 }} />
+                            <Button size="sm" variant="ghost" icon="copy" onClick={m?.duplicate}>
+                              {v.day === 'all' ? 'تکثیر وعده' : 'نسخه جدا برای این روز'}
+                            </Button>
+                          </div>
                         </>
                       ) : null}
                       <div
@@ -549,6 +541,7 @@ class CoachNutritionPlan extends Screen {
                         }}
                       >
                         <div
+                          className="bl-foodrow"
                           style={{
                             display: 'grid',
                             gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',
@@ -567,6 +560,7 @@ class CoachNutritionPlan extends Screen {
                         {(m?.foods || []).map((f: any, $index: number) => (
                           <Fragment key={$index}>
                             <div
+                              className="bl-foodrow"
                               style={{
                                 display: 'grid',
                                 gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',
@@ -712,7 +706,7 @@ class CoachNutritionPlan extends Screen {
                 <div
                   style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '14px 20px', borderRadius: 'var(--radius-md)', background: 'var(--brand-primary-subtle)' }}
                 >
-                  <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>کالری کل روز</span>
+                  <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>{v.dayTitle}</span>
                   <div style={{ flex: '1' }}></div>
                   <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-secondary)' }}>{v.dayCheck}</span>
                   <span style={{ font: "700 18px/26px 'Vazirmatn',sans-serif", whiteSpace: 'nowrap' }}>{v.dayTotalFa}</span>
@@ -728,7 +722,7 @@ class CoachNutritionPlan extends Screen {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
               <Card title="پایبندی" subtitle={v.todaySub}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '0' }}>
-                  <ProgressBar label="وعده‌های رعایت‌شده، ۳۰ روز" value={v.adh} valueLabel="۸۷٪" target={v.adhTarget} />
+                  <ProgressBar label="وعده‌های رعایت‌شده، ۷ روز" value={v.adh} valueLabel={faS(v.adh) + '٪'} target={v.adhTarget} />
                   <BarChart labels={v.chartLabels} stacked height={v.chartH} width={v.chartW} series={v.series} target={v.chartTarget} />
                   <ChartLegend items={v.legend} />
                 </div>

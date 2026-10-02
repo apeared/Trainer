@@ -13,7 +13,7 @@ from .models import AccountStatus, Athlete, AthleteNote, Coach, CoachDocument, H
 class TestDefinitionSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestDefinition
-        fields = ["id", "name", "category", "unit", "better"]
+        fields = ["id", "name", "category", "unit", "better", "protocol"]
 
 
 def validity(coach: Coach) -> dict:
@@ -40,13 +40,14 @@ class CoachSerializer(serializers.ModelSerializer):
     custom_tests = TestDefinitionSerializer(source="tests", many=True, read_only=True)
     athlete_count = serializers.IntegerField(read_only=True)
     last_login_at = serializers.DateTimeField(source="user.last_login", read_only=True)
+    has_account = serializers.SerializerMethodField(help_text="False while the coach hasn't set a password (invite not accepted).")
     remove_logo = serializers.BooleanField(write_only=True, required=False, help_text="Back to the initials logo.")
 
     class Meta:
         model = Coach
         fields = [
             "id", "user_id", "name", "email", "status", "branding", "sport", "athlete_cap", "athlete_count", "validity",
-            "days_left", "reminder_days", "cadence", "custom_tests", "last_login_at", "created_at",
+            "days_left", "reminder_days", "cadence", "custom_tests", "last_login_at", "has_account", "created_at",
             # write-only branding fields
             "app_name", "initials", "primary", "secondary", "theme", "logo", "remove_logo",
         ]  # fmt: skip
@@ -55,6 +56,9 @@ class CoachSerializer(serializers.ModelSerializer):
 
     def get_branding(self, coach) -> dict:
         return BrandingSerializer(coach, context=self.context).data
+
+    def get_has_account(self, coach) -> bool:
+        return not coach.user.pending
 
     def get_validity(self, coach) -> dict:
         return validity(coach)
@@ -88,6 +92,7 @@ class CoachCreateSerializer(serializers.Serializer):
 
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     app_name = serializers.CharField(max_length=60)
     sport = serializers.CharField(max_length=40, default="fitness")
     athlete_cap = serializers.IntegerField(min_value=1, allow_null=True, default=None)
@@ -101,10 +106,18 @@ class CoachCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Email already in use.", code="conflict")
         return value.lower()
 
+    def validate_phone(self, value):
+        digits = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(" ", "")
+        if digits and not (len(digits) == 11 and digits.startswith("09") and digits.isdigit()):
+            raise serializers.ValidationError("Use the 09xxxxxxxxx format.")
+        return digits
+
     @transaction.atomic
     def create(self, data):
-        user = User.objects.create_user(data["email"], name=data["name"], role=User.Role.COACH)
-        return Coach.objects.create(
+        from training import library
+
+        user = User.objects.create_user(data["email"], name=data["name"], role=User.Role.COACH, phone=data["phone"])
+        coach = Coach.objects.create(
             user=user,
             app_name=data["app_name"],
             sport=data["sport"],
@@ -114,6 +127,8 @@ class CoachCreateSerializer(serializers.Serializer):
             primary=data["primary"],
             status=AccountStatus.INVITED if data["send_invite"] else AccountStatus.DRAFT,
         )
+        library.install(coach)  # every new coach starts with the standard exercise library (#39)
+        return coach
 
 
 class CoachProfileSerializer(serializers.ModelSerializer):
@@ -179,6 +194,16 @@ class CoachProfileSerializer(serializers.ModelSerializer):
         return super().update(coach, validated)
 
 
+class MeasureScheduleSerializer(serializers.Serializer):
+    """When the athlete measures (C29): frequency, weekday, reminder and required metrics."""
+
+    freq = serializers.ChoiceField(choices=["w1", "w2", "w3", "m1", "custom"])
+    n = serializers.IntegerField(min_value=2, max_value=12, default=6)
+    day = serializers.ChoiceField(choices=["sa", "su", "mo", "tu", "we", "th", "fr"])
+    remind = serializers.ChoiceField(choices=["eve", "morning", "both", "off"], default="morning")
+    req = serializers.ListField(child=serializers.ChoiceField(choices=["w", "f", "m", "ch", "wa", "ar", "th", "hi", "ca", "ne"]), default=list)
+
+
 class AthleteSerializer(serializers.ModelSerializer):
     """Athlete (web `Athlete` type). Health is a separate endpoint and is never included here."""
 
@@ -197,6 +222,7 @@ class AthleteSerializer(serializers.ModelSerializer):
         fields = [
             "id", "coach_id", "coach_name", "user_id", "name", "email", "phone", "status", "goal", "gender", "birth_date",
             "sport", "height_cm", "program_id", "program_name", "program_week", "customized", "stats", "last_active_at", "created_at",
+            "goal_weight_kg", "measure_schedule", "max_hr",
         ]  # fmt: skip
         read_only_fields = ["status", "last_active_at", "created_at"]
 
@@ -208,6 +234,13 @@ class AthleteSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         return value.lower()
+
+    def validate_measure_schedule(self, value):
+        if value is None:
+            return None
+        s = MeasureScheduleSerializer(data=value)
+        s.is_valid(raise_exception=True)
+        return s.validated_data
 
     def validate_phone(self, value):
         digits = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(" ", "")

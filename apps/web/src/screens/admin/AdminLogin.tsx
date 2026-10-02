@@ -1,9 +1,9 @@
 // Ported from design handoff: project/A01 Admin Login.dc.html
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
-import { api, faError, LIVE } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { Button, Checkbox, Icon, TextField } from '@/ds';
-import { go, navigate } from '@/lib/nav';
+import { navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -40,14 +40,17 @@ export default class AdminLogin extends Screen {
       forgot: async (e) => {
         e.preventDefault();
         if (emailBad) return this.setState({ tried: true });
-        // Self-service only ever emails the link.
-        await api.auth.requestReset(email.trim()).catch(() => {});
-        toast('لینک بازیابی ارسال شد', 'اگر این ایمیل ثبت شده باشد، لینک تغییر رمز برایتان ارسال می‌شود.');
+        // Self-service only ever emails the new password.
+        try {
+          await api.auth.requestReset(email.trim());
+        } catch (err) {
+          return toast('ارسال نشد', faError(err), 'error');
+        }
+        toast('رمز جدید ارسال شد', 'اگر این ایمیل ثبت شده باشد، یک رمز جدید به آن ایمیل می‌شود. بعد از ورود، رمز دلخواه خودتان را بگذارید.');
       },
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
         this.setState({ loading: true, err: null });
-        if (!LIVE) return setTimeout(() => go('admin:dashboard'), 700);
         const r = await submitPassword(email, pw, 'admin', this.state.remember);
         if ('done' in r) return navigate(landingPath(r.done));
         if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
@@ -105,9 +108,7 @@ export default class AdminLogin extends Screen {
                   v.verify();
                 }}
               >
-                <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>
-                  کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.
-                </p>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.</p>
                 <TextField key="otp" label="کد تأیید" placeholder="۱۲۳ ۴۵۶" dir="ltr" inputMode="numeric" icon="shield" onChange={v.setOtp} error={v.otpError} />
                 <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
                   تأیید و ورود

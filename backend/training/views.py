@@ -23,6 +23,7 @@ from .serializers import (
     PersonalRecordSerializer,
     ProgramListSerializer,
     ProgramSerializer,
+    SessionMetricsSerializer,
     WorkoutLogSerializer,
 )
 
@@ -45,6 +46,33 @@ class ExerciseViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(coach=self.request.user.coach)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def programs(self, request, pk=None):
+        """C16 «used in N programs»: active programs containing the exercise, with the days it appears on."""
+        if not is_coach(request.user):
+            raise PermissionDenied()
+        ex = self.get_object()
+        out = []
+        for p in ex.programs.filter(archived=False).select_related("athlete").order_by("kind", "name"):
+            days = []
+            for w in p.weeks or []:
+                for d in w.get("days", []):
+                    if any(x.get("exercise_id") == ex.pk for x in d.get("exercises", [])) and d.get("weekday") not in days:
+                        days.append(d.get("weekday"))
+            out.append(
+                {
+                    "id": p.pk,
+                    "name": p.name,
+                    "kind": p.kind,
+                    "version": p.version,
+                    "athlete_id": p.athlete_id,
+                    "athlete_name": p.athlete.name if p.athlete_id else None,
+                    "weekdays": days,
+                }
+            )
+        return Response(out)
 
     def perform_destroy(self, instance):
         if instance.programs.exists() or LoggedSet.objects.filter(exercise=instance).exists():
@@ -70,9 +98,10 @@ class ProgramViewSet(viewsets.ModelViewSet):
             return Program.objects.filter(athlete=user.athlete)
         qs = Program.objects.filter(coach=user.coach).select_related("athlete", "template")
         # Athletes whose *current* program is a copy of this one.
-        return qs.annotate(assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True)).order_by(
-            "-updated_at"
-        )
+        return qs.annotate(
+            assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True),
+            exercise_count=Count("exercises", distinct=True),
+        ).order_by("-updated_at")
 
     def get_serializer_class(self):
         return ProgramListSerializer if self.action == "list" else ProgramSerializer
@@ -161,7 +190,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, pk=None):
         src = self.get_object()
         dup = Program.objects.create(
-            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, description=src.description, kind=Program.Kind.TEMPLATE,
+            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, sport=src.sport, description=src.description, kind=Program.Kind.TEMPLATE,
             duration_weeks=src.duration_weeks, sessions_per_week=src.sessions_per_week, weeks=src.weeks,
         )  # fmt: skip
         dup.sync_exercises()
@@ -174,7 +203,7 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
 
     serializer_class = WorkoutLogSerializer
     permission_classes = [IsCoachOrAthlete]
-    queryset = WorkoutLog.objects.select_related("athlete", "program").prefetch_related("sets")
+    queryset = WorkoutLog.objects.select_related("athlete", "program").prefetch_related("sets__exercise")
     filterset_fields = ["status"]
     ordering_fields = ["date"]
 
@@ -203,14 +232,35 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
         s.is_valid(raise_exception=True)
         return Response(services.finish_workout(log, **s.validated_data))
 
+    @extend_schema(request=SessionMetricsSerializer, responses=WorkoutLogSerializer)
+    @action(detail=True, methods=["patch"])
+    def metrics(self, request, pk=None):
+        """Correct a session's duration, RPE, heart rate and cardio details (athlete: own; coach: their athletes)."""
+        log = self.get_object()
+        s = SessionMetricsSerializer(data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        for k, v in s.validated_data.items():
+            setattr(log, k, v)
+        log.save(update_fields=list(s.validated_data) or None)
+        return Response(WorkoutLogSerializer(log, context={"request": request}).data)
+
     @extend_schema(request=FeedbackSerializer, responses=WorkoutLogSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsCoach])
     def feedback(self, request, pk=None):
         log = self.get_object()
         s = FeedbackSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        log.coach_feedback = [*log.coach_feedback, s.validated_data["text"]]
-        log.save(update_fields=["coach_feedback"])
+        text = s.validated_data["text"]
+        log.coach_feedback = [*log.coach_feedback, text]
+        log.feedback_at = timezone.now()
+        log.save(update_fields=["coach_feedback", "feedback_at"])
+        # #62: the athlete hears about it — push (when available) and the in-app notifications list.
+        athlete = log.athlete
+        if not athlete.coach.in_quiet_hours():
+            from messaging import push
+
+            title = "بازخورد مربی" + (" · " + log.focus if log.focus else "")
+            push.notify([athlete.user_id], title, text, {"type": "feedback", "workoutId": log.pk})
         return Response(WorkoutLogSerializer(log, context={"request": request}).data)
 
 

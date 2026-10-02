@@ -73,6 +73,8 @@ export interface Coach {
   cadence: MeasurementCadence;
   customTests: TestDefinition[];
   lastLoginAt?: ISODate;
+  /** False until the coach sets a password (accepts the invite); then activation needs no invite. */
+  hasAccount?: boolean;
   createdAt: ISODate;
 }
 
@@ -113,6 +115,8 @@ export interface Athlete {
   health?: HealthProfile;
   lastActiveAt?: ISODate;
   createdAt?: ISODate;
+  /** Measured max heart rate (bpm); `null` = estimated from age. */
+  maxHr?: number | null;
 }
 
 export type AttentionFlag = 'pr' | 'missed' | 'down' | 'soreness' | 'nutrition';
@@ -153,6 +157,7 @@ export interface LinkResult {
 export interface NewCoach {
   name: string;
   email: string;
+  phone?: string;
   appName: string;
   sport: string;
   athleteCap: number | null;
@@ -162,8 +167,8 @@ export interface NewCoach {
   sendInvite: boolean;
 }
 
+/** The coach is the signed-in one (the server scopes it). */
 export interface NewAthlete {
-  coachId: ID;
   name: string;
   email?: string;
   phone?: string;
@@ -172,6 +177,7 @@ export interface NewAthlete {
   programId?: ID;
   /** `email`: send the invite by email · `link`: coach shares the link manually · `false`: save only. */
   invite: 'email' | 'link' | false;
+  sport?: string;
 }
 
 export interface ResetToken {
@@ -205,8 +211,10 @@ export interface Exercise {
   diff: Difficulty | (string & {});
   /** Coach's own uploaded video. */
   video: boolean;
-  /** Playable URL of the video (live mode). */
+  /** Playable URL of the video. */
   videoSrc?: string;
+  /** Cover image URL. */
+  imageSrc?: string;
   /** Video duration, `m:ss`. */
   dur?: string;
   /** Tracked metrics (labels). */
@@ -218,6 +226,8 @@ export interface Exercise {
   unit?: string;
   description?: string;
   cues?: string[];
+  /** The coach uploaded this picture (otherwise it's the library illustration). */
+  hasOwnImage?: boolean;
 }
 
 /** Load unit of a set: kilograms, metres (distance), seconds, … */
@@ -258,6 +268,7 @@ export interface Program {
   coachId: ID;
   name: string;
   goal?: string;
+  sport?: string;
   kind: 'template' | 'copy' | 'customized';
   /** For athlete copies: the template it came from. Edits never flow back to the template. */
   templateId?: ID;

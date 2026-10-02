@@ -62,6 +62,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     force_password_change = models.BooleanField(default=False)
     # Incremented to end every session of the user (password change, deactivation). Tokens carry it.
     session_epoch = models.PositiveIntegerField(default=0)
+    notifications_seen_at = models.DateTimeField(null=True, blank=True, help_text="Top-bar notifications newer than this are unread.")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -76,6 +77,14 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return f"{self.name} <{self.email}>"
+
+    def save(self, *args, **kwargs):
+        # Admins created in Django admin without an admin role would otherwise have no panel permissions.
+        if self.role == self.Role.ADMIN and not self.admin_role:
+            self.admin_role = self.AdminRole.SUPER if self.is_superuser else self.AdminRole.SUPPORT
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "admin_role"}
+        super().save(*args, **kwargs)
 
     @property
     def pending(self) -> bool:
@@ -209,3 +218,14 @@ class ResetToken(OneTimeToken):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"  # no look-alikes (0/O, 1/l/I)
+
+
+def random_password(length: int = 10) -> str:
+    """Random password of letters and digits, always with at least one of each (e.g. `Hq7mR2xkTa`)."""
+    while True:
+        pw = "".join(secrets.choice(PASSWORD_ALPHABET) for _ in range(length))
+        if any(c.isdigit() for c in pw) and any(c.isalpha() for c in pw):
+            return pw

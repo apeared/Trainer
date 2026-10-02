@@ -1,3 +1,4 @@
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from coaching.serializers import OwnAthleteField
@@ -18,6 +19,9 @@ class ExerciseSerializer(serializers.ModelSerializer):
     metrics = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
     cues = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     remove_video = serializers.BooleanField(write_only=True, required=False)
+    image_src = serializers.SerializerMethodField()
+    has_own_image = serializers.SerializerMethodField(help_text="True when the coach uploaded the picture (vs the library one).")
+    remove_image = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = Exercise
@@ -40,21 +44,47 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "description",
             "cues",
             "remove_video",
+            "image",
+            "image_src",
+            "has_own_image",
+            "remove_image",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]
-        extra_kwargs = {"video": {"write_only": True, "required": False}}
+        extra_kwargs = {"video": {"write_only": True, "required": False}, "image": {"write_only": True, "required": False}}
 
     def update(self, ex, validated):
         if validated.pop("remove_video", False):
             if ex.video:
                 ex.video.delete(save=False)
             ex.video, ex.video_url, ex.duration = "", "", ""
+        if validated.pop("remove_image", False):
+            # First removal drops the coach's own picture (back to the library illustration); with none,
+            # it hides the library picture too. The shared library file stays in storage for others.
+            if ex.image:
+                ex.image.delete(save=False)
+                ex.image = ""
+            else:
+                ex.stock_image = ""
         return super().update(ex, validated)
 
     def create(self, validated):
         validated.pop("remove_video", None)
+        validated.pop("remove_image", None)
         return super().create(validated)
+
+    def get_image_src(self, ex) -> str | None:
+        if ex.image:
+            url = ex.image.url
+        elif ex.stock_image:
+            url = default_storage.url(ex.stock_image)
+        else:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+    def get_has_own_image(self, ex) -> bool:
+        return bool(ex.image)
 
     def get_has_video(self, ex) -> bool:
         return bool(ex.video or ex.video_url)
@@ -116,6 +146,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             "coach_id",
             "name",
             "goal",
+            "sport",
             "description",
             "kind",
             "template_id",
@@ -184,8 +215,10 @@ def _plain(value):
 
 
 class ProgramListSerializer(ProgramSerializer):
+    exercise_count = serializers.IntegerField(read_only=True, default=0, help_text="0 = nothing planned yet (a draft).")
+
     class Meta(ProgramSerializer.Meta):
-        fields = [f for f in ProgramSerializer.Meta.fields if f not in ("weeks", "description")]
+        fields = [f for f in ProgramSerializer.Meta.fields if f not in ("weeks", "description")] + ["exercise_count"]
 
 
 class AssignSerializer(serializers.Serializer):
@@ -194,11 +227,26 @@ class AssignSerializer(serializers.Serializer):
 
 
 class LoggedSetSerializer(serializers.ModelSerializer):
-    exercise_id = serializers.IntegerField(source="exercise.pk", read_only=True)
+    exercise_id = serializers.IntegerField(read_only=True)
+    exercise_name = serializers.CharField(source="exercise.name", read_only=True)
 
     class Meta:
         model = LoggedSet
-        fields = ["id", "slot", "index", "exercise_id", "target_reps", "target_value", "unit", "actual_reps", "actual_value", "done", "is_pr", "logged_at"]
+        fields = [
+            "id",
+            "slot",
+            "index",
+            "exercise_id",
+            "exercise_name",
+            "target_reps",
+            "target_value",
+            "unit",
+            "actual_reps",
+            "actual_value",
+            "done",
+            "is_pr",
+            "logged_at",
+        ]
         read_only_fields = ["slot", "index", "target_reps", "target_value", "unit", "is_pr", "logged_at"]
 
 
@@ -226,8 +274,17 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
             "duration_min",
             "avg_hr",
             "rpe",
+            "distance_km",
+            "max_hr",
+            "cadence_spm",
+            "elevation_m",
+            "aerobic_te",
+            "anaerobic_te",
+            "lt_hr",
+            "lt_pace",
             "athlete_note",
             "coach_feedback",
+            "feedback_at",
             "volume_kg",
             "sets",
         ]
@@ -239,6 +296,20 @@ class FinishSerializer(serializers.Serializer):
     note = serializers.CharField(max_length=2000, required=False, allow_blank=True)
     duration_min = serializers.IntegerField(min_value=1, max_value=600, required=False, allow_null=True)
     avg_hr = serializers.IntegerField(min_value=30, max_value=230, required=False, allow_null=True)
+    distance_km = serializers.FloatField(min_value=0, max_value=500, required=False, allow_null=True)
+    max_hr = serializers.IntegerField(min_value=60, max_value=240, required=False, allow_null=True)
+    cadence_spm = serializers.IntegerField(min_value=60, max_value=260, required=False, allow_null=True)
+    elevation_m = serializers.IntegerField(min_value=0, max_value=10000, required=False, allow_null=True)
+    aerobic_te = serializers.FloatField(min_value=0, max_value=5, required=False, allow_null=True)
+    anaerobic_te = serializers.FloatField(min_value=0, max_value=5, required=False, allow_null=True)
+    lt_hr = serializers.IntegerField(min_value=80, max_value=230, required=False, allow_null=True)
+    lt_pace = serializers.FloatField(min_value=2, max_value=15, required=False, allow_null=True)
+
+
+class SessionMetricsSerializer(FinishSerializer):
+    """Correcting a logged session later (athlete or their coach): only the fields sent change."""
+
+    note = None
 
 
 class FeedbackSerializer(serializers.Serializer):

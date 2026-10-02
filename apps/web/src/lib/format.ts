@@ -13,9 +13,31 @@ export function fmt<T>(n: T, maxFractionDigits = 1): T | string {
   return n.toLocaleString('fa-IR', { maximumFractionDigits: maxFractionDigits });
 }
 
-/** Jalali date, e.g. `۵ مهر ۱۴۰۵`. */
-export function faDate(d: Date, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }): string {
-  return d.toLocaleDateString('fa-IR-u-ca-persian', opts);
+/** Date calendar chosen in settings (j = شمسی, g = میلادی, h = قمری), remembered on this device. */
+export type CalendarPref = 'j' | 'g' | 'h';
+const CAL_KEY = 'bl-calendar';
+const LOCALE: Record<CalendarPref, string> = { j: 'fa-IR-u-ca-persian', g: 'fa-IR-u-ca-gregory', h: 'fa-IR-u-ca-islamic-umalqura' };
+let calendar: CalendarPref = (() => {
+  try {
+    const v = localStorage.getItem(CAL_KEY);
+    return v === 'g' || v === 'h' ? v : 'j';
+  } catch {
+    return 'j';
+  }
+})();
+
+export function setCalendar(c: string | undefined): void {
+  calendar = c === 'g' || c === 'h' ? c : 'j';
+  try {
+    localStorage.setItem(CAL_KEY, calendar);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** A date in the chosen calendar (Jalali by default), e.g. `۵ مهر ۱۴۰۵` or `۲۷ ربیع‌الاول ۱۴۴۸`. */
+export function faDate(d: Date, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }, cal: CalendarPref = calendar): string {
+  return d.toLocaleDateString(LOCALE[cal], opts);
 }
 
 function sameDay(a: Date, b: Date): boolean {

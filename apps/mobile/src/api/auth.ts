@@ -1,5 +1,5 @@
 /**
- * Athlete sign-in for live mode: login, invite acceptance, forgot password, restoring the session from
+ * Athlete sign-in for live mode: login, invite acceptance, forgot password, password change, restoring the session from
  * secure storage on launch, and sign-out. After sign-in the app loads its data (`loadAll`), opens the
  * realtime socket and registers for push notifications.
  */
@@ -57,12 +57,13 @@ export function applyBranding(b: Branding | null | undefined): void {
 }
 
 interface TokenResponse extends Tokens {
-  user: { role: string; branding: Branding | null };
+  user: { role: string; branding: Branding | null; forcePasswordChange?: boolean };
 }
 
 async function start(r: TokenResponse, enter = true): Promise<void> {
   await saveTokens({ access: r.access, refresh: r.refresh });
   applyBranding(r.user.branding);
+  session.set({ mustChangePassword: !!r.user.forcePasswordChange });
   if (enter) enterApp();
 }
 
@@ -91,9 +92,18 @@ export async function acceptInvite(token: string, password: string): Promise<voi
   await start(await http.post<TokenResponse>(`/auth/invites/${encodeURIComponent(token)}/`, { password }, true), false);
 }
 
-/** Always succeeds from the user's point of view: the API never says whether the email exists. */
+/** Emails a new temporary password (the API never says whether the email exists). */
 export async function forgotPassword(email: string): Promise<void> {
   await http.post('/auth/forgot-password/', { email: email.trim() }, true);
+}
+
+/** Own password change. Other devices are signed out; this one gets fresh tokens and stays signed in. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const r = await http.post<TokenResponse>('/auth/password/', { currentPassword, newPassword });
+  await saveTokens({ access: r.access, refresh: r.refresh });
+  session.set({ mustChangePassword: false });
+  disconnectRealtime();
+  connectRealtime();
 }
 
 /** On launch: signed in again if secure storage still has a valid session. */
@@ -109,7 +119,7 @@ export async function restoreSession(): Promise<void> {
     const me = await http.get<TokenResponse['user']>('/auth/me/');
     if (me.role !== 'athlete') throw new Error('not an athlete');
     applyBranding(me.branding);
-    session.set({ signedIn: true, restoring: false });
+    session.set({ signedIn: true, restoring: false, mustChangePassword: !!me.forcePasswordChange });
     afterSignIn();
   } catch {
     if (getTokens()) await saveTokens(null);
@@ -124,5 +134,5 @@ export async function signOut(): Promise<void> {
   disconnectRealtime();
   if (t) await http.post('/auth/logout/', { refresh: t.refresh }, true).catch(() => {});
   await saveTokens(null);
-  session.set({ signedIn: false });
+  session.set({ signedIn: false, mustChangePassword: false });
 }

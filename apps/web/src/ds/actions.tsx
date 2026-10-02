@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { go } from '@/lib/nav';
 import { Icon, type IconName } from './Icon';
 import { cx } from './utils';
@@ -152,8 +152,19 @@ export function Menu({ items, label, style, onSelect }: { items?: MenuItem[]; la
 
 /** Row ⋯ menu for tables; the menu is `position: fixed` so it escapes scroll containers. */
 export function RowActions({ items }: { items?: MenuItem[] }) {
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; above: number; placed?: boolean } | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Open below the button, or above it when there isn't room (rows near the bottom of the page, #49).
+  useLayoutEffect(() => {
+    if (!pos || pos.placed || !menuRef.current) return;
+    const h = menuRef.current.offsetHeight;
+    const w = menuRef.current.offsetWidth;
+    const below = pos.top + h <= window.innerHeight - 8;
+    const top = below ? pos.top : Math.max(8, pos.above - h);
+    const left = Math.min(Math.max(8, pos.left), window.innerWidth - w - 8);
+    setPos({ ...pos, top, left, placed: true });
+  }, [pos]);
   useEffect(() => {
     if (!pos) return;
     const close = (e: globalThis.MouseEvent) => {
@@ -183,11 +194,16 @@ export function RowActions({ items }: { items?: MenuItem[] }) {
         onClick={(e) => {
           if (pos) return setPos(null);
           const b = e.currentTarget.getBoundingClientRect();
-          setPos({ top: b.bottom + 4, left: b.left });
+          setPos({ top: b.bottom + 4, left: b.left, above: b.top - 4 });
         }}
       />
       {pos && list.length ? (
-        <Menu items={list} label="اقدامات" onSelect={() => setPos(null)} style={{ position: 'fixed', top: pos.top, left: pos.left, right: 'auto', minWidth: 180 }} />
+        <div
+          ref={menuRef}
+          style={{ position: 'fixed', top: pos.top, left: pos.left, zIndex: 'var(--z-dropdown)' as unknown as number, visibility: pos.placed ? 'visible' : 'hidden' }}
+        >
+          <Menu items={list} label="اقدامات" onSelect={() => setPos(null)} style={{ position: 'static', minWidth: 180, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }} />
+        </div>
       ) : null}
     </span>
   );

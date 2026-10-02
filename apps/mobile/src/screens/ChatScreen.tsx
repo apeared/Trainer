@@ -3,19 +3,18 @@ import { faTime } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE } from '../api/config';
 import { sendTyping } from '../api/realtime';
 import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
-import { chatMeta, markChatRead, sendChat } from '../data/live';
+import { chatMeta, deleteChat, editChat, markChatRead, sendChat } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
-import { Icon, IconButton, MobileHeader, Txt } from '../ui';
+import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
 
 export function ChatScreen() {
   const nav = useNav();
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomInset(10);
   const { msgs } = chat.use();
   profile.use(); // coach name (ATHLETE) in live mode
   const [draft, setDraft] = useState('');
@@ -25,6 +24,13 @@ export function ChatScreen() {
   const meta = chatMeta.use();
   const typing = LIVE ? meta.typing : mockTyping;
   const [sending, setSending] = useState(false);
+  // Long-press one of your messages → edit or delete it for both sides (#59).
+  const [menu, setMenu] = useState<{ id: number; t: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; before: string } | null>(null);
+  const keyboard = useKeyboardOpen();
+  useEffect(() => {
+    if (keyboard) setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+  }, [keyboard]);
   // Live: opening the chat (and each new coach message while open) marks the thread read.
   useEffect(() => {
     void markChatRead();
@@ -36,6 +42,16 @@ export function ChatScreen() {
 
   const send = async () => {
     const t = draft.trim();
+    if (editing) {
+      if (!t) return;
+      setSending(true);
+      const ok = t === editing.before || (await editChat(editing.id, t));
+      setSending(false);
+      if (!ok) return;
+      setEditing(null);
+      setDraft('');
+      return;
+    }
     if (!t && !attach) return;
     if (LIVE) {
       setSending(true);
@@ -68,14 +84,19 @@ export function ChatScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.background }}>
+    <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1, backgroundColor: c.background }}>
       <MobileHeader title={'مربی · ' + ATHLETE.coach} back="خانه" onBack={() => nav.goBack()} />
       <View style={{ paddingVertical: 6, paddingHorizontal: 16, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c['border-subtle'] }}>
         <Txt size={12} lh={18} color="text-muted">
           معمولاً ظرف چند ساعت پاسخ می‌دهد · ساعات سکوت ۲۲ تا ۷
         </Txt>
       </View>
-      <ScrollView ref={scroll} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} contentContainerStyle={{ padding: 16, gap: 10 }}>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
+        contentContainerStyle={{ padding: 16, gap: 10 }}
+      >
         {msgs.map((m, i) =>
           'd' in m ? (
             <View key={i} style={{ alignSelf: 'center', backgroundColor: c['surface-sunken'], paddingVertical: 2, paddingHorizontal: 10, borderRadius: 10 }}>
@@ -84,7 +105,14 @@ export function ChatScreen() {
               </Txt>
             </View>
           ) : (
-            <View key={i} style={{ alignItems: m.from === 'a' ? 'flex-start' : 'flex-end', gap: 3 }}>
+            <Pressable
+              key={i}
+              disabled={!LIVE || m.from !== 'a' || !m.id || m.deleted}
+              onLongPress={() => m.id && setMenu({ id: m.id, t: m.t })}
+              delayLongPress={350}
+              accessibilityHint={m.from === 'a' && !m.deleted ? 'برای ویرایش یا حذف نگه دارید' : undefined}
+              style={{ alignItems: m.from === 'a' ? 'flex-start' : 'flex-end', gap: 3 }}
+            >
               <View
                 style={{
                   maxWidth: 280,
@@ -100,6 +128,11 @@ export function ChatScreen() {
                   borderBottomEndRadius: m.from === 'a' ? 4 : 14,
                 }}
               >
+                {m.deleted ? (
+                  <Txt size={13} lh={22} color="text-muted" style={{ fontStyle: 'italic' }}>
+                    این پیام حذف شد
+                  </Txt>
+                ) : null}
                 {m.ref ? (
                   <Pressable
                     accessibilityRole="link"
@@ -153,9 +186,9 @@ export function ChatScreen() {
                 ) : null}
               </View>
               <Txt size={11} lh={16} color="text-muted" style={{ paddingHorizontal: 4 }}>
-                {(m.from === 'a' ? 'تو · ' : 'مربی · ') + m.at + (i === lastMine && meta.lastRead ? ' · دیده شد' : '')}
+                {(m.from === 'a' ? 'تو · ' : 'مربی · ') + m.at + (m.edited && !m.deleted ? ' · ویرایش شد' : '') + (i === lastMine && meta.lastRead ? ' · دیده شد' : '')}
               </Txt>
-            </View>
+            </Pressable>
           ),
         )}
         {typing ? (
@@ -168,13 +201,32 @@ export function ChatScreen() {
         style={{
           paddingTop: 10,
           paddingHorizontal: 12,
-          paddingBottom: Math.max(insets.bottom, 14),
+          paddingBottom: bottom,
           backgroundColor: c.surface,
           borderTopWidth: 1,
           borderTopColor: c.border,
           gap: 8,
         }}
       >
+        {editing ? (
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon name="edit" size={14} color="text-muted" />
+            <Txt size={12} lh={18} color="text-muted" style={{ flex: 1 }} numberOfLines={1}>
+              {'ویرایش پیام: ' + editing.before}
+            </Txt>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="لغو ویرایش"
+              hitSlop={8}
+              onPress={() => {
+                setEditing(null);
+                setDraft('');
+              }}
+            >
+              <Icon name="x" size={14} color="text-muted" />
+            </Pressable>
+          </View>
+        ) : null}
         {attach ? (
           <View
             style={{
@@ -202,6 +254,7 @@ export function ChatScreen() {
             accessibilityRole="button"
             accessibilityLabel="پیوست عکس"
             onPress={pick}
+            disabled={!!editing}
             style={{ width: 44, height: 44, borderWidth: 1, borderColor: c.border, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="image" size={20} />
@@ -235,9 +288,42 @@ export function ChatScreen() {
               writingDirection: 'rtl',
             }}
           />
-          <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={sending || (!draft.trim() && !attach)} onPress={() => void send()} />
+          <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={sending || (!draft.trim() && (!attach || !!editing))} onPress={() => void send()} />
         </View>
       </View>
+      <Modal open={!!menu} title="پیام" onClose={() => setMenu(null)}>
+        <View style={{ gap: 8 }}>
+          {menu?.t ? (
+            <Button
+              variant="secondary"
+              icon="edit"
+              fullWidth
+              onPress={() => {
+                if (!menu) return;
+                setEditing({ id: menu.id, before: menu.t });
+                setDraft(menu.t);
+                setAttach(null);
+                setMenu(null);
+              }}
+            >
+              ویرایش
+            </Button>
+          ) : null}
+          <Button
+            variant="destructive"
+            icon="trash"
+            fullWidth
+            onPress={async () => {
+              if (!menu) return;
+              const id = menu.id;
+              setMenu(null);
+              await deleteChat(id);
+            }}
+          >
+            حذف برای هر دو طرف
+          </Button>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

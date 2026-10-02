@@ -1,9 +1,9 @@
 // Ported from design handoff: project/C33 Coach Chat.dc.html
-import { Fragment } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, IconButton, SearchField, SegmentedControl, Sidebar, Switch, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
-import { api, faError, LIVE, remote } from '@/data/api';
+import { api, faError, remote } from '@/data/api';
 import type { ChatMessage } from '@/data/remote';
 import { sendTyping, subscribeRealtime, type RealtimeEvent } from '@/data/realtime';
 import { panelUser } from '@/data/session';
@@ -37,11 +37,57 @@ function toDesignMsgs(raw: ChatMessage[]) {
       t: m.text,
       at: faTime(new Date(m.createdAt)),
       read: !!m.readAt,
+      edited: !!m.editedAt,
+      deleted: !!m.deleted,
       ...(m.ref ? { ref: { title: m.ref.replace(/^session:/, ''), sub: 'جلسه تمرین' } } : {}),
       ...(m.attachment ? { file: { name, ext: (name.split('.').pop() || '').toUpperCase().slice(0, 4), url: m.attachment } } : {}),
     });
   }
   return out;
+}
+
+/** «ویرایش / حذف» for one of your messages, at the pointer (kept on screen). */
+function MessageMenu({ at, onClose }: { at: { x: number; y: number; m: { hasText: boolean; startEdit: () => void; remove: () => void } }; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: at.x, top: at.y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setPos({ left: Math.min(Math.max(8, at.x - el.offsetWidth), window.innerWidth - el.offsetWidth - 8), top: Math.min(at.y, window.innerHeight - el.offsetHeight - 8) });
+  }, [at]);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      if (e.type === 'mousedown' && ref.current?.contains(e.target as Node)) return;
+      onClose();
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [onClose]);
+  const act = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+  return (
+    <div ref={ref} className="bl-menu" role="menu" style={{ position: 'fixed', left: pos.left, top: pos.top, minWidth: 160, zIndex: 80 }}>
+      {at.m.hasText ? (
+        <button type="button" role="menuitem" className="bl-menu-item" onClick={act(at.m.startEdit)}>
+          <Icon name="edit" size={16} />
+          ویرایش
+        </button>
+      ) : null}
+      <button type="button" role="menuitem" className="bl-menu-item is-destructive" onClick={act(at.m.remove)}>
+        <Icon name="trash" size={16} />
+        حذف برای هر دو طرف
+      </button>
+    </div>
+  );
 }
 
 export default class CoachChat extends Screen {
@@ -51,103 +97,10 @@ export default class CoachChat extends Screen {
 
   constructor(p) {
     super(p);
-    if (LIVE) {
-      this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true };
-      return;
-    }
-    const T = [
-      {
-        id: 'ar',
-        name: 'علی رستمی',
-        online: true,
-        today: 'سینه + پشت بازو · در حال انجام',
-        program: 'عضله‌سازی — ۸ هفته · هفته ۴',
-        adh: '۹۳',
-        check: 'امروز ۰۷:۱۰',
-        msgs: [
-          { d: 'دیروز' },
-          { from: 'c', t: 'سلام علی، برنامه هفته ۴ آپدیت شد. پرس سینه ست آخر رو ۶۷٫۵ بزن.', at: '۲۱:۰۴' },
-          { from: 'a', t: 'چشم مربی 💪', at: '۲۱:۱۲' },
-          { d: 'امروز' },
-          { from: 'a', t: 'ست ۴ پرس سینه رو با ۶۷٫۵ هشت تا زدم!', at: '۰۸:۳۲', ref: { title: 'سینه + پشت بازو', sub: 'سه‌شنبه ۱ مهر · ۱۲ از ۱۵ ست' } },
-          { from: 'a', t: 'شونه چپ هم امروز هیچ مشکلی نداشت', at: '۰۸:۳۳' },
-        ],
-        unread: 2,
-      },
-      {
-        id: 'rk',
-        name: 'رضا کریمی',
-        online: false,
-        last: '۲ ساعت پیش',
-        today: 'استراحت',
-        program: 'عضله‌سازی — ۸ هفته · هفته ۴',
-        adh: '۷۸',
-        check: 'دیروز',
-        msgs: [
-          { d: 'دیروز' },
-          { from: 'c', t: 'رضا این چند شب خوابت کم بوده. می‌تونی ساعت خوابت رو زودتر کنی؟', at: '۱۸:۴۰' },
-          { from: 'a', t: 'سعی می‌کنم، این هفته شیفت شب بودم', at: '۲۲:۱۵' },
-        ],
-        unread: 1,
-      },
-      {
-        id: 'ah',
-        name: 'امیر حسینی',
-        online: true,
-        today: 'پا · برنامه‌ریزی‌شده ۱۸:۰۰',
-        program: 'عضله‌سازی (شخصی‌سازی‌شده)',
-        adh: '۸۸',
-        check: 'امروز ۰۶:۵۵',
-        msgs: [
-          { d: 'دوشنبه' },
-          { from: 'a', t: 'عکس پیشرفت این ماه', at: '۱۰:۰۲', file: { name: 'progress-shahrivar.jpg', ext: 'JPG' } },
-          { from: 'c', t: 'عالیه امیر، عضله‌سازی کاملاً دیده می‌شه.', at: '۱۰:۳۰' },
-        ],
-        unread: 0,
-      },
-      {
-        id: 'nj',
-        name: 'ندا جعفری',
-        online: false,
-        last: 'دیروز',
-        today: 'تمام بدن',
-        program: 'پایه‌های کاهش چربی · هفته ۲',
-        adh: '۸۱',
-        check: 'دیروز',
-        msgs: [{ d: 'دوشنبه' }, { from: 'c', t: 'رکورد جدید اسکوات، تبریک ندا! 🎉', at: '۱۹:۲۰' }, { from: 'a', t: 'مرسی 😍', at: '۱۹:۴۵' }],
-        unread: 0,
-      },
-      {
-        id: 'sm',
-        name: 'سارا مرادی',
-        online: false,
-        last: '۳ روز پیش',
-        today: 'هوازی',
-        program: 'پایه‌های کاهش چربی · هفته ۵',
-        adh: '۶۴',
-        check: '۳ روز پیش',
-        msgs: [{ d: 'شنبه' }, { from: 'c', t: 'سارا چند روزه تمرین ثبت نکردی، همه‌چی خوبه؟', at: '۱۲:۰۰' }],
-        unread: 0,
-      },
-      {
-        id: 'hr',
-        name: 'حمید رضایی',
-        online: false,
-        last: 'دیروز',
-        today: 'استراحت',
-        program: 'بلوک قدرتی A · هفته ۶',
-        adh: '۹۰',
-        check: 'دیروز',
-        msgs: [{ d: 'شنبه' }, { from: 'a', t: 'ددلیفت ۱۸۵ شد!', at: '۱۷:۱۰' }, { from: 'c', t: 'فوق‌العاده‌ست حمید 🔥', at: '۱۷:۱۴' }],
-        unread: 0,
-      },
-    ];
-    const want = param('a');
-    const cur = T.find((t) => t.id === want) ? want : 'ar';
-    this.state = { T: T.map((t) => (t.id === cur ? { ...t, unread: 0 } : t)), cur, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false };
+    // `thread`: on a phone only one pane shows — the list, or the open conversation (`?a=` opens it).
+    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true, thread: !!param('a') };
   }
   async componentDidMount() {
-    if (!LIVE) return;
     try {
       const [athletes, threads, profile] = await Promise.all([api.athletes.list(), remote.threads(), remote.coachProfile()]);
       const byId = new Map(threads.map((t) => [String(t.athleteId), t]));
@@ -173,7 +126,7 @@ export default class CoachChat extends Screen {
         })
         .sort((x, y) => (y.lastAt || '').localeCompare(x.lastAt || ''));
       const want = param('a');
-      const cur = T.find((t) => t.id === want) ? want : T[0]?.id ?? null;
+      const cur = T.find((t) => t.id === want) ? want : (T[0]?.id ?? null);
       this.setState({ T, cur, quiet: profile.quietHours, loading: false });
       if (cur) await this.openThread(cur);
       this.unsub = subscribeRealtime(this.onEvent);
@@ -197,7 +150,7 @@ export default class CoachChat extends Screen {
   }
 
   async openThread(id: string) {
-    this.setState({ cur: id, draft: '', attach: null, typing: false });
+    this.setState({ cur: id, draft: '', attach: null, typing: false, editing: null });
     this.patchThread(id, () => ({ unread: 0 }));
     const raw = await remote.messages(id);
     this.setRaw(id, raw);
@@ -205,7 +158,7 @@ export default class CoachChat extends Screen {
   }
 
   onEvent = (e: RealtimeEvent) => {
-    const id = String(e.type === 'message' ? e.message.athleteId : e.athleteId);
+    const id = String(e.type === 'message' || e.type === 'update' ? e.message.athleteId : e.athleteId);
     const t = this.state.T.find((x) => x.id === id);
     if (!t) return;
     if (e.type === 'typing') {
@@ -216,10 +169,22 @@ export default class CoachChat extends Screen {
       return;
     }
     if (e.type === 'read') {
-      if (e.reader === 'athlete') this.setRaw(id, t.raw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: e.at } : m)));
+      if (e.reader === 'athlete')
+        this.setRaw(
+          id,
+          t.raw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: e.at } : m)),
+        );
       return;
     }
     const m = e.message as unknown as ChatMessage;
+    if (e.type === 'update') {
+      if (t.loaded)
+        this.setRaw(
+          id,
+          t.raw.map((x) => (x.id === m.id ? m : x)),
+        );
+      return;
+    }
     if (t.raw.some((x) => x.id === m.id)) return;
     const raw = t.loaded ? [...t.raw, m] : [m];
     this.setRaw(id, raw);
@@ -232,9 +197,56 @@ export default class CoachChat extends Screen {
     this.setState((s) => ({ T: [s.T.find((x) => x.id === id), ...s.T.filter((x) => x.id !== id)] }));
   };
 
+  /** Replace one message in the open thread (after an edit or delete). */
+  private replaceMsg(m: ChatMessage) {
+    const id = String(m.athleteId);
+    const t = this.state.T.find((x) => x.id === id);
+    if (t)
+      this.setRaw(
+        id,
+        t.raw.map((x) => (x.id === m.id ? m : x)),
+      );
+  }
+
+  /** Your own message: right-click (desktop) or long-press (phone) opens «ویرایش / حذف». */
+  private pressTimer?: ReturnType<typeof setTimeout>;
+  openMenu = (e: { preventDefault(): void; clientX: number; clientY: number }, m) => {
+    e.preventDefault();
+    this.setState({ msgMenu: { x: e.clientX, y: e.clientY, m } });
+  };
+  pressStart = (e: React.TouchEvent, m) => {
+    const t = e.touches[0];
+    const at = { clientX: t.clientX, clientY: t.clientY, preventDefault() {} };
+    clearTimeout(this.pressTimer);
+    this.pressTimer = setTimeout(() => {
+      navigator.vibrate?.(15);
+      this.openMenu(at, m);
+    }, 450);
+  };
+  pressEnd = () => clearTimeout(this.pressTimer);
+
+  async deleteMsg(mid: number) {
+    if (!window.confirm('این پیام برای هر دو طرف حذف شود؟')) return;
+    try {
+      this.replaceMsg(await remote.deleteMessage(mid));
+    } catch (e) {
+      toast('حذف نشد', faError(e), 'error');
+    }
+  }
+
   async sendLive() {
-    const { cur, draft, attach, T } = this.state;
+    const { cur, draft, attach, T, editing } = this.state;
     const txt = draft.trim();
+    if (editing) {
+      if (!txt) return;
+      try {
+        if (txt !== editing.before) this.replaceMsg(await remote.editMessage(editing.id, txt));
+        this.setState({ editing: null, draft: '' });
+      } catch (e) {
+        toast('ویرایش نشد', faError(e), 'error');
+      }
+      return;
+    }
     if (!cur || (!txt && !attach)) return;
     this.setState({ draft: '', attach: null });
     try {
@@ -251,43 +263,34 @@ export default class CoachChat extends Screen {
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const { T, cur, q, filter, draft, attach, quiet, typing } = this.state;
-    const c = T.find((t) => t.id === cur) || { id: null, name: this.state.loading ? '…' : 'گفتگویی نیست', msgs: [], today: '—', program: '—', adh: '—', check: '—', last: '', online: false, unread: 0 };
+    const c = T.find((t) => t.id === cur) || {
+      id: null,
+      name: this.state.loading ? '…' : 'گفتگویی نیست',
+      msgs: [],
+      today: '—',
+      program: '—',
+      adh: '—',
+      check: '—',
+      last: '',
+      online: false,
+      unread: 0,
+    };
     const ini = (n) =>
       n
         .split(' ')
         .map((w) => w[0])
         .join(' ');
     const lastMsg = (t) => [...t.msgs].reverse().find((m) => !m.d) || {};
-    const now = () => {
-      const d = new Date();
-      return fa(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
-    };
     const hr = new Date().getHours();
     const shown = T.filter(
       (t) => (!q.trim() || t.name.includes(q.trim())) && (filter === 'all' || (filter === 'unread' && t.unread > 0) || (filter === 'wait' && lastMsg(t).from === 'a')),
     );
     const send = () => {
-      if (LIVE) return void this.sendLive();
-      const txt = draft.trim();
-      if (!txt && !attach) return;
-      const m: Record<string, unknown> = { from: 'c', t: txt, at: now() };
-      if (attach && attach.ref) m.ref = attach.ref;
-      if (attach && attach.file) m.file = attach.file;
-      const msgs = [...c.msgs];
-      if (!msgs.some((x) => x.d === 'امروز')) msgs.push({ d: 'امروز' });
-      msgs.push(m);
-      this.setState({ T: T.map((t) => (t.id === cur ? { ...t, msgs } : t)), draft: '', attach: null });
-      if (c.online) {
-        setTimeout(() => this.setState({ typing: true }), 900);
-        setTimeout(() => {
-          this.setState((s) => ({ typing: false, T: s.T.map((t) => (t.id === cur ? { ...t, msgs: [...t.msgs, { from: 'a', t: 'باشه مربی، ممنون 🙏', at: now() }] } : t)) }));
-        }, 2600);
-      }
+      void this.sendLive();
     };
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: ['گفتگو', c.name],
       unreadTotal: T.reduce((a, t) => a + t.unread, 0) ? fa(T.reduce((a, t) => a + t.unread, 0)) + ' خوانده‌نشده' : 'همه خوانده شده',
       setQ: (v) => this.setState({ q: v }),
@@ -312,7 +315,10 @@ export default class CoachChat extends Screen {
           prevColor: t.unread ? 'var(--text-primary)' : 'var(--text-muted)',
           dot: t.online ? 'var(--success, #2e7d32)' : 'var(--border)',
           bg: t.id === cur ? 'var(--brand-primary-subtle)' : 'transparent',
-          open: () => (LIVE ? void this.openThread(t.id) : this.setState({ cur: t.id, draft: '', attach: null, typing: false, T: T.map((x) => (x.id === t.id ? { ...x, unread: 0 } : x)) })),
+          open: () => {
+            this.setState({ thread: true });
+            void this.openThread(t.id);
+          },
         };
       }),
       cur: { id: c.id, name: c.name, ini: ini(c.name), status: c.online ? 'آنلاین' : 'آخرین بازدید ' + c.last, today: c.today, program: c.program, adh: c.adh, check: c.check },
@@ -326,23 +332,30 @@ export default class CoachChat extends Screen {
               isMsg: true,
               text: m.t,
               hasText: !!m.t,
+              deleted: !!m.deleted,
+              mine: m.from === 'c' && !!m.id && !m.deleted,
+              startEdit: () => this.setState({ editing: { id: m.id, before: m.t }, draft: m.t, attach: null }),
+              remove: () => void this.deleteMsg(m.id),
               align: m.from === 'c' ? 'flex-start' : 'flex-end',
               bg: m.from === 'c' ? 'var(--brand-primary-subtle)' : 'var(--surface)',
               border: m.from === 'c' ? '1px solid transparent' : '1px solid var(--border)',
               radius: m.from === 'c' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
-              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (LIVE && m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
+              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (m.edited && !m.deleted ? ' · ویرایش شد' : '') + (m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
               hasRef: !!m.ref,
               refTitle: m.ref ? m.ref.title : '',
               refSub: m.ref ? m.ref.sub : '',
-              refHref: href('coach:history'),
+              refHref: href('coach:history') + (cur ? '?id=' + cur : ''),
               hasFile: !!m.file,
               fileName: m.file ? m.file.name : '',
               fileExt: m.file ? m.file.ext : '',
               fileUrl: m.file?.url,
+              isImage: !!m.file?.url && /^(JPG|JPEG|PNG|WEBP|GIF)$/.test(m.file.ext),
             },
       ),
       typing,
       typingLabel: c.name.split(' ')[0] + ' در حال نوشتن…',
+      editingLabel: this.state.editing ? 'ویرایش پیام: ' + this.state.editing.before : '',
+      cancelEdit: () => this.setState({ editing: null, draft: '' }),
       hasAttach: !!attach,
       attachLabel: attach ? (attach.file ? 'فایل: ' + attach.file.name : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub) : '',
       clearAttach: () => this.setState({ attach: null }),
@@ -360,7 +373,7 @@ export default class CoachChat extends Screen {
       draft,
       setDraft: (e) => {
         this.setState({ draft: e.target.value });
-        if (LIVE && cur && Date.now() - this.lastTyping > 3000) {
+        if (cur && Date.now() - this.lastTyping > 3000) {
           this.lastTyping = Date.now();
           sendTyping(Number(cur));
         }
@@ -377,7 +390,7 @@ export default class CoachChat extends Screen {
       quiet,
       setQuiet: (v) => {
         this.setState({ quiet: v });
-        if (LIVE) remote.saveCoachProfile({ quietHours: v }).catch((e) => toast('ذخیره نشد', faError(e), 'error'));
+        remote.saveCoachProfile({ quietHours: v }).catch((e) => toast('ذخیره نشد', faError(e), 'error'));
       },
     };
   }
@@ -388,11 +401,13 @@ export default class CoachChat extends Screen {
       <PanelLayout
         theme={v.brand}
         fullHeight
-        sidebar={<Sidebar app="coach" active="chat" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        overlays={this.state.msgMenu ? <MessageMenu at={this.state.msgMenu} onClose={() => this.setState({ msgMenu: null })} /> : null}
+        sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
-        <div style={{ flex: '1 1 0', minHeight: '0', display: 'flex' }}>
+        <div className={'bl-chat ' + (this.state.thread ? 'is-thread' : 'is-list')} style={{ flex: '1 1 0', minHeight: '0', display: 'flex' }}>
           <aside
+            className="bl-chat-list"
             style={{
               width: '320px',
               flexShrink: '0',
@@ -526,8 +541,14 @@ export default class CoachChat extends Screen {
               ) : null}
             </div>
           </aside>
-          <section style={{ flex: '1 1 0', minWidth: '0', display: 'flex', flexDirection: 'column', minHeight: '0', background: 'var(--background)' }}>
-            <header style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+          <section className="bl-chat-thread" style={{ flex: '1 1 0', minWidth: '0', display: 'flex', flexDirection: 'column', minHeight: '0', background: 'var(--background)' }}>
+            <header
+              className="bl-chat-head"
+              style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}
+            >
+              <span className="bl-chat-back">
+                <IconButton icon="arrow-right" label="همه گفتگوها" size="sm" onClick={() => this.setState({ thread: false })} />
+              </span>
               <span
                 style={{
                   width: '40px',
@@ -548,12 +569,14 @@ export default class CoachChat extends Screen {
                 <span style={{ fontSize: '15px', lineHeight: '22px', fontWeight: '600' }}>{v.cur?.name}</span>
                 <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.cur?.status}</span>
               </div>
-              <Button variant="ghost" size="sm" icon="user" to={LIVE && v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
+              <Button variant="ghost" size="sm" icon="user" to={v.cur?.id ? 'coach:athlete?id=' + v.cur.id : 'coach:athlete'}>
                 پروفایل
               </Button>
-              <Button variant="ghost" size="sm" icon="calendar" to={LIVE && v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
-                سابقه تمرین
-              </Button>
+              <span className="bl-chat-hist">
+                <Button variant="ghost" size="sm" icon="calendar" to={v.cur?.id ? 'coach:history?id=' + v.cur.id : 'coach:history'}>
+                  سابقه تمرین
+                </Button>
+              </span>
             </header>
             {v.quietNow ? (
               <>
@@ -595,6 +618,12 @@ export default class CoachChat extends Screen {
                     <>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: m?.align, gap: '4px', maxWidth: '100%' }}>
                         <div
+                          className={m?.mine ? 'bl-msg-own' : undefined}
+                          title={m?.mine ? 'برای ویرایش یا حذف کلیک راست کنید (روی گوشی: نگه دارید)' : undefined}
+                          onContextMenu={m?.mine ? (e) => this.openMenu(e, m) : undefined}
+                          onTouchStart={m?.mine ? (e) => this.pressStart(e, m) : undefined}
+                          onTouchEnd={m?.mine ? this.pressEnd : undefined}
+                          onTouchMove={m?.mine ? this.pressEnd : undefined}
                           style={{
                             maxWidth: '520px',
                             padding: '10px 14px',
@@ -645,7 +674,12 @@ export default class CoachChat extends Screen {
                               </a>
                             </>
                           ) : null}
-                          {m?.hasFile ? (
+                          {m?.isImage ? (
+                            <a href={m.fileUrl} target="_blank" rel="noreferrer" style={{ display: 'block' }}>
+                              <img src={m.fileUrl} alt={m.fileName} style={{ display: 'block', maxWidth: 260, maxHeight: 260, borderRadius: 8, objectFit: 'cover' }} />
+                            </a>
+                          ) : null}
+                          {m?.hasFile && !m?.isImage ? (
                             <>
                               <div
                                 style={{
@@ -701,6 +735,7 @@ export default class CoachChat extends Screen {
                               <span style={{ fontSize: '14px', lineHeight: '24px', whiteSpace: 'pre-wrap', textWrap: 'pretty' }}>{m?.text}</span>
                             </>
                           ) : null}
+                          {m?.deleted ? <span style={{ fontSize: 13, lineHeight: '22px', color: 'var(--text-muted)', fontStyle: 'italic' }}>این پیام حذف شد</span> : null}
                         </div>
                         <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)', padding: '0 4px' }}>{m?.meta}</span>
                       </div>
@@ -715,6 +750,15 @@ export default class CoachChat extends Screen {
               ) : null}
             </div>
             <footer style={{ padding: '12px 20px 16px', background: 'var(--surface)', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {v.editingLabel ? (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: 'var(--text-muted)', minWidth: 0 }}>
+                  <Icon name="edit" size={14} />
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.editingLabel}</span>
+                  <button type="button" className="bl-msg-act" onClick={v.cancelEdit}>
+                    لغو
+                  </button>
+                </div>
+              ) : null}
               {v.hasAttach ? (
                 <>
                   <div
@@ -817,6 +861,7 @@ export default class CoachChat extends Screen {
             </footer>
           </section>
           <aside
+            className="bl-chat-info"
             style={{
               width: '280px',
               flexShrink: '0',

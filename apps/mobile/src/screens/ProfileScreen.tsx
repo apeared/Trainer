@@ -10,7 +10,7 @@ import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Avatar, Button, ListGroup, ListRow, MobileHeader, Modal, SegmentedControl, Screen, Switch, TextField, toast, Txt } from '../ui';
 
-const MAX_PHOTO = 5 * 1024 * 1024;
+const MAX_PHOTO = 20 * 1024 * 1024; // the server downscales photos
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -28,7 +28,7 @@ export function ProfileScreen() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
-    if (a.fileSize && a.fileSize > MAX_PHOTO) return toast('حجم عکس زیاد است', 'حداکثر ۵ مگابایت', 'error');
+    if (a.fileSize && a.fileSize > MAX_PHOTO) return toast('حجم عکس زیاد است', 'حداکثر ۲۰ مگابایت', 'error');
     asset.current = a;
     setDPhoto(a.uri);
   };
@@ -102,6 +102,8 @@ export function ProfileScreen() {
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="help" title="راهنما و حریم خصوصی" onPress={() => toast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
+          <ListRow icon="key" title="تغییر رمز عبور" onPress={() => nav.navigate('Password')} />
+          <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="log-out" title="خروج از حساب" danger chevron={false} onPress={() => void signOut()} />
         </View>
       </Screen>
@@ -128,7 +130,7 @@ export function ProfileScreen() {
               ) : null}
             </View>
             <Txt size={12} lh={18} color="text-muted">
-              JPG یا PNG · حداکثر ۵ مگابایت
+              JPG یا PNG · حداکثر ۲۰ مگابایت
             </Txt>
           </View>
         </View>

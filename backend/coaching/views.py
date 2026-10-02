@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -16,7 +17,7 @@ from accounts.serializers import LinkRequestSerializer, LinkSerializer
 from core.models import audit
 from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_can, is_admin, is_coach
 
-from . import stats
+from . import analytics, stats
 from .models import AccountStatus, Athlete, Coach, CoachDocument, HealthProfile, TestDefinition
 from .overview import athlete_overview, athlete_progress
 from .serializers import (
@@ -178,6 +179,29 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         return Response(LinkSerializer(link).data)
 
 
+class RenewalRequestView(APIView):
+    """C10 «درخواست تمدید»: emails the super admins and shows up in their notifications (once a day)."""
+
+    permission_classes = [IsCoach]
+
+    @extend_schema(request=None, responses={202: None})
+    def post(self, request):
+        from accounts import emails
+        from accounts.models import User
+        from core.models import AuditEvent
+
+        coach = request.user.coach
+        since = timezone.now() - timedelta(days=1)
+        if not AuditEvent.objects.filter(action="coach.renewal_request", target_type="coach", target_id=str(coach.pk), at__gte=since).exists():
+            audit(request.user, "coach.renewal_request", coach, days_left=coach.days_left)
+            for admin in User.objects.filter(role="admin", admin_role="super", is_active=True):
+                try:
+                    emails.send_renewal_request(admin.email, request.user.name, coach.app_name, coach.days_left)
+                except emails.EmailNotSent:
+                    pass  # logged; the request still shows up in the admins' notifications
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
 class CoachProfileView(APIView):
     """The signed-in coach's settings (C32): name, sport, bio, measurement cadence."""
 
@@ -325,7 +349,9 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     @extend_schema(request=TransferSerializer, responses=AthleteSerializer)
     @action(detail=True, methods=["post"])
     def transfer(self, request, pk=None):
-        """Move an athlete (and all their data) to another coach. Admins only."""
+        """Move an athlete to another coach. Admins only. Their records, workout history, measurements,
+        health profile and chat move with them; the old coach's training program does not — the new
+        coach assigns one (the old coach's copy is archived)."""
         if not is_admin(request.user):
             raise PermissionDenied()
         athlete = self.get_object()
@@ -333,8 +359,14 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         s.is_valid(raise_exception=True)
         coach = get_object_or_404(Coach, pk=s.validated_data["coach_id"])
         old = athlete.coach_id
+        if coach.pk != old:
+            from training.models import Program
+
+            Program.objects.filter(athlete=athlete, coach_id=old).update(archived=True)
+            athlete.program = None
+            athlete.program_start = None
         athlete.coach = coach
-        athlete.save(update_fields=["coach"])
+        athlete.save(update_fields=["coach", "program", "program_start"])
         audit(request.user, "athlete.transfer", athlete, from_coach=old, to_coach=coach.pk)
         return Response(AthleteSerializer(athlete, context={"request": request}).data)
 
@@ -409,6 +441,30 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         self.coach_only()
         return Response(athlete_overview(self.get_object()))
 
+    @extend_schema(
+        parameters=[OpenApiParameter("section", str, enum=list(analytics.SECTIONS)), OpenApiParameter("days", int)],
+        responses={200: dict},
+    )
+    @action(detail=True, methods=["get"])
+    def analytics(self, request, pk=None):
+        """C26–C30 analytics for one athlete (coach only). `days` applies to overview (7–365) and recovery (7–60)."""
+        self.coach_only()
+        section = request.query_params.get("section", "overview")
+        if section not in analytics.SECTIONS:
+            raise ValidationError({"section": "Unknown section."})
+        a = self.get_object()
+        try:
+            days = int(request.query_params.get("days", 0))
+        except ValueError:
+            days = 0
+        if section == "overview":
+            return Response(analytics.overview(a, min(365, max(7, days or 180))))
+        if section == "recovery":
+            return Response(analytics.recovery(a, min(60, max(7, days or 14))))
+        if section == "trends":
+            return Response(analytics.trends(a, days or 180))
+        return Response(analytics.SECTIONS[section](a))
+
     @extend_schema(methods=["GET"], responses=NoteSerializer(many=True))
     @extend_schema(methods=["POST"], request=NoteSerializer, responses=NoteSerializer)
     @action(detail=True, methods=["get", "post"])
@@ -443,7 +499,7 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 
 class MyAthleteSerializer(AthleteSerializer):
     class Meta(AthleteSerializer.Meta):
-        read_only_fields = [*AthleteSerializer.Meta.read_only_fields, "email"]
+        read_only_fields = [*AthleteSerializer.Meta.read_only_fields, "email", "goal_weight_kg", "measure_schedule"]
 
 
 class MyAthleteView(APIView):
@@ -469,15 +525,16 @@ class MyAthleteView(APIView):
 
 
 class MyProgressView(APIView):
-    """M43 progress for the signed-in athlete (`?days=30|90|180`)."""
+    """M43 progress for the signed-in athlete (`?days=30…1095`, or `3650` for everything), with `trends`."""
 
     permission_classes = [IsAthlete]
 
     @extend_schema(parameters=[OpenApiParameter("days", int)], responses={200: dict})
     def get(self, request):
         days = request.query_params.get("days", "180")
-        days = int(days) if days.isdigit() and 7 <= int(days) <= 365 else 180
-        return Response(athlete_progress(request.user.athlete, days))
+        days = int(days) if days.isdigit() and 7 <= int(days) <= analytics.MAX_DAYS else 180
+        a = request.user.athlete
+        return Response({**athlete_progress(a, days), "trends": analytics.trends(a, days)})
 
 
 class MyHealthView(APIView):
@@ -627,5 +684,8 @@ class AdminStatsView(APIView):
                 "expiring": [
                     {"id": c.pk, "name": c.user.name, "app_name": c.app_name, "expires_at": c.expires_at, "days_left": c.days_left} for c in expiring[:20]
                 ],
+                # Coaches per sport module (A02 › ماژول‌های ورزشی).
+                "sports": dict(active.values_list("sport").annotate(n=Count("id"))),
+                "platform": {"version": settings.PLATFORM_VERSION, "region": settings.PLATFORM_REGION, "support_email": settings.SUPPORT_EMAIL},
             }
         )

@@ -1,15 +1,17 @@
 // Ported from design handoff: project/A03 Admin Coaches.dc.html
 import { Fragment } from 'react';
+import { SPORTS } from '@/data/exercises';
 import { Button, DataTable, PageHeader, SearchField, Select, Sidebar, Tag, TopBar, type Column, type MenuItem, type Row } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { ChangePasswordModal, type PasswordTarget } from '@/app/modals/ChangePasswordModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
-import { api, effectiveCoachStatus } from '@/data/api';
+import { api } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Coach } from '@/data/types';
 import { daysUntil, faDate, faDayMonth, faDigits, faLastSeen } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -58,7 +60,7 @@ class AdminCoaches extends Screen {
     const { filter, q: rawQ, sport, page, sort } = this.state;
     const coaches = this.props.coaches || [];
     const q = rawQ.trim().toLowerCase();
-    const withStatus = coaches.map((c) => ({ c, st: effectiveCoachStatus(c) }));
+    const withStatus = coaches.map((c) => ({ c, st: c.status }));
     const count = (id: string) => (id === 'all' ? withStatus.length : withStatus.filter((x) => x.st === id).length);
     const matched = withStatus
       .filter(({ c, st }) => (filter === 'all' || st === filter) && (sport === 'all' || c.sport === sport) && (!q || (c.name + ' ' + c.branding.appName).toLowerCase().includes(q)))
@@ -72,19 +74,22 @@ class AdminCoaches extends Screen {
     const rows: Row[] = matched.slice(pg * PAGE, pg * PAGE + PAGE).map(({ c, st }) => {
       const actions: MenuItem[] = [
         { label: 'مشاهده جزئیات', icon: 'eye', onClick: () => go('admin:coach?id=' + c.id) },
-        { label: 'تنظیم برندینگ', icon: 'palette', onClick: () => go('admin:branding') },
+        { label: 'تنظیم برندینگ', icon: 'palette', onClick: () => go('admin:branding?id=' + c.id) },
         { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: c.id, userId: c.userId, name: c.name, email: c.email } }) },
         {
           label: 'تمدید ۳۰ روز',
           icon: 'calendar',
           onClick: () => api.coaches.extend(c.id, 30).then(() => toast('اعتبار تمدید شد', c.name + ' · ۳۰ روز')),
         },
-        { label: 'ورود به‌جای مربی', icon: 'user', onClick: () => toast('ورود به‌جای مربی', 'این اقدام در گزارش فعالیت ثبت می‌شود.') },
       ];
       if (st === 'invited')
         actions.push({ label: 'لینک دعوت', icon: 'link', onClick: () => this.setState({ link: { kind: 'invite', id: c.id, name: c.name, email: c.email, inviteKind: 'coach' } }) });
       if (st !== 'draft')
-        actions.push({ label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: c.id, userId: c.userId, name: c.name, email: c.email } }) });
+        actions.push({
+          label: 'لینک بازنشانی رمز',
+          icon: 'link',
+          onClick: () => this.setState({ link: { kind: 'reset', id: c.id, userId: c.userId, name: c.name, email: c.email } }),
+        });
       actions.push({ divider: true });
       actions.push(
         st === 'inactive'
@@ -128,13 +133,26 @@ class AdminCoaches extends Screen {
       subtitle: faDigits(count('all')) + ' مربی · ' + faDigits(count('active')) + ' فعال',
       setQ: (v: string) => this.setState({ q: v, page: 0 }),
       setSport: (v: string) => this.setState({ sport: v, page: 0 }),
-      exportCsv: () => toast('خروجی آماده شد', 'فایل CSV فهرست مربیان دانلود شد.'),
+      exportCsv: () => {
+        downloadCsv(
+          'coaches.csv',
+          ['name', 'email', 'app', 'sport', 'status', 'athletes', 'cap', 'expires_at', 'last_login'],
+          matched.map(({ c, st }) => [
+            c.name,
+            c.email,
+            c.branding.appName,
+            c.sport,
+            st,
+            c.athleteCount ?? '',
+            c.athleteCap ?? '',
+            c.validity.kind === 'limited' ? c.validity.expiresAt || '' : '',
+            c.lastLoginAt || '',
+          ]),
+        );
+        toast('خروجی آماده شد', faDigits(matched.length) + ' مربی');
+      },
       filters: FILTERS.map(([id, label]) => ({ label, count: faDigits(count(id)), on: id === filter, pick: () => this.setState({ filter: id, page: 0 }) })),
-      sportOpts: [
-        { value: 'all', label: 'همه رشته‌ها' },
-        { value: 'fitness', label: 'فیتنس و قدرتی' },
-        { value: 'endurance', label: 'استقامتی' },
-      ],
+      sportOpts: [{ value: 'all', label: 'همه رشته‌ها' }, ...SPORTS.map(([value, label]) => ({ value, label }))],
       sort,
       onSort: (key: string, dir: 'asc' | 'desc') => this.setState({ sort: { key, dir }, page: 0 }),
       columns,

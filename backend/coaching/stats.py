@@ -16,13 +16,15 @@ def expected_sessions(athlete: Athlete, start: date, end: date) -> list[date]:
     """Training days (non-rest, with exercises) the athlete's program prescribes in [start, end]."""
     from training.models import PY_WEEKDAY
 
+    from .models import program_week_of
+
     program, program_start = athlete.program, athlete.program_start
     if program is None or program_start is None:
         return []
     out = []
     d = max(start, program_start)
     while d <= end:
-        week = (d - program_start).days // 7 + 1
+        week = program_week_of(program_start, d)
         if week <= program.duration_weeks:
             day = program.day(week, PY_WEEKDAY[d.weekday()])
             if day and not day.get("rest") and day.get("exercises"):

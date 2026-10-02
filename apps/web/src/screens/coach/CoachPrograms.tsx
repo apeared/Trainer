@@ -1,37 +1,42 @@
 // Ported from design handoff: project/C17 Coach Programs.dc.html
 import { Fragment } from 'react';
+import { SPORT_LABEL } from '@/data/exercises';
 import { Badge, Button, EmptyState, PageHeader, ProgramCard, SearchField, Select, Sidebar, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { api, faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { faDayMonth, faDigits } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 const GOAL_KEY: Record<string, string> = { عضله‌سازی: 'gain', 'کاهش چربی': 'loss', قدرت: 'str', 'آمادگی عمومی': 'gen' };
 
-/** Data container: every program of the coach (templates, athlete copies, archived) in live mode. */
+/** Data container: every program of the coach (templates, athlete copies, archived). */
 export default function CoachProgramsPage(props: { brand?: string }) {
-  const programs = useLiveQuery('programs-all', remote.allPrograms);
-  if (LIVE && !programs.data) return null;
+  const programs = useQuery('programs-all', remote.allPrograms);
+  const wait = pending(programs);
+  if (wait) return wait;
   return <CoachPrograms {...props} programs={programs.data} />;
 }
 
 class CoachPrograms extends Screen {
-  state: ScreenState = { tab: 't', q: '', goal: 'all', list: null };
+  state: ScreenState = { tab: 't', q: '', goal: 'all' };
 
   /** API programs → the design's list items. */
   liveList() {
-    return (this.props.programs || []).map((p) => {
+    return this.props.programs.map((p) => {
       const tpl = p.kind === 'template';
-      const empty = !(p.weeks || []).some((w) => w.days.some((d) => d.exercises.length));
+      // The list response has no week tree, only how many exercises are planned.
+      const empty = p.weeks?.length ? !p.weeks.some((w) => w.days.some((d) => d.exercises.length)) : !p.exerciseCount;
       return {
         id: p.id,
         name: tpl ? p.name : p.name + ' · ' + (p.athleteName || ''),
         goal: p.goal || (tpl ? 'قالب' : 'نسخه اختصاصی'),
         g: GOAL_KEY[p.goal || ''] || 'gen',
         kind: p.kind,
+        sport: p.sport,
         version: tpl ? 'v' + faDigits(p.version) : 'از v' + faDigits(p.version),
         weeks: faDigits(p.durationWeeks) + ' هفته',
         freq: faDigits(p.sessionsPerWeek) + ' / هفته',
@@ -43,158 +48,10 @@ class CoachPrograms extends Screen {
     });
   }
 
-  seed() {
-    return [
-      {
-        id: 'mg',
-        name: 'عضله‌سازی — ۸ هفته',
-        goal: 'هایپرتروفی · ۴ جلسه در هفته',
-        g: 'gain',
-        kind: 'template',
-        version: 'v3',
-        weeks: '۸ هفته',
-        freq: '۴ / هفته',
-        assigned: 12,
-        updated: 'به‌روزرسانی ۲۳ شهریور',
-        st: 'active',
-      },
-      {
-        id: 'fl',
-        name: 'پایه‌های کاهش چربی',
-        goal: 'هوازی + قدرتی · ۳ جلسه',
-        g: 'loss',
-        kind: 'template',
-        version: 'v2',
-        weeks: '۶ هفته',
-        freq: '۳ / هفته',
-        assigned: 5,
-        updated: 'به‌روزرسانی ۱۱ شهریور',
-        st: 'active',
-      },
-      {
-        id: 'sa',
-        name: 'بلوک قدرتی A',
-        goal: 'تکرار کم روی حرکات اصلی',
-        g: 'str',
-        kind: 'template',
-        version: 'v1',
-        weeks: '۶ هفته',
-        freq: '۴ / هفته',
-        assigned: 2,
-        updated: 'به‌روزرسانی ۸ مرداد',
-        st: 'active',
-      },
-      {
-        id: 'fd',
-        name: 'پایه — ۴ هفته',
-        goal: 'تازه‌کارها · اول تکنیک',
-        g: 'gen',
-        kind: 'template',
-        version: 'v4',
-        weeks: '۴ هفته',
-        freq: '۳ / هفته',
-        assigned: 2,
-        updated: 'به‌روزرسانی ۱۰ شهریور',
-        st: 'active',
-      },
-      {
-        id: 'dl',
-        name: 'هفته دیلود',
-        goal: 'حجم کمتر، همان حرکات',
-        g: 'gen',
-        kind: 'template',
-        version: 'v1',
-        weeks: '۱ هفته',
-        freq: '۳ / هفته',
-        assigned: 0,
-        updated: 'به‌روزرسانی ۲۲ خرداد',
-        st: 'active',
-      },
-      {
-        id: 'ul',
-        name: 'هایپرتروفی — بالاتنه / پایین‌تنه',
-        goal: 'پیش‌نویس · ۲ هفته ساخته شده',
-        g: 'gain',
-        kind: 'template',
-        version: 'پیش‌نویس',
-        weeks: '۱۰ هفته',
-        freq: '۴ / هفته',
-        assigned: 0,
-        updated: 'ویرایش دیروز',
-        st: 'draft',
-      },
-      {
-        id: 'c1',
-        name: 'عضله‌سازی — ۸ هفته · علی رستمی',
-        goal: 'هفته ۴ از ۸',
-        g: 'gain',
-        kind: 'copy',
-        version: 'از v3',
-        weeks: '۸ هفته',
-        freq: '۴ / هفته',
-        assigned: 1,
-        updated: 'امروز',
-        st: 'active',
-      },
-      {
-        id: 'c2',
-        name: 'عضله‌سازی — ۸ هفته · امیر حسینی',
-        goal: 'هفته ۴ از ۸ · ست‌های کاری ۸۰ kg',
-        g: 'gain',
-        kind: 'customized',
-        version: 'از v3',
-        weeks: '۸ هفته',
-        freq: '۴ / هفته',
-        assigned: 1,
-        updated: 'دیروز',
-        st: 'active',
-      },
-      {
-        id: 'c3',
-        name: 'پایه‌های کاهش چربی · سارا مرادی',
-        goal: 'هفته ۲ از ۶',
-        g: 'loss',
-        kind: 'copy',
-        version: 'از v2',
-        weeks: '۶ هفته',
-        freq: '۳ / هفته',
-        assigned: 1,
-        updated: 'دیروز',
-        st: 'active',
-      },
-      {
-        id: 'c4',
-        name: 'بلوک قدرتی A · حمید رضایی',
-        goal: 'هفته ۶ از ۶',
-        g: 'str',
-        kind: 'copy',
-        version: 'از v1',
-        weeks: '۶ هفته',
-        freq: '۴ / هفته',
-        assigned: 1,
-        updated: 'امروز',
-        st: 'active',
-      },
-      {
-        id: 'ex1',
-        name: 'آماده‌سازی تابستان ۱۴۰۴',
-        goal: 'قدیمی · جایگزین شده',
-        g: 'loss',
-        kind: 'template',
-        version: 'v2',
-        weeks: '۱۰ هفته',
-        freq: '۴ / هفته',
-        assigned: 0,
-        updated: 'آرشیو ۲ فروردین',
-        st: 'archived',
-      },
-    ];
-  }
   renderVals() {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const list = LIVE ? this.liveList() : this.state.list || this.seed();
+    const list = this.liveList();
     const { tab, q, goal } = this.state;
-    const upd = (id, patch) => this.setState({ list: list.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
     const inTab = (p) =>
       tab === 't' ? p.kind === 'template' && p.st === 'active' : tab === 'c' ? p.kind !== 'template' && p.st !== 'archived' : tab === 'd' ? p.st === 'draft' : p.st === 'archived';
     const items = list.filter((p) => inTab(p) && (goal === 'all' || p.g === goal) && (!q.trim() || p.name.includes(q.trim())));
@@ -204,7 +61,6 @@ class CoachPrograms extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'برنامه‌ها'],
       subtitle: fa(tmplN) + ' قالب · ' + fa(copyN) + ' نسخه ورزشکار',
       tabs: [
@@ -230,15 +86,7 @@ class CoachPrograms extends Screen {
       items: items.map((p) => ({
         ...p,
         assignedLabel: p.kind === 'template' ? (p.assigned ? 'اختصاص به ' + fa(p.assigned) + ' نفر' : 'اختصاص نیافته') : 'نسخه اختصاصی',
-        to: LIVE
-          ? p.kind === 'template'
-            ? (p.st === 'draft' ? 'coach:program-builder?id=' : 'coach:program?id=') + p.id
-            : 'coach:program-builder?id=' + p.id
-          : p.st === 'draft'
-            ? 'coach:program-builder'
-            : p.kind === 'template'
-              ? 'coach:program?id=' + p.id
-              : 'coach:customize',
+        to: p.kind === 'template' ? (p.st === 'draft' ? 'coach:program-builder?id=' : 'coach:program?id=') + p.id : 'coach:program-builder?id=' + p.id,
         actions:
           p.st === 'archived'
             ? [
@@ -246,39 +94,27 @@ class CoachPrograms extends Screen {
                   label: 'بازگردانی',
                   icon: 'refresh',
                   onClick: () => {
-                    if (LIVE)
-                      return void remote
-                        .restoreProgram(p.id)
-                        .then(() => toast('برنامه بازگردانی شد', '«' + p.name + '» به قالب‌ها برگشت.'))
-                        .catch((e) => toast('انجام نشد', faError(e), 'error'));
-                    upd(p.id, { st: 'active', updated: 'بازگردانی امروز' });
-                    toast('برنامه بازگردانی شد', '«' + p.name + '» به قالب‌ها برگشت.');
+                    remote
+                      .restoreProgram(p.id)
+                      .then(() => toast('برنامه بازگردانی شد', '«' + p.name + '» به قالب‌ها برگشت.'))
+                      .catch((e) => toast('انجام نشد', faError(e), 'error'));
                   },
                 },
               ]
             : [
                 ...(p.kind === 'template' ? [{ label: 'اختصاص به ورزشکار', icon: 'users', to: 'coach:assign?id=' + p.id }] : []),
-                { label: 'ویرایش در برنامه‌ساز', icon: 'edit', to: LIVE ? 'coach:program-builder?id=' + p.id : p.kind === 'template' ? 'coach:program-builder' : 'coach:customize' },
+                { label: 'ویرایش در برنامه‌ساز', icon: 'edit', to: 'coach:program-builder?id=' + p.id },
                 {
                   label: 'کپی',
                   icon: 'copy',
                   onClick: () => {
-                    if (LIVE)
-                      return void api.programs
-                        .duplicate(p.id)
-                        .then(() => {
-                          this.setState({ tab: 't' });
-                          toast('برنامه کپی شد', 'نسخه کپی به‌عنوان قالب جدید ساخته شد.');
-                        })
-                        .catch((e) => toast('کپی نشد', faError(e), 'error'));
-                    this.setState({
-                      list: [
-                        { ...p, id: p.id + Date.now(), name: p.name + ' (کپی)', kind: 'template', st: 'draft', version: 'پیش‌نویس', assigned: 0, updated: 'همین حالا' },
-                        ...list,
-                      ],
-                      tab: 'd',
-                    });
-                    toast('برنامه کپی شد', 'نسخه کپی در پیش‌نویس‌ها قرار گرفت.');
+                    api.programs
+                      .duplicate(p.id)
+                      .then(() => {
+                        this.setState({ tab: 't' });
+                        toast('برنامه کپی شد', 'نسخه کپی به‌عنوان قالب جدید ساخته شد.');
+                      })
+                      .catch((e) => toast('کپی نشد', faError(e), 'error'));
                   },
                 },
                 {
@@ -286,13 +122,10 @@ class CoachPrograms extends Screen {
                   icon: 'archive',
                   destructive: true,
                   onClick: () => {
-                    if (LIVE)
-                      return void api.programs
-                        .archive(p.id)
-                        .then(() => toast('برنامه آرشیو شد', 'ورزشکارانی که این برنامه را دارند تحت تأثیر قرار نمی‌گیرند.'))
-                        .catch((e) => toast('انجام نشد', faError(e), 'error'));
-                    upd(p.id, { st: 'archived', updated: 'آرشیو امروز' });
-                    toast('برنامه آرشیو شد', 'ورزشکارانی که این برنامه را دارند تحت تأثیر قرار نمی‌گیرند.');
+                    api.programs
+                      .archive(p.id)
+                      .then(() => toast('برنامه آرشیو شد', 'ورزشکارانی که این برنامه را دارند تحت تأثیر قرار نمی‌گیرند.'))
+                      .catch((e) => toast('انجام نشد', faError(e), 'error'));
                   },
                 },
               ],
@@ -305,7 +138,7 @@ class CoachPrograms extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="programs" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="programs" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -350,7 +183,7 @@ class CoachPrograms extends Screen {
                       version={p?.version}
                       weeks={p?.weeks}
                       frequency={p?.freq}
-                      sport="فیتنس"
+                      sport={SPORT_LABEL[p?.sport || 'fitness'] || p?.sport}
                       assigned={p?.assignedLabel}
                       updated={p?.updated}
                       actions={p?.actions}

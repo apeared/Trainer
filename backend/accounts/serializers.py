@@ -37,11 +37,13 @@ class MeSerializer(serializers.ModelSerializer):
     branding = serializers.SerializerMethodField()
     pending = serializers.BooleanField(read_only=True)
     mfa_setup_required = serializers.BooleanField(read_only=True)
+    remove_photo = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = User
         fields = [
             "mfa_setup_required",
+            "remove_photo",
             "id",
             "email",
             "name",
@@ -65,6 +67,12 @@ class MeSerializer(serializers.ModelSerializer):
         if digits and not (len(digits) == 11 and digits.startswith("09") and digits.isdigit()):
             raise serializers.ValidationError("Use the 09xxxxxxxxx format.")
         return digits
+
+    def update(self, user, validated):
+        if validated.pop("remove_photo", False) and user.photo:
+            user.photo.delete(save=False)
+            user.photo = ""
+        return super().update(user, validated)
 
     def get_coach_id(self, user) -> int | None:
         return user.coach.pk if user.role == "coach" and hasattr(user, "coach") else None

@@ -17,14 +17,42 @@ export interface BuilderExercise {
   rest: string;
   rpe?: string;
   note?: string;
+  /** Unit of `load`: kg / lb (weight), km / m (distance), s / min (time). */
+  unit?: string;
+}
+
+/** How the «load» of an exercise is labelled in the builder, by its unit. */
+export function loadLabel(unit: string | undefined): { label: string; suffix: string } {
+  switch (unit) {
+    case 'km':
+      return { label: 'مسافت', suffix: 'km' };
+    case 'm':
+      return { label: 'مسافت', suffix: 'm' };
+    case 's':
+      return { label: 'مدت', suffix: 'ثانیه' };
+    case 'min':
+      return { label: 'مدت', suffix: 'دقیقه' };
+    case 'lb':
+      return { label: 'وزنه', suffix: 'lb' };
+    case 'rep':
+      return { label: 'وزنه', suffix: '' };
+    default:
+      return { label: 'وزنه', suffix: 'kg' };
+  }
 }
 
 export interface BuilderWeek {
   days: Array<{ focus: string; ex: BuilderExercise[] }>;
 }
 
-const toFa = (v: string | number) => String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]).replace('.', '٫');
-const toEn = (v: string) => String(v ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace('٫', '.');
+const toFa = (v: string | number) =>
+  String(v)
+    .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d])
+    .replace('.', '٫');
+const toEn = (v: string) =>
+  String(v ?? '')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace('٫', '.');
 const num = (v: string): number | null => {
   const n = parseFloat(toEn(v).replace(/[^\d.]/g, ''));
   return Number.isFinite(n) ? n : null;
@@ -43,7 +71,9 @@ export function toBuilderWeeks(weeks: ProgramWeek[] | undefined, exercises: Exer
           focus: d?.focus || '',
           ex: (d?.exercises || []).map((slot) => {
             const first = slot.sets[0] || { reps: '', unit: 'kg' };
+            const ex = exercises.find((e) => e.id === slot.exerciseId);
             return {
+              unit: first.unit && first.unit !== 'kg' ? first.unit : ex?.unit || 'kg',
               uid: slot.id || uid(),
               exId: slot.exerciseId,
               name: exercises.find((e) => e.id === slot.exerciseId)?.name || 'حرکت',
@@ -75,7 +105,7 @@ export function fromBuilderWeeks(weeks: BuilderWeek[]): ProgramWeek[] {
         sets: Array.from({ length: Math.max(1, +e.sets || 1) }, () => ({
           reps: toEn(e.reps || '').trim() || '—',
           value: num(e.load),
-          unit: 'kg',
+          unit: e.unit || 'kg',
           restSec: num(e.rest),
           rpe: num(e.rpe || ''),
         })),

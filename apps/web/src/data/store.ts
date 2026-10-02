@@ -1,4 +1,4 @@
-/** Change counter shared by the mock and HTTP data layers: every mutation bumps it and `useQuery` refetches. */
+/** Change counter: every mutation bumps it and `useQuery` refetches. */
 let version = 0;
 const listeners = new Set<() => void>();
 

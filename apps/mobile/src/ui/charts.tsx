@@ -1,7 +1,7 @@
 import { faNumber } from '@baseline/core';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { fontFamily, useTheme } from '../theme';
 import { TrendIndicator } from './display';
 import { Txt } from './primitives';
@@ -69,6 +69,83 @@ export function LineChart({ labels, values, unit, height = 160, summary }: { lab
               </SvgText>
             </>
           ) : null}
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Bars per period, optionally stacked (e.g. aerobic + anaerobic minutes, #63). Labels thin out when
+ * they don't fit; series colors follow the viz palette.
+ */
+export function BarChart({
+  labels,
+  series,
+  height = 160,
+  summary,
+}: {
+  labels: string[];
+  series: Array<{ name: string; values: number[]; color?: 'viz-1' | 'viz-2' | 'viz-3' | 'viz-4' }>;
+  height?: number;
+  summary?: string;
+}) {
+  const { c } = useTheme();
+  const [W, setW] = useState(0);
+  const m = { t: 16, r: 12, b: 28, l: 40 };
+  const n = labels.length;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
+  const sc = nice(0, Math.max(1, ...totals), 4);
+  const iw = W - m.l - m.r;
+  const ih = height - m.t - m.b;
+  const band = n ? iw / n : 0;
+  const bw = Math.max(2, Math.min(28, band * 0.6));
+  const Y = (v: number) => m.t + ih - (v / (sc.hi || 1)) * ih;
+  const longest = Math.max(1, ...labels.map((l) => l.length));
+  const every = Math.max(1, Math.ceil((longest * 6 + 8) / Math.max(1, band)));
+  const text = { fontFamily: fontFamily[400], fontSize: 11, fill: c['text-muted'] };
+  return (
+    <View accessibilityRole="image" accessibilityLabel={summary} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, direction: 'ltr' }}>
+      {W > 0 ? (
+        <Svg width={W} height={height}>
+          {sc.ticks.map((t, i) => (
+            <Line key={'g' + i} x1={m.l} x2={W - m.r} y1={Y(t)} y2={Y(t)} stroke={i === 0 ? c['border-strong'] : c['viz-grid']} strokeWidth={1} />
+          ))}
+          {sc.ticks.map((t, i) => (
+            <SvgText key={'t' + i} x={m.l - 6} y={Y(t) + 4} textAnchor="end" {...text}>
+              {faNumber(t, 1, false)}
+            </SvgText>
+          ))}
+          {labels.map((l, i) => {
+            let acc = 0;
+            const x = m.l + band * i + (band - bw) / 2;
+            return (
+              <G key={'b' + i}>
+                {series.map((s, si) => {
+                  const v = s.values[i] || 0;
+                  if (!v) return null;
+                  const y0 = Y(acc);
+                  acc += v;
+                  return (
+                    <Rect
+                      key={si}
+                      x={x}
+                      y={Y(acc)}
+                      width={bw}
+                      height={Math.max(0, y0 - Y(acc))}
+                      rx={2}
+                      fill={c[s.color || (['viz-1', 'viz-2', 'viz-3', 'viz-4'] as const)[si % 4]]}
+                    />
+                  );
+                })}
+                {(n - 1 - i) % every === 0 ? (
+                  <SvgText x={m.l + band * i + band / 2} y={height - 8} textAnchor="middle" {...text}>
+                    {l}
+                  </SvgText>
+                ) : null}
+              </G>
+            );
+          })}
         </Svg>
       ) : null}
     </View>

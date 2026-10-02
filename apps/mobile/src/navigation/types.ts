@@ -22,6 +22,11 @@ export type RootStackParamList = {
   Records: undefined;
   Health: undefined;
   Chat: undefined;
+  Notifications: undefined;
+  /** A logged session with the coach's feedback. */
+  Session: { id: number };
+  /** Change password (from the profile, or forced after signing in with an emailed temporary password). */
+  Password: undefined;
 };
 
 export type Nav = NativeStackNavigationProp<RootStackParamList>;

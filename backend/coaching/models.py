@@ -9,6 +9,14 @@ from django.utils import timezone
 from core.uploads import document_upload_to, logo_upload_to, validate_document, validate_logo
 
 
+def program_week_of(start, day) -> int:
+    """Program week of `day` for a program started on `start`: weeks are counted from the start day, so a
+    program started on a Friday has week 1 = that Friday → next Thursday and runs its full length (#61).
+    Each day still runs the session written for its weekday (Friday's session on Fridays). The coach picks
+    the start: today, or the next Saturday for calendar-aligned weeks."""
+    return (day - start).days // 7 + 1
+
+
 class AccountStatus(models.TextChoices):
     ACTIVE = "active", "فعال"
     INACTIVE = "inactive", "غیرفعال"
@@ -130,6 +138,7 @@ class TestDefinition(models.Model):
     category = models.CharField(max_length=16, blank=True, help_text="str · spd · end · pow · mob · agi · other")
     unit = models.CharField(max_length=16)
     better = models.CharField(max_length=6, choices=Better.choices, default=Better.HIGHER)
+    protocol = models.TextField(blank=True, help_text="How to run the test (warm-up, distance, rest…), shown when logging it.")
 
     class Meta:
         ordering = ["name"]
@@ -162,10 +171,15 @@ class Athlete(models.Model):
     goal = models.CharField(max_length=4, choices=Goal.choices, blank=True)
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
     birth_date = models.DateField(null=True, blank=True)
+    max_hr = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Measured max heart rate; otherwise estimated from age (208 − 0.7 × age).")
     sport = models.CharField(max_length=40, blank=True)
     # Current assigned program (an athlete copy) and when week 1 started.
     program = models.ForeignKey("training.Program", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     program_start = models.DateField(null=True, blank=True)
+    # Body composition (C29): target weight, and the measurement schedule when it differs from the coach's
+    # default (`coach.preferences["m"]`): {freq: w1|w2|w3|m1|custom, n, day: sa…fr, remind, req: [metric keys]}.
+    goal_weight_kg = models.FloatField(null=True, blank=True)
+    measure_schedule = models.JSONField(null=True, blank=True)
     last_active_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -179,7 +193,7 @@ class Athlete(models.Model):
     def program_week(self) -> int | None:
         if not self.program_id or not self.program_start:
             return None
-        return (timezone.localdate() - self.program_start).days // 7 + 1
+        return program_week_of(self.program_start, timezone.localdate())
 
     @property
     def height_cm(self):

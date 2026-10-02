@@ -20,6 +20,7 @@ def _clean(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    settings.EXERCISE_ILLUSTRATIONS = False  # no downloads in tests (see test_library_illustrations)
 
 
 @pytest.fixture(autouse=True)
@@ -27,6 +28,7 @@ def pushes(settings, monkeypatch):
     """Push notifications are captured here instead of calling Expo."""
     sent: list[dict] = []
     settings.PUSH_SYNC = True
+    settings.PUSH_BACKEND = "expo"
 
     def fake_post(messages):
         sent.extend(messages)

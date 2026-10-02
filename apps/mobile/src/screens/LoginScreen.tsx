@@ -9,7 +9,7 @@ import { session } from '../data/athlete';
 import { EMAIL } from '../lib';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Banner, BRAND, BrandMark, Button, LoginBackdrop, Modal, TextField, Txt } from '../ui';
+import { Banner, BRAND, BrandMark, Button, KEYBOARD_BEHAVIOR, LoginBackdrop, Modal, TextField, Txt } from '../ui';
 
 export function LoginScreen() {
   const nav = useNav();
@@ -36,17 +36,24 @@ export function LoginScreen() {
       setErr(faError(e));
     });
   };
-  // Forgot password only ever *emails* the link — it is never shown on screen.
-  const fpSubmit = () => {
+  // Forgot password emails a new password — it is never shown on screen.
+  const fpSubmit = async () => {
     if (fp === 'sent') return setFp(null);
     if (!fpOk) return setFpTried(true);
-    if (LIVE) void forgotPassword(fpEmail).catch(() => {});
+    if (LIVE) {
+      try {
+        await forgotPassword(fpEmail);
+      } catch (e) {
+        setFp(null);
+        return setErr(faError(e));
+      }
+    }
     setFp('sent');
   };
 
   return (
     <LoginBackdrop>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, gap: 24 }}
           keyboardShouldPersistTaps="handled"
@@ -112,13 +119,13 @@ export function LoginScreen() {
       </KeyboardAvoidingView>
       <Modal
         open={!!fp}
-        title={fp === 'sent' ? 'ایمیل بازیابی ارسال شد' : 'بازیابی رمز عبور'}
+        title={fp === 'sent' ? 'رمز جدید ارسال شد' : 'بازیابی رمز عبور'}
         description={
           fp === 'sent'
-            ? 'اگر ' + fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کن. لینک ۱ ساعت معتبر است.'
-            : 'ایمیل حسابت را وارد کن تا لینک ساخت رمز جدید برایت ارسال شود.'
+            ? 'اگر ' + fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه یک رمز جدید به آن ایمیل می‌رسد. پوشه اسپم را هم بررسی کن.'
+            : 'ایمیل حسابت را وارد کن تا یک رمز جدید برایت ایمیل شود. رمز فعلی دیگر کار نمی‌کند.'
         }
-        primaryLabel={fp === 'sent' ? 'متوجه شدم' : 'ارسال لینک'}
+        primaryLabel={fp === 'sent' ? 'متوجه شدم' : 'ارسال رمز جدید'}
         secondaryLabel={fp === 'sent' ? undefined : 'انصراف'}
         onPrimary={fpSubmit}
         onClose={() => setFp(null)}

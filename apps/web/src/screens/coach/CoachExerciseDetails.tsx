@@ -1,30 +1,35 @@
 // Ported from design handoff: project/C16 Coach Exercise Details.dc.html
 import { createElement, createRef, Fragment } from 'react';
+import { ExerciseImageCard } from './ExerciseImageCard';
 import { Button, Card, Checkbox, DataTable, DescriptionList, FileUpload, ListRow, PageHeader, RadioGroup, Select, Sidebar, TextField, TopBar, VideoPlayer } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EXERCISES, EX_CATS, EX_EQUIP, EX_DIFF, addExercise } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL } from '@/data/exercises';
 import type { Exercise } from '@/data/types';
-import { api, faError, LIVE, remote } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError, remote } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import { faDayMonth } from '@/lib/format';
 import { faNum as faN } from '@/lib/metrics';
 import { videoDuration } from './CoachCreateExercise';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
-/** Data container: the exercise in `?id=` and athletes' best results on it (live mode). */
+/** Data container: the exercise in `?id=` and athletes' best results on it. */
 export default function CoachExerciseDetailsPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const ex = useLiveQuery('exercise:' + id, () => api.exercises.get(id));
-  const records = useLiveQuery('exercise-records:' + id, () => remote.exerciseRecords(id));
-  if (LIVE && !ex.data) return null;
-  return <CoachExerciseDetails key={ex.data?.id} {...props} exercise={ex.data} records={records.data} />;
+  const ex = useQuery('exercise:' + id, () => api.exercises.get(id));
+  const records = useQuery('exercise-records:' + id, () => remote.exerciseRecords(id));
+  const programs = useQuery('exercise-programs:' + id, () => remote.exercisePrograms(id));
+  const wait = pending(ex, records, programs);
+  if (wait) return wait;
+  return <CoachExerciseDetails key={ex.data?.id} {...props} exercise={ex.data} records={records.data} programs={programs.data} />;
 }
 
+const WEEKDAY_FA: Record<string, string> = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
+
 class CoachExerciseDetails extends Screen {
-  timer: any;
   state: ScreenState = {
     edit: false,
     desc: null,
@@ -41,33 +46,22 @@ class CoachExerciseDetails extends Screen {
   };
   fileRef = createRef<HTMLInputElement>();
   componentWillUnmount() {
-    clearInterval(this.timer);
-    if (this.state.videoUrl) URL.revokeObjectURL(this.state.videoUrl);
+    if (this.state.videoUrl?.startsWith('blob:')) URL.revokeObjectURL(this.state.videoUrl);
   }
   renderVals() {
-    const EX = EXERCISES || [],
-      CATS = EX_CATS || {},
+    const CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const id = param('id') || 'bench';
-    const ex: Exercise = this.props.exercise || EX.find((e) => e.id === id) || EX[0] || { id, name: 'حرکت', cat: 'chest', equip: 'barbell', diff: 'intermediate', video: false, metrics: [], used: 0 };
-    const defDesc =
-      ex.id === 'bench'
-        ? 'روی نیمکت صاف دراز بکشید و چشم‌ها زیر میله باشد. میله را کنترل‌شده تا پایین سینه پایین بیاورید، لمس کنید و تا صاف شدن دست‌ها فشار دهید.'
-        : 'حرکت را با دامنه کامل و کنترل‌شده اجرا کنید. در فاز منفی ۲ تا ۳ ثانیه زمان بگذارید و فرم را در همه تکرارها حفظ کنید.';
-    const defCues =
-      ex.id === 'bench'
-        ? ['پاها صاف روی زمین، کتف‌ها عقب و پایین', 'در پایین حرکت مچ‌ها دقیقاً بالای آرنج‌ها', 'مکث کوتاه روی سینه؛ بدون ضربه زدن', 'در نیمه بالایی فشار، بازدم کنید']
-        : ['گرم کردن با ۲ ست سبک', 'ستون فقرات در حالت خنثی', 'تنفس منظم در تمام حرکت'];
-    const desc = this.state.desc ?? (LIVE ? ex.description || '' : defDesc),
-      cues = this.state.cues ?? (LIVE ? ex.cues || [] : defCues);
+    const ex: Exercise = this.props.exercise;
+    const desc = this.state.desc ?? ex.description ?? '',
+      cues = this.state.cues ?? ex.cues ?? [];
     const base = this.state.saved || {
       name: ex.name,
       cat: ex.cat,
       equip: ex.equip,
       diff: ex.diff,
-      muscles: LIVE ? ex.measure || CATS[ex.cat] : ex.id === 'bench' ? 'سینه، سرشانه جلو، پشت بازو' : CATS[ex.cat],
+      muscles: ex.measure || CATS[ex.cat],
       metrics: ex.metrics || [],
     };
     const dr = this.state.draft || base;
@@ -75,7 +69,7 @@ class CoachExerciseDetails extends Screen {
     const setD = (patch) => this.setState((s) => ({ draft: { ...(s.draft || base), ...patch } }));
     const hasVideo = ex.video;
     const { edit, fileName, fileMeta, uploading, progress } = this.state;
-    const videoUrl = LIVE ? (this.state.removed ? null : this.state.videoUrl || ex.videoSrc || null) : this.state.videoUrl;
+    const videoUrl = this.state.removed ? null : this.state.videoUrl || ex.videoSrc || null;
     const faNum = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
@@ -83,10 +77,9 @@ class CoachExerciseDetails extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'کتابخانه حرکات', to: 'coach:library' }, base.name],
       title: base.name,
-      subtitle: [CATS[base.cat], EQ[base.equip], 'فیتنس و قدرتی'].filter(Boolean).join(' · '),
+      subtitle: [CATS[base.cat], EQ[base.equip], SPORT_LABEL[ex.sport || 'fitness'] || ex.sport].filter(Boolean).join(' · '),
       badges: [{ label: DF[base.diff], tone: 'neutral', icon: 'gauge' }],
       dName: dr.name,
       dCat: dr.cat,
@@ -112,13 +105,10 @@ class CoachExerciseDetails extends Screen {
         toggle: () => setD({ metrics: dr.metrics.includes(m) ? dr.metrics.filter((x) => x !== m) : [...dr.metrics, m] }),
       })),
       duplicate: () => {
-        if (LIVE)
-          return void api.exercises
-            .create({ ...ex, name: ex.name + ' (کپی)', video: false, videoSrc: undefined })
-            .then((c) => go('coach:exercise?id=' + c.id, { title: 'حرکت کپی شد', desc: '«' + ex.name + ' (کپی)» به کتابخانه اضافه شد (بدون ویدیو).' }))
-            .catch((e) => toast('کپی نشد', faError(e), 'error'));
-        addExercise({ ...ex, id: ex.id + '-copy' + Date.now(), name: ex.name + ' (کپی)', used: 0 });
-        go('coach:library', { title: 'حرکت کپی شد', desc: '«' + ex.name + ' (کپی)» به کتابخانه اضافه شد.' });
+        api.exercises
+          .create({ ...ex, name: ex.name + ' (کپی)', video: false, videoSrc: undefined })
+          .then((c) => go('coach:exercise?id=' + c.id, { title: 'حرکت کپی شد', desc: '«' + ex.name + ' (کپی)» به کتابخانه اضافه شد (بدون ویدیو).' }))
+          .catch((e) => toast('کپی نشد', faError(e), 'error'));
       },
       toggleEdit: () => this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n'), draft: base }),
       viewMode: !edit,
@@ -135,7 +125,7 @@ class CoachExerciseDetails extends Screen {
       saveEdit: async () => {
         if (!dr.name.trim()) return;
         if (!dr.metrics.length) return toast('شاخصی انتخاب نشده', 'حداقل یک شاخص ثبت انتخاب کنید.', 'error');
-        if (LIVE) {
+        {
           const newCues = this.state.draftCues
             .split('\n')
             .map((x) => x.trim())
@@ -184,7 +174,7 @@ class CoachExerciseDetails extends Screen {
         const url = URL.createObjectURL(f);
         const mb = f.size / 1024 / 1024;
         const ext = (f.name.split('.').pop() || '').toUpperCase();
-        if (LIVE) {
+        {
           this.setState({ uploading: true, progress: 50, fileName: f.name, fileMeta: ext + ' · ' + faNum(mb.toFixed(1)) + ' MB', removed: false });
           void videoDuration(f).then(async (dur) => {
             const fd = new FormData();
@@ -201,32 +191,11 @@ class CoachExerciseDetails extends Screen {
           });
           return;
         }
-        clearInterval(this.timer);
-        if (this.state.videoUrl) URL.revokeObjectURL(this.state.videoUrl);
-        this.setState({ uploading: true, progress: 0, fileName: f.name, fileMeta: ext + ' · ' + faNum(mb.toFixed(1)) + ' MB' });
-        this.timer = setInterval(
-          () =>
-            this.setState((s) => {
-              const p = Math.min(100, s.progress + 20);
-              if (p >= 100) {
-                clearInterval(this.timer);
-                toast('ویدیو بارگذاری شد', 'این ویدیو جایگزین ویدیوی پیش‌فرض برای ورزشکاران شما می‌شود.');
-                return { progress: 100, uploading: false, videoUrl: url };
-              }
-              return { progress: p };
-            }),
-          200,
-        );
       },
       removeVideo: () => {
-        if (LIVE) {
-          api.exercises.update(ex.id, { removeVideo: true } as Partial<Exercise>).catch((e) => toast('حذف نشد', faError(e), 'error'));
-          this.setState({ removed: true, videoUrl: null, fileName: '', fileMeta: '' });
-          return toast('ویدیو حذف شد');
-        }
-        if (videoUrl) URL.revokeObjectURL(videoUrl);
-        this.setState({ videoUrl: null, fileName: '', fileMeta: '' });
-        toast('ویدیو حذف شد', 'ویدیوی پیش‌فرض کتابخانه دوباره نمایش داده می‌شود.');
+        api.exercises.update(ex.id, { removeVideo: true } as Partial<Exercise>).catch((e) => toast('حذف نشد', faError(e), 'error'));
+        this.setState({ removed: true, videoUrl: null, fileName: '', fileMeta: '' });
+        toast('ویدیو حذف شد');
       },
       hasCustom: !!videoUrl,
       noCustom: !videoUrl,
@@ -234,6 +203,7 @@ class CoachExerciseDetails extends Screen {
         ? createElement('video', {
             key: videoUrl,
             src: videoUrl,
+            poster: this.props.exercise?.imageSrc || undefined,
             controls: true,
             playsInline: true,
             style: { width: '100%', height: 400, display: 'block', borderRadius: 'var(--radius-md)', background: '#000', objectFit: 'contain' },
@@ -245,29 +215,33 @@ class CoachExerciseDetails extends Screen {
       fileMeta,
       details: [
         { label: 'عضلات اصلی', value: base.muscles || '—' },
-        { label: 'تجهیزات', value: !LIVE && ex.id === 'bench' && base.equip === 'barbell' ? 'هالتر، نیمکت صاف، رک' : EQ[base.equip] },
+        { label: 'تجهیزات', value: EQ[base.equip] },
         { label: 'شاخص‌های ثبت', value: base.metrics.join(' · ') || '—' },
-        ...(LIVE ? [] : [{ label: 'ایجاد', value: ex.used ? '۱۲ اسفند ۱۴۰۴ توسط علی احمدی' : 'همین حالا توسط علی احمدی' }]),
       ],
+      usedIn: this.props.programs.map((p) => ({
+        icon: p.kind === 'template' ? 'layers' : 'git-branch',
+        title: p.kind === 'template' ? p.name : (p.athleteName || '') + ' · ' + (p.kind === 'customized' ? 'نسخه شخصی‌سازی‌شده' : p.name),
+        subtitle: (p.kind === 'template' ? 'قالب نسخه ' + fa(p.version) : 'نسخه اختصاصی') + (p.weekdays.length ? ' · ' + p.weekdays.map((d) => WEEKDAY_FA[d] || d).join('، ') : ''),
+        to: p.kind === 'template' ? 'coach:program?id=' + p.id : 'coach:program-builder?id=' + p.id,
+      })),
       usedTitle: ex.used ? 'استفاده در ' + fa(ex.used) + ' برنامه' : 'هنوز در برنامه‌ای استفاده نشده',
       bestCols: [
         { key: 'a', label: 'ورزشکار', type: 'person' },
         { key: 'v', label: 'بهترین', align: 'right' },
         { key: 'd', label: 'تاریخ' },
       ],
-      best: LIVE
-        ? Object.values(
-            (this.props.records || []).reduce((acc, r) => {
-              if (!acc[r.athleteId] || acc[r.athleteId].value < r.value) acc[r.athleteId] = r;
-              return acc;
-            }, {}),
-          ).map((r: any) => ({ id: String(r.id), a: { name: r.athleteName || 'ورزشکار', sub: r.type }, v: faN(r.value) + ' ' + r.unit, d: faDayMonth(new Date(r.date)), to: 'coach:athlete?id=' + r.athleteId }))
-        : [
-        { id: '1', a: { name: 'امیر حسینی', sub: '1RM' }, v: '۸۵ kg', d: '۱۰ شهریور', to: 'coach:athlete' },
-        { id: '2', a: { name: 'علی رستمی', sub: '1RM' }, v: '۸۲٫۵ kg', d: '۲۴ شهریور', to: 'coach:athlete' },
-        { id: '3', a: { name: 'حمید رضایی', sub: 'تخمینی از ۷۰ × ۵' }, v: '≈ ۷۸ kg', d: '۲۷ شهریور', to: 'coach:athlete' },
-        { id: '4', a: { name: 'رضا کریمی', sub: '1RM' }, v: '۷۰ kg', d: '۶ شهریور', to: 'coach:athlete' },
-      ],
+      best: Object.values(
+        (this.props.records as any[]).reduce((acc, r) => {
+          if (!acc[r.athleteId] || acc[r.athleteId].value < r.value) acc[r.athleteId] = r;
+          return acc;
+        }, {}),
+      ).map((r: any) => ({
+        id: String(r.id),
+        a: { name: r.athleteName || 'ورزشکار', sub: r.type },
+        v: faN(r.value) + ' ' + r.unit,
+        d: faDayMonth(new Date(r.date)),
+        to: 'coach:athlete?id=' + r.athleteId,
+      })),
     };
   }
 
@@ -276,7 +250,7 @@ class CoachExerciseDetails extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="library" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="library" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -339,6 +313,7 @@ class CoachExerciseDetails extends Screen {
                   </div>
                 </>
               ) : null}
+              <ExerciseImageCard ex={this.props.exercise} />
               <Card title="توضیحات و نکات مربیگری">
                 {v.viewMode ? (
                   <>
@@ -406,9 +381,10 @@ class CoachExerciseDetails extends Screen {
               </Card>
               <Card title={v.usedTitle} actionLabel="همه" actionTo="coach:programs" padding="none">
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0' }}>
-                  <ListRow icon="layers" title="عضله‌سازی — ۸ هفته" subtitle="قالب نسخه ۳ · روز ۱، روز ۵" to="coach:programs" />
-                  <ListRow icon="layers" title="بلوک قدرتی A" subtitle="قالب نسخه ۱ · روز ۲" to="coach:programs" />
-                  <ListRow icon="git-branch" title="امیر حسینی · نسخه شخصی‌سازی‌شده" subtitle="ست‌های کاری ۸۰ کیلوگرم" to="coach:customize" />
+                  {v.usedIn.map((u, i) => (
+                    <ListRow key={i} icon={u.icon} title={u.title} subtitle={u.subtitle} to={u.to} />
+                  ))}
+                  {v.usedIn.length ? null : <ListRow icon="layers" title="در هیچ برنامه‌ای استفاده نشده" chevron={false} />}
                 </div>
               </Card>
               <Card title="بهترین رکورد ورزشکاران" padding="none">

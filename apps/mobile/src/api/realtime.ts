@@ -19,6 +19,7 @@ let ping: ReturnType<typeof setInterval> | null = null;
 AppState.addEventListener?.('change', (s) => {
   // Phones suspend sockets in the background: reconnect (and catch up) when the app comes back.
   if (s === 'active' && wanted && !ws) void open();
+  if (s === 'active' && wanted) void live.loadInbox().catch(() => {});
 });
 
 async function open() {
@@ -39,7 +40,10 @@ async function open() {
       if (retry) void live.loadChat().catch(() => {});
       retry = 0;
       ping = setInterval(() => sock.readyState === WebSocket.OPEN && sock.send('{"type":"ping"}'), 25_000);
-    } else if (data.type === 'message') live.receiveMessage(data.message);
+    } else if (data.type === 'message') {
+      live.receiveMessage(data.message);
+      void live.loadInbox().catch(() => {});
+    } else if (data.type === 'update') live.receiveUpdate(data.message);
     else if (data.type === 'read') live.receiveRead(data.reader, data.at);
     else if (data.type === 'typing' && data.sender === 'coach') live.receiveTyping();
   };

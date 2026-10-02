@@ -14,6 +14,7 @@ import './ds/styles/components.css';
 import './ds/styles/dark.css';
 import './screens/interactions.css';
 import './app/app.css';
+import './app/responsive.css';
 
 // Design tokens (all white-label themes × light/dark) come from the shared tokens package.
 const tokens = document.createElement('style');

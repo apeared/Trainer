@@ -2,6 +2,7 @@
  * HTTP client for the Django API: bearer token, one refresh on 401 (single flight), camelCase JSON,
  * and `ApiError` with the backend's stable `code`.
  */
+import { Platform } from 'react-native';
 import { API_URL } from './config';
 import { getTokens, saveTokens } from './tokens';
 
@@ -56,21 +57,44 @@ export async function freshAccessToken(): Promise<string | null> {
 }
 
 type Body = Record<string, unknown> | FormData | undefined;
+type Res = { status: number; ok: boolean; text: () => Promise<string> };
+
+/**
+ * Multipart uploads go through React Native's XMLHttpRequest: Expo replaces the global `fetch` with
+ * `expo/fetch`, which can't send React Native file parts (`{ uri, name, type }`) and fails before the
+ * request leaves the phone (#57). On the web, files are real Blobs and `fetch` handles them.
+ */
+function xhrSend(method: string, url: string, headers: Record<string, string>, body: FormData): Promise<Res> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open(method, url);
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+    x.onload = () => resolve({ status: x.status, ok: x.status >= 200 && x.status < 300, text: async () => x.responseText ?? '' });
+    x.onerror = () => reject(new Error('network'));
+    x.ontimeout = () => reject(new Error('timeout'));
+    x.timeout = 120_000;
+    x.send(body);
+  });
+}
 
 export async function request<T>(method: string, path: string, body?: Body, anonymous = false): Promise<T> {
-  const send = () => {
+  const send = (): Promise<Res> => {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = anonymous ? null : getTokens()?.access;
     if (token) headers.Authorization = 'Bearer ' + token;
+    const url = /^https?:/.test(path) ? path : API_URL + path;
+    if (body instanceof FormData) {
+      if (Platform.OS !== 'web') return xhrSend(method, url, headers, body);
+      return fetch(url, { method, headers, body: body as unknown as BodyInit });
+    }
     let payload: BodyInit | undefined;
-    if (body instanceof FormData) payload = body as unknown as BodyInit;
-    else if (body !== undefined) {
+    if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
       payload = JSON.stringify(body);
     }
-    return fetch(/^https?:/.test(path) ? path : API_URL + path, { method, headers, body: payload });
+    return fetch(url, { method, headers, body: payload });
   };
-  let res: Response;
+  let res: Res;
   try {
     res = await send();
   } catch {
@@ -131,6 +155,7 @@ const FA: Record<string, string> = {
   invite_unknown: 'این لینک دعوت معتبر نیست.',
   conflict: 'با این ایمیل قبلاً حساب ساخته شده است.',
   throttled: 'تلاش‌ها زیاد بود. کمی بعد دوباره امتحان کن.',
+  email_failed: 'ایمیل ارسال نشد. کمی بعد دوباره امتحان کن یا به مربی‌ات خبر بده.',
 };
 
 export function faError(e: unknown, fallback = 'مشکلی پیش آمد. دوباره تلاش کن.'): string {

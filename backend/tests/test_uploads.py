@@ -86,3 +86,29 @@ def test_coach_documents_and_preferences(api, coach):
     assert [d["name"] for d in api.get("/api/coach/documents/").json()] == ["cv2.pdf"]  # replaced
     r = api.patch("/api/coach/profile/", {"preferences": {"city": "تهران", "specs": ["hyp"]}}, format="json")
     assert r.json()["preferences"] == {"city": "تهران", "specs": ["hyp"]}
+
+
+def jpeg(name="photo.jpg", size=(4000, 3000)) -> SimpleUploadedFile:
+    buf = io.BytesIO()
+    Image.effect_noise(size, 60).convert("RGB").save(buf, "JPEG", quality=98)
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/jpeg")
+
+
+def test_big_jpeg_and_jfif_photos_are_accepted_and_downscaled(api, athlete, coach):
+    """#46: phone JPEGs over the old 5 MB limit and Windows `.jfif` files used to be refused."""
+    from accounts.models import User
+
+    big = jpeg()
+    assert big.size > 5 * 1024 * 1024
+    r = api.as_user(athlete.user).patch("/api/auth/me/", {"photo": big}, format="multipart")
+    assert r.status_code == 200 and r.json()["photo"].endswith(".jpg")
+    stored = User.objects.get(pk=athlete.user.pk).photo
+    assert stored.size < 1024 * 1024 and max(Image.open(stored).size) == 1600
+    r = api.as_user(coach.user).patch("/api/auth/me/", {"photo": jpeg("scan.jfif", (800, 600))}, format="multipart")
+    assert r.status_code == 200 and r.json()["photo"].endswith(".jpg")
+
+
+def test_chat_image_attachment(api, athlete, coach):
+    r = api.as_user(coach.user).post("/api/messages/", {"athlete": athlete.pk, "text": "", "attachment": jpeg("form.jpeg", (2400, 1800))}, format="multipart")
+    assert r.status_code == 201, r.data
+    assert r.json()["attachment"].endswith(".jpg")

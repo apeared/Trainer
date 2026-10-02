@@ -10,6 +10,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from accounts import mfa_views as mfa
 from accounts import views as accounts
 from coaching import views as coaching
+from core import feed
 from messaging import views as messaging
 from tracking import views as tracking
 from training import views as training
@@ -59,10 +60,15 @@ api = [
     path("admin/users/<int:pk>/2fa-reset/", mfa.AdminMfaResetView.as_view(), name="admin-mfa-reset"),
     # coach
     path("coach/profile/", coaching.CoachProfileView.as_view(), name="coach-profile"),
+    path("coach/renewal-request/", coaching.RenewalRequestView.as_view(), name="coach-renewal-request"),
     path("coach/dashboard/", coaching.CoachDashboardView.as_view(), name="coach-dashboard"),
     path("coach/threads/", messaging.ThreadListView.as_view(), name="coach-threads"),
     path("devices/", messaging.DeviceView.as_view(), name="devices"),
+    path("search/", feed.SearchView.as_view(), name="search"),
+    path("notifications/", feed.NotificationsView.as_view(), name="notifications"),
+    path("notifications/read/", feed.NotificationsReadView.as_view(), name="notifications-read"),
     path("nutrition-plans/<str:athlete_id>/", tracking.NutritionPlanView.as_view(), name="nutrition-plan"),
+    path("recovery-plans/<str:athlete_id>/", tracking.RecoveryPlanView.as_view(), name="recovery-plan"),
     # athlete app
     path("me/athlete/", coaching.MyAthleteView.as_view(), name="me-athlete"),
     path("me/health/", coaching.MyHealthView.as_view(), name="me-health"),

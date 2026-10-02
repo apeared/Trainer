@@ -35,6 +35,8 @@ export interface ExerciseCardProps {
   difficulty?: string;
   metrics?: string[];
   hasVideo?: boolean;
+  /** Cover image (library photo or the coach's own). */
+  imageSrc?: string | null;
   duration?: ReactNode;
   usage?: ReactNode;
   variant?: 'grid' | 'row';
@@ -60,7 +62,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
           </span>
         ) : null}
         <span className="bl-exrow-thumb" aria-hidden="true">
-          <Icon name={p.hasVideo ? 'play' : 'image'} size={14} />
+          {p.imageSrc ? <img src={p.imageSrc} alt="" loading="lazy" /> : <Icon name={p.hasVideo ? 'play' : 'image'} size={14} />}
         </span>
         <div className="bl-grow bl-minw0">
           <div className="bl-exrow-name">{p.name}</div>
@@ -86,12 +88,13 @@ export function ExerciseCard(p: ExerciseCardProps) {
       }
     >
       <div className="bl-excard-media">
+        {p.imageSrc ? <img className="bl-excard-img" src={p.imageSrc} alt="" loading="lazy" /> : null}
         {p.hasVideo ? (
           <span className="bl-excard-play">
             <Icon name="play" size={14} />
             {p.duration || 'ویدیو'}
           </span>
-        ) : (
+        ) : p.imageSrc ? null : (
           <span className="bl-excard-nomedia">
             <Icon name="image" size={16} />
             بدون رسانه

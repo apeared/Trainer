@@ -6,7 +6,7 @@ from datetime import date
 from django.db import transaction
 from django.utils import timezone
 
-from coaching.models import Athlete
+from coaching.models import Athlete, program_week_of
 
 from .models import PY_WEEKDAY, LoggedSet, PersonalRecord, Program, WorkoutLog
 
@@ -20,6 +20,7 @@ def assign(template: Program, athletes: list[Athlete], start: date) -> list[Prog
             coach=template.coach,
             name=template.name,
             goal=template.goal,
+            sport=template.sport,
             description=template.description,
             kind=Program.Kind.COPY,
             template=template if template.kind == Program.Kind.TEMPLATE else template.template,
@@ -42,7 +43,7 @@ def session_for(athlete: Athlete, day: date) -> dict:
     program, start = athlete.program, athlete.program_start
     if program is None or start is None or day < start:
         return {"program": program, "week": None, "weekday": weekday, "day": None}
-    week = (day - start).days // 7 + 1
+    week = program_week_of(start, day)
     return {"program": program, "week": week, "weekday": weekday, "day": program.day(week, weekday) if week <= program.duration_weeks else None}
 
 
@@ -118,14 +119,24 @@ def log_set(s: LoggedSet, *, done: bool, actual_reps: str | None = None, actual_
     return s
 
 
-def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg_hr=None) -> dict:
+def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg_hr=None, **cardio) -> dict:
     sets = list(log.sets.all())
     done = sum(1 for s in sets if s.done)
     log.status = WorkoutLog.Status.COMPLETED if sets and done == len(sets) else WorkoutLog.Status.PARTIAL if done else WorkoutLog.Status.MISSED
-    log.finished_at = timezone.now()
-    if duration_min is None and log.started_at:
-        duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
-    log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
+    if log.finished_at:
+        # Saved again after «ویرایش تمرین» (#64): recount the status, keep the original finish time,
+        # duration, RPE and heart rate unless new values are sent.
+        log.duration_min = duration_min if duration_min is not None else log.duration_min
+        log.rpe = rpe if rpe is not None else log.rpe
+        log.avg_hr = avg_hr if avg_hr is not None else log.avg_hr
+    else:
+        log.finished_at = timezone.now()
+        if duration_min is None and log.started_at:
+            duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
+        log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
+    for k in ("distance_km", "max_hr", "cadence_spm", "elevation_m", "aerobic_te", "anaerobic_te", "lt_hr", "lt_pace"):
+        if cardio.get(k) is not None:
+            setattr(log, k, cardio[k])
     log.athlete_note = note or log.athlete_note
     log.save()
     prs = PersonalRecord.objects.filter(logged_set__log=log).select_related("exercise")

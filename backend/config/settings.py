@@ -40,7 +40,9 @@ DEBUG = env_bool("DJANGO_DEBUG", True)
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-in-production" if DEBUG else "")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false")
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
+# Development accepts any host so a phone on the LAN can reach `runserver 0.0.0.0:8000` by your
+# computer's IP; production must list its domains.
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
     "daphne",  # `runserver` serves HTTP + WebSockets (ASGI)
@@ -88,9 +90,14 @@ CHANNEL_LAYERS = {
     else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 }
 
-# Push notifications to the athlete app through Expo's push service.
+# Push notifications to the athlete app (messaging/push.py): expo · webhook · log · off.
+# Optional — the app also shows every notification in-app. Development logs them instead of sending;
+# EXPO_PUSH_ENABLED=false (older setting) still turns push off.
 EXPO_PUSH_ENABLED = env_bool("EXPO_PUSH_ENABLED", True)
+PUSH_BACKEND = env("PUSH_BACKEND", ("log" if DEBUG else "expo") if EXPO_PUSH_ENABLED else "off")
 EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN")
+PUSH_WEBHOOK_URL = env("PUSH_WEBHOOK_URL")
+PUSH_WEBHOOK_SECRET = env("PUSH_WEBHOOK_SECRET")
 
 TEMPLATES = [
     {
@@ -178,6 +185,7 @@ SPECTACULAR_SETTINGS = {
         "InviteKindEnum": "accounts.models.Invite.Kind",
         "StatusChangeEnum": [("active", "active"), ("inactive", "inactive"), ("paused", "paused")],
         "ReminderDaysEnum": [(1, "1"), (2, "2"), (3, "3"), (7, "7")],
+        "WeekdayEnum": "training.models.WEEKDAYS",
     },
 }
 
@@ -186,15 +194,33 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,h
 # --- Links & email ---
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Baseline <no-reply@baseline.app>")
+# Shown on the admin dashboard (A02 › پلتفرم).
+PLATFORM_VERSION = env("PLATFORM_VERSION", "Baseline 2.4.0")
+PLATFORM_REGION = env("PLATFORM_REGION", "اروپا (فرانکفورت)")
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", "support@baseline.app")
+# Real email needs SMTP (without EMAIL_HOST, emails are only printed on the runserver console).
+# Gmail: EMAIL_HOST=smtp.gmail.com, EMAIL_HOST_USER=<address>, EMAIL_HOST_PASSWORD=<16-char app password>.
 if env("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = env("EMAIL_HOST")
-    EMAIL_PORT = int(env("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = env("EMAIL_HOST_USER")
-    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD").replace(" ", "")  # Gmail shows app passwords in groups of 4
+    EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", env("EMAIL_PORT") == "465")
+    EMAIL_USE_TLS = not EMAIL_USE_SSL and env_bool("EMAIL_USE_TLS", True)
+    EMAIL_PORT = int(env("EMAIL_PORT", "465" if EMAIL_USE_SSL else "587"))
+    EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "20"))
+    # Gmail and most providers reject (or rewrite) a From address the account doesn't own.
+    if EMAIL_HOST_USER and not env("DEFAULT_FROM_EMAIL"):
+        DEFAULT_FROM_EMAIL = f"Baseline <{EMAIL_HOST_USER}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"baseline.email": {"handlers": ["console"], "level": "INFO"}},
+}
 
 # --- File storage ---
 # Local `media/` by default. Set S3_BUCKET to store uploads in any S3-compatible object storage
@@ -225,8 +251,14 @@ if S3_BUCKET:
 
 # Upload limits from the design (logo ≤ 2 MB; photos ≤ 5 MB; exercise videos ≤ 200 MB).
 MAX_LOGO_BYTES = 2 * 1024 * 1024
-MAX_PHOTO_BYTES = 5 * 1024 * 1024
+# Photos are downscaled on save (core.uploads.shrink_image), so large phone photos are fine.
+MAX_PHOTO_BYTES = 20 * 1024 * 1024
+MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
 MAX_VIDEO_BYTES = 200 * 1024 * 1024
+# Standard exercise library pictures (#48): illustrations from RepDB's free tier, fetched when the
+# library is installed (credit "Exercise data by RepDB (repdb.co)" is shown in the app). Off → photos.
+EXERCISE_ILLUSTRATIONS = env_bool("EXERCISE_ILLUSTRATIONS", True)
+EXERCISE_ILLUSTRATION_URL = env("EXERCISE_ILLUSTRATION_URL", "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/{id}-{pose}.webp")
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 if not DEBUG:

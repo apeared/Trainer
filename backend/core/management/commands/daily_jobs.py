@@ -33,7 +33,10 @@ class Command(BaseCommand):
         reminded = 0
         for coach in Coach.objects.filter(status=AccountStatus.ACTIVE, expires_at__gt=now).select_related("user"):
             if coach.days_left is not None and coach.days_left <= coach.reminder_days and coach.reminder_sent_for != coach.expires_at:
-                emails.send_expiry_reminder(coach.user.email, coach.user.name, coach.days_left)
+                try:
+                    emails.send_expiry_reminder(coach.user.email, coach.user.name, coach.days_left)
+                except emails.EmailNotSent:
+                    continue  # logged; retried on the next run
                 coach.reminder_sent_for = coach.expires_at
                 coach.save(update_fields=["reminder_sent_for"])
                 reminded += 1

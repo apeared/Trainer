@@ -7,21 +7,7 @@
 import { changed } from './store';
 import { getAll, http } from './http';
 import { currentUser } from './session';
-import type {
-  AccountStatus,
-  Admin,
-  AdminRole,
-  Athlete,
-  Coach,
-  Exercise,
-  ID,
-  LinkResult,
-  LinkSubject,
-  NewAthlete,
-  NewCoach,
-  Program,
-  ProgramWeek,
-} from './types';
+import type { AccountStatus, Admin, AdminRole, Athlete, Coach, Exercise, ID, LinkResult, LinkSubject, NewAthlete, NewCoach, Program, ProgramWeek } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
@@ -39,11 +25,13 @@ export function toCoach(c: Json): Coach {
     sport: c.sport,
     athleteCap: c.athleteCap ?? null,
     athleteCount: c.athleteCount ?? null,
-    validity: c.validity.kind === 'unlimited' ? { kind: 'unlimited' } : { kind: 'limited', days: c.validity.days, ...(c.validity.expiresAt ? { expiresAt: c.validity.expiresAt } : {}) },
+    validity:
+      c.validity.kind === 'unlimited' ? { kind: 'unlimited' } : { kind: 'limited', days: c.validity.days, ...(c.validity.expiresAt ? { expiresAt: c.validity.expiresAt } : {}) },
     reminderDays: c.reminderDays,
     cadence: c.cadence,
     customTests: (c.customTests || []).map((t: Json) => ({ ...t, id: String(t.id) })),
     lastLoginAt: str(c.lastLoginAt),
+    hasAccount: c.hasAccount ?? true,
     createdAt: c.createdAt,
   };
 }
@@ -69,6 +57,7 @@ export function toAthlete(a: Json): Athlete {
     customized: a.customized,
     stats: a.stats,
     lastActiveAt: str(a.lastActiveAt),
+    maxHr: a.maxHr ?? null,
     createdAt: str(a.createdAt),
   };
 }
@@ -86,6 +75,8 @@ export function toExercise(e: Json): Exercise {
     diff: e.diff,
     video: !!e.hasVideo,
     videoSrc: str(e.videoSrc),
+    imageSrc: str(e.imageSrc),
+    hasOwnImage: !!e.hasOwnImage,
     dur: str(e.dur),
     metrics: e.metrics || [],
     used: e.used ?? 0,
@@ -129,6 +120,7 @@ export function toProgram(p: Json): Program & { athleteName?: string; assignedCo
     coachId: String(p.coachId),
     name: p.name,
     goal: str(p.goal),
+    sport: str(p.sport),
     description: str(p.description),
     kind: p.kind,
     templateId: str(p.templateId),
@@ -164,10 +156,11 @@ export const remoteApi = {
   },
 
   athletes: {
-    list: async (filter: { coachId?: ID } = {}): Promise<Athlete[]> => (await getAll<Json>('/athletes/' + (filter.coachId && isAdminFilter() ? `?coach=${filter.coachId}` : ''))).map(toAthlete),
+    list: async (filter: { coachId?: ID } = {}): Promise<Athlete[]> =>
+      (await getAll<Json>('/athletes/' + (filter.coachId && isAdminFilter() ? `?coach=${filter.coachId}` : ''))).map(toAthlete),
     get: async (id: ID): Promise<Athlete> => toAthlete(await http.get<Json>(`/athletes/${id}/`)),
     async create(input: NewAthlete & { startDate?: string }): Promise<Athlete & { inviteLink?: LinkResult }> {
-      const { coachId: _coach, programId, startDate, invite, ...rest } = input;
+      const { programId, startDate, invite, ...rest } = input;
       const a = await http.post<Json>('/athletes/', { ...rest, invite: invite || false });
       if (programId) await http.post(`/programs/${programId}/assign/`, { athleteIds: [a.id], ...(startDate ? { startDate } : {}) });
       changed();
@@ -237,7 +230,7 @@ export const remoteApi = {
 };
 
 function exerciseBody(ex: Partial<Exercise>): Json {
-  const { id: _id, video: _video, videoSrc: _src, used: _used, ...rest } = ex;
+  const { id: _id, video: _video, videoSrc: _src, imageSrc: _img, hasOwnImage: _own, used: _used, ...rest } = ex;
   return rest;
 }
 
@@ -267,10 +260,12 @@ export interface ChatMessage {
   createdAt: string;
   readAt: string | null;
   status: 'sent' | 'read';
+  editedAt?: string | null;
+  deleted?: boolean;
 }
 
 export const remote = {
-  allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived })),
+  allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived, exerciseCount: p.exerciseCount ?? 0 })),
   programCopies: (id: ID) => http.get<Json[]>(`/programs/${id}/copies/`),
   pushProgramUpdate: (id: ID, copyIds: number[]) => mutate(http.post<{ updated: number }>(`/programs/${id}/push-update/`, { copyIds })),
   restoreProgram: (id: ID) => mutate(http.patch<Json>(`/programs/${id}/`, { archived: false })),
@@ -278,13 +273,20 @@ export const remote = {
   coachSummary: (id: ID) => http.get<Json>(`/coaches/${id}/summary/`),
   platformSettings: () => http.get<Json>('/admin/settings/'),
   savePlatformSettings: (data: Json) => mutate(http.patch<Json>('/admin/settings/', data)),
+  resetTwoFactor: (userId: ID) => mutate(http.post(`/admin/users/${userId}/2fa-reset/`)),
+  /** Correct a logged session's duration, RPE, heart rate and cardio details (coach or the athlete). */
+  updateSessionMetrics: (logId: ID, data: Json) => mutate(http.patch<Json>(`/workouts/${logId}/metrics/`, data)),
   auditEvents: () => http.get<{ results: Json[] }>('/admin/audit-events/?page_size=50').then((p) => p.results),
+  /** Newest first: events about one record (`targetType` is the model name, e.g. `coach`, `user`). */
+  auditEventsFor: (targetType: string, targetId: ID) =>
+    http.get<{ results: Json[] }>(`/admin/audit-events/?page_size=50&ordering=-at&target_type=${targetType}&target_id=${targetId}`).then((p) => p.results),
 
   coachDashboard: () => http.get<Json>('/coach/dashboard/'),
+  requestRenewal: () => http.post('/coach/renewal-request/'),
   coachProfile: () => http.get<Json>('/coach/profile/'),
   saveCoachProfile: (data: Json) => mutate(http.patch<Json>('/coach/profile/', data)),
   tests: () => http.get<Json[]>('/tests/'),
-  addTest: (t: { name: string; unit: string; better: 'higher' | 'lower'; category?: string }) => mutate(http.post<Json>('/tests/', t)),
+  addTest: (t: { name: string; unit: string; better: 'higher' | 'lower'; category?: string; protocol?: string }) => mutate(http.post<Json>('/tests/', t)),
   updateTest: (id: number, t: Json) => mutate(http.patch<Json>(`/tests/${id}/`, t)),
   removeTest: (id: number) => mutate(http.del(`/tests/${id}/`)),
   documents: () => http.get<Json[]>('/coach/documents/'),
@@ -304,11 +306,16 @@ export const remote = {
   saveHealth: (athleteId: ID, data: Json) => mutate(http.put<Json>(`/athletes/${athleteId}/health/`, data)),
   measurements: (athleteId: ID) => getAll<Json>(`/measurements/?athlete=${athleteId}&ordering=date`),
   latestMeasurements: (athleteId: ID) => http.get<Json[]>(`/measurements/latest/?athlete=${athleteId}`),
+  addMeasurements: (athleteId: ID, date: string, values: Array<{ metric: string; value: number }>) =>
+    mutate(http.post<Json>('/measurements/batch/', { athlete: Number(athleteId), date, values })),
   addMeasurement: (athleteId: ID, metric: string, value: number, date: string) => mutate(http.post<Json>('/measurements/', { athlete: Number(athleteId), metric, value, date })),
   workouts: (athleteId?: ID, range: { from?: string; to?: string } = {}) =>
     getAll<Json>(`/workouts/?ordering=-date${athleteId ? `&athlete=${athleteId}` : ''}${range.from ? `&from=${range.from}` : ''}${range.to ? `&to=${range.to}` : ''}`),
+  /** The latest `n` sessions and the total count (one page, no paging through the whole history). */
+  recentWorkouts: (athleteId: ID, n: number) => http.get<{ count: number; results: Json[] }>(`/workouts/?ordering=-date&athlete=${athleteId}&page_size=${n}`),
   feedback: (workoutId: number, text: string) => mutate(http.post<Json>(`/workouts/${workoutId}/feedback/`, { text })),
   records: (athleteId?: ID) => getAll<Json>(`/records/${athleteId ? `?athlete=${athleteId}` : ''}`),
+  exercisePrograms: (exerciseId: ID) => http.get<Json[]>(`/exercises/${exerciseId}/programs/`),
   exerciseRecords: (exerciseId: ID) => getAll<Json>(`/records/?exercise=${exerciseId}&ordering=-value`),
   recovery: (athleteId: ID) => getAll<Json>(`/recovery/?athlete=${athleteId}`),
   testResults: (athleteId?: ID) => getAll<Json>(`/test-results/${athleteId ? `?athlete=${athleteId}` : ''}`),
@@ -316,6 +323,14 @@ export const remote = {
   saveNutritionPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/nutrition-plans/${athleteId}/`, plan)),
   mealLogs: (athleteId: ID, from?: string) => getAll<Json>(`/meal-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
   waterLogs: (athleteId: ID, from?: string) => getAll<Json>(`/water-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
+
+  /** C26–C30: `overview` · `strength` · `endurance` · `body` · `recovery` for one athlete. */
+  analytics: (athleteId: ID, section: 'overview' | 'strength' | 'endurance' | 'body' | 'recovery' | 'performance' | 'trends', days?: number) =>
+    http.get<Json>(`/athletes/${athleteId}/analytics/?section=${section}${days ? '&days=' + days : ''}`),
+  recoveryPlan: (athleteId: ID) => http.get<Json>(`/recovery-plans/${athleteId}/`),
+  saveRecoveryPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/recovery-plans/${athleteId}/`, plan)),
+  addTestResult: (athleteId: ID, testId: number, value: number, date: string, note = '') =>
+    mutate(http.post<Json>('/test-results/', { athlete: Number(athleteId), testId, value, date, note })),
 
   threads: () => http.get<Thread[]>('/coach/threads/'),
   messages: (athleteId: ID, after?: number) => http.get<ChatMessage[]>(`/messages/?athlete=${athleteId}${after ? `&after=${after}` : ''}`),
@@ -328,6 +343,8 @@ export const remote = {
     fd.append('attachment', opts.file);
     return http.post<ChatMessage>('/messages/', fd);
   },
+  editMessage: (id: number, text: string) => http.patch<ChatMessage>(`/messages/${id}/`, { text }),
+  deleteMessage: (id: number) => http.del<ChatMessage>(`/messages/${id}/`),
   markRead: (athleteId: ID) => http.post('/messages/read/', { athlete: Number(athleteId) }),
 
   me: () => http.get<Json>('/auth/me/'),

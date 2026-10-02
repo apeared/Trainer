@@ -127,6 +127,8 @@ export interface WorkoutState {
   prFlags?: boolean[][];
   summaryPrs?: PR[];
   loaded?: boolean;
+  /** Live: the coach's feedback on today's session (#62). */
+  feedback?: string[];
 }
 
 /** The design's mid-session state: 12 of 15 sets done, bench PR on the last set. */
@@ -286,8 +288,9 @@ export async function loadToday(): Promise<void> {
     logs[i] = done.map((x: Json) => [x.actualValue ?? x.targetValue ?? 0, firstInt(x.actualReps || x.targetReps)] as SetLog);
     prFlags[i] = done.map((x: Json) => !!x.isPr);
   });
-  const finished = !!log && ['completed', 'partial'].includes(log.status) && !!log.finishedAt;
-  workout.set({ logs, setIds, prFlags, logId: log?.id ?? null, finished, rpe: log?.rpe ?? null, loaded: true });
+  // Finished = the athlete pressed «پایان تمرین», whatever was done (even nothing → «missed»), #64.
+  const finished = !!log?.finishedAt;
+  workout.set({ logs, setIds, prFlags, logId: log?.id ?? null, finished, rpe: log?.rpe ?? null, loaded: true, feedback: log?.coachFeedback || [] });
 }
 
 /** Opens today's server log (prefilled sets) on the first ticked set. */
@@ -333,12 +336,28 @@ async function unsaveSet(e: number, k: number): Promise<void> {
 }
 
 /** `POST /workouts/{id}/finish/` (can be repeated to update the RPE / note). */
-export async function finishLive(rpe: number | null, note = ''): Promise<void> {
+/** Optional cardio details the athlete adds when finishing (running analytics). */
+export interface CardioInput {
+  distanceKm?: number | null;
+  durationMin?: number | null;
+  avgHr?: number | null;
+  maxHr?: number | null;
+  cadenceSpm?: number | null;
+  elevationM?: number | null;
+  /** From the watch: Training Effect (0–5) and lactate threshold. */
+  aerobicTe?: number | null;
+  anaerobicTe?: number | null;
+  ltHr?: number | null;
+  ltPace?: number | null;
+}
+
+export async function finishLive(rpe: number | null, note = '', cardio: CardioInput = {}): Promise<void> {
   try {
     await ensureStarted();
     const id = workout.get().logId;
     if (!id) return;
-    const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note });
+    const extra = Object.fromEntries(Object.entries(cardio).filter(([, v]) => v != null));
+    const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note, ...extra });
     workout.set({ summaryPrs: (r.prs || []).map((p: Json) => ({ ex: p.exerciseName, w: p.value, r: parseInt(p.type, 10) || 0, prev: p.previous || 0 })) });
   } catch (err) {
     toast('پایان تمرین ذخیره نشد', faError(err), 'error');

@@ -40,21 +40,22 @@ python manage.py migrate && python manage.py seed_demo
 python manage.py runserver                          # http://localhost:8000/api/docs/
 ```
 
-Start at `/` (screen index), `/admin/login` or `/coach/login`. Every button and link navigates, as in
-the prototype.
+Start at `/admin/login` or `/coach/login` (`/` sends you to your panel).
 
-### Live data vs. design mode
+### Where the data comes from
 
-Both apps run in one of two modes:
+All data lives in the Django backend; the demo data is created by `python manage.py seed_demo`
+(`--reset` to start over). Nothing is hardcoded in the clients.
 
-| | Web (`apps/web`) | Athlete app (`apps/mobile`) |
-| --- | --- | --- |
-| **Live** — talks to the Django API | `VITE_API_URL` set. `pnpm dev` does this already (`.env.development`: `VITE_API_URL=/api`; Vite proxies `/api`, `/media` and `/ws` to `localhost:8000`). | `EXPO_PUBLIC_API_URL` set, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000/api pnpm mobile` (a phone needs your computer's LAN address; add it to `DJANGO_ALLOWED_HOSTS`). |
-| **Design** — built-in sample data, no server | `VITE_API_URL` unset (tests; `vite --mode design`). | `EXPO_PUBLIC_API_URL` unset (Expo Go demo, tests). |
-
-So for local development: start the API (`runserver`, above), then `pnpm dev` and sign in with a demo
-account from `backend/README.md` (password `baseline-demo`). For production builds see
-`apps/web/.env.production.example`.
+- **Web** always talks to the API: `/api` by default, proxied by Vite to `localhost:8000` (with `/media`
+  and `/ws`); set `VITE_API_URL` for another server (production: `apps/web/.env.production.example`).
+  Start the API, then `pnpm dev`, and sign in with a demo account from `backend/README.md` (password
+  `baseline-demo`).
+- **Athlete app** uses the API when `EXPO_PUBLIC_API_URL` is set, e.g.
+  `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000/api pnpm mobile`. A phone needs your computer's LAN
+  address and the API listening on it: `python manage.py runserver 0.0.0.0:8000`. In development any
+  host is allowed. Without it the app shows the design's sample data (design
+  review, jest tests).
 
 ## Architecture (web)
 
@@ -64,7 +65,7 @@ account from `backend/README.md` (password `baseline-demo`). For production buil
 | Design system | `apps/web/src/ds` | Typed React port of the handoff's `bundle.js` (~70 components: forms, tables, charts, overlays, domain cards…). Markup/class names match the prototype so `ds/styles/components.css` (the handoff CSS, verbatim) applies unchanged. |
 | App shell | `apps/web/src/app` | Router (code-split screens), `PanelLayout` (sticky collapsible sidebar + top bar), toasts, link interception, shared modals (`ChangePasswordModal`, `ShareLinkModal`), `AppearanceSettings`. |
 | Screens | `apps/web/src/screens/{admin,coach}` | One file per design screen. Each keeps the prototype's controller (`state` / `setState` / `renderVals()`) on the `Screen` base class and renders design-system components. |
-| Data | `apps/web/src/data` | `types.ts` (domain model); `api.ts` picks `remote.ts` (HTTP, adapters to `types.ts`) or `mock/api.ts` (in-memory DB) — both implement the same interface, checked at compile time. `http.ts` (bearer token, single-flight refresh, camelCase), `session.ts` (sign-in incl. two-factor step, remember me), `realtime.ts` (chat WebSocket with reconnect), `hooks.ts` / `useLiveQuery`. Screens are wrapped in thin containers that load data and pass it to the screen. |
+| Data | `apps/web/src/data` | `types.ts` (domain model); `api.ts` → `remote.ts` (HTTP calls with adapters to `types.ts`). `http.ts` (bearer token, single-flight refresh, camelCase), `session.ts` (sign-in incl. two-factor step, remember me), `realtime.ts` (chat WebSocket with reconnect), `panel.ts` (top-bar search and notifications), `hooks.ts` (`useQuery`: refetches after every mutation). Each screen is wrapped in a container that loads its data and shows a loading / error state (`app/pending.tsx`) until it arrives. |
 | Lib | `apps/web/src/lib` | Route map (`routes.ts`, keys such as `coach:athlete`), `go()`/`href()`/`param()`, toast store, theme mode store, Persian number/date formatting, Jalali conversion. |
 
 **Navigation** — screens navigate by *route key* (`go('coach:athletes')`, `href('admin:coach')`), so URLs
@@ -81,15 +82,14 @@ files Google Fonts serves) so the app has no runtime dependency on Google.
 
 ### Data layer status
 
-In live mode every admin screen (A01–A08) and the coach screens C09–C24 and C31–C33 read and write the
-API: dashboards, athletes and profiles, exercise library (video upload), programs, builder, assignment
-and per-athlete customization, training history, nutrition plans, records, settings (branding, quiet
-hours, 2FA) and chat (live over the WebSocket, with read receipts and typing). `/account` has the
-signed-in user's security page (password, two-factor setup with QR code and recovery codes);
-`/invite/:token` and `/reset/:token` handle the emailed links.
-
-C25–C30 (recovery plan and the analytics boards) still show the design's sample data, marked with a
-banner in live mode, because the API has no aggregate endpoints for them yet.
+Every admin (A01–A08) and coach (C09–C33) screen reads and writes the API: dashboards, athletes and
+profiles, exercise library (video and cover image upload, CSV import), programs, builder, assignment and
+per-athlete copies, training history, nutrition and recovery plans, the analytics boards (overview,
+strength, endurance & speed, body composition, recovery — computed server-side from logged data),
+records, settings (branding, quiet hours, 2FA, tests, documents) and chat (live over the WebSocket, with
+read receipts and typing). The top bar's search and notifications come from the API too, and list
+exports download real CSV files. `/account` has the signed-in user's security page; `/invite/:token` and
+`/reset/:token` handle the emailed links.
 
 ## Architecture (mobile — `apps/mobile`)
 
@@ -111,9 +111,14 @@ digits with separators use `faJoin()` (RLM-wrapped `·`) so Persian digit groups
 `pnpm --filter @baseline/mobile export:web` then serve `apps/mobile/dist-web` (the API allows
 `http://localhost:8081` by default; build with `EXPO_PUBLIC_API_URL=http://localhost:8000/api` for live data).
 
-**Push notifications** need a development or store build (Expo Go no longer receives remote push) and an
-EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`). Without them the app
-just skips registration.
+**Push notifications are optional.** The bell on the home screen lists everything push would say (coach
+messages, plan changes, check-in reminder) and chat is live over the WebSocket, so Expo Go and the web
+build are fully usable. Real push needs:
+
+- a development or store build (Expo Go no longer receives remote push);
+- an EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`);
+- a push backend the server can reach. Expo's service is blocked from Iran; see `PUSH_BACKEND` in
+  `backend/README.md`.
 `node tools/mobile-shots.mjs <url> <outDir> [--dark] [--only=Home,Log]` screenshots every screen at
 390×844.
 
@@ -121,7 +126,7 @@ just skips registration.
 
 | Screen | Component | Design file |
 | --- | --- | --- |
-| M34 Login (+ forgot password: email link only) | `LoginScreen` | `M34 Athlete Login.dc.html` |
+| M34 Login (+ forgot password: a new password by email) | `LoginScreen` | `M34 Athlete Login.dc.html` |
 | M35 Home | `HomeScreen` (tab) | `M35 Athlete Home.dc.html` |
 | M36 Today's workout | `WorkoutScreen` (tab) | `M36 Athlete Todays Workout.dc.html` |
 | M37 Exercise details / video | `ExerciseScreen` | `M37 Athlete Exercise Details.dc.html` |
@@ -189,16 +194,15 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
 
 ## Known gaps / next steps
 
-1. **Analytics boards** (C25–C30) need aggregate API endpoints; they show sample data in live mode.
-2. **Native builds** (EAS / `expo prebuild`) aren't configured yet — run the athlete app through Expo Go
+1. **Native builds** (EAS / `expo prebuild`) aren't configured yet — run the athlete app through Expo Go
    or the web target. Push notifications need such a build (see above).
-3. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are
+2. **Screen controllers are loosely typed.** They are ported from the prototypes' JavaScript and are
    checked by `tsconfig.screens.json` (non-strict); the design system, data layer, lib and app shell
    are strict.
-4. **Responsive layouts** — the web panels are desktop-first as designed (1440px canvases); the
+3. **Responsive layouts** — the web panels are desktop-first as designed (1440px canvases); the
    tablet/mobile rules from R1–R4 are not implemented yet. The R1–R4 responsive boards and S1–S2 state
    boards are design references and aren't separate routes.
-5. The prototype's inline style objects are kept for fidelity; repeated patterns (e.g. the white
+4. The prototype's inline style objects are kept for fidelity; repeated patterns (e.g. the white
    "surface" card) are good candidates for small layout components.
 
 ## Tools
@@ -212,3 +216,5 @@ From the design handoff (`project/design_handoff_baseline_coaching/PROJECT_RULES
   `web-screens` (every live coach/admin screen), `web-chat` (live chat + read receipts), `web-2fa`
   (enable two-factor, sign in with a recovery code, disable), `mobile` (athlete app web export on :8081).
   They use Playwright with the preinstalled Chromium (`CHROMIUM_PATH` to override).
+- `node tools/e2e/record-fixtures.mjs` — re-records `apps/web/src/test/fixtures.json` (real API responses
+  the web tests replay through a fake `fetch`) from a freshly seeded backend (`seed_demo --reset`).

@@ -1,6 +1,6 @@
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { BottomTabBarHeightContext, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../theme';
@@ -15,6 +15,35 @@ export interface HeaderAction {
 }
 
 export const BRAND = { name: 'Ali Fitness', initials: 'AF' };
+
+/**
+ * Keyboard handling for every screen. Android apps now draw edge-to-edge, so the window no longer shrinks
+ * when the keyboard opens: like iOS, the content has to make room itself (#59).
+ */
+export const KEYBOARD_BEHAVIOR = Platform.OS === 'web' ? undefined : 'padding';
+
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
+/**
+ * Space to keep clear at the bottom for the phone's navigation bar / home indicator (#60): zero while the
+ * keyboard is up (it covers that area) or when the tab bar below already takes care of it.
+ */
+export function useBottomInset(min = 0): number {
+  const insets = useSafeAreaInsets();
+  const kb = useKeyboardOpen();
+  return kb ? min : Math.max(insets.bottom, min);
+}
 
 /**
  * Mobile header. Default: back link · centered title · actions on a surface bar.
@@ -127,10 +156,14 @@ export function Screen({
   scrollProps?: ScrollViewProps;
 }) {
   const { c } = useTheme();
+  // Inside the tabs the tab bar sits below; elsewhere, without a footer, the last item clears the nav bar.
+  const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
+  const bottom = useBottomInset();
+  const pad = 24 + (footer || inTabs ? 0 : bottom);
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: surface ? c.surface : c.background }}>
+    <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1, backgroundColor: surface ? c.surface : c.background }}>
       {header}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 24, gap }, contentStyle]} {...scrollProps}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: pad, gap }, contentStyle]} {...scrollProps}>
         {children}
       </ScrollView>
       {footer}
@@ -141,12 +174,13 @@ export function Screen({
 /** Sticky action area at the bottom of a page. */
 export function Footer({ children, gap = 6, row }: { children?: ReactNode; gap?: number; row?: boolean }) {
   const { c } = useTheme();
+  const bottom = useBottomInset(16);
   return (
     <View
       style={{
         paddingTop: 12,
         paddingHorizontal: 16,
-        paddingBottom: 16,
+        paddingBottom: bottom,
         backgroundColor: c.surface,
         borderTopWidth: 1,
         borderTopColor: c.border,

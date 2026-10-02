@@ -67,7 +67,7 @@ def athlete_progress(a: Athlete, days: int = 180) -> dict:
     today = timezone.localdate()
     since = today - timedelta(days=days)
     checkins = a.recovery.filter(date__gt=since).count()
-    base = LoggedSet.objects.filter(log__athlete=a, done=True, unit="kg", log__date__gt=today - timedelta(days=240))
+    base = LoggedSet.objects.filter(log__athlete=a, done=True, unit="kg", log__date__gt=today - timedelta(days=max(240, days)))
     top = list(base.values("exercise_id", "exercise__name").annotate(n=Count("id")).order_by("-n")[:3])
     lifts = []
     for t in top:

@@ -43,6 +43,7 @@ const FA: Record<string, string> = {
   permission_denied: 'اجازه این کار را ندارید.',
   not_found: 'پیدا نشد.',
   throttled: 'تعداد تلاش‌ها زیاد بود. کمی بعد دوباره امتحان کنید.',
+  email_failed: 'ایمیل ارسال نشد. تنظیمات ایمیل (SMTP) سرور را بررسی کنید.',
 };
 
 /** A Persian message for toasts and inline errors. */

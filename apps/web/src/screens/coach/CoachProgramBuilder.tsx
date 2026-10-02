@@ -4,77 +4,31 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EXERCISES, EX_CATS, EX_EQUIP } from '@/data/exercises';
-import { api, faError, LIVE } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
-import { fromBuilderWeeks, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
+import { BuilderPreview } from './BuilderPreview';
+import { api, faError } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
+import { fromBuilderWeeks, loadLabel, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
-/** Data container: the program in `?id=` (or a new one) and the exercise library, in live mode. */
+/** Data container: the program in `?id=` (or a new one) and the exercise library. */
 export default function CoachProgramBuilderPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const exercises = useLiveQuery('exercises', api.exercises.list);
-  const program = useLiveQuery('program:' + id, () => (id ? api.programs.get(id) : Promise.resolve(null)));
-  if (LIVE && (!exercises.data || (id && !program.data))) return null;
+  const exercises = useQuery('exercises', api.exercises.list);
+  const program = useQuery('program:' + id, () => (id ? api.programs.get(id) : Promise.resolve(null)));
+  const wait = pending(exercises, program);
+  if (wait) return wait;
   return <CoachProgramBuilder key={program.data?.id || 'new'} {...props} exercises={exercises.data} program={program.data} />;
 }
 
 class CoachProgramBuilder extends Screen {
   constructor(p) {
     super(p);
-    if (LIVE) {
-      this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
-      return;
-    }
-    const read = (k) => {
-      try {
-        return JSON.parse(sessionStorage.getItem(k) || 'null');
-      } catch (e) {
-        return null;
-      }
-    };
-    const np = read('bl-new-program'),
-      ret = read('bl-builder-return'),
-      saved = read('bl-builder');
-    const EX = EXERCISES || [];
-    const mk = (id, sets, reps, load, rest, rpe?, note?) => {
-      const x = EX.find((e) => e.id === id) || { name: id };
-      return { uid: Math.random().toString(36).slice(2), exId: id, name: x.name, sets, reps, load, rest, rpe, note };
-    };
-    let meta, weeks;
-    if (np) {
-      meta = { name: np.name, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, version: 'پیش‌نویس', isNew: true };
-      const n = Math.max(1, Math.min(6, np.sessions || 3));
-      const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
-      weeks = Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) }));
-      sessionStorage.removeItem('bl-new-program');
-    } else if (saved) {
-      meta = saved.meta;
-      weeks = saved.weeks;
-    } else {
-      meta = { name: 'عضله‌سازی — ۸ هفته', kind: 'template', version: 'v3' };
-      const wk = () => ({
-        days: [
-          {
-            focus: 'سینه + پشت بازو',
-            ex: [
-              mk('bench', 4, '۸–۱۰', '۶۰', '۹۰', '8'),
-              mk('incline', 4, '۱۰', '۲۲', '۷۵'),
-              mk('fly', 3, '۱۲', '', '۶۰', '', 'فاز منفی آهسته'),
-              mk('pushdown', 4, '۱۲', '۲۵', '۶۰'),
-            ],
-          },
-          { focus: 'پشت + جلو بازو', ex: [mk('lat', 4, '۱۰', '۵۵', '۹۰'), mk('row', 4, '۸', '۲۶', '۹۰'), mk('curl', 3, '۱۰', '۱۲', '')] },
-          { focus: 'پا', ex: [mk('squat', 4, '۶–۸', '۹۰', '۱۲۰', '8'), mk('rdl', 4, '۸', '۸۰', '۱۲۰'), mk('lunge', 3, '۱۲', '۱۶', '')] },
-          { focus: 'سرشانه + بازو', ex: [mk('ohp', 4, '۸', '۱۸', '۱۲۰'), mk('lateral', 4, '۱۵', '۸', '')] },
-        ],
-      });
-      weeks = Array.from({ length: 8 }, wk);
-    }
-    this.state = { meta, weeks, w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, dirty: !!np, saving: false, ret };
+    this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
   }
-  /** Live start: an existing program, a new one from C18 (optionally copied from another), or blank. */
+  /** Start: an existing program, a new one from C18 (optionally copied from another), or blank. */
   liveInit(p) {
     const read = (k) => {
       try {
@@ -84,23 +38,34 @@ class CoachProgramBuilder extends Screen {
       }
     };
     const ret = read('bl-builder-return');
-    const EXL = p.exercises || [];
+    const EXL = p.exercises;
     if (p.program) {
       const pr = p.program;
       return {
-        meta: { id: pr.id, name: pr.name, goal: pr.goal, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
+        meta: { id: pr.id, name: pr.name, goal: pr.goal, sport: pr.sport, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
         weeks: toBuilderWeeks(pr.weeks, EXL),
         dirty: false,
         ret,
       };
     }
+    // Removed in componentDidMount, not here: React may construct a screen twice (StrictMode), and the
+    // second construction must still find the name and settings the coach chose (#61).
     const np = read('bl-new-program');
-    sessionStorage.removeItem('bl-new-program');
     if (np) {
       const n = Math.max(1, Math.min(6, np.sessions || 3));
       const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
       return {
-        meta: { name: np.name, goal: np.goalLabel, kind: np.saveAs === 'one' ? 'one' : 'template', athlete: np.athlete, athleteId: np.athleteId, src: np.src, version: 'پیش‌نویس', isNew: true },
+        meta: {
+          name: np.name,
+          goal: np.goalLabel,
+          sport: np.sport || 'fitness',
+          kind: np.saveAs === 'one' ? 'one' : 'template',
+          athlete: np.athlete,
+          athleteId: np.athleteId,
+          src: np.src,
+          version: 'پیش‌نویس',
+          isNew: true,
+        },
         weeks: Array.from({ length: Math.max(1, Math.min(52, np.weeks || 4)) }, () => ({ days: Array.from({ length: n }, (_, i) => ({ focus: focus[i], ex: [] })) })),
         dirty: true,
         ret,
@@ -110,12 +75,17 @@ class CoachProgramBuilder extends Screen {
   }
 
   async componentDidMount() {
+    try {
+      sessionStorage.removeItem('bl-new-program');
+    } catch {
+      /* storage unavailable */
+    }
     // «کپی از قالب / از برنامه ورزشکار»: start from the source program's weeks.
-    const src = LIVE && this.state.meta?.src;
+    const src = this.state.meta?.src;
     if (!src) return;
     try {
       const pr = await api.programs.get(src);
-      if (pr) this.setState({ weeks: toBuilderWeeks(pr.weeks, this.props.exercises || []) });
+      if (pr) this.setState({ weeks: toBuilderWeeks(pr.weeks, this.props.exercises) });
     } catch (e) {
       toast('برنامه مبدأ بارگذاری نشد', faError(e), 'error');
     }
@@ -124,7 +94,14 @@ class CoachProgramBuilder extends Screen {
   /** Save to the API; returns false on failure. */
   async saveLive(): Promise<boolean> {
     const { meta, weeks } = this.state;
-    const body = { name: meta.name, goal: meta.goal || '', durationWeeks: weeks.length, sessionsPerWeek: sessionsPerWeek(weeks), weeks: fromBuilderWeeks(weeks) };
+    const body = {
+      name: meta.name,
+      goal: meta.goal || '',
+      ...(meta.sport ? { sport: meta.sport } : {}),
+      durationWeeks: weeks.length,
+      sessionsPerWeek: sessionsPerWeek(weeks),
+      weeks: fromBuilderWeeks(weeks),
+    };
     this.setState({ saving: true });
     try {
       const saved = meta.id ? await api.programs.update(meta.id, body) : await api.programs.create({ ...body, ...(meta.athleteId ? { forAthlete: meta.athleteId } : {}) });
@@ -139,7 +116,7 @@ class CoachProgramBuilder extends Screen {
   }
 
   renderVals() {
-    const EX = this.props.exercises || EXERCISES || [],
+    const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -151,7 +128,22 @@ class CoachProgramBuilder extends Screen {
       fn(nw);
       this.setState({ weeks: nw, hist: [...hist.slice(-29), weeks], dirty: true, ...(extra || {}) });
     };
-    const newEx = (x) => ({ uid: Math.random().toString(36).slice(2), exId: x.id, name: x.name, sets: 3, reps: '۱۰', load: '', rest: '۶۰', rpe: '', note: '' });
+    const newEx = (x) => {
+      // Distance/time exercises (runs, intervals) start as one set; weights as 3 × 10.
+      const cardio = ['km', 'm', 's', 'min'].includes(x.unit);
+      return {
+        uid: Math.random().toString(36).slice(2),
+        exId: x.id,
+        name: x.name,
+        sets: cardio ? 1 : 3,
+        reps: cardio ? '۱' : '۱۰',
+        load: '',
+        rest: cardio ? '' : '۶۰',
+        rpe: '',
+        note: '',
+        unit: x.unit || 'kg',
+      };
+    };
     const addTo = (di, x) => {
       commit((nw) => nw[w].days[di].ex.push(newEx(x)), { sel: di });
       toast('«' + x.name + '» اضافه شد', week.days[di] ? 'به روز ' + fa(di + 1) + ' · ' + (week.days[di].focus || '') : '');
@@ -160,24 +152,17 @@ class CoachProgramBuilder extends Screen {
     const rx = (e) =>
       [
         { t: fa(e.sets) + ' ست × ' + (e.reps || '—') + ' تکرار', dir: 'rtl' },
-        e.load ? { t: e.load + ' kg', dir: 'ltr' } : null,
+        e.load ? { t: e.load + ' ' + loadLabel(e.unit).suffix, dir: 'ltr' } : null,
         e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
         e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
       ].filter(Boolean);
     const lib = EX.filter((x) => (!libCats.length || libCats.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())));
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
-    const persist = () => {
-      if (LIVE) return;
-      try {
-        sessionStorage.setItem('bl-builder', JSON.stringify({ meta: { ...meta, isNew: false }, weeks }));
-      } catch (e) {}
-    };
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'برنامه‌ها', to: 'coach:programs' }, meta.name, 'هفته ' + fa(w + 1)],
       backLabel: ret ? ret.label : 'برنامه‌ها',
       backTo: ret ? ret.to : 'coach:programs',
@@ -199,16 +184,12 @@ class CoachProgramBuilder extends Screen {
         if (!hist.length) return;
         this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true });
       },
-      preview: () =>
-        toast(
-          'پیش‌نمایش ورزشکار',
-          'روز ' + fa(sel + 1) + ' هفته ' + fa(w + 1) + ': ' + fa((week.days[sel] || { ex: [] }).ex.length) + ' حرکت · نمای اپ ورزشکار در صفحات موبایل ساخته می‌شود.',
-        ),
+      preview: () => this.setState({ preview: true }),
+      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness' } }),
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
       saveReturn: async () => {
-        if (LIVE && !(await this.saveLive())) return;
-        persist();
+        if (!(await this.saveLive())) return;
         try {
           sessionStorage.removeItem('bl-builder-return');
         } catch (e) {}
@@ -217,17 +198,7 @@ class CoachProgramBuilder extends Screen {
       saving,
       saveLabel: meta.kind === 'one' ? 'ذخیره برنامه' : 'ذخیره قالب',
       save: async () => {
-        if (LIVE) {
-          if (await this.saveLive())
-            toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
-          return;
-        }
-        this.setState({ saving: true });
-        persist();
-        setTimeout(() => {
-          this.setState({ saving: false, dirty: false });
-          toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
-        }, 500);
+        if (await this.saveLive()) toast('برنامه ذخیره شد', meta.kind === 'one' ? 'تغییرات برای این ورزشکار اعمال شد.' : 'ورزشکارانی که نسخه دارند تحت تأثیر قرار نمی‌گیرند.');
       },
       weekId: 'w' + w,
       weekTabs: weeks.map((_, i) => ({ id: 'w' + i, label: 'هفته ' + fa(i + 1) })),
@@ -394,6 +365,9 @@ class CoachProgramBuilder extends Screen {
       mSets: m ? +m.sets : 3,
       mReps: m ? m.reps : '',
       mLoad: m ? m.load : '',
+      mLoadLabel: loadLabel(m?.unit).label,
+      mLoadSuffix: loadLabel(m?.unit).suffix,
+      mLoadPh: { km: '۵', m: '۴۰۰', s: '۶۰', min: '۳۰' }[m?.unit] || '۶۰',
       mRest: m ? m.rest : '',
       mRpe: m ? m.rpe || 'none' : 'none',
       mNote: m ? m.note : '',
@@ -437,10 +411,52 @@ class CoachProgramBuilder extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="programs" collapsed brandName="Ali Fitness" brandInitials="AF" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="programs" collapsed user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
         overlays={
           <>
+            {this.state.preview ? (
+              <BuilderPreview
+                weeks={this.state.weeks}
+                week={this.state.w}
+                day={Math.min(this.state.sel ?? 0, (this.state.weeks[this.state.w]?.days.length || 1) - 1)}
+                exercises={this.props.exercises}
+                programName={this.state.meta.name}
+                onDay={(wk, d) => this.setState({ w: wk, sel: d })}
+                onClose={() => this.setState({ preview: false })}
+              />
+            ) : null}
+            {this.state.metaEdit ? (
+              <Modal
+                title="مشخصات برنامه"
+                description="نام، هدف و رشته برنامه. با «ذخیره» بالای صفحه ثبت می‌شود."
+                primaryLabel="اعمال"
+                secondaryLabel="انصراف"
+                onPrimary={() => {
+                  const m = this.state.metaEdit;
+                  if (!m.name.trim()) return toast('نام برنامه خالی است', 'یک نام وارد کنید.', 'error');
+                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport }, metaEdit: null, dirty: true });
+                }}
+                onClose={() => this.setState({ metaEdit: null })}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <TextField label="نام برنامه" value={this.state.metaEdit.name} onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, name: x } })} />
+                  <TextField
+                    label="هدف"
+                    optional
+                    placeholder="مثلاً عضله‌سازی"
+                    value={this.state.metaEdit.goal}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, goal: x } })}
+                  />
+                  <Select
+                    label="رشته"
+                    value={this.state.metaEdit.sport}
+                    options={SPORTS.map(([value, label]) => ({ value, label }))}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, sport: x } })}
+                  />
+                </div>
+              </Modal>
+            ) : null}
             {v.modalOpen ? (
               <>
                 <div style={{ position: 'absolute', inset: '0' }}>
@@ -499,7 +515,7 @@ class CoachProgramBuilder extends Screen {
                         </div>
                       </div>
                       <TextField label="تکرار" value={v.mReps} placeholder="مثلاً ۸–۱۰" onChange={v.mSetReps} />
-                      <TextField label="وزنه" value={v.mLoad} suffix="kg" optional placeholder="۶۰" onChange={v.mSetLoad} />
+                      <TextField label={v.mLoadLabel} value={v.mLoad} suffix={v.mLoadSuffix} optional placeholder={v.mLoadPh} onChange={v.mSetLoad} />
                       <TextField label="استراحت" value={v.mRest} suffix="ثانیه" optional placeholder="۹۰" onChange={v.mSetRest} />
                       <Select label="RPE" value={v.mRpe} options={v.rpeOpts} onChange={v.mSetRpe} />
                       <Select label="انتقال به روز" value={v.mDay} options={v.dayOpts} onChange={v.mSetDay} />
@@ -517,6 +533,9 @@ class CoachProgramBuilder extends Screen {
         <div style={{ flex: '1 1 auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
           <PageHeader back={v.backLabel} backTo={v.backTo} title={v.title} subtitle={v.subtitle} badges={v.badges}>
             <IconButton icon="undo" label="واگرد" variant="secondary" disabled={v.noUndo} onClick={v.undo} />
+            <Button variant="secondary" icon="edit" onClick={v.openMeta}>
+              مشخصات برنامه
+            </Button>
             <Button variant="secondary" icon="eye" onClick={v.preview}>
               پیش‌نمایش ورزشکار
             </Button>
@@ -546,8 +565,9 @@ class CoachProgramBuilder extends Screen {
               حذف هفته
             </Button>
           </div>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'stretch', minWidth: '0', flex: '1 1 auto' }}>
+          <div className="bl-stack-mobile" style={{ display: 'flex', gap: '12px', alignItems: 'stretch', minWidth: '0', flex: '1 1 auto' }}>
             <div
+              className="bl-unstick-mobile bl-last-mobile"
               style={{
                 width: '280px',
                 flexShrink: '0',
@@ -821,23 +841,25 @@ class CoachProgramBuilder extends Screen {
                     </section>
                   </Fragment>
                 ))}
-                <button
-                  className="hv-border-brand-text"
-                  type="button"
-                  onClick={v.addDay}
-                  disabled={v.maxDays}
-                  style={{
-                    minHeight: '160px',
-                    border: '1.5px dashed var(--border)',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'transparent',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    font: "500 14px/22px 'Vazirmatn',sans-serif",
-                  }}
-                >
-                  + افزودن روز تمرین
-                </button>
+                {/* A week has at most 7 days: the «add day» tile disappears once all 7 exist. */}
+                {v.maxDays ? null : (
+                  <button
+                    className="hv-border-brand-text"
+                    type="button"
+                    onClick={v.addDay}
+                    style={{
+                      minHeight: '160px',
+                      border: '1.5px dashed var(--border)',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'transparent',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      font: "500 14px/22px 'Vazirmatn',sans-serif",
+                    }}
+                  >
+                    + افزودن روز تمرین
+                  </button>
+                )}
               </div>
             </div>
           </div>

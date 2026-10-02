@@ -4,6 +4,7 @@ import { SEED, workout } from '../data/workout';
 import { LoginScreen } from '../screens/LoginScreen';
 import { LogScreen } from '../screens/LogScreen';
 import { NutritionScreen } from '../screens/NutritionScreen';
+import { PasswordScreen } from '../screens/PasswordScreen';
 import { renderScreen } from '../test-utils';
 
 beforeEach(() => {
@@ -25,11 +26,26 @@ test('M34 login validates, then signs in', async () => {
   expect(session.get().signedIn).toBe(true);
 });
 
-test('M34 forgot password only emails the link', async () => {
+test('M34 forgot password asks for the email', async () => {
   await renderScreen(LoginScreen);
   await fireEvent.press(screen.getByText('رمز عبور را فراموش کرده‌اید؟'));
-  await fireEvent.press(screen.getByText('ارسال لینک'));
+  await fireEvent.press(screen.getByText('ارسال رمز جدید'));
   expect(screen.getByText('ایمیل را وارد کن.')).toBeTruthy();
+});
+
+test('password screen: forced after a temporary password, validates before saving', async () => {
+  session.set({ signedIn: true, mustChangePassword: true });
+  await renderScreen(PasswordScreen);
+  expect(screen.getByText('رمز موقت')).toBeTruthy();
+  expect(screen.getByText('خروج از حساب')).toBeTruthy();
+  await fireEvent.press(screen.getByText('ذخیره رمز جدید'));
+  expect(screen.getByText('رمز فعلی را وارد کن.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('رمز موقت (از ایمیل)'), 'Hq7mR2xkTa');
+  await fireEvent.changeText(screen.getByLabelText('رمز جدید'), 'short');
+  await fireEvent.changeText(screen.getByLabelText('تکرار رمز جدید'), 'other');
+  await fireEvent.press(screen.getByText('ذخیره رمز جدید'));
+  expect(screen.getByText('رمز باید حداقل ۸ کاراکتر و یک عدد داشته باشد.')).toBeTruthy();
+  expect(screen.getByText('تکرار رمز یکسان نیست.')).toBeTruthy();
 });
 
 test('M38 ticking the active set logs the prefilled target and starts the rest timer', async () => {

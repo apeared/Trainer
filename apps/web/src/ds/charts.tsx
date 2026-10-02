@@ -1,4 +1,4 @@
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ErrorState, Skeleton } from './feedback';
 import { SegmentedControl, type Option } from './forms';
 import { Icon, type IconName } from './Icon';
@@ -67,10 +67,26 @@ export interface LineChartProps {
   xLabel?: string;
 }
 
+/**
+ * Width of the chart's box. Charts draw in their design width (`width`), but in a narrower box (a phone)
+ * they draw at the box's width instead of shrinking the whole picture, so text keeps its size.
+ */
+function useFitWidth(design: number): [(el: HTMLDivElement | null) => void, number] {
+  const [box, setBox] = useState(0);
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    ro.current = new ResizeObserver(([e]) => setBox(Math.round(e.contentRect.width)));
+    ro.current.observe(el);
+  }, []);
+  return [ref, box > 0 && box < design ? Math.max(box, 240) : design];
+}
+
 export function LineChart(p: LineChartProps) {
   const series = p.series || [];
   const labels = p.labels || [];
-  const W0 = num(p.width, 640);
+  const [fit, W0] = useFitWidth(num(p.width, 640));
   const H0 = num(p.height, 220);
   const m = { t: 16, r: num(p.padRight, 24), b: 28, l: 44 };
   const tgt = p.target;
@@ -85,7 +101,9 @@ export function LineChart(p: LineChartProps) {
   const ih = H0 - m.t - m.b;
   const X = (i: number) => m.l + (n <= 1 ? iw / 2 : (i * iw) / (n - 1));
   const Y = (v: number) => m.t + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
-  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 64))));
+  // Room per label from the longest one; labels are counted from the latest so it always shows.
+  const longest = Math.max(1, ...labels.map((l) => (typeof l === 'string' || typeof l === 'number' ? String(l).length : 6)));
+  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / Math.max(56, longest * 7 + 14)))));
   const unit = p.unit ? ' ' + p.unit : '';
   const g: ReactNode[] = [];
   sc.ticks.forEach((t, i) => {
@@ -97,7 +115,7 @@ export function LineChart(p: LineChartProps) {
     );
   });
   labels.forEach((l, i) => {
-    if (i % every === 0 || i === n - 1)
+    if ((n - 1 - i) % every === 0)
       g.push(
         <text key={'x' + i} x={X(i)} y={H0 - 8} className="bl-ax-t" textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>
           {l}
@@ -196,7 +214,7 @@ export function LineChart(p: LineChartProps) {
     );
   });
   return (
-    <div className="bl-chart">
+    <div className="bl-chart" ref={fit}>
       <svg width="100%" height={H0} viewBox={'0 0 ' + W0 + ' ' + H0} preserveAspectRatio="xMinYMin meet" role="img" aria-label={p.summary || p.ariaLabel || 'Line chart'}>
         {g}
       </svg>
@@ -226,7 +244,7 @@ export interface BarChartProps {
 export function BarChart(p: BarChartProps) {
   const labels = p.labels || [];
   const series = p.series || [];
-  const W0 = num(p.width, 640);
+  const [fit, W0] = useFitWidth(num(p.width, 640));
   const H0 = num(p.height, 220);
   const stacked = !!p.stacked;
   const m = { t: 16, r: 16, b: 28, l: 44 };
@@ -262,16 +280,20 @@ export function BarChart(p: BarChartProps) {
       </text>,
     );
   });
+  // Labels that don't fit side by side are thinned (every k-th, always keeping the latest), #58.
+  const longest = Math.max(1, ...labels.map((l) => (typeof l === 'string' || typeof l === 'number' ? String(l).length : 6)));
+  const every = Math.max(1, Math.ceil((longest * 7 + 12) / band));
   labels.forEach((l, i) => {
     const cx0 = m.l + band * i + band / 2;
     const x0 = cx0 - inner / 2;
     let acc = 0;
     let anyVal = false;
-    g.push(
-      <text key={'x' + i} x={cx0} y={H0 - 8} className="bl-ax-t" textAnchor="middle">
-        {l}
-      </text>,
-    );
+    if ((n - 1 - i) % every === 0)
+      g.push(
+        <text key={'x' + i} x={cx0} y={H0 - 8} className="bl-ax-t" textAnchor="middle">
+          {l}
+        </text>,
+      );
     series.forEach((se, si) => {
       const raw = (se.values || [])[i];
       const col = 'var(--' + (se.color || 'viz-' + (si + 1)) + ')';
@@ -331,7 +353,7 @@ export function BarChart(p: BarChartProps) {
     );
   }
   return (
-    <div className="bl-chart">
+    <div className="bl-chart" ref={fit}>
       <svg width="100%" height={H0} viewBox={'0 0 ' + W0 + ' ' + H0} preserveAspectRatio="xMinYMin meet" role="img" aria-label={p.summary || 'Bar chart'}>
         {g}
       </svg>

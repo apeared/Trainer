@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { useCoachBrand, useLiveAthleteCount } from '@/data/panel';
+import { useCoachBrand, useLiveAthleteCount, useNotifications, useSearch, type Notification, type SearchHit } from '@/data/panel';
+import { useSessionUser } from '@/data/session';
 import { logout } from '@/data/session';
-import { faDigits } from '@/lib/format';
+import { faDigits, faLastSeen } from '@/lib/format';
 import { go, href } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { setNavOpen, useMedia } from '@/lib/navDrawer';
 import { IconButton } from './actions';
 import { Badge } from './data';
 import { SearchField } from './forms';
@@ -59,9 +61,10 @@ export function Sidebar(p: SidebarProps) {
   const liveCount = useLiveAthleteCount(app === 'coach');
   const brand = useCoachBrand();
   if (brand) p = { ...p, brandName: brand.appName, brandInitials: brand.initials };
-  const counts = liveCount != null ? { ...p.counts, athletes: faDigits(liveCount) } : p.counts || {};
+  const counts: Record<string, ReactNode> = liveCount != null ? { ...p.counts, athletes: faDigits(liveCount) } : { ...p.counts };
   const fixed = p.collapsed !== undefined && p.collapsed !== null;
-  const [rail, setRail] = useState<boolean>(() => {
+  const narrow = useMedia();
+  const [railPref, setRail] = useState<boolean>(() => {
     if (fixed) return !!p.collapsed;
     try {
       return localStorage.getItem(RAIL_KEY) === '1';
@@ -69,7 +72,10 @@ export function Sidebar(p: SidebarProps) {
       return false;
     }
   });
+  // On a phone the sidebar is a full-width drawer: never the icon rail, and its button closes it.
+  const rail = railPref && !narrow;
   const toggle = () => {
+    if (narrow) return setNavOpen(false);
     const v = !rail;
     setRail(v);
     if (!fixed) {
@@ -113,11 +119,17 @@ export function Sidebar(p: SidebarProps) {
     );
   };
   return (
-    <nav className={cx('bl-sidebar', rail && 'is-rail')} aria-label="Main">
+    <nav
+      className={cx('bl-sidebar', rail && 'is-rail')}
+      aria-label="Main"
+      onClick={(e) => {
+        if (narrow && (e.target as Element).closest?.('a[href]')) setNavOpen(false);
+      }}
+    >
       <div className="bl-sidebar-brand">
         <div className="bl-grow bl-minw0">
           <BrandMark
-            name={p.brandName || (app === 'admin' ? 'Baseline' : 'Ali Fitness')}
+            name={p.brandName || 'Baseline'}
             initials={p.brandInitials || (app === 'admin' ? 'B' : 'AF')}
             sub={p.brandSub || (app === 'admin' ? 'مدیریت پلتفرم' : 'فضای کاری مربی')}
             variant={rail ? 'mark' : 'full'}
@@ -129,11 +141,11 @@ export function Sidebar(p: SidebarProps) {
           type="button"
           className="bl-sidebar-toggle"
           onClick={toggle}
-          aria-label={rail ? 'باز کردن منو' : 'جمع کردن منو'}
-          title={rail ? 'باز کردن منو' : 'جمع کردن منو'}
+          aria-label={narrow ? 'بستن منو' : rail ? 'باز کردن منو' : 'جمع کردن منو'}
+          title={narrow ? 'بستن منو' : rail ? 'باز کردن منو' : 'جمع کردن منو'}
           aria-expanded={!rail}
         >
-          <Icon name={rail ? 'chevron-left' : 'chevron-right'} size={16} />
+          <Icon name={narrow ? 'x' : rail ? 'chevron-left' : 'chevron-right'} size={16} />
         </button>
       </div>
       <ul className="bl-nav-list">{NAV[app].map(item)}</ul>
@@ -191,31 +203,15 @@ export function Breadcrumbs({ items }: { items?: Crumb[] }) {
 
 type SearchEntry = { g?: string; t: string; s?: string; to?: string; ic?: IconRef; act?: () => void };
 
-const ADMIN_INDEX: SearchEntry[] = [
-  { g: 'مربی', t: 'علی احمدی', s: 'Ali Fitness · فعال', to: 'admin:coach', ic: 'user' },
-  { g: 'مربی', t: 'سارا نوری', s: 'Northline · فعال', to: 'admin:coach', ic: 'user' },
-  { g: 'مربی', t: 'کاوه مرادی', s: 'Kova · در انتظار', to: 'admin:coach', ic: 'user' },
+/** Pages matched by the top-bar search (records come from the API — `useSearch`). */
+const ADMIN_PAGES: SearchEntry[] = [
   { g: 'صفحه', t: 'داشبورد', to: 'admin:dashboard', ic: 'dashboard' },
   { g: 'صفحه', t: 'مربیان', to: 'admin:coaches', ic: 'users' },
   { g: 'صفحه', t: 'ساخت مربی', to: 'admin:create-coach', ic: 'plus' },
   { g: 'صفحه', t: 'ورزشکاران', to: 'admin:athletes', ic: 'users' },
-  { g: 'صفحه', t: 'برندینگ', to: 'admin:branding', ic: 'image' },
   { g: 'صفحه', t: 'دسترسی‌ها', to: 'admin:access', ic: 'shield' },
-  { g: 'صفحه', t: 'تنظیمات', to: 'admin:settings', ic: 'settings' },
 ];
-const COACH_INDEX: SearchEntry[] = [
-  { g: 'ورزشکار', t: 'علی رستمی', s: 'عضله‌سازی ۸ هفته', to: 'coach:athlete', ic: 'user' },
-  { g: 'ورزشکار', t: 'رضا کریمی', s: 'کاهش وزن', to: 'coach:athlete', ic: 'user' },
-  { g: 'ورزشکار', t: 'امیر حسینی', s: 'قدرت پایه', to: 'coach:athlete', ic: 'user' },
-  { g: 'ورزشکار', t: 'ندا جعفری', s: 'آمادگی عمومی', to: 'coach:athlete', ic: 'user' },
-  { g: 'ورزشکار', t: 'سارا مرادی', s: 'استقامت', to: 'coach:athlete', ic: 'user' },
-  { g: 'برنامه', t: 'عضله‌سازی ۸ هفته', s: '۴ روز در هفته', to: 'coach:program', ic: 'clipboard' },
-  { g: 'برنامه', t: 'قدرت پایه', s: '۳ روز در هفته', to: 'coach:program', ic: 'clipboard' },
-  { g: 'برنامه', t: 'کاهش وزن ۱۲ هفته', s: '۵ روز در هفته', to: 'coach:program', ic: 'clipboard' },
-  { g: 'حرکت', t: 'پرس سینه', s: 'سینه · هالتر', to: 'coach:exercise', ic: 'dumbbell' },
-  { g: 'حرکت', t: 'اسکوات', s: 'پا · هالتر', to: 'coach:exercise', ic: 'dumbbell' },
-  { g: 'حرکت', t: 'ددلیفت', s: 'پشت · هالتر', to: 'coach:exercise', ic: 'dumbbell' },
-  { g: 'حرکت', t: 'پشت بازو سیم‌کش', s: 'بازو · سیم‌کش', to: 'coach:exercise', ic: 'dumbbell' },
+const COACH_PAGES: SearchEntry[] = [
   { g: 'صفحه', t: 'داشبورد', to: 'coach:dashboard', ic: 'dashboard' },
   { g: 'صفحه', t: 'ورزشکاران', to: 'coach:athletes', ic: 'users' },
   { g: 'صفحه', t: 'کتابخانه حرکات', to: 'coach:library', ic: 'dumbbell' },
@@ -226,16 +222,48 @@ const COACH_INDEX: SearchEntry[] = [
   { g: 'صفحه', t: 'گفتگو', to: 'coach:chat', ic: 'chat' },
   { g: 'صفحه', t: 'تنظیمات', to: 'coach:settings', ic: 'settings' },
 ];
-const ADMIN_NOTIF: SearchEntry[] = [
-  { t: 'کاوه مرادی دعوت را هنوز نپذیرفته', s: '۲ روز پیش', to: 'admin:coach' },
-  { t: 'سهمیه ورزشکاران Northline به ۹۰٪ رسید', s: 'دیروز', to: 'admin:athletes' },
-];
-const COACH_NOTIF: SearchEntry[] = [
-  { t: 'علی رستمی رکورد جدید پرس سینه زد · ۶۷٫۵ kg', s: 'امروز ۰۸:۳۱', to: 'coach:records' },
-  { t: 'رضا کریمی کوفتگی ۸ از ۱۰ گزارش کرد', s: 'امروز ۰۷:۱۲', to: 'coach:recovery-analytics' },
-  { t: 'پیام جدید از امیر حسینی', s: 'دیروز ۲۲:۰۴', to: 'coach:chat' },
-  { t: 'ندا جعفری اندازه‌گیری هفتگی را ثبت کرد', s: 'دیروز', to: 'coach:body' },
-];
+
+const CAT_FA: Record<string, string> = { chest: 'سینه', back: 'پشت', legs: 'پا', arms: 'بازو', shoulders: 'سرشانه', conditioning: 'آمادگی هوازی', power: 'توان' };
+const EQUIP_FA: Record<string, string> = { barbell: 'هالتر', dumbbell: 'دمبل', cable: 'کابل', bodyweight: 'وزن بدن', machine: 'دستگاه', box: 'جعبه پرش' };
+
+function hitEntry(h: SearchHit, admin: boolean): SearchEntry {
+  switch (h.kind) {
+    case 'coach':
+      return { g: 'مربی', t: h.title, s: h.subtitle, to: 'admin:coach?id=' + h.id, ic: 'user' };
+    case 'athlete':
+      return { g: 'ورزشکار', t: h.title, s: admin ? 'مربی: ' + h.subtitle : h.subtitle || 'بدون برنامه', to: admin ? 'admin:athletes' : 'coach:athlete?id=' + h.id, ic: 'user' };
+    case 'program':
+      return { g: 'برنامه', t: h.title, s: h.sessionsPerWeek ? faDigits(h.sessionsPerWeek) + ' روز در هفته' : h.subtitle, to: 'coach:program?id=' + h.id, ic: 'clipboard' };
+    default:
+      return { g: 'حرکت', t: h.title, s: [CAT_FA[h.category || ''], EQUIP_FA[h.equipment || '']].filter(Boolean).join(' · '), to: 'coach:exercise?id=' + h.id, ic: 'dumbbell' };
+  }
+}
+
+const fa1 = (n?: number) => faDigits(String(Math.round((n ?? 0) * 10) / 10)).replace('.', '٫');
+
+function notifEntry(n: Notification): SearchEntry {
+  const s = faLastSeen(n.at, new Date(), false);
+  switch (n.kind) {
+    case 'pr':
+      return { t: n.athleteName + ' رکورد جدید ' + n.exercise + ' زد · ' + fa1(n.value) + ' ' + (n.unit || ''), s, to: 'coach:records?id=' + n.athleteId };
+    case 'soreness':
+      return { t: n.athleteName + ' کوفتگی ' + faDigits(n.value ?? 0) + ' از ۱۰ گزارش کرد', s, to: 'coach:recovery-analytics?id=' + n.athleteId };
+    case 'message':
+      return { t: 'پیام جدید از ' + n.athleteName, s: n.text ? s + ' · ' + n.text : s, to: 'coach:chat?a=' + n.athleteId };
+    case 'measurement':
+      return { t: n.athleteName + ' اندازه‌گیری جدید ثبت کرد', s, to: 'coach:body?id=' + n.athleteId };
+    case 'coach.invite_pending':
+      return { t: n.coachName + ' دعوت را هنوز نپذیرفته', s, to: 'admin:coach?id=' + n.coachId };
+    case 'coach.cap':
+      return { t: 'سهمیه ورزشکاران ' + n.coachName + ' به ' + faDigits(n.value ?? 0) + '٪ رسید', s, to: 'admin:coach?id=' + n.coachId };
+    case 'coach.renewal_request':
+      return { t: n.coachName + ' درخواست تمدید حساب داد', s: n.value != null ? s + ' · ' + faDigits(n.value) + ' روز مانده' : s, to: 'admin:coach?id=' + n.coachId };
+    case 'coach.expiring':
+      return { t: 'حساب ' + n.coachName + ' تا ' + faDigits(n.value ?? 0) + ' روز دیگر منقضی می‌شود', s, to: 'admin:coach?id=' + n.coachId };
+    default:
+      return { t: n.kind, s };
+  }
+}
 
 const popStyle: CSSProperties = {
   position: 'absolute',
@@ -259,7 +287,7 @@ export interface TopBarProps {
   search?: boolean;
   searchPlaceholder?: string;
   unread?: boolean;
-  /** Which panel's search index/notifications to show; inferred from the URL when omitted. */
+  /** Which panel's search pages to show; inferred from the URL when omitted. */
   app?: 'admin' | 'coach';
   children?: ReactNode;
 }
@@ -270,7 +298,6 @@ export function TopBar(p: TopBarProps) {
   const isAdmin = p.app ? p.app === 'admin' : window.location.pathname.startsWith('/admin');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<null | 'search' | 'help' | 'notif'>(null);
-  const [read, setRead] = useState(false);
   const [inputKey, setKey] = useState(0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -293,10 +320,16 @@ export function TopBar(p: TopBarProps) {
       document.removeEventListener('mousedown', onDown);
     };
   }, []);
-  const IDX = isAdmin ? ADMIN_INDEX : COACH_INDEX;
   const term = q.trim();
-  const hits = term ? IDX.filter((x) => (x.t + ' ' + (x.s || '') + ' ' + x.g).indexOf(term) > -1).slice(0, 8) : [];
-  const NOTIF = isAdmin ? ADMIN_NOTIF : COACH_NOTIF;
+  const signedIn = !!useSessionUser();
+  const found = useSearch(signedIn ? term : '');
+  const pages = (isAdmin ? ADMIN_PAGES : COACH_PAGES).filter((x) => term && x.t.indexOf(term) > -1);
+  const hits = [...found.map((h) => hitEntry(h, isAdmin)), ...pages].slice(0, 10);
+  const notif = useNotifications(signedIn);
+  // Read notifications drop out of the panel; they don't come back after a refresh.
+  const fresh = notif.items.filter((x) => x.unread);
+  const NOTIF = fresh.map(notifEntry);
+  const read = notif.unread === 0;
   const HELP: SearchEntry[] = [
     { t: 'کلید / برای جستجو', s: 'از هر صفحه‌ای' },
     { t: 'راهنمای شروع', s: 'ساخت اولین ورزشکار و برنامه', to: isAdmin ? 'admin:create-coach' : 'coach:create-athlete' },
@@ -347,6 +380,9 @@ export function TopBar(p: TopBarProps) {
   );
   return (
     <header className="bl-topbar">
+      <span className="bl-topbar-menu">
+        <IconButton icon="list" label="منو" onClick={() => setNavOpen(true)} />
+      </span>
       {(p.breadcrumbs || []).length ? <Breadcrumbs items={p.breadcrumbs} /> : <span />}
       <div className="bl-grow" />
       {showSearch ? (
@@ -378,7 +414,7 @@ export function TopBar(p: TopBarProps) {
           ) : null}
         </div>
       ) : null}
-      <div className="bl-topbar-anchor" style={{ position: 'relative' }}>
+      <div className="bl-topbar-anchor bl-topbar-help" style={{ position: 'relative' }}>
         <IconButton icon="help" label="راهنما" onClick={() => setOpen(open === 'help' ? null : 'help')} />
         {open === 'help' ? (
           <div className="bl-topbar-pop" style={{ ...popStyle, width: 280 }}>
@@ -388,7 +424,7 @@ export function TopBar(p: TopBarProps) {
         ) : null}
       </div>
       <div className="bl-topbar-anchor" style={{ position: 'relative' }}>
-        <IconButton icon="bell" label="اعلان‌ها" badge={!!p.unread && !read} onClick={() => setOpen(open === 'notif' ? null : 'notif')} />
+        <IconButton icon="bell" label="اعلان‌ها" badge={!read} onClick={() => setOpen(open === 'notif' ? null : 'notif')} />
         {open === 'notif' ? (
           <div className="bl-topbar-pop" style={popStyle}>
             {head(
@@ -396,17 +432,18 @@ export function TopBar(p: TopBarProps) {
               read ? null : (
                 <button
                   type="button"
-                  onClick={() => setRead(true)}
+                  onClick={notif.markRead}
                   style={{ border: 0, background: 'none', color: 'var(--brand-primary-text)', font: 'inherit', fontSize: 12, cursor: 'pointer' }}
                 >
                   علامت خوانده‌شده
                 </button>
               ),
             )}
+            {NOTIF.length ? null : <div style={{ padding: '14px 10px', fontSize: 13, color: 'var(--text-muted)' }}>اعلان تازه‌ای ندارید.</div>}
             {NOTIF.map((x, i) => (
-              <div key={i} style={{ position: 'relative' }}>
+              <div key={fresh[i].kind + fresh[i].at + i} style={{ position: 'relative' }}>
                 {row(x, i)}
-                {read ? null : <span style={{ position: 'absolute', insetInlineEnd: 10, top: 14, width: 6, height: 6, borderRadius: 3, background: 'var(--brand-primary)' }} />}
+                <span style={{ position: 'absolute', insetInlineEnd: 10, top: 14, width: 6, height: 6, borderRadius: 3, background: 'var(--brand-primary)' }} />
               </div>
             ))}
           </div>

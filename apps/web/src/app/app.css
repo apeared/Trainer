@@ -88,3 +88,12 @@ a:hover {
     animation: none;
   }
 }
+
+/* Full-page loading / error state while a screen's data loads (app/pending.tsx). */
+.bl-page-state {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--background);
+}

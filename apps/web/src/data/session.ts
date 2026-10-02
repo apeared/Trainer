@@ -1,10 +1,9 @@
 /**
  * Signed-in user + tokens. «Remember me» keeps them in localStorage; otherwise sessionStorage (cleared
- * when the browser closes). Only used in live mode (`LIVE`); mock mode has no session.
+ * when the browser closes).
  */
 import { useSyncExternalStore } from 'react';
 import { configureHttp, http, type Tokens } from './http';
-import { LIVE } from './live';
 
 export type Role = 'admin' | 'coach' | 'athlete';
 
@@ -170,9 +169,9 @@ export async function logout(): Promise<void> {
   if (s) await http.post('/auth/logout/', { refresh: s.refresh }, { anonymous: true }).catch(() => {});
 }
 
-/** Top-bar identity: the signed-in user in live mode, else the design's sample user. */
+/** Top-bar identity: the signed-in user (the fallback only shows before sign-in completes). */
 export function panelUser<T extends { name: string; role: string }>(fallback: T): T {
-  const u = LIVE ? current?.user : null;
+  const u = current?.user;
   if (!u) return fallback;
   const role = u.role === 'admin' ? (u.adminRole === 'super' ? 'مدیر ارشد' : 'مدیر پشتیبانی') : u.role === 'coach' ? 'مربی' : 'ورزشکار';
   return { ...fallback, name: u.name, role };

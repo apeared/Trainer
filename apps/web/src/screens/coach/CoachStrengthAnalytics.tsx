@@ -2,141 +2,92 @@
 import { Fragment } from 'react';
 import { BarChart, Button, Card, ChartContainer, LineChart, MetricCard, PRCard, PageHeader, SegmentedControl, Select, Sidebar, Table, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { faLastSeen } from '@/lib/format';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
+import { StrengthVolume } from './StrengthVolume';
 
-export default class CoachStrengthAnalytics extends Screen {
-  state: ScreenState = { ath: 'ali', lift: 'bench' };
+/** Data container: the athlete's strength analytics (12 months). */
+export default function CoachStrengthAnalyticsPage(props: { brand?: string }) {
+  const { empty, props: p } = useAnalyticsPage('strength', 'analytics', 'قدرت');
+  return empty ?? <CoachStrengthAnalytics key={p.athlete.id} {...props} {...p} />;
+}
+
+const MUSCLE: Record<string, string> = { chest: 'سینه', back: 'پشت', legs: 'پا', shoulders: 'سرشانه', arms: 'بازو', conditioning: 'هوازی', power: 'توان' };
+const month = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { month: 'long' });
+
+class CoachStrengthAnalytics extends Screen {
+  state: ScreenState = { lift: 0 };
   renderVals() {
     const fa = (n) =>
       String(n)
         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
         .replace('.', '٫');
-    const { ath, lift } = this.state;
-    const A = {
-      ali: {
-        name: 'علی رستمی',
-        bw: 82.4,
-        L: {
-          bench: [60, 82.5, [69, 70.5, 71, 72.5, 73, null, 75.5, 77, 78, 80, 82.5, 84.1], [3, 9, 10]],
-          squat: [85, 110, [92, 94, 96, 97, 99, 101, 102, 104, 105, 106, 110, 111], [4, 10]],
-          dead: [120, 150, [128, 131, 133, 135, 137, 139, 140, 142, 144, 147, 150, 151], [5, 10]],
-        },
-        rm: [
-          ['82.5', '77.5', '72.5'],
-          ['110', '102.5', '95'],
-          ['150', '140', '130'],
-          ['', '50', '47.5'],
-        ],
-        mus: [
-          [58, 62, 54, 40, 44],
-          [64, 66, 60, 38, 48],
-        ],
-      },
-      reza: {
-        name: 'رضا کریمی',
-        bw: 76.0,
-        L: {
-          bench: [55, 70, [58, 59, 61, 62, 63, 63, 65, 66, 67, 68, 70, 70.5], [6, 10]],
-          squat: [80, 105, [84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 105, 105], [7, 10]],
-          dead: [110, 135, [114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 135, 136], [9]],
-        },
-        rm: [
-          ['70', '65', '60'],
-          ['105', '97.5', '90'],
-          ['135', '127.5', '120'],
-          ['', '42.5', '40'],
-        ],
-        mus: [
-          [44, 48, 46, 32, 30],
-          [46, 47, 50, 30, 34],
-        ],
-      },
-      amir: {
-        name: 'امیر حسینی',
-        bw: 88.1,
-        L: {
-          bench: [70, 85, [74, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86], [5, 10]],
-          squat: [115, 140, [120, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 141], [4, 10]],
-          dead: [150, 180, [155, 158, 160, 163, 165, 168, 170, 172, 175, 177, 180, 181], [10]],
-        },
-        rm: [
-          ['85', '80', '75'],
-          ['140', '132.5', '125'],
-          ['180', '170', '160'],
-          ['60', '55', '52.5'],
-        ],
-        mus: [
-          [62, 64, 70, 44, 50],
-          [66, 68, 74, 46, 52],
-        ],
-      },
-    };
-    const a = A[ath],
-      LN = { bench: 'پرس سینه', squat: 'اسکوات', dead: 'ددلیفت' };
-    const pct = (f, c) => +(((c - f) / f) * 100).toFixed(1);
-    const months = ['فروردین', '', 'اردیبهشت', '', 'خرداد', '', 'تیر', '', 'مرداد', '', 'شهریور', ''];
-    const cur = a.L[lift],
-      vals = cur[2],
-      last = vals[vals.length - 1];
-    const gapIdx = vals.indexOf(null);
-    const mNames = ['سینه', 'پشت', 'پا', 'سرشانه', 'بازو'];
-    const diffs = a.mus[1].map((v, i) => pct(a.mus[0][i], v));
-    const down = diffs.map((d, i) => [d, mNames[i]]).filter((x) => x[0] < 0);
+    const { athlete: a, athletes, data: d } = this.props;
+    const lift = Math.min(this.state.lift, Math.max(0, d.lifts.length - 1));
+    const pct = (f, c) => (f ? +(((c - f) / f) * 100).toFixed(1) : undefined);
+    const cur = d.lifts[lift];
+    const vals = cur ? cur.monthly : [];
+    const last = [...vals].reverse().find((v) => v != null);
+    const firstIdx = vals.findIndex((v) => v != null);
+    const gaps = vals.map((v, i) => (v == null && i > firstIdx && firstIdx > -1 ? i : -1)).filter((i) => i > -1 && i < vals.length - 1);
+    const labels = d.months.map(month);
+    const bw = d.bodyWeight;
+    const bench = d.lifts[0];
+    const muscles = d.muscles.filter((m) => m.previous || m.current);
+    const diffs = muscles.map((m) => [m.previous ? ((m.current - m.previous) / m.previous) * 100 : 0, MUSCLE[m.category] || m.category]);
+    const down = diffs.filter((x) => x[0] < 0);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
-      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics' }, a.name, 'قدرت'],
-      subtitle: a.name + ' · وزن بدن ' + fa(a.bw) + ' kg · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند.',
-      exportIt: () => toast('خروجی آماده شد', 'قدرت-' + a.name + '.csv'),
-      ath,
-      athOpts: Object.keys(A).map((k) => ({ value: k, label: A[k].name })),
-      setAth: (v) => this.setState({ ath: v }),
-      tabs: [
-        { id: 'overview', label: 'نمای کلی' },
-        { id: 'strength', label: 'قدرت' },
-        { id: 'endurance', label: 'استقامت و سرعت' },
-        { id: 'body', label: 'ترکیب بدن' },
-        { id: 'recovery', label: 'ریکاوری' },
-        { id: 'records', label: 'رکوردها' },
-      ],
-      goTab: (id) => {
-        const m = { overview: 'coach:analytics', endurance: 'coach:endurance', body: 'coach:body', recovery: 'coach:recovery-analytics', records: 'coach:records' };
-        if (m[id]) go(m[id]);
+      crumbs: [{ label: 'تحلیل‌ها', to: 'coach:analytics?id=' + a.id }, a.name, 'قدرت'],
+      subtitle: a.name + (bw ? ' · وزن بدن ' + fa(bw) + ' kg' : '') + ' · مقادیر فقط از داده‌های ثبت‌شده محاسبه می‌شوند.',
+      exportIt: () => {
+        const lines = ['exercise,' + d.months.join(','), ...d.lifts.map((l) => [l.name, ...l.monthly.map((v) => v ?? '')].join(','))];
+        const el = document.createElement('a');
+        el.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        el.download = 'strength-' + a.id + '.csv';
+        el.click();
+        toast('خروجی آماده شد', 'قدرت-' + a.name + '.csv');
       },
+      ath: a.id,
+      ...athletePicker(athletes, 'strength'),
+      tabs: ANALYTICS_TABS,
+      goTab: (id) => goSection(id, a.id),
       metrics: [
-        ...['bench', 'squat', 'dead'].map((k) => ({
-          label: '1RM ' + LN[k],
-          value: fa(a.L[k][1]),
-          unit: 'kg',
-          delta: pct(a.L[k][0], a.L[k][1]),
+        ...d.lifts.slice(0, 3).map((l) => ({
+          label: '1RM ' + l.name,
+          value: l.current != null ? fa(l.current) : 'ثبت نشده',
+          unit: l.current != null ? 'kg' : '',
+          delta: pct(l.first, l.current),
           du: '٪',
-          caption: 'از ۲۲ دی · ' + fa(a.L[k][0]) + ' کیلوگرم',
+          caption: l.first != null ? 'از ' + labels[l.monthly.findIndex((v) => v != null)] + ' · ' + fa(l.first) + ' کیلوگرم' : '',
         })),
-        {
-          label: 'قدرت نسبی · پرس سینه',
-          value: fa((a.L.bench[1] / a.bw).toFixed(2)),
-          unit: '× وزن بدن',
-          delta: +((a.L.bench[1] - a.L.bench[0]) / a.bw).toFixed(2),
-          du: '',
-          caption: '1RM ÷ وزن بدن',
-        },
+        bench && bw && bench.current
+          ? {
+              label: 'قدرت نسبی · ' + bench.name,
+              value: fa((bench.current / bw).toFixed(2)),
+              unit: '× وزن بدن',
+              delta: bench.first ? +((bench.current - bench.first) / bw).toFixed(2) : undefined,
+              du: '',
+              caption: '1RM ÷ وزن بدن',
+            }
+          : { label: 'قدرت نسبی', value: 'ثبت نشده', unit: '', du: '', caption: 'نیاز به وزن بدن و ست وزنه‌دار' },
       ],
-      chartTitle: LN[lift] + ' · 1RM تخمینی و آزمون‌شده',
+      chartTitle: cur ? cur.name + ' · 1RM تخمینی و آزمون‌شده' : 'هنوز ست وزنه‌داری ثبت نشده',
       legend: [
         { label: '1RM تخمینی · اپلی', color: 'viz-1' },
-        { label: '1RM آزمون‌شده · هر کدام رکورد بود', shape: 'diamond' },
+        { label: '1RM آزمون‌شده', shape: 'diamond' },
       ],
-      chartSummary: '1RM تخمینی فعلی ' + fa(last) + ' kg' + (gapIdx > -1 ? ' · شکاف خرداد = جلسه ' + LN[lift] + ' ثبت نشده' : ''),
-      liftOpts: Object.keys(LN).map((k) => ({ value: k, label: LN[k] })),
-      lift,
-      setLift: (v) => this.setState({ lift: v }),
-      months,
+      chartSummary: last != null ? '1RM تخمینی فعلی ' + fa(last) + ' kg' + (gaps.length ? ' · ماه‌های خالی = جلسه ' + cur.name + ' ثبت نشده' : '') : '',
+      liftOpts: d.lifts.map((l, i) => ({ value: String(i), label: l.name })),
+      lift: String(lift),
+      setLift: (v) => this.setState({ lift: +v }),
+      months: labels,
       line: [{ name: '1RM تخمینی', values: vals }],
-      ann: cur[3].map((i) => ({ index: i, label: fa(vals[i]) })),
+      ann: (cur?.tested || []).map((t) => ({ index: t.month, label: fa(t.value) })),
       n200: 200,
       n240: 240,
       n760: 760,
@@ -146,48 +97,32 @@ export default class CoachStrengthAnalytics extends Screen {
         { key: 'b', label: '3RM' },
         { key: 'c', label: '5RM' },
       ],
-      rmRows: ['پرس سینه', 'اسکوات', 'ددلیفت', 'پرس سرشانه'].map((l, i) => ({ id: String(i), l, a: a.rm[i][0] ? fa(a.rm[i][0]) : '', b: fa(a.rm[i][1]), c: fa(a.rm[i][2]) })),
-      muscles: mNames,
+      rmRows: d.lifts.map((l, i) => ({ id: String(i), l: l.name, a: l.rm1 != null ? fa(l.rm1) : '', b: l.rm3 != null ? fa(l.rm3) : '', c: l.rm5 != null ? fa(l.rm5) : '' })),
+      muscles: muscles.map((m) => MUSCLE[m.category] || m.category),
       muscleSeries: [
-        { name: 'مرداد', values: a.mus[0], color: 'viz-muted' },
-        { name: 'شهریور', values: a.mus[1], color: 'viz-1' },
+        { name: '۳۰ روز قبل', values: muscles.map((m) => m.previous), color: 'viz-muted' },
+        { name: '۳۰ روز اخیر', values: muscles.map((m) => m.current), color: 'viz-1' },
       ],
       muscleLegend: [
-        { label: 'مرداد', color: 'viz-muted', shape: 'bar' },
-        { label: 'شهریور تا امروز', color: 'viz-1', shape: 'bar' },
+        { label: '۳۰ روز قبل (تن)', color: 'viz-muted', shape: 'bar' },
+        { label: '۳۰ روز اخیر (تن)', color: 'viz-1', shape: 'bar' },
       ],
-      muscleSummary: down.length
-        ? 'حجم ' + down.map((d) => d[1] + ' ' + fa(Math.abs(Math.round(d[0]))) + '٪').join('، ') + ' کاهش داشت؛ بقیه گروه‌ها افزایش یافتند.'
-        : 'حجم همه گروه‌های عضلانی نسبت به مرداد افزایش یافت.',
-      prs: [
-        {
-          ex: 'پرس سینه',
-          type: 'حداکثر ۸ تکرار',
-          date: 'امروز',
-          value: fa(ath === 'ali' ? 67.5 : a.L.bench[1] * 0.8),
-          prev: fa(ath === 'ali' ? 65 : a.L.bench[1] * 0.78) + ' kg',
-          delta: 3.8,
-          isNew: true,
-        },
-        {
-          ex: 'پرس سینه',
-          type: 'حداکثر ۱ تکرار',
-          date: '۲۴ شهریور',
-          value: fa(a.L.bench[1]),
-          prev: fa(a.L.bench[1] - 2.5) + ' kg',
-          delta: pct(a.L.bench[1] - 2.5, a.L.bench[1]),
-          isNew: false,
-        },
-        {
-          ex: 'اسکوات',
-          type: 'حداکثر ۱ تکرار',
-          date: '۱۷ شهریور',
-          value: fa(a.L.squat[1]),
-          prev: fa(a.L.squat[1] - 5) + ' kg',
-          delta: pct(a.L.squat[1] - 5, a.L.squat[1]),
-          isNew: false,
-        },
-      ],
+      muscleSummary: !muscles.length
+        ? 'در ۶۰ روز اخیر حجمی ثبت نشده است.'
+        : down.length
+          ? 'حجم ' + down.map((x) => x[1] + ' ' + fa(Math.abs(Math.round(x[0]))) + '٪').join('، ') + ' کاهش داشت؛ بقیه گروه‌ها افزایش یافتند.'
+          : 'حجم همه گروه‌های عضلانی نسبت به ۳۰ روز قبل افزایش یافت.',
+      prs: d.records.map((r) => ({
+        ex: r.exercise,
+        type: /^\d+RM$/.test(r.type) ? 'حداکثر ' + fa(parseInt(r.type)) + ' تکرار' : r.type,
+        date: faLastSeen(r.date, new Date(), false),
+        value: fa(r.value),
+        prev: r.previous != null ? fa(r.previous) + ' kg' : undefined,
+        delta: pct(r.previous, r.value),
+        isNew: Date.now() - Date.parse(r.date) < 7 * 86400000,
+      })),
+      recordsTo: 'coach:records?id=' + a.id,
+      backTo: 'coach:analytics?id=' + a.id,
     };
   }
 
@@ -195,13 +130,12 @@ export default class CoachStrengthAnalytics extends Screen {
     const v = this.vals();
     return (
       <PanelLayout
-        sampleData
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="analytics" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="analytics" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <PageHeader title="قدرت" subtitle={v.subtitle} back="تحلیل‌ها" backTo="coach:analytics">
+          <PageHeader title="قدرت" subtitle={v.subtitle} back="تحلیل‌ها" backTo={v.backTo}>
             <Button variant="secondary" icon="download" onClick={v.exportIt}>
               خروجی
             </Button>
@@ -214,6 +148,7 @@ export default class CoachStrengthAnalytics extends Screen {
               <Tabs variant="pill" value="strength" tabs={v.tabs} onChange={v.goTab} />
             </div>
           </div>
+          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>
@@ -246,7 +181,7 @@ export default class CoachStrengthAnalytics extends Screen {
                   <PRCard exercise={p?.ex} type={p?.type} date={p?.date} value={p?.value} unit="kg" previous={p?.prev} delta={p?.delta} isNew={p?.isNew} size="sm" />
                 </Fragment>
               ))}
-              <Button variant="secondary" icon="trophy" to="coach:records">
+              <Button variant="secondary" icon="trophy" to={v.recordsTo}>
                 همه رکوردهای شخصی
               </Button>
             </div>

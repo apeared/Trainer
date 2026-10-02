@@ -1,18 +1,16 @@
 // Ported from design handoff: project/C11 Coach Athletes.dc.html
 import { Fragment } from 'react';
-import { Avatar, Badge, Button, DataTable, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
+import { Avatar, Badge, Button, DataTable, Modal, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TextField, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
-import { api } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, AttentionFlag, Goal, Program } from '@/data/types';
 import { faDigits, faLastActive } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
-
-/** The signed-in coach (mock session). TODO(backend): read from the auth session. */
-export const CURRENT_COACH = 'c1';
 
 export const GOAL_LABEL: Record<Goal, string> = { gain: 'عضله‌سازی', loss: 'کاهش چربی', str: 'قدرتی', gen: 'آمادگی عمومی' };
 
@@ -34,6 +32,7 @@ function toRow(a: Athlete, programs: Program[]) {
   if (flag && a.stats?.flag === 'nutrition' && a.stats.flagValue != null) flag.label = 'تغذیه ' + faDigits(a.stats.flagValue) + '٪';
   return {
     id: a.id,
+    email: a.email || '',
     a: { name: a.name, sub: a.goal ? GOAL_LABEL[a.goal] : '' },
     p: p
       ? { label: p.name, sub: a.status === 'paused' ? 'متوقف در هفته ' + week : 'هفته ' + week + ' از ' + faDigits(p.durationWeeks) + (a.customized ? ' · شخصی‌سازی‌شده' : '') }
@@ -50,10 +49,38 @@ function toRow(a: Athlete, programs: Program[]) {
 
 /** Data container: the signed-in coach's athletes. */
 export default function CoachAthletesPage(props: { brand?: string }) {
-  const athletes = useQuery('athletes:' + CURRENT_COACH, () => api.athletes.list({ coachId: CURRENT_COACH }));
-  const programs = useQuery('programs:' + CURRENT_COACH, () => api.programs.list({ coachId: CURRENT_COACH }));
+  const athletes = useQuery('athletes', () => api.athletes.list());
+  const programs = useQuery('programs', () => api.programs.list());
+  const setStatus = async (r: { id: string; a: { name: string } }, status: 'active' | 'paused' | 'inactive') => {
+    try {
+      await api.athletes.setStatus([r.id], status);
+      toast({ active: 'ورزشکار فعال شد', paused: 'ورزشکار متوقف شد', inactive: 'ورزشکار غیرفعال شد' }[status], r.a.name);
+    } catch (e) {
+      toast('انجام نشد', faError(e), 'error');
+    }
+  };
+  /** Invite by email; a draft without an email first gets one (`email` from the prompt). */
+  const resend = async (r: { id: string; a: { name: string } }, email?: string) => {
+    try {
+      if (email) await api.athletes.update(r.id, { email });
+      await api.auth.inviteLink({ kind: 'athlete', id: r.id }, { send: true });
+      toast('دعوت‌نامه ارسال شد', 'ایمیل دعوت برای ' + r.a.name + ' فرستاده شد.');
+      athletes.refetch();
+    } catch (e) {
+      toast('ارسال نشد', faError(e), 'error');
+    }
+  };
   return (
-    <CoachAthletes {...props} athletes={athletes.data} programs={programs.data} loading={athletes.loading && !athletes.data} error={!!athletes.error} onRetry={athletes.refetch} />
+    <CoachAthletes
+      {...props}
+      resend={resend}
+      setStatus={setStatus}
+      athletes={athletes.data}
+      programs={programs.data}
+      loading={athletes.loading && !athletes.data}
+      error={!!athletes.error}
+      onRetry={athletes.refetch}
+    />
   );
 }
 
@@ -90,10 +117,20 @@ class CoachAthletes extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: fa(all.length) },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'ورزشکاران'],
       subtitle: fa(all.length) + ' ورزشکار · ' + fa(count('active')) + ' فعال',
-      exportCsv: () => toast('خروجی آماده شد', 'فایل CSV فهرست ورزشکاران دانلود شد.'),
+      exportCsv: () => {
+        const byId = new Map(((this.props.athletes as Athlete[]) || []).map((x) => [x.id, x]));
+        downloadCsv(
+          'athletes.csv',
+          ['name', 'email', 'goal', 'program', 'status', 'adherence_pct', 'strength_change_pct', 'last_active'],
+          rows.map((r) => {
+            const x = byId.get(r.id);
+            return [r.a.name, x?.email || '', r.a.sub, r.p ? r.p.label : '', r.s, r.adh ?? '', r.d ?? '', x?.lastActiveAt || ''];
+          }),
+        );
+        toast('خروجی آماده شد', faDigits(rows.length) + ' ورزشکار');
+      },
       setQ: (v) => this.setState({ q: v, page: 0 }),
       filters: defs.map(([id, label]) => ({ label, count: fa(count(id)), on: id === filter, pick: () => this.setState({ filter: id, page: 0 }) })),
       programOpts: [{ value: 'all', label: 'همه برنامه‌ها' }, ...[...new Set(programs.map((p) => p.name))].map((n) => ({ value: n, label: n }))],
@@ -124,6 +161,30 @@ class CoachAthletes extends Screen {
         progName: r.p ? r.p.label : 'بدون برنامه',
         progSub: r.p ? r.p.sub : 'هنوز وارد نشده',
         adhLabel: r.adh == null ? '—' : '٪' + fa(r.adh),
+        actions:
+          r.s === 'invited' || r.s === 'draft'
+            ? [
+                {
+                  icon: 'send',
+                  label: r.s === 'draft' ? 'ارسال دعوت‌نامه' : 'ارسال دوباره دعوت‌نامه',
+                  // No email yet (saved as a draft without one): ask for it first (#49).
+                  onClick: () => (r.email ? void this.props.resend(r) : this.setState({ ask: r, askEmail: '', askTried: false })),
+                },
+              ]
+            : [
+                { icon: 'user', label: 'مشاهده پروفایل', onClick: () => go('coach:athlete?id=' + r.id) },
+                { icon: 'chat', label: 'گفتگو', onClick: () => go('coach:chat?a=' + r.id) },
+                { icon: 'clipboard', label: r.p ? 'برنامه‌ها' : 'اختصاص برنامه', onClick: () => go('coach:programs') },
+                { icon: 'calendar', label: 'سابقه تمرین', onClick: () => go('coach:history?id=' + r.id) },
+                { icon: 'utensils', label: 'برنامه تغذیه', onClick: () => go('coach:nutrition?id=' + r.id) },
+                { icon: 'moon', label: 'برنامه ریکاوری', onClick: () => go('coach:recovery?id=' + r.id) },
+                { icon: 'progress', label: 'تحلیل‌ها', onClick: () => go('coach:analytics?id=' + r.id) },
+                { divider: true },
+                r.s === 'active'
+                  ? { icon: 'minus-circle', label: 'توقف موقت', onClick: () => void this.props.setStatus(r, 'paused') }
+                  : { icon: 'check-circle', label: 'فعال‌سازی دوباره', onClick: () => void this.props.setStatus(r, 'active') },
+                ...(r.s !== 'inactive' ? [{ icon: 'x', label: 'غیرفعال کردن', destructive: true, onClick: () => void this.props.setStatus(r, 'inactive') }] : []),
+              ],
         open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete?id=' + r.id)),
       })),
       pagination: {
@@ -141,8 +202,35 @@ class CoachAthletes extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="athletes" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="athletes" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
+        overlays={
+          this.state.ask ? (
+            <Modal
+              title={'ارسال دعوت‌نامه · ' + this.state.ask.a.name}
+              description="برای این ورزشکار ایمیلی ثبت نشده است. ایمیلش را وارد کنید تا ذخیره و لینک دعوت برایش فرستاده شود."
+              primaryLabel="ذخیره و ارسال"
+              secondaryLabel="انصراف"
+              onPrimary={() => {
+                const e = (this.state.askEmail || '').trim();
+                if (!/^\S+@\S+\.\S+$/.test(e)) return this.setState({ askTried: true });
+                const who = this.state.ask;
+                this.setState({ ask: null });
+                void this.props.resend(who, e);
+              }}
+              onClose={() => this.setState({ ask: null })}
+            >
+              <TextField
+                label="ایمیل"
+                dir="ltr"
+                placeholder="name@example.com"
+                value={this.state.askEmail}
+                onChange={(val) => this.setState({ askEmail: val })}
+                error={this.state.askTried ? 'یک ایمیل معتبر وارد کنید.' : undefined}
+              />
+            </Modal>
+          ) : null
+        }
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader title="ورزشکاران" subtitle={v.subtitle}>

@@ -1,10 +1,13 @@
 // Ported from design handoff: project/C14 Coach Exercise Library.dc.html
-import { Fragment } from 'react';
+import { createRef, Fragment } from 'react';
 import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { EXERCISES, EX_CATS, EX_EQUIP, EX_DIFF } from '@/data/exercises';
-import { api } from '@/data/api';
+import { EX_CATS, EX_EQUIP, EX_DIFF, LIBRARY_CREDIT, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { pending } from '@/app/pending';
+import { api, faError } from '@/data/api';
+import { parseCsv } from '@/lib/csv';
+import { faDigits } from '@/lib/format';
 import { useQuery } from '@/data/hooks';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -12,52 +15,112 @@ import { Screen, type ScreenState } from '../Screen';
 /** Data container: the coach's exercise library. */
 export default function CoachExerciseLibraryPage(props: { brand?: string }) {
   const list = useQuery('exercises', api.exercises.list);
+  const wait = pending(list);
+  if (wait) return wait;
   return <CoachExerciseLibrary {...props} exercises={list.data} />;
 }
 
+/** CSV column value → library key: accepts the key (`chest`) or its Persian label (`سینه`). */
+const keyOf = (map: Record<string, string>, v: string, fallback: string) => {
+  const t = (v || '').trim();
+  return map[t] ? t : Object.keys(map).find((k) => map[k] === t) || fallback;
+};
+
 class CoachExerciseLibrary extends Screen {
-  state: ScreenState = { cats: ['chest'], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0 };
+  fileRef = createRef<HTMLInputElement>();
+
+  /** Import rows `name, category, equipment, difficulty` (header row optional); existing names are skipped. */
+  async importFile(f: File) {
+    const rows = parseCsv(await f.text());
+    if (rows.length && /name|نام/i.test(rows[0][0])) rows.shift();
+    const have = new Set((this.props.exercises || []).map((e) => e.name.trim()));
+    const todo = rows.filter((r) => r[0]?.trim() && !have.has(r[0].trim()));
+    let ok = 0;
+    for (const [name, cat, equip, diff] of todo) {
+      try {
+        await api.exercises.create({
+          name: name.trim(),
+          cat: keyOf(EX_CATS, cat, 'chest'),
+          equip: keyOf(EX_EQUIP, equip, 'bodyweight'),
+          diff: keyOf(EX_DIFF, diff, 'intermediate'),
+          metrics: ['ست', 'تکرار', 'وزنه'],
+        } as never);
+        ok++;
+      } catch (e) {
+        toast('«' + name.trim() + '» وارد نشد', faError(e), 'error');
+      }
+    }
+    toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
+  }
+
+  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0, filtersOpen: false };
   renderVals() {
-    const EX = this.props.exercises || EXERCISES || [],
+    const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const { cats, equip, diff, q, sort, view, rk } = this.state;
+    const { sports, cats, equip, diff, q, sort, view, rk } = this.state;
+    const PER = 24; // cards per page — keeps the page short (#51)
     let items = EX.filter(
-      (e) => (!cats.length || cats.includes(e.cat)) && (equip === 'any' || e.equip === equip) && (diff === 'all' || e.diff === diff) && (!q.trim() || e.name.includes(q.trim())),
+      (e) =>
+        (!sports.length || sports.includes(e.sport || 'fitness')) &&
+        (!cats.length || cats.includes(e.cat)) &&
+        (equip === 'any' || e.equip === equip) &&
+        (diff === 'all' || e.diff === diff) &&
+        (!q.trim() || e.name.includes(q.trim())),
     );
     items = items.slice().sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fa') : sort === 'video' ? Number(b.video) - Number(a.video) : b.used - a.used));
     const mapped = items.map((e) => ({
       ...e,
-      catLabel: CATS[e.cat],
+      catLabel: CATS[e.cat] || e.cat,
+      sportLabel: SPORT_LABEL[e.sport || 'fitness'] || e.sport,
       equipLabel: EQ[e.equip],
       diffLabel: DF[e.diff],
       dur: e.dur ? fa(e.dur) : undefined,
       usage: 'در ' + fa(e.used) + ' برنامه استفاده شده',
       to: 'coach:exercise?id=' + e.id,
     }));
-    const toggleCat = (id) => this.setState((s) => ({ cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
+    const toggleSport = (id) => this.setState((s) => ({ pg: 0, sports: s.sports.includes(id) ? s.sports.filter((x) => x !== id) : [...s.sports, id] }));
+    // Sports that actually have exercises in this library, fitness first.
+    const libSports = SPORTS.filter(([k]) => ['fitness', 'running', 'swimming', 'cycling'].includes(k) || EX.some((e) => (e.sport || 'fitness') === k)).map(([k]) => k);
+    const toggleCat = (id) => this.setState((s) => ({ pg: 0, cats: s.cats.includes(id) ? s.cats.filter((x) => x !== id) : [...s.cats, id] }));
     const tags = [
+      ...sports.map((c) => ({ label: SPORT_LABEL[c], remove: () => toggleSport(c) })),
       ...cats.map((c) => ({ label: CATS[c], remove: () => toggleCat(c) })),
       ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
       ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : []),
     ];
+    const pages = Math.max(1, Math.ceil(mapped.length / PER));
+    const pg = Math.min(this.state.pg || 0, pages - 1);
+    const pageItems = mapped.slice(pg * PER, pg * PER + PER);
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
-      counts: { athletes: '۲۴' },
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'کتابخانه حرکات'],
       subtitle: fa(EX.length) + ' حرکت · ' + fa(EX.filter((e) => e.video).length) + ' با ویدیو · قابل استفاده در همه برنامه‌ها',
-      importCsv: () => toast('ورود فایل', 'فایل CSV یا Excel حرکات را انتخاب کنید؛ ستون‌ها خودکار تطبیق داده می‌شوند.'),
+      importCsv: () => this.fileRef.current?.click(),
+      fileRef: this.fileRef,
+      onFile: (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (f) void this.importFile(f);
+      },
+      sportBoxes: (libSports.length ? libSports : ['fitness']).map((id) => ({
+        key: id + (sports.includes(id) ? '1' : '0'),
+        label: SPORT_LABEL[id],
+        count: fa(EX.filter((e) => (e.sport || 'fitness') === id).length),
+        on: sports.includes(id),
+        toggle: () => toggleSport(id),
+      })),
       catBoxes: Object.keys(CATS).map((id) => ({ key: id + (cats.includes(id) ? '1' : '0'), label: CATS[id], on: cats.includes(id), toggle: () => toggleCat(id) })),
       equip,
       equipKey: 'eq' + rk,
-      setEquip: (v) => this.setState({ equip: v }),
+      setEquip: (v) => this.setState({ equip: v, pg: 0 }),
       equipOpts: [{ value: 'any', label: 'همه تجهیزات' }, ...Object.keys(EQ).map((k) => ({ value: k, label: EQ[k] }))],
       diff,
       diffKey: 'df' + rk,
-      setDiff: (v) => this.setState({ diff: v }),
+      setDiff: (v) => this.setState({ diff: v, pg: 0 }),
       diffOpts: [
         { value: 'all', label: 'همه' },
         { value: 'beginner', label: 'مبتدی' },
@@ -65,14 +128,16 @@ class CoachExerciseLibrary extends Screen {
         { value: 'advanced', label: 'پیشرفته' },
       ],
       hasFilters: tags.length > 0,
-      clearAll: () => this.setState({ cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
-      setQ: (v) => this.setState({ q: v }),
+      filtersOpen: !!this.state.filtersOpen,
+      toggleFilters: () => this.setState({ filtersOpen: !this.state.filtersOpen }),
+      clearAll: () => this.setState({ pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      setQ: (v) => this.setState({ q: v, pg: 0 }),
       sortOpts: [
         { value: 'used', label: 'مرتب‌سازی: پرکاربردترین' },
         { value: 'name', label: 'مرتب‌سازی: الفبا' },
         { value: 'video', label: 'مرتب‌سازی: دارای ویدیو' },
       ],
-      setSort: (v) => this.setState({ sort: v }),
+      setSort: (v) => this.setState({ sort: v, pg: 0 }),
       views: [
         { value: 'grid', label: 'شبکه', icon: 'grid' },
         { value: 'list', label: 'فهرست', icon: 'list' },
@@ -83,7 +148,12 @@ class CoachExerciseLibrary extends Screen {
       empty: items.length === 0,
       isGrid: view === 'grid' && items.length > 0,
       isList: view === 'list' && items.length > 0,
-      items: mapped,
+      items: pageItems,
+      pages,
+      pg,
+      pageLabel: 'صفحه ' + fa(pg + 1) + ' از ' + fa(pages),
+      prevPage: () => (this.setState({ pg: Math.max(0, pg - 1) }), window.scrollTo({ top: 0, behavior: 'smooth' })),
+      nextPage: () => (this.setState({ pg: Math.min(pages - 1, pg + 1) }), window.scrollTo({ top: 0, behavior: 'smooth' })),
       columns: [
         { key: 'n', label: 'حرکت' },
         { key: 'c', label: 'دسته' },
@@ -92,7 +162,7 @@ class CoachExerciseLibrary extends Screen {
         { key: 'v', label: 'ویدیو', type: 'badge' },
         { key: 'u', label: 'استفاده', type: 'number', align: 'right' },
       ],
-      rows: mapped.map((e) => ({
+      rows: pageItems.map((e) => ({
         id: e.id,
         n: e.name,
         c: e.catLabel,
@@ -110,11 +180,12 @@ class CoachExerciseLibrary extends Screen {
     return (
       <PanelLayout
         theme={v.brand}
-        sidebar={<Sidebar app="coach" active="library" brandName="Ali Fitness" brandInitials="AF" brandSub="فضای کاری مربی" counts={v.counts} user={v.user} />}
+        sidebar={<Sidebar app="coach" active="library" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
         <div style={{ flex: '1 1 auto', padding: '24px 32px 48px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <PageHeader title="کتابخانه حرکات" subtitle={v.subtitle}>
+            <input ref={v.fileRef} type="file" accept=".csv,text/csv" onChange={v.onFile} style={{ display: 'none' }} />
             <Button variant="secondary" icon="upload" onClick={v.importCsv}>
               ورود فایل
             </Button>
@@ -124,6 +195,7 @@ class CoachExerciseLibrary extends Screen {
           </PageHeader>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div
+              className={'bl-collapse-mobile bl-unstick-mobile' + (v.filtersOpen ? ' is-open' : '')}
               style={{
                 background: 'var(--surface)',
                 border: '1px solid var(--border)',
@@ -133,10 +205,20 @@ class CoachExerciseLibrary extends Screen {
                 flexDirection: 'column',
                 gap: '14px',
                 minWidth: '0',
+                // Filters stay in view while scrolling the grid (#51).
+                position: 'sticky',
+                top: '16px',
+                maxHeight: 'calc(100vh - 32px)',
+                overflowY: 'auto',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>فیلترها</h3>
+              <div className="bl-collapse-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>
+                  <button type="button" className="bl-collapse-toggle" aria-expanded={v.filtersOpen} onClick={v.toggleFilters}>
+                    فیلترها{v.hasFilters ? ' •' : ''}
+                  </button>
+                  <span className="bl-collapse-title">فیلترها</span>
+                </h3>
                 {v.hasFilters ? (
                   <>
                     <button
@@ -151,9 +233,9 @@ class CoachExerciseLibrary extends Screen {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>رشته</p>
-                <Checkbox label="فیتنس و قدرتی" checked />
-                <Checkbox label="دویدن" description="به‌زودی" disabled />
-                <Checkbox label="شنا" description="به‌زودی" disabled />
+                {v.sportBoxes.map((c) => (
+                  <Checkbox key={c.key} label={c.label} description={c.count + ' حرکت'} checked={c.on} onChange={c.toggle} />
+                ))}
               </div>
               <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
@@ -195,14 +277,15 @@ class CoachExerciseLibrary extends Screen {
               </div>
               {v.isGrid ? (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+                  <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                     {(v.items || []).map((e: any, $index: number) => (
                       <Fragment key={$index}>
                         <ExerciseCard
                           name={e?.name}
                           category={e?.catLabel}
                           equipment={e?.equipLabel}
-                          sport="فیتنس"
+                          sport={e?.sportLabel}
+                          imageSrc={e?.imageSrc}
                           difficulty={e?.diffLabel}
                           hasVideo={e?.video}
                           duration={e?.dur}
@@ -220,6 +303,20 @@ class CoachExerciseLibrary extends Screen {
                   <DataTable columns={v.columns} rows={v.rows} emptyTitle="حرکتی یافت نشد" />
                 </>
               ) : null}
+              {v.pages > 1 ? (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
+                  <Button variant="secondary" size="sm" icon="chevron-right" disabled={v.pg === 0} onClick={v.prevPage}>
+                    قبلی
+                  </Button>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{v.pageLabel}</span>
+                  <Button variant="secondary" size="sm" iconRight="chevron-left" disabled={v.pg >= v.pages - 1} onClick={v.nextPage}>
+                    بعدی
+                  </Button>
+                </div>
+              ) : null}
+              <a href={LIBRARY_CREDIT.href} target="_blank" rel="noreferrer" dir="ltr" style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>
+                Illustrations: {LIBRARY_CREDIT.text}
+              </a>
               {v.empty ? (
                 <>
                   <EmptyState

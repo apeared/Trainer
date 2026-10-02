@@ -1,9 +1,9 @@
 // Ported from design handoff: project/C09 Coach Login.dc.html
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
-import { api, LIVE } from '@/data/api';
+import { api, faError } from '@/data/api';
 import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
-import { go, href, navigate } from '@/lib/nav';
+import { navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -43,12 +43,14 @@ export default class CoachLogin extends Screen {
       },
       fpOpen: !!this.state.fp,
       fpForm: this.state.fp === 'form',
-      fpTitle: this.state.fp === 'sent' ? 'ایمیل بازیابی ارسال شد' : 'بازیابی رمز عبور',
+      fpTitle: this.state.fp === 'sent' ? 'رمز جدید ارسال شد' : 'بازیابی رمز عبور',
       fpDesc:
         this.state.fp === 'sent'
-          ? 'اگر ' + this.state.fpEmail.trim() + ' ثبت شده باشد، تا چند دقیقه لینک تغییر رمز می‌رسد. پوشه اسپم را هم بررسی کنید. لینک ۲۴ ساعت معتبر است.'
-          : 'ایمیل حسابت را وارد کنید تا لینک ساخت رمز جدید برایتان ارسال شود.',
-      fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال لینک',
+          ? 'اگر ' +
+            this.state.fpEmail.trim() +
+            ' ثبت شده باشد، تا چند دقیقه یک رمز جدید به آن ایمیل می‌رسد. پوشه اسپم را هم بررسی کنید. بعد از ورود، رمز دلخواه خودتان را بگذارید.'
+          : 'ایمیل حسابتان را وارد کنید تا یک رمز جدید برایتان ایمیل شود. رمز فعلی دیگر کار نمی‌کند.',
+      fpPrimary: this.state.fp === 'sent' ? 'متوجه شدم' : 'ارسال رمز جدید',
       fpSecondary: this.state.fp === 'sent' ? undefined : 'انصراف',
       fpEmail: this.state.fpEmail || '',
       setFpEmail: (v) => this.setState({ fpEmail: v, fpTried: false }),
@@ -58,11 +60,15 @@ export default class CoachLogin extends Screen {
             ? 'این ایمیل معتبر نیست.'
             : 'ایمیل را وارد کنید.'
           : undefined,
-      fpSubmit: () => {
+      fpSubmit: async () => {
         if (this.state.fp === 'sent') return this.setState({ fp: null });
         if (!/^\S+@\S+\.\S+$/.test((this.state.fpEmail || '').trim())) return this.setState({ fpTried: true });
-        // Self-service only ever emails the link — it is never shown here.
-        void api.auth.requestReset(this.state.fpEmail.trim()).catch(() => {});
+        // Self-service only ever emails the new password — it is never shown here.
+        try {
+          await api.auth.requestReset(this.state.fpEmail.trim());
+        } catch (e) {
+          return toast('ارسال نشد', faError(e), 'error');
+        }
         this.setState({ fp: 'sent' });
       },
       fpClose: () => this.setState({ fp: null }),
@@ -78,11 +84,9 @@ export default class CoachLogin extends Screen {
         e.preventDefault();
         toast('راهنما', 'برای پشتیبانی به support@baseline.app ایمیل بزنید.');
       },
-      adminHref: href('login'),
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
         this.setState({ loading: true, err: null });
-        if (!LIVE) return setTimeout(() => go('coach:dashboard'), 700);
         const r = await submitPassword(email, pw, 'coach', this.state.remember);
         if ('done' in r) return navigate(landingPath(r.done));
         if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
@@ -131,7 +135,7 @@ export default class CoachLogin extends Screen {
             boxSizing: 'border-box',
           }}
         >
-          <BrandMark name="Ali Fitness" initials="AF" sub="فضای کاری مربی" size="lg" />
+          <BrandMark name="Baseline" initials="B" sub="فضای کاری مربی" size="lg" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به فضای کاری مربی</h2>
             <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>ورزشکاران، برنامه‌ها و پیشرفت را مدیریت کنید.</p>
@@ -144,9 +148,7 @@ export default class CoachLogin extends Screen {
                 v.verify();
               }}
             >
-              <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>
-                کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.
-              </p>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>کد ۶ رقمی اپ احراز هویت (یا یکی از کدهای بازیابی) را وارد کنید.</p>
               <TextField key="otp" label="کد تأیید" placeholder="۱۲۳ ۴۵۶" dir="ltr" inputMode="numeric" icon="shield" onChange={v.setOtp} error={v.otpError} />
               <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
                 تأیید و ورود
@@ -186,10 +188,6 @@ export default class CoachLogin extends Screen {
           <span>·</span>
           <a href="#" onClick={v.help} style={{ color: '#c9ced6' }}>
             راهنما
-          </a>
-          <span>·</span>
-          <a href={v.adminHref} style={{ color: '#FF9A1F' }}>
-            ورود مدیر پلتفرم
           </a>
         </div>
         {v.fpOpen ? (

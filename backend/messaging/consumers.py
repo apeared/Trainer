@@ -4,6 +4,7 @@ Protocol (JSON frames):
   client → {"type": "auth", "token": "<access JWT>"}   first frame, within 10 s
   server → {"type": "ready", "userId": 1, "role": "coach"}
   server → {"type": "message", "message": {…same shape as GET /api/messages/…}}
+  server → {"type": "update", "message": {…}}           a message was edited or deleted (`deleted: true`)
   server → {"type": "read", "athleteId": 7, "reader": "coach", "at": "…"}
   server → {"type": "typing", "athleteId": 7, "sender": "athlete"}
   client → {"type": "typing", "athleteId": 7}         (athletes may omit athleteId)
@@ -89,6 +90,9 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_message(self, event):
         await self.send_json({"type": "message", "message": camelize(event["message"])})
+
+    async def chat_update(self, event):
+        await self.send_json({"type": "update", "message": camelize(event["message"])})
 
     async def chat_read(self, event):
         await self.send_json({"type": "read", "athleteId": event["athlete_id"], "reader": event["reader"], "at": event["at"]})

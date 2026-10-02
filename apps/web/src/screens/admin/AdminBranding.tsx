@@ -21,36 +21,38 @@ import {
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { api, faError, LIVE } from '@/data/api';
-import { useLiveQuery } from '@/data/hooks';
+import { api, faError } from '@/data/api';
+import { pending } from '@/app/pending';
+import { useQuery } from '@/data/hooks';
 import type { Coach } from '@/data/types';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
 /**
- * Data container: the coach in `?id=` (live mode); the screen starts from their saved branding.
- * Branding belongs to one coach, so without an id (sidebar link) live mode sends you to pick a coach.
+ * Data container: the coach in `?id=`; the screen starts from their saved branding.
+ * Branding belongs to one coach, so without an id (sidebar link) it sends you to pick a coach.
  */
 export default function AdminBrandingPage(props: { brand?: string }) {
   const id = param('id') || '';
-  const coach = useLiveQuery('coach:' + id, () => (id ? api.coaches.get(id) : Promise.resolve(undefined)));
+  const coach = useQuery('coach:' + id, () => (id ? api.coaches.get(id) : Promise.resolve(undefined)));
   useEffect(() => {
-    if (!LIVE || id) return;
+    if (id) return;
     toast('یک مربی انتخاب کنید', 'برندینگ هر مربی از صفحه جزئیات همان مربی ویرایش می‌شود.', 'info');
     go('admin:coaches');
   }, [id]);
-  if (LIVE && !coach.data) return null;
+  const wait = id ? pending(coach) : null;
+  if (!id || wait) return wait;
   return <AdminBranding key={coach.data?.id} {...props} coach={coach.data} />;
 }
 
 class AdminBranding extends Screen {
   state: ScreenState = {
-    primary: this.props.coach?.branding.primary || '#F5C400',
-    secondary: this.props.coach?.branding.secondary || '#1C1C1E',
-    name: this.props.coach?.branding.appName || 'Kova Athletics',
-    logo: this.props.coach?.branding.logoUrl ? 'done' : 'idle',
-    logoSrc: this.props.coach?.branding.logoUrl || null,
-    logoName: this.props.coach?.branding.logoUrl ? 'logo' : '',
+    primary: this.props.coach.branding.primary,
+    secondary: this.props.coach.branding.secondary,
+    name: this.props.coach.branding.appName,
+    logo: this.props.coach.branding.logoUrl ? 'done' : 'idle',
+    logoSrc: this.props.coach.branding.logoUrl || null,
+    logoName: this.props.coach.branding.logoUrl ? 'logo' : '',
     logoMeta: '',
     logoFile: null,
     logoRemoved: false,
@@ -109,10 +111,8 @@ class AdminBranding extends Screen {
     return {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
-      coachUser: { name: (this.props.coach as Coach | undefined)?.name || 'کاوه نیک‌پور', role: 'سرمربی' },
-      crumbs: this.props.coach
-        ? [{ label: 'مربیان', to: 'admin:coaches' }, { label: this.props.coach.name, to: 'admin:coach?id=' + this.props.coach.id }, 'برندینگ']
-        : [{ label: 'مربیان', to: 'admin:coaches' }, { label: 'مربی جدید', to: 'admin:create-coach' }, 'برندینگ'],
+      coachUser: { name: (this.props.coach as Coach).name, role: 'سرمربی' },
+      crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, { label: this.props.coach.name, to: 'admin:coach?id=' + this.props.coach.id }, 'برندینگ'],
       pageTitle: 'برندینگ · ' + (name.trim() || 'بدون نام'),
       step: 2,
       steps: ['حساب', 'برندینگ', 'بازبینی و فعال‌سازی'],
@@ -188,8 +188,7 @@ class AdminBranding extends Screen {
       finish: async () => {
         if (!name.trim()) return toast('نام اپ خالی است', 'قبل از ادامه، نام اپ را وارد کنید.', 'error');
         this.setState({ saving: true });
-        const coach: Coach | undefined = this.props.coach;
-        if (!coach) return setTimeout(() => go('admin:coach', { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary + ' · مربی آماده فعال‌سازی است.' }), 600);
+        const coach: Coach = this.props.coach;
         const fd = new FormData();
         fd.append('appName', name.trim());
         fd.append('initials', initials);
@@ -199,7 +198,9 @@ class AdminBranding extends Screen {
         else if (this.state.logoRemoved) fd.append('removeLogo', 'true');
         try {
           await api.coaches.update(coach.id, fd);
-          go('admin:coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
+          // While the coach is still being set up, continue to step 3 (review & activation).
+          if (coach.status === 'draft' || coach.status === 'invited') go('admin:activate-coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
+          else go('admin:coach?id=' + coach.id, { title: 'برندینگ ذخیره شد', desc: 'رنگ اصلی ' + primary });
         } catch (e) {
           this.setState({ saving: false });
           toast('ذخیره نشد', faError(e), 'error');
@@ -262,13 +263,13 @@ class AdminBranding extends Screen {
               </div>
               <TextField
                 label="نام اپ"
-                value="Kova Athletics"
+                value={this.state.name}
                 placeholder="مثلاً Kova Athletics"
                 onChange={v.setName}
                 error={v.nameErr}
                 hint="حداکثر ۲۴ نویسه. زیر لوگو و در صفحه ورود نمایش داده می‌شود."
               />
-              <BrandColorField label="رنگ اصلی" value="#F5C400" onChange={v.setPrimary} checks={v.primaryChecks} />
+              <BrandColorField label="رنگ اصلی" value={this.state.primary} onChange={v.setPrimary} checks={v.primaryChecks} />
               {v.autoFixed ? (
                 <>
                   <Banner
@@ -278,7 +279,7 @@ class AdminBranding extends Screen {
                   />
                 </>
               ) : null}
-              <BrandColorField label="رنگ ثانویه" value="#1C1C1E" onChange={v.setSecondary} checks={v.secondaryChecks} />
+              <BrandColorField label="رنگ ثانویه" value={this.state.secondary} onChange={v.setSecondary} checks={v.secondaryChecks} />
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Button variant="ghost" icon="arrow-right" to="admin:create-coach">
                   بازگشت
@@ -378,7 +379,7 @@ class AdminBranding extends Screen {
                         </div>
                       </div>
                       <div style={{ flex: '1 1 0', minWidth: '0', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <h4 style={{ margin: '0', fontSize: '18px', lineHeight: '28px', fontWeight: '600' }}>سلام، کاوه</h4>
+                        <h4 style={{ margin: '0', fontSize: '18px', lineHeight: '28px', fontWeight: '600' }}>{'سلام، ' + v.coachUser.name.split(' ')[0]}</h4>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '10px' }}>
                           <MetricCard label="ورزشکاران فعال" value="۰" caption="هنوز کسی دعوت نشده" icon="users" />
                           <MetricCard label="برنامه‌ها" value="۰" caption="اولین برنامه را بسازید" icon="clipboard" />
