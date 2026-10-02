@@ -80,7 +80,7 @@ export function ProgressScreen() {
           <ProgressBar key={l} label={l} value={v ?? 0} valueLabel={v == null ? '—' : '٪' + faDigits(v)} />
         ))}
       </Surface>
-      {cur ? (
+      {!LIVE && cur ? (
         <Surface>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', zIndex: 2 }}>
             <Txt size={12} lh={18} w={600} color="text-muted" style={{ flex: 1 }}>
@@ -148,7 +148,7 @@ export function ProgressScreen() {
             <LineChart labels={labels} values={[...vals]} unit="kg" height={160} summary={label + ' از ' + labels[0] + ' تا ' + labels[labels.length - 1]} />
           ) : null}
         </Surface>
-      ) : LIVE && live ? (
+      ) : LIVE && live && !live.trends?.lifts?.length ? (
         <Surface>
           <Txt size={12} lh={18} w={600} color="text-muted">
             قدرت
@@ -158,7 +158,7 @@ export function ProgressScreen() {
           </Txt>
         </Surface>
       ) : null}
-      {LIVE ? <ProgressTrends t={live?.trends} colors={c} /> : null}
+      {LIVE ? <ProgressTrends t={live?.trends} long={DAYS[range] > 180} /> : null}
       <ListGroup>
         <ListRow
           icon="trophy"

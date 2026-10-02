@@ -23,10 +23,28 @@ export function CompleteScreen() {
   const [msg, setMsg] = useState('');
   // Cardio details (optional): feed the coach's running analytics — distance, pace, HR zones, cadence.
   const [cardioOpen, setCardioOpen] = useState(false);
-  const [cardio, setCardio] = useState<Record<keyof CardioInput, string>>({ distanceKm: '', durationMin: '', avgHr: '', maxHr: '', cadenceSpm: '', elevationM: '' });
+  const [cardio, setCardio] = useState<Record<keyof CardioInput, string>>({
+    distanceKm: '',
+    durationMin: '',
+    avgHr: '',
+    maxHr: '',
+    cadenceSpm: '',
+    elevationM: '',
+    aerobicTe: '',
+    anaerobicTe: '',
+    ltHr: '',
+    ltPace: '',
+  });
   const num = (v: string) => {
     const n = Number(v.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٫,]/g, '.'));
     return v.trim() && Number.isFinite(n) && n > 0 ? n : null;
+  };
+  // «۵:۰۵» or «5.1» → minutes per km
+  const mmssToMin = (v: string) => {
+    const t = v.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim();
+    const m = /^(\d{1,2})[:٫.,](\d{2})$/.exec(t);
+    if (m && t.includes(':')) return +m[1] + +m[2] / 60;
+    return num(v);
   };
   const done = () => {
     workout.set({ rpe });
@@ -38,6 +56,10 @@ export function CompleteScreen() {
         maxHr: num(cardio.maxHr) && Math.round(num(cardio.maxHr) as number),
         cadenceSpm: num(cardio.cadenceSpm) && Math.round(num(cardio.cadenceSpm) as number),
         elevationM: num(cardio.elevationM) && Math.round(num(cardio.elevationM) as number),
+        aerobicTe: num(cardio.aerobicTe) != null ? Math.min(5, num(cardio.aerobicTe) as number) : null,
+        anaerobicTe: num(cardio.anaerobicTe) != null ? Math.min(5, num(cardio.anaerobicTe) as number) : null,
+        ltHr: num(cardio.ltHr) && Math.round(num(cardio.ltHr) as number),
+        ltPace: mmssToMin(cardio.ltPace),
       };
       void finishLive(rpe, msg.trim(), c);
       if (msg.trim()) void sendChat(msg.trim(), { ref: SESSION.title });
@@ -114,7 +136,8 @@ export function CompleteScreen() {
       {cardioOpen ? (
         <View style={{ gap: 12 }}>
           <Txt size={12} lh={18} color="text-muted">
-            اختیاری · از ساعت ورزشی یا اپ دویدن وارد کن تا مربی مسافت، پیس، نواحی ضربان و کادنس را ببیند.
+            اختیاری · از ساعت ورزشی یا اپ دویدن وارد کن تا مربی مسافت، پیس، نواحی ضربان و کادنس را ببیند. Training Effect و آستانه لاکتات را ساعت (مثلاً گارمین) بعد از تمرین نشان
+            می‌دهد.
           </Txt>
           {(
             [
@@ -124,6 +147,10 @@ export function CompleteScreen() {
               ['maxHr', 'حداکثر ضربان', 'bpm', '۱۸۰'],
               ['cadenceSpm', 'کادنس', 'قدم در دقیقه', '۱۷۰'],
               ['elevationM', 'صعود', 'متر', '۴۰'],
+              ['aerobicTe', 'Training Effect هوازی', 'از ۵', '۳٫۲'],
+              ['anaerobicTe', 'Training Effect بی‌هوازی', 'از ۵', '۱٫۴'],
+              ['ltHr', 'ضربان آستانه لاکتات', 'bpm', '۱۶۵'],
+              ['ltPace', 'سرعت آستانه لاکتات', 'دقیقه/کیلومتر', '۵:۰۵'],
             ] as const
           ).map(([k, label, suffix, ph]) => (
             <TextField key={k} label={label} suffix={suffix} placeholder={ph} optional type="decimal" value={cardio[k]} onChange={(v) => setCardio((s) => ({ ...s, [k]: v }))} />

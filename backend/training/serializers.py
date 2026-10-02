@@ -278,6 +278,10 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
             "max_hr",
             "cadence_spm",
             "elevation_m",
+            "aerobic_te",
+            "anaerobic_te",
+            "lt_hr",
+            "lt_pace",
             "athlete_note",
             "coach_feedback",
             "feedback_at",
@@ -296,6 +300,10 @@ class FinishSerializer(serializers.Serializer):
     max_hr = serializers.IntegerField(min_value=60, max_value=240, required=False, allow_null=True)
     cadence_spm = serializers.IntegerField(min_value=60, max_value=260, required=False, allow_null=True)
     elevation_m = serializers.IntegerField(min_value=0, max_value=10000, required=False, allow_null=True)
+    aerobic_te = serializers.FloatField(min_value=0, max_value=5, required=False, allow_null=True)
+    anaerobic_te = serializers.FloatField(min_value=0, max_value=5, required=False, allow_null=True)
+    lt_hr = serializers.IntegerField(min_value=80, max_value=230, required=False, allow_null=True)
+    lt_pace = serializers.FloatField(min_value=2, max_value=15, required=False, allow_null=True)
 
 
 class SessionMetricsSerializer(FinishSerializer):

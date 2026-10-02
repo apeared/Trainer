@@ -44,3 +44,25 @@ describe('faJoin', () => {
     expect(faJoin(['حرکت ۴ از ۴', null, '۴ × ۱۲'])).toBe('حرکت ۴ از ۴ ' + RLM + '·' + RLM + ' ۴ × ۱۲');
   });
 });
+
+import { buckets, groupPoints } from './timeseries';
+
+describe('timeseries', () => {
+  const pts = [
+    { date: '2026-09-01', value: 2 },
+    { date: '2026-09-03', value: 4 },
+    { date: '2026-09-20', value: 6 },
+  ];
+  it('groups by day, Saturday weeks and Persian months', () => {
+    const d = buckets('2026-09-01', '2026-09-03', 'day');
+    expect(d.map((b) => b.key)).toEqual(['2026-09-01', '2026-09-02', '2026-09-03']);
+    expect(groupPoints(pts, d, 'day', 'sum')).toEqual([2, 0, 4]);
+    expect(groupPoints(pts, d, 'day', 'avg')).toEqual([2, null, 4]);
+    const w = buckets('2026-09-01', '2026-09-20', 'week');
+    expect(w[0].key).toBe('2026-08-29'); // the Saturday before
+    expect(groupPoints(pts, w, 'week', 'avg')[0]).toBe(3);
+    const m = buckets('2026-09-01', '2026-09-20', 'month'); // شهریور 10 → 29
+    expect(m.length).toBe(1);
+    expect(groupPoints(pts, m, 'month', 'sum')).toEqual([12]);
+  });
+});

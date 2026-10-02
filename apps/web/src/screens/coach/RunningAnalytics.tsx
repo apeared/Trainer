@@ -39,8 +39,26 @@ const FIELDS: Array<[string, string, string]> = [
   ['cadence', 'کادنس', 'قدم/دقیقه'],
   ['elevation', 'صعود', 'متر'],
   ['rpe', 'RPE', '۱–۱۰'],
+  // from the athlete's watch
+  ['aerobicTe', 'Training Effect هوازی', '۰–۵'],
+  ['anaerobicTe', 'Training Effect بی‌هوازی', '۰–۵'],
+  ['ltHr', 'ضربان آستانه لاکتات', 'bpm'],
+  ['ltPace', 'سرعت آستانه لاکتات', 'دقیقه/کیلومتر'],
 ];
-const API_KEY: Record<string, string> = { km: 'distanceKm', minutes: 'durationMin', avgHr: 'avgHr', maxHr: 'maxHr', cadence: 'cadenceSpm', elevation: 'elevationM', rpe: 'rpe' };
+const DECIMAL = new Set(['km', 'aerobicTe', 'anaerobicTe', 'ltPace']);
+const API_KEY: Record<string, string> = {
+  km: 'distanceKm',
+  minutes: 'durationMin',
+  avgHr: 'avgHr',
+  maxHr: 'maxHr',
+  cadence: 'cadenceSpm',
+  elevation: 'elevationM',
+  rpe: 'rpe',
+  aerobicTe: 'aerobicTe',
+  anaerobicTe: 'anaerobicTe',
+  ltHr: 'ltHr',
+  ltPace: 'ltPace',
+};
 
 export function RunningAnalytics({ data: r, athlete, onChanged }: { data: Json; athlete: Json; onChanged?: () => void }) {
   const [edit, setEdit] = useState<Json | null>(null);
@@ -69,7 +87,7 @@ export function RunningAnalytics({ data: r, athlete, onChanged }: { data: Json; 
     const body: Json = {};
     for (const [k] of FIELDS) {
       const raw = en(String(edit[k] ?? '')).trim();
-      body[API_KEY[k]] = raw === '' ? null : k === 'km' ? Number(raw) : Math.round(Number(raw));
+      body[API_KEY[k]] = raw === '' ? null : DECIMAL.has(k) ? Number(raw) : Math.round(Number(raw));
     }
     try {
       await remote.updateSessionMetrics(edit.id, body);

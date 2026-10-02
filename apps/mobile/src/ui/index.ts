@@ -9,3 +9,4 @@ export * from './domain';
 export * from './charts';
 export * from './layout';
 export * from './overlays';
+export * from './TimeChart';

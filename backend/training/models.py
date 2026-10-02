@@ -132,6 +132,11 @@ class WorkoutLog(models.Model):
     max_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     cadence_spm = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Average steps per minute.")
     elevation_m = models.PositiveIntegerField(null=True, blank=True, help_text="Total ascent.")
+    # Read off the athlete's sports watch (Garmin / Polar / Coros…), never estimated by us.
+    aerobic_te = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(5)], help_text="Aerobic Training Effect 0–5")
+    anaerobic_te = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(5)], help_text="Anaerobic Training Effect 0–5")
+    lt_hr = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Lactate-threshold heart rate (bpm) from the watch")
+    lt_pace = models.FloatField(null=True, blank=True, help_text="Lactate-threshold pace (min/km) from the watch")
     athlete_note = models.TextField(blank=True)
     coach_feedback = models.JSONField(default=list, blank=True)
     feedback_at = models.DateTimeField(null=True, blank=True, help_text="When the coach last left feedback (the athlete is notified).")

@@ -1,16 +1,15 @@
-// Long-range progress for the coach (#63), the same data as the athlete's progress tab: body weight,
-// running distance, aerobic vs anaerobic minutes, lactate threshold & VO₂max, resting HR / HRV and
-// strength tonnage — per week or month, from 3 months up to 3 years or everything.
+// Long-range progress for the coach (#63), the same data as the athlete's progress tab. Every chart can
+// show days, weeks or months and scroll along time. Aerobic / anaerobic Training Effect and lactate
+// threshold are the athlete's watch values, as reported after each session.
 import { useState } from 'react';
-import { BarChart, ChartContainer, ChartLegend, LineChart, Tabs } from '@/ds';
+import { Tabs } from '@/ds';
 import { remote } from '@/data/api';
 import { useQuery } from '@/data/hooks';
-import { faDayMonth, faDigits } from '@/lib/format';
-import { JALALI_MONTHS, toJalali } from '@baseline/core';
+import type { DatedPoint } from '@baseline/core';
+import { faN, TimeChart } from './TimeChart';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
-const fa = (n: number | string) => faDigits(String(n)).replace('.', '٫');
 const RANGES = [
   { id: '90', label: '۳ ماه' },
   { id: '180', label: '۶ ماه' },
@@ -19,34 +18,22 @@ const RANGES = [
   { id: '1095', label: '۳ سال' },
   { id: '3650', label: 'همه' },
 ];
-const mmss = (m: number) => fa(Math.floor(m) + ':' + String(Math.round((m % 1) * 60)).padStart(2, '0'));
-
-function points(rows: Json[], key: string, labels: string[]) {
-  const idx = rows.map((r, i) => (r[key] != null ? i : -1)).filter((i) => i >= 0);
-  return { labels: idx.map((i) => labels[i]), values: idx.map((i) => rows[i][key] as number) };
-}
+const mmss = (m: number) => faN(Math.floor(m), 0) + ':' + faN(Math.round((m % 1) * 60), 0).padStart(2, '۰');
+const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 export function TrendsPanel({ athleteId }: { athleteId: string }) {
   const [days, setDays] = useState('365');
   const q = useQuery(`analytics:trends:${athleteId}:${days}`, () => remote.analytics(athleteId, 'trends', +days));
   const t = q.data as Json | undefined;
-  const rows: Json[] = t?.rows || [];
-  const labels = rows.map((r) => {
-    const d = new Date(r.start + 'T12:00:00');
-    if (t?.unit === 'week') return faDayMonth(d);
-    const j = toJalali(d);
-    return JALALI_MONTHS[j.jm - 1] + (rows.length > 12 ? ' ' + faDigits(String(j.jy).slice(2)) : '');
-  });
-  const weight = points(rows, 'weight', labels);
-  const thr = points(rows, 'thresholdPace', labels);
-  const vo2 = points(rows, 'vo2max', labels);
-  const rhr = points(rows, 'restingHr', labels);
-  const hrv = points(rows, 'hrv', labels);
-  const th = t?.threshold || {};
-  const tot = t?.totals || {};
-  const mix = (tot.aerobicMin || 0) + (tot.anaerobicMin || 0);
-  const per = t?.unit === 'week' ? 'هفتگی' : 'ماهانه';
-  const empty = (msg: string) => <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{msg}</p>;
+  if (!t) return null;
+  const S: Record<string, DatedPoint[]> = t.series || {};
+  const pts = (k: string) => S[k] || [];
+  const from = t.since as string;
+  const to = iso(new Date());
+  const long = +days > 180;
+  const common = { from, to, initial: (long ? 'month' : 'week') as 'month' | 'week' };
+  const w = t.watch || {};
+  const watchNote = 'عدد ساعت ورزشی (Garmin و…) که بعد از هر جلسه ثبت می‌شود؛ بدون ساعت، این نمودار خالی می‌ماند.';
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -56,94 +43,95 @@ export function TrendsPanel({ athleteId }: { athleteId: string }) {
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 16, alignItems: 'start' }}>
-        <ChartContainer
+        <TimeChart
+          {...common}
           title="وزن بدن"
           summary={
-            t?.weight?.change != null
-              ? (t.weight.change > 0 ? '+' : '') + fa(t.weight.change) + ' kg در این بازه' + (t.weight.goal ? ' · هدف ' + fa(t.weight.goal) + ' kg' : '')
-              : 'وزن ثبت‌شده در این بازه'
+            t.weight?.change != null
+              ? (t.weight.change > 0 ? '+' : '') + faN(t.weight.change) + ' kg در این بازه' + (t.weight.goal ? ' · هدف ' + faN(t.weight.goal) + ' kg' : '')
+              : 'وزن ثبت‌شده'
           }
-        >
-          {weight.values.length > 1 ? (
-            <LineChart labels={weight.labels} series={[{ name: 'وزن', values: weight.values, color: 'viz-1' }]} unit="kg" height={200} width={560} />
-          ) : (
-            empty('وزن کافی در این بازه ثبت نشده.')
-          )}
-        </ChartContainer>
-        <ChartContainer title={'مسافت دویدن ' + per} summary={tot.km ? 'مجموع ' + fa(tot.km) + ' کیلومتر' : 'جلسه دویدن ثبت نشده'}>
-          {rows.some((r) => r.km > 0) ? (
-            <BarChart labels={labels} series={[{ name: 'کیلومتر', values: rows.map((r) => r.km), color: 'viz-1' }]} unit="km" height={200} width={560} maxBar={24} />
-          ) : (
-            empty('جلسه دویدن با مسافت در این بازه نیست.')
-          )}
-        </ChartContainer>
-        <ChartContainer
-          title="هوازی و بی‌هوازی"
-          summary={mix ? fa(Math.round((100 * tot.aerobicMin) / mix)) + '٪ هوازی · ' + fa(Math.round((100 * tot.anaerobicMin) / mix)) + '٪ بی‌هوازی' : 'بدون جلسه هوازی'}
-          footnote="هر جلسه با میانگین ضربان بالاتر از ضربان آستانه (یا RPE ۸ به بالا وقتی ضربان ثبت نشده) بی‌هوازی حساب می‌شود."
-        >
-          {mix ? (
-            <>
-              <BarChart
-                labels={labels}
-                stacked
-                series={[
-                  { name: 'هوازی', values: rows.map((r) => r.aerobicMin), color: 'viz-3' },
-                  { name: 'بی‌هوازی', values: rows.map((r) => r.anaerobicMin), color: 'viz-2' },
-                ]}
-                unit="min"
-                height={200}
-                width={560}
-                maxBar={24}
-              />
-              <ChartLegend
-                items={[
-                  { label: 'هوازی (دقیقه)', color: 'viz-3', shape: 'bar' },
-                  { label: 'بی‌هوازی (دقیقه)', color: 'viz-2', shape: 'bar' },
-                ]}
-              />
-            </>
-          ) : (
-            empty('برای این نمودار جلسه‌های هوازی با مدت لازم است.')
-          )}
-        </ChartContainer>
-        <ChartContainer
-          title="آستانه لاکتات و VO₂max"
-          summary={
-            [
-              th.pace ? 'سرعت آستانه ' + mmss(th.pace) + ' دقیقه/کیلومتر' : '',
-              th.hr ? 'ضربان آستانه ' + fa(th.hr) + (th.hrEstimated ? ' (تخمینی)' : '') : '',
-              th.vo2max ? 'VO₂max ' + fa(th.vo2max) : '',
-            ]
-              .filter(Boolean)
-              .join(' · ') || 'از دویدن‌های ۳ کیلومتر به بالا محاسبه می‌شود'
-          }
-          footnote="سرعت آستانه از VO₂max (روش دنیلز، حدود ۸۸٪)؛ ضربان آستانه از بیشترین میانگین ضربانی که ۲۰ دقیقه یا بیشتر حفظ شده (روش فریل)، وگرنه ۸۹٪ ضربان بیشینه."
-        >
-          {thr.values.length > 1 ? (
-            <LineChart labels={thr.labels} series={[{ name: 'سرعت آستانه (دقیقه/کیلومتر)', values: thr.values, color: 'viz-2' }]} height={170} width={560} />
-          ) : null}
-          {vo2.values.length > 1 ? <LineChart labels={vo2.labels} series={[{ name: 'VO₂max', values: vo2.values, color: 'viz-1' }]} height={170} width={560} /> : null}
-          {thr.values.length < 2 && vo2.values.length < 2 ? empty('برای روند، در چند ' + (t?.unit === 'week' ? 'هفته' : 'ماه') + ' دویدن ۳ کیلومتر به بالا لازم است.') : null}
-        </ChartContainer>
-        <ChartContainer title="ضربان استراحت و HRV" summary="از چک‌این صبح یا ساعت ورزشی">
-          {rhr.values.length > 1 || hrv.values.length > 1 ? (
-            <>
-              {rhr.values.length > 1 ? (
-                <LineChart labels={rhr.labels} series={[{ name: 'ضربان استراحت', values: rhr.values, color: 'viz-4' }]} unit="bpm" height={160} width={560} />
-              ) : null}
-              {hrv.values.length > 1 ? <LineChart labels={hrv.labels} series={[{ name: 'HRV', values: hrv.values, color: 'viz-3' }]} unit="ms" height={160} width={560} /> : null}
-            </>
-          ) : (
-            empty('ضربان استراحت یا HRV در این بازه ثبت نشده.')
-          )}
-        </ChartContainer>
-        <ChartContainer
-          title={'حجم تمرین قدرتی ' + per}
-          summary={'مجموع ' + fa(rows.reduce((a, r) => a + (r.tonnageT || 0), 0).toFixed(1)) + ' تن · ' + fa(tot.sessions || 0) + ' جلسه'}
-        >
-          <BarChart labels={labels} series={[{ name: 'تن', values: rows.map((r) => r.tonnageT), color: 'viz-4' }]} unit="t" height={200} width={560} maxBar={24} />
-        </ChartContainer>
+          series={[{ name: 'وزن', points: pts('weight'), color: 'viz-1' }]}
+          unit="kg"
+          empty="وزن در این بازه ثبت نشده."
+        />
+        <TimeChart
+          {...common}
+          title="Training Effect هوازی و بی‌هوازی"
+          summary={w.aerobicTe != null ? 'آخرین جلسه: هوازی ' + faN(w.aerobicTe) + ' · بی‌هوازی ' + faN(w.anaerobicTe) + ' (از ۵)' : 'از ساعت ورزشی'}
+          footnote={watchNote + ' میانگین هر روز / هفته / ماه.'}
+          series={[
+            { name: 'هوازی', points: pts('aerobicTe'), color: 'viz-3' },
+            { name: 'بی‌هوازی', points: pts('anaerobicTe'), color: 'viz-2' },
+          ]}
+          empty="هنوز Training Effect از ساعت ثبت نشده."
+        />
+        <TimeChart
+          {...common}
+          title="ضربان آستانه لاکتات"
+          summary={w.ltHr != null ? 'آخرین: ' + faN(w.ltHr, 0) + ' bpm' : 'از ساعت ورزشی'}
+          footnote={watchNote}
+          series={[{ name: 'ضربان آستانه', points: pts('ltHr'), color: 'viz-4' }]}
+          unit="bpm"
+          empty="ضربان آستانه از ساعت ثبت نشده."
+        />
+        <TimeChart
+          {...common}
+          title="سرعت آستانه لاکتات"
+          summary={w.ltPace != null ? 'آخرین: ' + mmss(w.ltPace) + ' دقیقه/کیلومتر · کمتر یعنی سریع‌تر' : 'از ساعت ورزشی'}
+          footnote={watchNote}
+          series={[{ name: 'سرعت آستانه (دقیقه/کیلومتر)', points: pts('ltPace'), color: 'viz-2' }]}
+          empty="سرعت آستانه از ساعت ثبت نشده."
+        />
+        <TimeChart
+          {...common}
+          title="مسافت دویدن"
+          summary={'مجموع ' + faN(t.totals?.km) + ' کیلومتر'}
+          series={[{ name: 'کیلومتر', points: pts('km'), color: 'viz-1' }]}
+          kind="bar"
+          agg="sum"
+          unit="km"
+          empty="جلسه دویدن با مسافت در این بازه نیست."
+        />
+        <TimeChart
+          {...common}
+          title="VO₂max"
+          summary={t.totals?.vo2max ? 'آخرین: ' + faN(t.totals.vo2max) + ' ml/kg/min' : 'از دویدن‌های ۳ کیلومتر به بالا'}
+          series={[{ name: 'VO₂max', points: pts('vo2max'), color: 'viz-1' }]}
+          agg="max"
+          empty="دویدن ۳ کیلومتر به بالا در این بازه نیست."
+        />
+        <TimeChart
+          {...common}
+          title="ضربان استراحت و HRV"
+          summary="از چک‌این صبح یا ساعت ورزشی"
+          series={[
+            { name: 'ضربان استراحت (bpm)', points: pts('restingHr'), color: 'viz-4' },
+            { name: 'HRV (ms)', points: pts('hrv'), color: 'viz-3' },
+          ]}
+          empty="ضربان استراحت یا HRV ثبت نشده."
+        />
+        <TimeChart
+          {...common}
+          title="حجم تمرین قدرتی"
+          summary={faN(t.totals?.sessions, 0) + ' جلسه'}
+          series={[{ name: 'تن', points: pts('tonnageT'), color: 'viz-4' }]}
+          kind="bar"
+          agg="sum"
+          unit="t"
+          empty="جلسه قدرتی ثبت نشده."
+        />
+        {(t.lifts || []).map((l: Json, i: number) => (
+          <TimeChart
+            key={l.name}
+            {...common}
+            title={'1RM تخمینی · ' + l.name}
+            summary="بهترین ست هر دوره (فرمول Epley)"
+            series={[{ name: l.name, points: l.points, color: ['viz-1', 'viz-2', 'viz-3'][i % 3] }]}
+            agg="max"
+            unit="kg"
+          />
+        ))}
       </div>
     </section>
   );

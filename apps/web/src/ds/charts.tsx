@@ -101,7 +101,9 @@ export function LineChart(p: LineChartProps) {
   const ih = H0 - m.t - m.b;
   const X = (i: number) => m.l + (n <= 1 ? iw / 2 : (i * iw) / (n - 1));
   const Y = (v: number) => m.t + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
-  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 64))));
+  // Room per label from the longest one; labels are counted from the latest so it always shows.
+  const longest = Math.max(1, ...labels.map((l) => (typeof l === 'string' || typeof l === 'number' ? String(l).length : 6)));
+  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / Math.max(56, longest * 7 + 14)))));
   const unit = p.unit ? ' ' + p.unit : '';
   const g: ReactNode[] = [];
   sc.ticks.forEach((t, i) => {
@@ -113,7 +115,7 @@ export function LineChart(p: LineChartProps) {
     );
   });
   labels.forEach((l, i) => {
-    if (i % every === 0 || i === n - 1)
+    if ((n - 1 - i) % every === 0)
       g.push(
         <text key={'x' + i} x={X(i)} y={H0 - 8} className="bl-ax-t" textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>
           {l}

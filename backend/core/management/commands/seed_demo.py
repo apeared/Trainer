@@ -303,6 +303,11 @@ class Command(BaseCommand):
                 athlete=athlete, date=d, focus="اینتروال تردمیل", status="completed", duration_min=minutes,
                 avg_hr=self.rng.randint(138, 158) if i % 3 else None, rpe=self.rng.choice([6, 7, 7, 8]),
                 max_hr=self.rng.randint(170, 186) if i % 3 else None, cadence_spm=self.rng.randint(162, 176), elevation_m=self.rng.choice([0, 20, 45]),
+                # what a Garmin reports after the run (most sessions; a few without the watch)
+                aerobic_te=round(self.rng.uniform(2.4, 4.2), 1) if i % 4 != 3 else None,
+                anaerobic_te=round(self.rng.uniform(0.4, 2.6), 1) if i % 4 != 3 else None,
+                lt_hr=(167 - i // 3) if i % 4 != 3 else None,  # i = 0 is the latest run: threshold improving over time
+                lt_pace=round(5.0 + 0.04 * i, 2) if i % 4 != 3 else None,
                 started_at=timezone.make_aware(timezone.datetime.combine(d, time(18, 0))),
                 finished_at=timezone.make_aware(timezone.datetime.combine(d, time(18, minutes))),
             )  # fmt: skip

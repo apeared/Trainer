@@ -284,7 +284,8 @@ def running(a: Athlete, days: int = 90) -> dict:
             continue
         pace = round(x.duration_min / km, 2) if x.duration_min else None  # min/km
         runs.append({"id": x.pk, "date": x.date, "focus": x.focus, "km": km, "minutes": x.duration_min, "pace": pace,
-                     "avg_hr": x.avg_hr, "max_hr": x.max_hr, "cadence": x.cadence_spm, "elevation": x.elevation_m, "rpe": x.rpe})  # fmt: skip
+                     "avg_hr": x.avg_hr, "max_hr": x.max_hr, "cadence": x.cadence_spm, "elevation": x.elevation_m, "rpe": x.rpe,
+                     "aerobic_te": x.aerobic_te, "anaerobic_te": x.anaerobic_te, "lt_hr": x.lt_hr, "lt_pace": x.lt_pace})  # fmt: skip
     # Weekly distance/time, Saturday-first weeks, last 12.
     start = today - timedelta(days=(today.weekday() - 5) % 7) - timedelta(weeks=11)
     weeks = [{"week_start": start + timedelta(weeks=i), "km": 0.0, "minutes": 0, "runs": 0} for i in range(12)]
@@ -581,36 +582,13 @@ def consistency(a: Athlete, weeks: int = 12) -> dict:
 MAX_DAYS = 3650  # «همه» (all) in the range pickers
 
 
-def threshold_pace(vo2max: float | None) -> float | None:
-    """Lactate-threshold pace (min/km) from VDOT: Daniels' T-pace, the speed at ~88 % of VO₂max."""
-    if not vo2max:
-        return None
-    target = 0.88 * vo2max
-    a, b, c = 0.000104, 0.182258, -4.6 - target  # solve 0.000104v² + 0.182258v − 4.6 = target (m/min)
-    v = (-b + math.sqrt(b * b - 4 * a * c)) / (2 * a)
-    return round(1000 / v, 2) if v > 0 else None
-
-
-def _trend_buckets(today: date, days: int) -> list[tuple[date, date]]:
-    """Weekly buckets (Saturday-first) for ranges up to ~4 months, monthly beyond; oldest first."""
-    if days <= 120:
-        end = today - timedelta(days=(today.weekday() - 5) % 7)  # this week's Saturday
-        n = max(1, math.ceil(days / 7))
-        return [(end - timedelta(weeks=n - 1 - i), end - timedelta(weeks=n - 2 - i)) for i in range(n)]
-    out, m = [], date(today.year, today.month, 1)
-    for _ in range(max(1, math.ceil(days / 30.44))):
-        nxt = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
-        out.append((m, nxt))
-        m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
-    return out[::-1]
-
-
 def trends(a: Athlete, days: int = 180) -> dict:
-    """Progress over time for the athlete app (M43) and coach analytics (#63), per week or month:
-    body weight, distance and pace, VO₂max and lactate threshold (pace from VDOT, HR from hard efforts),
-    aerobic vs anaerobic minutes (above/below threshold HR, else RPE ≥ 8), resting HR / HRV from the
-    morning check-in or a watch, sessions and strength tonnage. Only logged data; gaps stay null."""
+    """Progress over time for the athlete app (M43) and coach analytics (#63) as dated points — at most one
+    per day — that the charts group by day, week or month themselves. Sums per day for volumes (km,
+    minutes, tonnage), daily values otherwise. Aerobic / anaerobic Training Effect and lactate threshold
+    are only what the athlete's watch reported for a session; nothing is estimated."""
     from tracking.models import Measurement
+    from training.models import first_int
 
     today = timezone.localdate()
     days = min(MAX_DAYS, max(7, days))
@@ -622,81 +600,73 @@ def trends(a: Athlete, days: int = 180) -> dict:
     first = min((d for d in firsts if d), default=today)
     days = max(30, min(days, (today - first).days + 1)) if days > 365 else days
     since = today - timedelta(days=days)
-    hr_max = max_hr(a)
-    logs = list(a.workouts.filter(date__gt=since, status__in=["completed", "partial"]).prefetch_related("sets").order_by("date"))
-    runs = []
+    logs = list(a.workouts.filter(date__gt=since, status__in=["completed", "partial"]).prefetch_related("sets__exercise").order_by("date"))
+
+    series: dict[str, dict] = defaultdict(dict)  # metric → {date: value}
+
+    def put(metric, d, v, add=False):
+        if v is None:
+            return
+        cur = series[metric]
+        cur[d] = round(cur.get(d, 0) + v, 2) if add else v
+
+    lift_counts: dict[str, int] = defaultdict(int)
     for x in logs:
         km = _run_distance(x)
-        if km and x.duration_min:
-            runs.append({"date": x.date, "km": km, "minutes": x.duration_min, "pace": x.duration_min / km, "avg_hr": x.avg_hr, "rpe": x.rpe})
-    # Lactate-threshold HR: the highest average HR held for ≥ 20 min (Friel's field estimate), else
-    # ~89 % of max HR (a common rule of thumb).
-    hard = [r["avg_hr"] for r in runs if r["avg_hr"] and r["minutes"] >= 20]
-    lthr, lthr_est = (max(hard), False) if hard else ((round(0.89 * hr_max), True) if hr_max else (None, True))
-    best = min((r for r in runs if r["km"] >= 3), key=lambda r: r["pace"], default=None)
-    vo2 = vdot(best["km"] * 1000, best["minutes"]) if best else None
+        if km:
+            put("km", x.date, km, add=True)
+            if x.duration_min:
+                put("run_minutes", x.date, x.duration_min, add=True)
+                if km >= 3:
+                    put("vo2max", x.date, vdot(km * 1000, x.duration_min))
+        for f in ("aerobic_te", "anaerobic_te", "lt_hr", "lt_pace"):
+            put(f, x.date, getattr(x, f))
+        tonnage = 0.0
+        for st in x.sets.all():
+            if st.done and st.unit == "kg" and st.weight:
+                reps = st.reps or first_int(st.target_reps)
+                tonnage += st.weight * (reps or 0)
+                if reps:
+                    key = st.exercise.name
+                    lift_counts[key] += 1
+                    e1 = round(st.weight * (1 + reps / 30), 1) if reps > 1 else st.weight
+                    series["lift:" + key][x.date] = max(series["lift:" + key].get(x.date, 0), e1)
+        if tonnage:
+            put("tonnage_t", x.date, round(tonnage / 1000, 2), add=True)
+    for metric, key in (("weight", "weight"), ("bodyFat", "body_fat")):
+        for d, v in Measurement.objects.filter(athlete=a, metric=metric, date__gt=since).order_by("date").values_list("date", "value"):
+            put(key, d, v)
+    for d, rhr, hrv in a.recovery.filter(date__gt=since).values_list("date", "resting_hr", "hrv_ms"):
+        put("resting_hr", d, rhr)
+        put("hrv", d, hrv)
 
-    weights = list(Measurement.objects.filter(athlete=a, metric="weight", date__gt=since).order_by("date").values_list("date", "value"))
-    fats = list(Measurement.objects.filter(athlete=a, metric="bodyFat", date__gt=since).order_by("date").values_list("date", "value"))
-    checks = list(a.recovery.filter(date__gt=since).values_list("date", "resting_hr", "hrv_ms"))
-    sets = [(x.date, s) for x in logs for s in x.sets.all() if s.done and s.unit == "kg"]
+    top = [k for k, _ in sorted(lift_counts.items(), key=lambda kv: -kv[1])[:3]]
+    lifts = {k: series.pop("lift:" + k) for k in top}
+    for k in [k for k in series if k.startswith("lift:")]:
+        series.pop(k)
 
-    def avg(vals):
-        vals = [v for v in vals if v is not None]
-        return round(sum(vals) / len(vals), 1) if vals else None
+    def pts(m):
+        return [{"date": d, "value": v} for d, v in sorted(m.items())]
 
-    rows = []
-    for lo, hi in _trend_buckets(today, days):
-        inb = [r for r in runs if lo <= r["date"] < hi]
-        aer = ana = 0
-        for r in inb:
-            hard_run = (r["avg_hr"] > lthr) if (r["avg_hr"] and lthr) else (r["rpe"] or 0) >= 8
-            ana, aer = (ana + r["minutes"], aer) if hard_run else (ana, aer + r["minutes"])
-        km = sum(r["km"] for r in inb)
-        bv = [vdot(r["km"] * 1000, r["minutes"]) for r in inb if r["km"] >= 3]
-        bv = max((v for v in bv if v), default=None)
-        tonnage = sum((s.weight or 0) * (s.reps or 0) for d, s in sets if lo <= d < hi)
-        rows.append(
-            {
-                "start": lo,
-                "sessions": sum(1 for x in logs if lo <= x.date < hi),
-                "km": round(km, 1),
-                "minutes": sum(r["minutes"] for r in inb),
-                "pace": round(sum(r["minutes"] for r in inb) / km, 2) if km else None,
-                "aerobic_min": aer,
-                "anaerobic_min": ana,
-                "vo2max": bv,
-                "threshold_pace": threshold_pace(bv),
-                "weight": avg(v for d, v in weights if lo <= d < hi),
-                "body_fat": avg(v for d, v in fats if lo <= d < hi),
-                "resting_hr": avg(r for d, r, h in checks if lo <= d < hi),
-                "hrv": avg(h for d, r, h in checks if lo <= d < hi),
-                "tonnage_t": round(tonnage / 1000, 2),
-            }
-        )
+    def latest(metric):
+        m = series.get(metric) or {}
+        return m[max(m)] if m else None
+
+    w = series.get("weight") or {}
+    wd = sorted(w)
     return {
         "days": days,
-        "unit": "week" if days <= 120 else "month",
-        "rows": rows,
+        "since": since + timedelta(days=1),
+        "series": {k: pts(v) for k, v in series.items()},
+        "lifts": [{"name": k, "points": pts(v)} for k, v in lifts.items()],
         "weight": {
-            "first": weights[0][1] if weights else None,
-            "last": weights[-1][1] if weights else None,
-            "change": round(weights[-1][1] - weights[0][1], 1) if len(weights) > 1 else None,
+            "first": w[wd[0]] if wd else None,
+            "last": w[wd[-1]] if wd else None,
+            "change": round(w[wd[-1]] - w[wd[0]], 1) if len(wd) > 1 else None,
             "goal": a.goal_weight_kg,
         },
-        "threshold": {
-            "hr": lthr,
-            "hr_estimated": lthr_est,
-            "pace": threshold_pace(vo2),
-            "vo2max": vo2,
-            "hr_max": hr_max,
-        },
-        "totals": {
-            "km": round(sum(r["km"] for r in runs), 1),
-            "aerobic_min": sum(r["aerobic_min"] for r in rows),
-            "anaerobic_min": sum(r["anaerobic_min"] for r in rows),
-            "sessions": len(logs),
-        },
+        "watch": {k: latest(k) for k in ("aerobic_te", "anaerobic_te", "lt_hr", "lt_pace")},
+        "totals": {"km": round(sum((series.get("km") or {}).values()), 1), "sessions": len(logs), "vo2max": latest("vo2max")},
     }
 
 

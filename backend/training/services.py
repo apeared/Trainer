@@ -134,7 +134,7 @@ def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg
         if duration_min is None and log.started_at:
             duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
         log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
-    for k in ("distance_km", "max_hr", "cadence_spm", "elevation_m"):
+    for k in ("distance_km", "max_hr", "cadence_spm", "elevation_m", "aerobic_te", "anaerobic_te", "lt_hr", "lt_pace"):
         if cardio.get(k) is not None:
             setattr(log, k, cardio[k])
     log.athlete_note = note or log.athlete_note

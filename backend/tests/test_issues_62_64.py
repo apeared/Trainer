@@ -33,31 +33,42 @@ def test_coach_feedback_reaches_the_athlete(api, coach, assigned, pushes, django
 
 
 def test_progress_trends_for_athlete_and_coach(api, coach, assigned, squat):
-    """#63: weight, endurance, aerobic/anaerobic and threshold trends; ranges up to 3 years or everything."""
+    """#63: dated points (one per day) for weight, distance, watch Training Effect / lactate threshold,
+    strength; the charts group them by day, week or month. Ranges up to 3 years or everything."""
     from tracking.models import Measurement
     from training.models import LoggedSet
 
     today = timezone.localdate()
     for i, w in enumerate([86, 85, 84, 83]):
         Measurement.objects.create(athlete=assigned, metric="weight", value=w, date=today - timedelta(days=60 - 20 * i), recorded_by="athlete")
-    for d, km, mins, hr in [(40, 5, 27, 150), (20, 5, 25, 158), (5, 6, 33, 165)]:
-        log = WorkoutLog.objects.create(athlete=assigned, date=today - timedelta(days=d), status="completed", duration_min=mins, avg_hr=hr, rpe=7)
-        log.distance_km = km
-        log.save()
+    for d, km, mins, te in [(40, 5, 27, None), (20, 5, 25, (3.1, 0.8, 162, 5.2)), (5, 6, 33, (3.6, 1.9, 165, 5.05))]:
+        log = WorkoutLog.objects.create(athlete=assigned, date=today - timedelta(days=d), status="completed", duration_min=mins, rpe=7, distance_km=km)
+        if te:
+            log.aerobic_te, log.anaerobic_te, log.lt_hr, log.lt_pace = te
+            log.save()
         LoggedSet.objects.create(log=log, exercise=squat, slot=0, index=0, target_reps="5", target_value=100, unit="kg", done=True)
 
     api.as_user(assigned.user)
-    p = api.get("/api/me/progress/?days=90").json()
-    t = p["trends"]
-    assert t["unit"] == "week" and t["weight"]["change"] == -3 and t["threshold"]["hr"] == 165 and t["threshold"]["pace"]
-    assert t["totals"]["km"] == 16 and t["totals"]["aerobicMin"] + t["totals"]["anaerobicMin"] == 85
-    # 3 years / «all» start at the first logged data (two months here), not years of empty rows
+    t = api.get("/api/me/progress/?days=90").json()["trends"]
+    s = t["series"]
+    assert [p["value"] for p in s["weight"]] == [86, 85, 84, 83] and t["weight"]["change"] == -3
+    assert len(s["km"]) == 3 and t["totals"]["km"] == 16
+    # watch values only: the session without a watch adds nothing
+    assert [p["value"] for p in s["aerobicTe"]] == [3.1, 3.6] and [p["value"] for p in s["ltHr"]] == [162, 165]
+    assert t["watch"] == {"aerobicTe": 3.6, "anaerobicTe": 1.9, "ltHr": 165, "ltPace": 5.05}
+    assert t["lifts"][0]["name"] == squat.name and len(t["lifts"][0]["points"]) == 3
     long = api.get("/api/me/progress/?days=3650").json()["trends"]
-    assert long["days"] < 90 and len(long["rows"]) < 15
+    assert long["days"] < 90  # «all» starts at the first logged data
+
+    # the athlete can send the watch numbers when finishing or correcting a session
+    log = WorkoutLog.objects.filter(athlete=assigned).first()
+    r = api.patch(f"/api/workouts/{log.pk}/metrics/", {"aerobicTe": 4.2, "anaerobicTe": 2.1, "ltHr": 168, "ltPace": 4.9}, format="json")
+    assert r.status_code == 200 and r.json()["aerobicTe"] == 4.2
+    assert api.patch(f"/api/workouts/{log.pk}/metrics/", {"aerobicTe": 7}, format="json").status_code == 400
 
     api.as_user(coach.user)
     c = api.get(f"/api/athletes/{assigned.pk}/analytics/", {"section": "trends", "days": 730}).json()
-    assert c["rows"] and c["weight"]["last"] == 83
+    assert c["series"]["weight"] and c["weight"]["last"] == 83
 
 
 def test_saving_an_edited_session_keeps_its_details(api, assigned):

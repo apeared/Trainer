@@ -344,6 +344,11 @@ export interface CardioInput {
   maxHr?: number | null;
   cadenceSpm?: number | null;
   elevationM?: number | null;
+  /** From the watch: Training Effect (0–5) and lactate threshold. */
+  aerobicTe?: number | null;
+  anaerobicTe?: number | null;
+  ltHr?: number | null;
+  ltPace?: number | null;
 }
 
 export async function finishLive(rpe: number | null, note = '', cardio: CardioInput = {}): Promise<void> {
