@@ -203,7 +203,7 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
 
     serializer_class = WorkoutLogSerializer
     permission_classes = [IsCoachOrAthlete]
-    queryset = WorkoutLog.objects.select_related("athlete", "program").prefetch_related("sets")
+    queryset = WorkoutLog.objects.select_related("athlete", "program").prefetch_related("sets__exercise")
     filterset_fields = ["status"]
     ordering_fields = ["date"]
 
@@ -250,8 +250,17 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
         log = self.get_object()
         s = FeedbackSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        log.coach_feedback = [*log.coach_feedback, s.validated_data["text"]]
-        log.save(update_fields=["coach_feedback"])
+        text = s.validated_data["text"]
+        log.coach_feedback = [*log.coach_feedback, text]
+        log.feedback_at = timezone.now()
+        log.save(update_fields=["coach_feedback", "feedback_at"])
+        # #62: the athlete hears about it — push (when available) and the in-app notifications list.
+        athlete = log.athlete
+        if not athlete.coach.in_quiet_hours():
+            from messaging import push
+
+            title = "بازخورد مربی" + (" · " + log.focus if log.focus else "")
+            push.notify([athlete.user_id], title, text, {"type": "feedback", "workoutId": log.pk})
         return Response(WorkoutLogSerializer(log, context={"request": request}).data)
 
 

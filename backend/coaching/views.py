@@ -461,6 +461,8 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
             return Response(analytics.overview(a, min(365, max(7, days or 180))))
         if section == "recovery":
             return Response(analytics.recovery(a, min(60, max(7, days or 14))))
+        if section == "trends":
+            return Response(analytics.trends(a, days or 180))
         return Response(analytics.SECTIONS[section](a))
 
     @extend_schema(methods=["GET"], responses=NoteSerializer(many=True))
@@ -523,15 +525,16 @@ class MyAthleteView(APIView):
 
 
 class MyProgressView(APIView):
-    """M43 progress for the signed-in athlete (`?days=30|90|180`)."""
+    """M43 progress for the signed-in athlete (`?days=30…1095`, or `3650` for everything), with `trends`."""
 
     permission_classes = [IsAthlete]
 
     @extend_schema(parameters=[OpenApiParameter("days", int)], responses={200: dict})
     def get(self, request):
         days = request.query_params.get("days", "180")
-        days = int(days) if days.isdigit() and 7 <= int(days) <= 365 else 180
-        return Response(athlete_progress(request.user.athlete, days))
+        days = int(days) if days.isdigit() and 7 <= int(days) <= analytics.MAX_DAYS else 180
+        a = request.user.athlete
+        return Response({**athlete_progress(a, days), "trends": analytics.trends(a, days)})
 
 
 class MyHealthView(APIView):

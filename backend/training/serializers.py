@@ -228,10 +228,25 @@ class AssignSerializer(serializers.Serializer):
 
 class LoggedSetSerializer(serializers.ModelSerializer):
     exercise_id = serializers.IntegerField(read_only=True)
+    exercise_name = serializers.CharField(source="exercise.name", read_only=True)
 
     class Meta:
         model = LoggedSet
-        fields = ["id", "slot", "index", "exercise_id", "target_reps", "target_value", "unit", "actual_reps", "actual_value", "done", "is_pr", "logged_at"]
+        fields = [
+            "id",
+            "slot",
+            "index",
+            "exercise_id",
+            "exercise_name",
+            "target_reps",
+            "target_value",
+            "unit",
+            "actual_reps",
+            "actual_value",
+            "done",
+            "is_pr",
+            "logged_at",
+        ]
         read_only_fields = ["slot", "index", "target_reps", "target_value", "unit", "is_pr", "logged_at"]
 
 
@@ -265,6 +280,7 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
             "elevation_m",
             "athlete_note",
             "coach_feedback",
+            "feedback_at",
             "volume_kg",
             "sets",
         ]

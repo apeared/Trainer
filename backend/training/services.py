@@ -123,10 +123,17 @@ def finish_workout(log: WorkoutLog, *, rpe=None, note="", duration_min=None, avg
     sets = list(log.sets.all())
     done = sum(1 for s in sets if s.done)
     log.status = WorkoutLog.Status.COMPLETED if sets and done == len(sets) else WorkoutLog.Status.PARTIAL if done else WorkoutLog.Status.MISSED
-    log.finished_at = timezone.now()
-    if duration_min is None and log.started_at:
-        duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
-    log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
+    if log.finished_at:
+        # Saved again after «ویرایش تمرین» (#64): recount the status, keep the original finish time,
+        # duration, RPE and heart rate unless new values are sent.
+        log.duration_min = duration_min if duration_min is not None else log.duration_min
+        log.rpe = rpe if rpe is not None else log.rpe
+        log.avg_hr = avg_hr if avg_hr is not None else log.avg_hr
+    else:
+        log.finished_at = timezone.now()
+        if duration_min is None and log.started_at:
+            duration_min = max(1, round((log.finished_at - log.started_at).total_seconds() / 60))
+        log.duration_min, log.rpe, log.avg_hr = duration_min, rpe, avg_hr
     for k in ("distance_km", "max_hr", "cadence_spm", "elevation_m"):
         if cardio.get(k) is not None:
             setattr(log, k, cardio[k])

@@ -20,6 +20,7 @@ import { NutritionScreen } from '../screens/NutritionScreen';
 import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
+import { SessionScreen } from '../screens/SessionScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { RecordsScreen } from '../screens/RecordsScreen';
 import { RecoveryScreen } from '../screens/RecoveryScreen';
@@ -49,6 +50,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Health: 'health',
       Chat: 'chat',
       Notifications: 'notifications',
+      Session: 'session/:id',
       Password: 'password',
     },
   },
@@ -76,8 +78,12 @@ export function RootNavigator() {
     if (!LIVE || !signedIn) return;
     // A tapped chat notification opens the chat (once navigation is ready).
     return onNotificationTap((data) => {
-      if (data.type !== 'message') return;
-      const go = () => (navRef.isReady() ? navRef.navigate('Chat') : setTimeout(go, 100));
+      const open = () => {
+        if (data.type === 'message') navRef.navigate('Chat');
+        else if (data.type === 'feedback' && data.workoutId) navRef.navigate('Session', { id: Number(data.workoutId) });
+      };
+      if (data.type !== 'message' && data.type !== 'feedback') return;
+      const go = () => (navRef.isReady() ? open() : setTimeout(go, 100));
       go();
     });
   }, [signedIn]);
@@ -105,6 +111,7 @@ export function RootNavigator() {
             <Stack.Screen name="Health" component={HealthScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            <Stack.Screen name="Session" component={SessionScreen} />
             <Stack.Screen name="Password" component={PasswordScreen} />
           </>
         ) : (

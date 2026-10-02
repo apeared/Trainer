@@ -23,6 +23,8 @@ export function HomeScreen() {
   const kcal = nutritionTotals(n.st)[0];
   const unread = chatMeta.use().unread;
   const notes = inbox.use();
+  // #62: the coach's latest unread feedback on a session.
+  const fresh = LIVE ? notes.items.find((x) => x.kind === 'feedback' && x.unread) : undefined;
   const recs = records.use();
   // Live: measured in the last 7 days; latest PR and the last two weigh-ins for «recent progress».
   const measuredThisWeek = LIVE ? MEASURE_HISTORY.some((e) => e.iso && Date.now() - Date.parse(e.iso) < 7 * 86400000) : m.extra.length > 0;
@@ -60,6 +62,24 @@ export function HomeScreen() {
         />
       }
     >
+      {fresh ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => nav.navigate('Session', { id: fresh.workoutId })}
+          style={{ gap: 4, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c['brand-primary'] }}
+        >
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Icon name="chat" size={16} color="brand-primary-text" />
+            <Txt size={13} lh={20} w={600} style={{ flex: 1 }}>
+              {'بازخورد جدید مربی' + (fresh.title ? ' · ' + fresh.title : '')}
+            </Txt>
+            <Icon name="chevron-left" size={16} color="text-muted" />
+          </View>
+          <Txt size={14} lh={22} color="text-secondary" numberOfLines={2}>
+            {fresh.text}
+          </Txt>
+        </Pressable>
+      ) : null}
       {!measuredThisWeek ? (
         <Pressable
           accessibilityRole="button"

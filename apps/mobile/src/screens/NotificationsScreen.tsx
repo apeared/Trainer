@@ -27,6 +27,13 @@ function describe(x: Item, nav: Nav): { icon: IconRef; title: string; sub?: stri
         sub: x.text,
         go: () => nav.navigate('Chat'),
       };
+    case 'feedback':
+      return {
+        icon: 'chat',
+        title: 'بازخورد مربی' + (x.title ? ' روی «' + x.title + '»' : ''),
+        sub: x.text,
+        go: () => nav.navigate('Session', { id: x.workoutId }),
+      };
     case 'program':
       return { icon: 'dumbbell', title: 'مربی برنامه تمرینت را به‌روز کرد', sub: x.title, go: () => nav.navigate('Tabs', { screen: 'Workout' }) };
     case 'program.assigned':

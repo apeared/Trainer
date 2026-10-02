@@ -12,6 +12,8 @@ export function WorkoutScreen() {
   const w = workout.use();
   const st = stats(w);
   const [confirm, setConfirm] = useState(false);
+  // #64: a finished session is closed — a summary with «ویرایش تمرین»; editing reopens the sets.
+  const [editing, setEditing] = useState(false);
   const open = (e: number) => nav.navigate('Log', { e });
   const doFinish = () => {
     setConfirm(false);
@@ -30,12 +32,85 @@ export function WorkoutScreen() {
         />
       </Screen>
     );
+  if (w.finished && !editing) {
+    const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+    return (
+      <Screen
+        header={<MobileHeader title="تمرین امروز" back="خانه" onBack={() => nav.navigate('Tabs', { screen: 'Home' })} />}
+        footer={
+          <Footer>
+            <Button variant="secondary" size="lg" fullWidth icon="edit" onPress={() => setEditing(true)}>
+              ویرایش تمرین
+            </Button>
+          </Footer>
+        }
+      >
+        <Surface>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Icon name="check-circle" size={28} color="success" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={18} lh={28} w={700}>
+                تمرین امروز ثبت شد
+              </Txt>
+              <Txt size={12} lh={18} color="text-muted">
+                {faJoin([SESSION.title, 'هفته ' + faDigits(SESSION.week), SESSION.program])}
+              </Txt>
+            </View>
+          </View>
+          <ProgressBar
+            label="ست‌های انجام‌شده"
+            value={st.done}
+            max={st.total || 1}
+            size="lg"
+            valueLabel={faJoin([faDigits(st.done) + ' از ' + faDigits(st.total), '٪' + faDigits(pct)])}
+          />
+          <View style={{ flexDirection: 'row', gap: 32 }}>
+            <ValueDisplay label="حجم کل" value={faNumber(Math.round(st.vol), 0)} unit="kg" />
+            {w.rpe ? <ValueDisplay label="سختی (RPE)" value={faDigits(w.rpe)} unit="از ۱۰" /> : null}
+          </View>
+          <Txt size={12} lh={18} color="text-muted">
+            اگر ستی را اشتباه ثبت کردی، «ویرایش تمرین» را بزن. مربی نسخه‌ی نهایی را می‌بیند.
+          </Txt>
+        </Surface>
+        {w.feedback?.length ? (
+          <Surface padding={14} gap={8}>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <Icon name="chat" size={16} color="brand-primary-text" />
+              <Txt size={13} lh={20} w={600}>
+                بازخورد مربی
+              </Txt>
+            </View>
+            {w.feedback.map((f, i) => (
+              <Txt key={i} size={14} lh={24}>
+                {f}
+              </Txt>
+            ))}
+          </Surface>
+        ) : null}
+        <ListGroup>
+          {EXERCISES.map((e, i) => {
+            const n = (w.logs[i] || []).length;
+            return (
+              <ListRow
+                key={e.id}
+                icon={n >= e.sets ? 'check-circle' : n ? 'circle-half' : 'x-circle'}
+                iconColor={n >= e.sets ? 'success' : n ? 'brand-primary-text' : 'text-muted'}
+                title={e.name}
+                value={faDigits(n) + '/' + faDigits(e.sets)}
+                chevron={false}
+              />
+            );
+          })}
+        </ListGroup>
+      </Screen>
+    );
+  }
   return (
     <>
       <Screen
         header={
           <MobileHeader
-            title="تمرین امروز"
+            title={editing ? 'ویرایش تمرین' : 'تمرین امروز'}
             back="خانه"
             onBack={() => nav.navigate('Tabs', { screen: 'Home' })}
             actions={[{ icon: 'play', label: 'ویدیوی حرکت فعلی', onPress: () => nav.navigate('Exercise', { e: Math.max(0, st.cur) }) }]}
@@ -48,9 +123,24 @@ export function WorkoutScreen() {
                 {'ادامه: ' + EXERCISES[st.cur].name}
               </Button>
             ) : null}
-            <Button variant={st.cur > -1 ? 'ghost' : 'primary'} size="lg" fullWidth onPress={() => (st.cur > -1 ? setConfirm(true) : doFinish())}>
-              پایان تمرین
-            </Button>
+            {editing ? (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                icon="check"
+                onPress={() => {
+                  finishWorkout(w.rpe); // recount completed / partial with the edited sets
+                  setEditing(false);
+                }}
+              >
+                ذخیره تغییرات
+              </Button>
+            ) : (
+              <Button variant={st.cur > -1 ? 'ghost' : 'primary'} size="lg" fullWidth onPress={() => (st.cur > -1 ? setConfirm(true) : doFinish())}>
+                پایان تمرین
+              </Button>
+            )}
           </Footer>
         }
       >

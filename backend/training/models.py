@@ -134,6 +134,7 @@ class WorkoutLog(models.Model):
     elevation_m = models.PositiveIntegerField(null=True, blank=True, help_text="Total ascent.")
     athlete_note = models.TextField(blank=True)
     coach_feedback = models.JSONField(default=list, blank=True)
+    feedback_at = models.DateTimeField(null=True, blank=True, help_text="When the coach last left feedback (the athlete is notified).")
 
     class Meta:
         ordering = ["-date"]

@@ -222,8 +222,9 @@ class CoachTrainingHistory extends Screen {
         } catch (e) {
           return toast('ارسال نشد', faError(e), 'error');
         }
-        this.setState({ draft: '' });
-        toast('بازخورد ارسال شد', first + ' آن را در اپ می‌بیند.');
+        // The field is uncontrolled: a new key clears it (#62).
+        this.setState((st) => ({ draft: '', fbKey: (st.fbKey || 0) + 1 }));
+        toast('بازخورد ارسال شد', first + ' در اعلان‌های اپ و روی همین جلسه آن را می‌بیند.');
       },
     };
   }
@@ -412,7 +413,7 @@ class CoachTrainingHistory extends Screen {
                   ))}
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                     <div style={{ flex: '1', minWidth: '0' }}>
-                      <TextField placeholder="مثلاً عالی بود، هفته بعد ست آخر را ۷۰ کیلو بزن" value={v.draft} onChange={v.setDraft} />
+                      <TextField key={'fb' + (this.state.fbKey || 0)} placeholder="مثلاً عالی بود، هفته بعد ست آخر را ۷۰ کیلو بزن" value={v.draft} onChange={v.setDraft} />
                     </div>
                     <Button variant="primary" icon="send" disabled={v.noDraft} onClick={v.send}>
                       ارسال

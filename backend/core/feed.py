@@ -123,6 +123,18 @@ def athlete_notifications(athlete, since):
         items.append({"kind": "program", "at": program.updated_at, "title": program.name})
     elif program and program.created_at >= since:
         items.append({"kind": "program.assigned", "at": program.created_at, "title": program.name})
+    for log in athlete.workouts.filter(feedback_at__gte=since).order_by("-feedback_at")[:5]:
+        items.append(
+            {
+                "kind": "feedback",
+                "at": log.feedback_at,
+                "workout_id": log.pk,
+                "date": log.date,
+                "title": log.focus,
+                "text": (log.coach_feedback or [""])[-1],
+                "coach_name": athlete.coach.user.name,
+            }
+        )
     plan = NutritionPlan.objects.filter(athlete=athlete, updated_at__gte=since, meals__isnull=False).distinct().first()
     if plan:
         items.append({"kind": "nutrition", "at": plan.updated_at})

@@ -325,7 +325,7 @@ export const remote = {
   waterLogs: (athleteId: ID, from?: string) => getAll<Json>(`/water-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
 
   /** C26–C30: `overview` · `strength` · `endurance` · `body` · `recovery` for one athlete. */
-  analytics: (athleteId: ID, section: 'overview' | 'strength' | 'endurance' | 'body' | 'recovery' | 'performance', days?: number) =>
+  analytics: (athleteId: ID, section: 'overview' | 'strength' | 'endurance' | 'body' | 'recovery' | 'performance' | 'trends', days?: number) =>
     http.get<Json>(`/athletes/${athleteId}/analytics/?section=${section}${days ? '&days=' + days : ''}`),
   recoveryPlan: (athleteId: ID) => http.get<Json>(`/recovery-plans/${athleteId}/`),
   saveRecoveryPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/recovery-plans/${athleteId}/`, plan)),

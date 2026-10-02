@@ -8,7 +8,9 @@ import { loadProgress, progress, records } from '../data/live';
 import { SESSION } from '../data/workout';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { ComparisonBar, Icon, LineChart, ListGroup, ListRow, MobileHeader, ProgressBar, Screen, SegmentedControl, Surface, Txt } from '../ui';
+import { ScrollView } from 'react-native';
+import { ComparisonBar, Icon, LineChart, ListGroup, ListRow, MobileHeader, ProgressBar, Screen, Surface, Tag, Txt } from '../ui';
+import { ProgressTrends } from './ProgressTrends';
 
 const LIFTS = {
   bench: ['1RM پرس سینه', 'پرس سینه', [60, 65, 70, 72.5, 75, 77.5, 80, 82.5]],
@@ -16,15 +18,18 @@ const LIFTS = {
   dead: ['1RM ددلیفت', 'ددلیفت', [120, 125, 130, 135, 140, 142.5, 147.5, 150]],
 } as const;
 type Lift = string;
-const DAYS = { m: 30, '3m': 90, '6m': 180 } as const;
+// #63: up to 3 years, or everything since the first logged session.
+const DAYS = { m: 30, '3m': 90, '6m': 180, '1y': 365, '2y': 730, '3y': 1095, all: 3650 } as const;
+const RANGE_LABEL: Record<keyof typeof DAYS, string> = { m: 'ماه', '3m': '۳ ماه', '6m': '۶ ماه', '1y': '۱ سال', '2y': '۲ سال', '3y': '۳ سال', all: 'همه' };
+const MONTHS_IN: Record<keyof typeof DAYS, number> = { m: 2, '3m': 4, '6m': 8, '1y': 13, '2y': 25, '3y': 37, all: 999 };
 const faMonth = (iso: string) => JALALI_MONTHS[toJalali(new Date(iso + 'T12:00:00')).jm - 1];
 const MONTHS = ['بهمن', 'اسفند', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور'];
-const ADHERENCE = { m: [95, 89, 82], '3m': [94, 88, 81], '6m': [93, 87, 80] } as const;
+const ADHERENCE: Record<string, readonly number[]> = { m: [95, 89, 82], '3m': [94, 88, 81], '6m': [93, 87, 80] };
 
 export function ProgressScreen() {
   const nav = useNav();
   const { c } = useTheme();
-  const [range, setRange] = useState<keyof typeof ADHERENCE>('6m');
+  const [range, setRange] = useState<keyof typeof DAYS>('6m');
   const [lift, setLift] = useState<Lift>('bench');
   const [liftOpen, setLiftOpen] = useState(false);
   const { extra } = measures.use();
@@ -33,7 +38,7 @@ export function ProgressScreen() {
   useEffect(() => {
     if (LIVE) void loadProgress(DAYS[range]).catch(() => {});
   }, [range]);
-  const n = range === 'm' ? 2 : range === '3m' ? 4 : 8;
+  const n = MONTHS_IN[range];
   // Lifts: the design's sample series, or (live) the monthly best estimated 1RM of the most-trained lifts.
   const lifts: Record<string, { label: string; name: string; labels: string[]; values: number[] }> = LIVE
     ? Object.fromEntries(
@@ -47,22 +52,20 @@ export function ProgressScreen() {
   const label = cur?.label || '';
   const vals = cur ? cur.values.slice(-n) : [];
   const labels = cur ? cur.labels.slice(-n) : [];
-  const A: ReadonlyArray<number | null> = LIVE ? [live?.adherence?.training ?? null, live?.adherence?.nutrition ?? null, live?.adherence?.recovery ?? null] : ADHERENCE[range];
+  const A: ReadonlyArray<number | null> = LIVE
+    ? [live?.adherence?.training ?? null, live?.adherence?.nutrition ?? null, live?.adherence?.recovery ?? null]
+    : (ADHERENCE[range] ?? ADHERENCE['6m']);
   const newPrs = recs.filter((x) => x.isNew).length;
   const lastMeasure = MEASURE_HISTORY[0];
   return (
     <Screen gap={14} header={<MobileHeader large title="پیشرفت" actions={[{ icon: 'chat', label: 'گفتگو با مربی', onPress: () => nav.navigate('Chat') }]} />}>
-      <SegmentedControl
-        fullWidth
-        label="بازه زمانی"
-        value={range}
-        onChange={(v) => setRange(v as keyof typeof ADHERENCE)}
-        options={[
-          { value: 'm', label: 'ماه' },
-          { value: '3m', label: '۳ ماه' },
-          { value: '6m', label: '۶ ماه' },
-        ]}
-      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="بازه زمانی" contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
+        {(Object.keys(DAYS) as Array<keyof typeof DAYS>).map((k) => (
+          <Tag key={k} selected={k === range} onPress={() => setRange(k)}>
+            {RANGE_LABEL[k]}
+          </Tag>
+        ))}
+      </ScrollView>
       <Surface>
         <Txt size={12} lh={18} w={600} color="text-muted">
           پایبندی
@@ -155,6 +158,7 @@ export function ProgressScreen() {
           </Txt>
         </Surface>
       ) : null}
+      {LIVE ? <ProgressTrends t={live?.trends} colors={c} /> : null}
       <ListGroup>
         <ListRow
           icon="trophy"
