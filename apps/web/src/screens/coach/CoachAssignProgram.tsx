@@ -1,6 +1,6 @@
 // Ported from design handoff: project/C21 Coach Assign Program.dc.html
 import { Fragment } from 'react';
-import { Banner, Button, Checkbox, PageHeader, SearchField, Select, Sidebar, TopBar } from '@/ds';
+import { Banner, Button, Checkbox, PageHeader, RadioGroup, SearchField, Select, Sidebar, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { api, faError, remote } from '@/data/api';
@@ -23,22 +23,29 @@ export default function CoachAssignProgramPage(props: { brand?: string }) {
   return <CoachAssignProgram {...props} program={program.data} athletes={athletes.data} copies={copies.data} />;
 }
 
+const isoOf = (x: Date) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+
 /**
- * Start dates: today and the next two weeks (#61). Any day works — program weeks follow the Persian
- * calendar (Saturday → Friday), so starting on a Friday runs that Friday's session today.
+ * Start options (#61). Program weeks count from the start day and each day runs the session written for
+ * its weekday, so the coach chooses: today (week 1 = today → same weekday next week), the next Saturday
+ * (calendar weeks, Saturday → Friday), or another date in the next two weeks.
  */
-function startDays(): Array<{ value: string; label: string }> {
+function startDays(): Array<{ value: string; label: string; d: Date }> {
   return Array.from({ length: 14 }, (_, off) => {
     const x = new Date();
     x.setDate(x.getDate() + off);
-    const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
     const label = faDate(x, { weekday: 'long', day: 'numeric', month: 'long' });
-    return { value: iso, label: off === 0 ? 'امروز · ' + label : off === 1 ? 'فردا · ' + label : label };
+    return { value: isoOf(x), label: off === 0 ? 'امروز · ' + label : off === 1 ? 'فردا · ' + label : label, d: x };
   });
+}
+function nextSaturday(): string {
+  const x = new Date();
+  x.setDate(x.getDate() + ((6 - x.getDay() + 7) % 7 || 7));
+  return isoOf(x);
 }
 
 class CoachAssignProgram extends Screen {
-  state: ScreenState = { sel: [], q: '', start: startDays()[0].value, fromWeek: '1', notify: true, saving: false };
+  state: ScreenState = { sel: [], q: '', mode: 'today', custom: startDays()[1].value, fromWeek: '1', notify: true, saving: false };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -48,7 +55,8 @@ class CoachAssignProgram extends Screen {
     const pr = this.props.program;
     const [pname, ver, weeks] = [pr.name, 'v' + fa(pr.version), pr.durationWeeks];
     const runningIds = new Set(this.props.copies.filter((c) => c.current).map((c) => String(c.athleteId)));
-    const { sel, q, start, fromWeek, notify, saving } = this.state;
+    const { sel, q, mode, custom, fromWeek, notify, saving } = this.state;
+    const start = mode === 'today' ? isoOf(new Date()) : mode === 'sat' ? nextSaturday() : custom;
     const ATH = this.props.athletes
       .filter((a) => a.userId || a.status === 'invited' || a.status === 'draft')
       .map((a) => ({
@@ -63,6 +71,7 @@ class CoachAssignProgram extends Screen {
     const chosen = ATH.filter((a) => sel.includes(a.id) && !a.locked);
     const toggle = (aid) => this.setState({ sel: sel.includes(aid) ? sel.filter((x) => x !== aid) : [...sel, aid] });
     const starts = startDays();
+    const startLabel = (starts.find((s) => s.value === start) || { label: faDate(new Date(start + 'T12:00:00'), { weekday: 'long', day: 'numeric', month: 'long' }) }).label;
     const names = chosen.map((a) => a.name.split(' ')[0]);
     return {
       brand: this.props.brand ?? 'brand',
@@ -76,9 +85,20 @@ class CoachAssignProgram extends Screen {
       setQ: (v) => this.setState({ q: v }),
       noMatch: shown.length === 0,
       athletes: shown.map((a) => ({ name: a.name, desc: a.desc, locked: !!a.locked, on: sel.includes(a.id) && !a.locked, toggle: () => toggle(a.id) })),
-      start,
-      starts,
-      setStart: (v) => this.setState({ start: v }),
+      mode,
+      setMode: (v) => this.setState({ mode: v }),
+      modeOpts: [
+        { value: 'today', label: 'از امروز شروع کن', description: 'هفته‌ها از امروز شمرده می‌شوند؛ هر روز، تمرین همان روز هفته را دارد.' },
+        {
+          value: 'sat',
+          label: 'از شنبه‌ی بعد شروع کن',
+          description: 'هفته‌های کامل شنبه تا جمعه · ' + faDate(new Date(nextSaturday() + 'T12:00:00'), { day: 'numeric', month: 'long' }),
+        },
+        { value: 'date', label: 'تاریخ دیگر', description: 'یکی از روزهای دو هفته‌ی آینده' },
+      ],
+      custom,
+      starts: starts.slice(1),
+      setCustom: (v) => this.setState({ custom: v }),
       fromWeek,
       weekOpts: Array.from({ length: weeks }, (_, i) => ({ value: String(i + 1), label: 'هفته ' + fa(i + 1) })),
       setWeek: (v) => this.setState({ fromWeek: v }),
@@ -87,8 +107,7 @@ class CoachAssignProgram extends Screen {
       hasSel: chosen.length > 0,
       noSel: chosen.length === 0,
       bannerTitle: fa(chosen.length) + ' نسخه مستقل ساخته می‌شود',
-      bannerDesc:
-        'تغییر نسخه هر ورزشکار هرگز روی قالب یا بقیه اثر ندارد.' + ' شروع از هفته ' + fa(fromWeek) + ' · ' + (starts.find((s) => s.value === start) || starts[0]).label + '.',
+      bannerDesc: 'تغییر نسخه هر ورزشکار هرگز روی قالب یا بقیه اثر ندارد.' + ' شروع از هفته ' + fa(fromWeek) + ' · ' + startLabel + '.',
       assignLabel: 'اختصاص به ' + fa(chosen.length) + ' ورزشکار',
       saving,
       assign: async () => {
@@ -106,7 +125,7 @@ class CoachAssignProgram extends Screen {
               iso,
             );
             if (notify) {
-              const when = (starts.find((s) => s.value === start) || starts[0]).label;
+              const when = startLabel;
               await Promise.all(chosen.map((a) => remote.sendMessage(a.id, `برنامه جدید «${pname}» برایت تنظیم شد؛ از ${when} شروع می‌شود. 💪`).catch(() => null)));
             }
           } catch (e) {
@@ -179,7 +198,10 @@ class CoachAssignProgram extends Screen {
               >
                 <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>زمان‌بندی</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
-                  <Select label="تاریخ شروع" value={v.start} options={v.starts} onChange={v.setStart} />
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <RadioGroup label="زمان شروع" value={v.mode} options={v.modeOpts} onChange={v.setMode} />
+                  </div>
+                  {v.mode === 'date' ? <Select label="تاریخ شروع" value={v.custom} options={v.starts} onChange={v.setCustom} /> : null}
                   <Select label="شروع از" value={v.fromWeek} options={v.weekOpts} onChange={v.setWeek} />
                 </div>
                 <Checkbox label="اطلاع‌رسانی به ورزشکاران در اپ" checked={v.notify} onChange={v.setNotify} />

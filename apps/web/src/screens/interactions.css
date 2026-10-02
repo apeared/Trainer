@@ -48,7 +48,17 @@
   color: var(--text-primary) !important;
 }
 
-/* Chat: edit / delete links under your own messages. */
+/* Chat: your own messages open «ویرایش / حذف» on right-click or long-press (no text selection then). */
+.bl-msg-own {
+  -webkit-touch-callout: none;
+  cursor: context-menu;
+}
+@media (hover: none) {
+  .bl-msg-own {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
 .bl-msg-act {
   border: 0;
   background: none;

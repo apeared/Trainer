@@ -38,7 +38,7 @@ def test_sender_edits_and_deletes_a_message_for_both_sides(api, coach, athlete, 
 
 
 def test_program_can_start_today_on_any_weekday(coach, athlete, bench):
-    """#61: a Friday-only program assigned on a Friday prescribes today's session; weeks run Sat → Fri."""
+    """#61: weeks count from the start day; each day runs the session written for its weekday."""
     from datetime import date, timedelta
 
     from coaching.models import program_week_of
@@ -50,12 +50,16 @@ def test_program_can_start_today_on_any_weekday(coach, athlete, bench):
     friday = date(2026, 10, 2)
     assert friday.weekday() == 4
     assert program_week_of(friday, friday) == 1
-    assert program_week_of(friday, friday + timedelta(days=1)) == 2  # Saturday: a new week
-    assert program_week_of(date(2026, 9, 26), date(2026, 10, 2)) == 1  # a Saturday start: unchanged
+    assert program_week_of(friday, friday + timedelta(days=6)) == 1  # Thursday: still week 1
+    assert program_week_of(friday, friday + timedelta(days=7)) == 2  # next Friday: week 2
 
-    p = Program.objects.create(coach=coach, name="جمعه", duration_weeks=2, sessions_per_week=1, weeks=[week([bench.pk], weekdays=("fri",))])
+    p = Program.objects.create(coach=coach, name="دو هفته", duration_weeks=2, sessions_per_week=2, weeks=[week([bench.pk], weekdays=("fri", "sat"))] * 2)
     athlete.program, athlete.program_start = p, friday
     athlete.save()
     s = services.session_for(athlete, friday)
-    assert s["week"] == 1 and s["day"] and s["day"]["exercises"]
+    assert s["week"] == 1 and s["weekday"] == "fri" and s["day"]["weekday"] == "fri"
+    assert services.session_for(athlete, friday + timedelta(days=1))["day"]["weekday"] == "sat"
+    # two full weeks: the Saturday 15 days later is week 3 → finished
+    assert services.session_for(athlete, friday + timedelta(days=8))["week"] == 2
+    assert services.session_for(athlete, friday + timedelta(days=15))["day"] is None
     assert services.session_for(athlete, friday - timedelta(days=1))["day"] is None  # before the start

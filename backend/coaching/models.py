@@ -10,11 +10,11 @@ from core.uploads import document_upload_to, logo_upload_to, validate_document, 
 
 
 def program_week_of(start, day) -> int:
-    """Program week of `day` for a program started on `start`. Weeks follow the Persian calendar
-    (Saturday → Friday), so a program can start on any day, e.g. today, a Friday (#61): week 1 is the
-    week of the start date (days before it are skipped) and week 2 begins the next Saturday."""
-    anchor = start - timedelta(days=(start.weekday() - 5) % 7)  # the Saturday on or before the start
-    return (day - anchor).days // 7 + 1
+    """Program week of `day` for a program started on `start`: weeks are counted from the start day, so a
+    program started on a Friday has week 1 = that Friday → next Thursday and runs its full length (#61).
+    Each day still runs the session written for its weekday (Friday's session on Fridays). The coach picks
+    the start: today, or the next Saturday for calendar-aligned weeks."""
+    return (day - start).days // 7 + 1
 
 
 class AccountStatus(models.TextChoices):

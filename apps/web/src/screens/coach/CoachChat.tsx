@@ -1,5 +1,5 @@
 // Ported from design handoff: project/C33 Coach Chat.dc.html
-import { Fragment } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, IconButton, SearchField, SegmentedControl, Sidebar, Switch, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
@@ -44,6 +44,50 @@ function toDesignMsgs(raw: ChatMessage[]) {
     });
   }
   return out;
+}
+
+/** «ویرایش / حذف» for one of your messages, at the pointer (kept on screen). */
+function MessageMenu({ at, onClose }: { at: { x: number; y: number; m: { hasText: boolean; startEdit: () => void; remove: () => void } }; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: at.x, top: at.y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setPos({ left: Math.min(Math.max(8, at.x - el.offsetWidth), window.innerWidth - el.offsetWidth - 8), top: Math.min(at.y, window.innerHeight - el.offsetHeight - 8) });
+  }, [at]);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      if (e.type === 'mousedown' && ref.current?.contains(e.target as Node)) return;
+      onClose();
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [onClose]);
+  const act = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+  return (
+    <div ref={ref} className="bl-menu" role="menu" style={{ position: 'fixed', left: pos.left, top: pos.top, minWidth: 160, zIndex: 80 }}>
+      {at.m.hasText ? (
+        <button type="button" role="menuitem" className="bl-menu-item" onClick={act(at.m.startEdit)}>
+          <Icon name="edit" size={16} />
+          ویرایش
+        </button>
+      ) : null}
+      <button type="button" role="menuitem" className="bl-menu-item is-destructive" onClick={act(at.m.remove)}>
+        <Icon name="trash" size={16} />
+        حذف برای هر دو طرف
+      </button>
+    </div>
+  );
 }
 
 export default class CoachChat extends Screen {
@@ -163,6 +207,23 @@ export default class CoachChat extends Screen {
         t.raw.map((x) => (x.id === m.id ? m : x)),
       );
   }
+
+  /** Your own message: right-click (desktop) or long-press (phone) opens «ویرایش / حذف». */
+  private pressTimer?: ReturnType<typeof setTimeout>;
+  openMenu = (e: { preventDefault(): void; clientX: number; clientY: number }, m) => {
+    e.preventDefault();
+    this.setState({ msgMenu: { x: e.clientX, y: e.clientY, m } });
+  };
+  pressStart = (e: React.TouchEvent, m) => {
+    const t = e.touches[0];
+    const at = { clientX: t.clientX, clientY: t.clientY, preventDefault() {} };
+    clearTimeout(this.pressTimer);
+    this.pressTimer = setTimeout(() => {
+      navigator.vibrate?.(15);
+      this.openMenu(at, m);
+    }, 450);
+  };
+  pressEnd = () => clearTimeout(this.pressTimer);
 
   async deleteMsg(mid: number) {
     if (!window.confirm('این پیام برای هر دو طرف حذف شود؟')) return;
@@ -340,6 +401,7 @@ export default class CoachChat extends Screen {
       <PanelLayout
         theme={v.brand}
         fullHeight
+        overlays={this.state.msgMenu ? <MessageMenu at={this.state.msgMenu} onClose={() => this.setState({ msgMenu: null })} /> : null}
         sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
         topBar={<TopBar breadcrumbs={v.crumbs} unread search />}
       >
@@ -556,6 +618,12 @@ export default class CoachChat extends Screen {
                     <>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: m?.align, gap: '4px', maxWidth: '100%' }}>
                         <div
+                          className={m?.mine ? 'bl-msg-own' : undefined}
+                          title={m?.mine ? 'برای ویرایش یا حذف کلیک راست کنید (روی گوشی: نگه دارید)' : undefined}
+                          onContextMenu={m?.mine ? (e) => this.openMenu(e, m) : undefined}
+                          onTouchStart={m?.mine ? (e) => this.pressStart(e, m) : undefined}
+                          onTouchEnd={m?.mine ? this.pressEnd : undefined}
+                          onTouchMove={m?.mine ? this.pressEnd : undefined}
                           style={{
                             maxWidth: '520px',
                             padding: '10px 14px',
@@ -669,21 +737,7 @@ export default class CoachChat extends Screen {
                           ) : null}
                           {m?.deleted ? <span style={{ fontSize: 13, lineHeight: '22px', color: 'var(--text-muted)', fontStyle: 'italic' }}>این پیام حذف شد</span> : null}
                         </div>
-                        <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)', padding: '0 4px', display: 'flex', gap: 8, alignItems: 'center' }}>
-                          {m?.meta}
-                          {m?.mine ? (
-                            <>
-                              {m?.hasText ? (
-                                <button type="button" className="bl-msg-act" onClick={m.startEdit}>
-                                  ویرایش
-                                </button>
-                              ) : null}
-                              <button type="button" className="bl-msg-act" onClick={m.remove}>
-                                حذف
-                              </button>
-                            </>
-                          ) : null}
-                        </span>
+                        <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)', padding: '0 4px' }}>{m?.meta}</span>
                       </div>
                     </>
                   ) : null}
