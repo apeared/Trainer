@@ -333,6 +333,8 @@ interface ChatMessage {
   ref: string;
   createdAt: string;
   readAt: string | null;
+  editedAt?: string | null;
+  deleted?: boolean;
 }
 let chatRaw: ChatMessage[] = [];
 export const chatMeta = createStore<{ unread: number; typing: boolean; lastRead: boolean }>('chat-meta', { unread: 0, typing: false, lastRead: false }, { persist: false });
@@ -357,6 +359,9 @@ function renderChat() {
       from: m.sender === 'coach' ? 'c' : 'a',
       t: m.text,
       at: faTime(new Date(m.createdAt)),
+      id: m.id,
+      ...(m.editedAt ? { edited: true } : {}),
+      ...(m.deleted ? { deleted: true } : {}),
       ...(m.attachment ? { file: m.attachment } : {}),
       ...(m.ref ? { ref: m.ref.replace(/^session:/, '') } : {}),
     });
@@ -377,6 +382,34 @@ export function receiveMessage(m: ChatMessage): void {
   chatRaw = [...chatRaw, m].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
   if (m.sender === 'coach') chatMeta.set({ typing: false });
   renderChat();
+}
+
+/** A message was edited or deleted (socket, or our own change). */
+export function receiveUpdate(m: ChatMessage): void {
+  chatRaw = chatRaw.map((x) => (x.id === m.id ? m : x));
+  renderChat();
+}
+
+/** Edit your own message's text (#59). */
+export async function editChat(id: number, text: string): Promise<boolean> {
+  try {
+    receiveUpdate(await http.patch<ChatMessage>(`/messages/${id}/`, { text }));
+    return true;
+  } catch (e) {
+    toast('ویرایش نشد', faError(e), 'error');
+    return false;
+  }
+}
+
+/** Delete your own message for both sides (#59). */
+export async function deleteChat(id: number): Promise<boolean> {
+  try {
+    receiveUpdate(await http.del<ChatMessage>(`/messages/${id}/`));
+    return true;
+  } catch (e) {
+    toast('حذف نشد', faError(e), 'error');
+    return false;
+  }
 }
 
 export function receiveRead(reader: 'coach' | 'athlete', at: string): void {

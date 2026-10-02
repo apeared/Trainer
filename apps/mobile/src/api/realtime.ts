@@ -43,7 +43,8 @@ async function open() {
     } else if (data.type === 'message') {
       live.receiveMessage(data.message);
       void live.loadInbox().catch(() => {});
-    } else if (data.type === 'read') live.receiveRead(data.reader, data.at);
+    } else if (data.type === 'update') live.receiveUpdate(data.message);
+    else if (data.type === 'read') live.receiveRead(data.reader, data.at);
     else if (data.type === 'typing' && data.sender === 'coach') live.receiveTyping();
   };
   sock.onclose = (e) => {

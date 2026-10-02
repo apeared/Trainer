@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { Button, IconButton } from './controls';
+import { KEYBOARD_BEHAVIOR } from './layout';
 import { Txt } from './primitives';
 
 export interface ModalProps {
@@ -23,7 +24,7 @@ export function Modal({ open, title, description, primaryLabel, secondaryLabel, 
   const { c } = useTheme();
   return (
     <RNModal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
         <Pressable accessibilityLabel="بستن" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: c.overlay }} />
         <View accessibilityViewIsModal style={{ backgroundColor: c['surface-elevated'], borderRadius: 12, maxHeight: '90%', borderWidth: 1, borderColor: c['border-subtle'] }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 20, paddingStart: 24, paddingEnd: 20 }}>

@@ -23,20 +23,22 @@ export default function CoachAssignProgramPage(props: { brand?: string }) {
   return <CoachAssignProgram {...props} program={program.data} athletes={athletes.data} copies={copies.data} />;
 }
 
-/** The next three Saturdays (Persian weeks start on Saturday), as ISO dates. */
-function nextSaturdays(): Array<{ value: string; label: string }> {
-  const d = new Date();
-  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
-  return [0, 7, 14].map((off) => {
-    const x = new Date(d);
-    x.setDate(d.getDate() + off);
+/**
+ * Start dates: today and the next two weeks (#61). Any day works — program weeks follow the Persian
+ * calendar (Saturday → Friday), so starting on a Friday runs that Friday's session today.
+ */
+function startDays(): Array<{ value: string; label: string }> {
+  return Array.from({ length: 14 }, (_, off) => {
+    const x = new Date();
+    x.setDate(x.getDate() + off);
     const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
-    return { value: iso, label: faDate(x, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+    const label = faDate(x, { weekday: 'long', day: 'numeric', month: 'long' });
+    return { value: iso, label: off === 0 ? 'امروز · ' + label : off === 1 ? 'فردا · ' + label : label };
   });
 }
 
 class CoachAssignProgram extends Screen {
-  state: ScreenState = { sel: [], q: '', start: nextSaturdays()[0].value, fromWeek: '1', notify: true, saving: false };
+  state: ScreenState = { sel: [], q: '', start: startDays()[0].value, fromWeek: '1', notify: true, saving: false };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -60,7 +62,7 @@ class CoachAssignProgram extends Screen {
     const shown = ATH.filter((a) => !q.trim() || a.name.includes(q.trim()));
     const chosen = ATH.filter((a) => sel.includes(a.id) && !a.locked);
     const toggle = (aid) => this.setState({ sel: sel.includes(aid) ? sel.filter((x) => x !== aid) : [...sel, aid] });
-    const starts = nextSaturdays();
+    const starts = startDays();
     const names = chosen.map((a) => a.name.split(' ')[0]);
     return {
       brand: this.props.brand ?? 'brand',

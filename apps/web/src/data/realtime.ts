@@ -8,6 +8,7 @@ import { API_URL, freshAccessToken } from './http';
 
 export type RealtimeEvent =
   | { type: 'message'; message: Record<string, unknown> & { id: number; athleteId: number; sender: 'coach' | 'athlete' } }
+  | { type: 'update'; message: Record<string, unknown> & { id: number; athleteId: number; sender: 'coach' | 'athlete' } }
   | { type: 'read'; athleteId: number; reader: 'coach' | 'athlete'; at: string }
   | { type: 'typing'; athleteId: number; sender: 'coach' | 'athlete' };
 
@@ -55,7 +56,7 @@ async function open() {
       ping = setInterval(() => sock.readyState === WebSocket.OPEN && sock.send('{"type":"ping"}'), 25_000);
       return;
     }
-    if (data.type === 'message' || data.type === 'read' || data.type === 'typing') listeners.forEach((l) => l(data as RealtimeEvent));
+    if (data.type === 'message' || data.type === 'update' || data.type === 'read' || data.type === 'typing') listeners.forEach((l) => l(data as RealtimeEvent));
   };
   sock.onclose = () => {
     if (ping) clearInterval(ping);

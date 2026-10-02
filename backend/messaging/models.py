@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from coaching.models import Athlete
 from core.uploads import attachment_upload_to, validate_attachment
@@ -21,9 +22,19 @@ class Message(models.Model):
     ref = models.CharField(max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     read_at = models.DateTimeField(null=True, blank=True)
+    # The sender may edit the text or delete the message for both sides; a deleted message keeps its place
+    # in the thread as «این پیام حذف شد» (text, file and reference are removed).
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["created_at", "id"]
+
+    def soft_delete(self) -> None:
+        if self.attachment:
+            self.attachment.delete(save=False)
+        self.text, self.ref, self.attachment, self.deleted_at = "", "", None, timezone.now()
+        self.save(update_fields=["text", "ref", "attachment", "deleted_at"])
 
 
 class Device(models.Model):

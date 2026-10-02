@@ -260,6 +260,8 @@ export interface ChatMessage {
   createdAt: string;
   readAt: string | null;
   status: 'sent' | 'read';
+  editedAt?: string | null;
+  deleted?: boolean;
 }
 
 export const remote = {
@@ -341,6 +343,8 @@ export const remote = {
     fd.append('attachment', opts.file);
     return http.post<ChatMessage>('/messages/', fd);
   },
+  editMessage: (id: number, text: string) => http.patch<ChatMessage>(`/messages/${id}/`, { text }),
+  deleteMessage: (id: number) => http.del<ChatMessage>(`/messages/${id}/`),
   markRead: (athleteId: ID) => http.post('/messages/read/', { athlete: Number(athleteId) }),
 
   me: () => http.get<Json>('/auth/me/'),

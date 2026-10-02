@@ -9,6 +9,14 @@ from django.utils import timezone
 from core.uploads import document_upload_to, logo_upload_to, validate_document, validate_logo
 
 
+def program_week_of(start, day) -> int:
+    """Program week of `day` for a program started on `start`. Weeks follow the Persian calendar
+    (Saturday → Friday), so a program can start on any day, e.g. today, a Friday (#61): week 1 is the
+    week of the start date (days before it are skipped) and week 2 begins the next Saturday."""
+    anchor = start - timedelta(days=(start.weekday() - 5) % 7)  # the Saturday on or before the start
+    return (day - anchor).days // 7 + 1
+
+
 class AccountStatus(models.TextChoices):
     ACTIVE = "active", "فعال"
     INACTIVE = "inactive", "غیرفعال"
@@ -185,7 +193,7 @@ class Athlete(models.Model):
     def program_week(self) -> int | None:
         if not self.program_id or not self.program_start:
             return None
-        return (timezone.localdate() - self.program_start).days // 7 + 1
+        return program_week_of(self.program_start, timezone.localdate())
 
     @property
     def height_cm(self):

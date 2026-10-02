@@ -6,7 +6,7 @@ from datetime import date
 from django.db import transaction
 from django.utils import timezone
 
-from coaching.models import Athlete
+from coaching.models import Athlete, program_week_of
 
 from .models import PY_WEEKDAY, LoggedSet, PersonalRecord, Program, WorkoutLog
 
@@ -43,7 +43,7 @@ def session_for(athlete: Athlete, day: date) -> dict:
     program, start = athlete.program, athlete.program_start
     if program is None or start is None or day < start:
         return {"program": program, "week": None, "weekday": weekday, "day": None}
-    week = (day - start).days // 7 + 1
+    week = program_week_of(start, day)
     return {"program": program, "week": week, "weekday": weekday, "day": program.day(week, weekday) if week <= program.duration_weeks else None}
 
 

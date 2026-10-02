@@ -4,7 +4,7 @@ from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -20,11 +20,15 @@ class MessageSerializer(serializers.ModelSerializer):
     # Coaches pass `athlete`; athletes always write to their own thread.
     athlete = serializers.IntegerField(write_only=True, required=False)
     status = serializers.SerializerMethodField()
+    deleted = serializers.SerializerMethodField()
 
     class Meta:
         model = Message
-        fields = ["id", "athlete", "athlete_id", "sender", "text", "attachment", "ref", "created_at", "read_at", "status"]
-        read_only_fields = ["sender", "created_at", "read_at"]
+        fields = ["id", "athlete", "athlete_id", "sender", "text", "attachment", "ref", "created_at", "read_at", "status", "edited_at", "deleted"]
+        read_only_fields = ["sender", "created_at", "read_at", "edited_at"]
+
+    def get_deleted(self, m) -> bool:
+        return m.deleted_at is not None
 
     def get_status(self, m) -> str:
         return "read" if m.read_at else "sent"
@@ -34,6 +38,10 @@ class MessageSerializer(serializers.ModelSerializer):
         if not attrs.get("text", "").strip() and not attrs.get("attachment") and not attrs.get("ref", "").strip():
             raise ValidationError({"text": "Write a message or attach a file."})
         return attrs
+
+
+class MessageEditSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=4000)
 
 
 @extend_schema(
@@ -46,7 +54,9 @@ class MessageSerializer(serializers.ModelSerializer):
 class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     """Coach ↔ athlete chat (C33, M47). One thread per athlete. New messages and read receipts are also
     pushed live over the `/ws/` WebSocket; `?after=<last id>` catches up after a reconnect. The athlete's
-    phone gets a push notification for coach messages."""
+    phone gets a push notification for coach messages. The sender can edit a message's text
+    (`PATCH messages/{id}/`) or delete it for both sides (`DELETE messages/{id}/`); both are pushed live
+    as an `update` event."""
 
     serializer_class = MessageSerializer
     permission_classes = [IsCoachOrAthlete]
@@ -86,6 +96,40 @@ class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.Ge
             body = msg.text or "📎 فایل پیوست"
             push.notify([athlete.user_id], athlete.coach.user.name, body, {"type": "message", "athleteId": athlete.pk, "messageId": msg.pk})
 
+    def own_message(self, pk) -> Message:
+        """A message in the caller's thread that the caller sent (only the sender edits or deletes)."""
+        user = self.request.user
+        qs = Message.objects.filter(athlete__user=user) if is_athlete(user) else Message.objects.filter(athlete__coach=user.coach)
+        msg = get_object_or_404(qs, pk=pk)
+        if msg.sender != self.sender():
+            raise PermissionDenied("Only the sender can change a message.")
+        if msg.deleted_at:
+            raise ValidationError({"detail": "This message was deleted."})
+        return msg
+
+    def broadcast_update(self, msg: Message) -> dict:
+        data = dict(MessageSerializer(msg, context=self.get_serializer_context()).data)
+        realtime.send_to_users(realtime.thread_users(msg.athlete), {"type": "chat.update", "message": data})
+        return data
+
+    @extend_schema(request=MessageEditSerializer, responses=MessageSerializer)
+    def partial_update(self, request, pk=None):
+        msg = self.own_message(pk)
+        s = MessageEditSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        text = s.validated_data["text"].strip()
+        if not text and not msg.attachment and not msg.ref:
+            raise ValidationError({"text": "Write a message or delete it."})
+        msg.text, msg.edited_at = text, timezone.now()
+        msg.save(update_fields=["text", "edited_at"])
+        return Response(self.broadcast_update(msg))
+
+    @extend_schema(request=None, responses=MessageSerializer)
+    def destroy(self, request, pk=None):
+        msg = self.own_message(pk)
+        msg.soft_delete()
+        return Response(self.broadcast_update(msg))
+
     @extend_schema(request=None, responses={200: dict})
     @action(detail=False, methods=["post"])
     def read(self, request):
@@ -116,13 +160,21 @@ class ThreadListView(APIView):
                 unread=Count("messages", filter=Q(messages__sender="athlete", messages__read_at=None)),
                 last_text=Subquery(last.values("text")[:1]),
                 last_sender=Subquery(last.values("sender")[:1]),
+                last_deleted=Subquery(last.values("deleted_at")[:1]),
             )
             .filter(last_at__isnull=False)
             .order_by("-last_at")
         )
         return Response(
             [
-                {"athlete_id": a.pk, "name": a.name, "last_at": a.last_at, "last_text": a.last_text, "last_sender": a.last_sender, "unread": a.unread}
+                {
+                    "athlete_id": a.pk,
+                    "name": a.name,
+                    "last_at": a.last_at,
+                    "last_text": "پیام حذف شد" if a.last_deleted else a.last_text,
+                    "last_sender": a.last_sender,
+                    "unread": a.unread,
+                }
                 for a in rows
             ]
         )

@@ -37,6 +37,8 @@ function toDesignMsgs(raw: ChatMessage[]) {
       t: m.text,
       at: faTime(new Date(m.createdAt)),
       read: !!m.readAt,
+      edited: !!m.editedAt,
+      deleted: !!m.deleted,
       ...(m.ref ? { ref: { title: m.ref.replace(/^session:/, ''), sub: 'جلسه تمرین' } } : {}),
       ...(m.attachment ? { file: { name, ext: (name.split('.').pop() || '').toUpperCase().slice(0, 4), url: m.attachment } } : {}),
     });
@@ -104,7 +106,7 @@ export default class CoachChat extends Screen {
   }
 
   async openThread(id: string) {
-    this.setState({ cur: id, draft: '', attach: null, typing: false });
+    this.setState({ cur: id, draft: '', attach: null, typing: false, editing: null });
     this.patchThread(id, () => ({ unread: 0 }));
     const raw = await remote.messages(id);
     this.setRaw(id, raw);
@@ -112,7 +114,7 @@ export default class CoachChat extends Screen {
   }
 
   onEvent = (e: RealtimeEvent) => {
-    const id = String(e.type === 'message' ? e.message.athleteId : e.athleteId);
+    const id = String(e.type === 'message' || e.type === 'update' ? e.message.athleteId : e.athleteId);
     const t = this.state.T.find((x) => x.id === id);
     if (!t) return;
     if (e.type === 'typing') {
@@ -131,6 +133,14 @@ export default class CoachChat extends Screen {
       return;
     }
     const m = e.message as unknown as ChatMessage;
+    if (e.type === 'update') {
+      if (t.loaded)
+        this.setRaw(
+          id,
+          t.raw.map((x) => (x.id === m.id ? m : x)),
+        );
+      return;
+    }
     if (t.raw.some((x) => x.id === m.id)) return;
     const raw = t.loaded ? [...t.raw, m] : [m];
     this.setRaw(id, raw);
@@ -143,9 +153,39 @@ export default class CoachChat extends Screen {
     this.setState((s) => ({ T: [s.T.find((x) => x.id === id), ...s.T.filter((x) => x.id !== id)] }));
   };
 
+  /** Replace one message in the open thread (after an edit or delete). */
+  private replaceMsg(m: ChatMessage) {
+    const id = String(m.athleteId);
+    const t = this.state.T.find((x) => x.id === id);
+    if (t)
+      this.setRaw(
+        id,
+        t.raw.map((x) => (x.id === m.id ? m : x)),
+      );
+  }
+
+  async deleteMsg(mid: number) {
+    if (!window.confirm('این پیام برای هر دو طرف حذف شود؟')) return;
+    try {
+      this.replaceMsg(await remote.deleteMessage(mid));
+    } catch (e) {
+      toast('حذف نشد', faError(e), 'error');
+    }
+  }
+
   async sendLive() {
-    const { cur, draft, attach, T } = this.state;
+    const { cur, draft, attach, T, editing } = this.state;
     const txt = draft.trim();
+    if (editing) {
+      if (!txt) return;
+      try {
+        if (txt !== editing.before) this.replaceMsg(await remote.editMessage(editing.id, txt));
+        this.setState({ editing: null, draft: '' });
+      } catch (e) {
+        toast('ویرایش نشد', faError(e), 'error');
+      }
+      return;
+    }
     if (!cur || (!txt && !attach)) return;
     this.setState({ draft: '', attach: null });
     try {
@@ -231,11 +271,15 @@ export default class CoachChat extends Screen {
               isMsg: true,
               text: m.t,
               hasText: !!m.t,
+              deleted: !!m.deleted,
+              mine: m.from === 'c' && !!m.id && !m.deleted,
+              startEdit: () => this.setState({ editing: { id: m.id, before: m.t }, draft: m.t, attach: null }),
+              remove: () => void this.deleteMsg(m.id),
               align: m.from === 'c' ? 'flex-start' : 'flex-end',
               bg: m.from === 'c' ? 'var(--brand-primary-subtle)' : 'var(--surface)',
               border: m.from === 'c' ? '1px solid transparent' : '1px solid var(--border)',
               radius: m.from === 'c' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
-              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
+              meta: (m.from === 'c' ? 'شما · ' : '') + m.at + (m.edited && !m.deleted ? ' · ویرایش شد' : '') + (m.from === 'c' ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : ''),
               hasRef: !!m.ref,
               refTitle: m.ref ? m.ref.title : '',
               refSub: m.ref ? m.ref.sub : '',
@@ -249,6 +293,8 @@ export default class CoachChat extends Screen {
       ),
       typing,
       typingLabel: c.name.split(' ')[0] + ' در حال نوشتن…',
+      editingLabel: this.state.editing ? 'ویرایش پیام: ' + this.state.editing.before : '',
+      cancelEdit: () => this.setState({ editing: null, draft: '' }),
       hasAttach: !!attach,
       attachLabel: attach ? (attach.file ? 'فایل: ' + attach.file.name : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub) : '',
       clearAttach: () => this.setState({ attach: null }),
@@ -434,7 +480,10 @@ export default class CoachChat extends Screen {
             </div>
           </aside>
           <section className="bl-chat-thread" style={{ flex: '1 1 0', minWidth: '0', display: 'flex', flexDirection: 'column', minHeight: '0', background: 'var(--background)' }}>
-            <header className="bl-chat-head" style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+            <header
+              className="bl-chat-head"
+              style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}
+            >
               <span className="bl-chat-back">
                 <IconButton icon="arrow-right" label="همه گفتگوها" size="sm" onClick={() => this.setState({ thread: false })} />
               </span>
@@ -618,8 +667,23 @@ export default class CoachChat extends Screen {
                               <span style={{ fontSize: '14px', lineHeight: '24px', whiteSpace: 'pre-wrap', textWrap: 'pretty' }}>{m?.text}</span>
                             </>
                           ) : null}
+                          {m?.deleted ? <span style={{ fontSize: 13, lineHeight: '22px', color: 'var(--text-muted)', fontStyle: 'italic' }}>این پیام حذف شد</span> : null}
                         </div>
-                        <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)', padding: '0 4px' }}>{m?.meta}</span>
+                        <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)', padding: '0 4px', display: 'flex', gap: 8, alignItems: 'center' }}>
+                          {m?.meta}
+                          {m?.mine ? (
+                            <>
+                              {m?.hasText ? (
+                                <button type="button" className="bl-msg-act" onClick={m.startEdit}>
+                                  ویرایش
+                                </button>
+                              ) : null}
+                              <button type="button" className="bl-msg-act" onClick={m.remove}>
+                                حذف
+                              </button>
+                            </>
+                          ) : null}
+                        </span>
                       </div>
                     </>
                   ) : null}
@@ -632,6 +696,15 @@ export default class CoachChat extends Screen {
               ) : null}
             </div>
             <footer style={{ padding: '12px 20px 16px', background: 'var(--surface)', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {v.editingLabel ? (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: 'var(--text-muted)', minWidth: 0 }}>
+                  <Icon name="edit" size={14} />
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.editingLabel}</span>
+                  <button type="button" className="bl-msg-act" onClick={v.cancelEdit}>
+                    لغو
+                  </button>
+                </div>
+              ) : null}
               {v.hasAttach ? (
                 <>
                   <div

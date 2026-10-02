@@ -9,7 +9,7 @@ import { session } from '../data/athlete';
 import { EMAIL } from '../lib';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Banner, BRAND, BrandMark, Button, LoginBackdrop, Modal, TextField, Txt } from '../ui';
+import { Banner, BRAND, BrandMark, Button, KEYBOARD_BEHAVIOR, LoginBackdrop, Modal, TextField, Txt } from '../ui';
 
 export function LoginScreen() {
   const nav = useNav();
@@ -53,7 +53,7 @@ export function LoginScreen() {
 
   return (
     <LoginBackdrop>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, gap: 24 }}
           keyboardShouldPersistTaps="handled"

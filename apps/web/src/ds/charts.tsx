@@ -278,16 +278,20 @@ export function BarChart(p: BarChartProps) {
       </text>,
     );
   });
+  // Labels that don't fit side by side are thinned (every k-th, always keeping the latest), #58.
+  const longest = Math.max(1, ...labels.map((l) => (typeof l === 'string' || typeof l === 'number' ? String(l).length : 6)));
+  const every = Math.max(1, Math.ceil((longest * 7 + 12) / band));
   labels.forEach((l, i) => {
     const cx0 = m.l + band * i + band / 2;
     const x0 = cx0 - inner / 2;
     let acc = 0;
     let anyVal = false;
-    g.push(
-      <text key={'x' + i} x={cx0} y={H0 - 8} className="bl-ax-t" textAnchor="middle">
-        {l}
-      </text>,
-    );
+    if ((n - 1 - i) % every === 0)
+      g.push(
+        <text key={'x' + i} x={cx0} y={H0 - 8} className="bl-ax-t" textAnchor="middle">
+          {l}
+        </text>,
+      );
     series.forEach((se, si) => {
       const raw = (se.values || [])[i];
       const col = 'var(--' + (se.color || 'viz-' + (si + 1)) + ')';

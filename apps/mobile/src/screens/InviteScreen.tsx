@@ -12,7 +12,7 @@ import { addMeasurements, saveHealth } from '../data/live';
 import type { RootStackParamList } from '../navigation/types';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Banner, BRAND, BrandMark, Button, Checkbox, Icon, LoginBackdrop, Switch, TextField, toast, Txt } from '../ui';
+import { Banner, BRAND, BrandMark, Button, Checkbox, Icon, KEYBOARD_BEHAVIOR, LoginBackdrop, Switch, TextField, toast, Txt } from '../ui';
 
 type Step = 'mail' | 'accept' | 'basics' | 'health' | 'expired';
 
@@ -253,7 +253,7 @@ export function InviteScreen() {
 
   return (
     <LoginBackdrop>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{

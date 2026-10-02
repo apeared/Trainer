@@ -168,7 +168,7 @@ export const health = createStore<{ v: Record<HealthKey, string>; updated: strin
 
 /* ---------------- chat (M47) ---------------- */
 
-export type ChatItem = { d: string } | { from: 'a' | 'c'; t: string; at: string; file?: string; ref?: string };
+export type ChatItem = { d: string } | { from: 'a' | 'c'; t: string; at: string; file?: string; ref?: string; id?: number; edited?: boolean; deleted?: boolean };
 export const chat = createStore<{ msgs: ChatItem[] }>(
   'chat',
   {

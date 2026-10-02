@@ -48,8 +48,9 @@ class CoachProgramBuilder extends Screen {
         ret,
       };
     }
+    // Removed in componentDidMount, not here: React may construct a screen twice (StrictMode), and the
+    // second construction must still find the name and settings the coach chose (#61).
     const np = read('bl-new-program');
-    sessionStorage.removeItem('bl-new-program');
     if (np) {
       const n = Math.max(1, Math.min(6, np.sessions || 3));
       const focus = ['بالاتنه A', 'پایین‌تنه A', 'بالاتنه B', 'پایین‌تنه B', 'تمام بدن', 'هوازی'];
@@ -74,6 +75,11 @@ class CoachProgramBuilder extends Screen {
   }
 
   async componentDidMount() {
+    try {
+      sessionStorage.removeItem('bl-new-program');
+    } catch {
+      /* storage unavailable */
+    }
     // «کپی از قالب / از برنامه ورزشکار»: start from the source program's weeks.
     const src = this.state.meta?.src;
     if (!src) return;
