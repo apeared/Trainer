@@ -180,6 +180,9 @@ class Athlete(models.Model):
     # default (`coach.preferences["m"]`): {freq: w1|w2|w3|m1|custom, n, day: sa…fr, remind, req: [metric keys]}.
     goal_weight_kg = models.FloatField(null=True, blank=True)
     measure_schedule = models.JSONField(null=True, blank=True)
+    key_lifts = models.JSONField(
+        default=list, blank=True, help_text="Exercise ids the coach picked for the strength analytics; empty = the most-trained lifts."
+    )
     last_active_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

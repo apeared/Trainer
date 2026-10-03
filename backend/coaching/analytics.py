@@ -8,7 +8,7 @@ import math
 from collections import defaultdict
 from datetime import date, timedelta
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from .models import Athlete, TestDefinition
@@ -90,9 +90,25 @@ def _best_by_exercise(sets) -> dict:
 
 
 def main_lifts(a: Athlete, since: date, until: date, n: int = 3) -> list[int]:
-    """The athlete's most-trained kg exercises in the window (by done sets)."""
-    rows = _done_sets(a, since, until).filter(unit="kg").values("exercise_id").annotate(c=Count("id")).order_by("-c", "exercise_id")[:n]
+    """The athlete's most-trained kg exercises in the window (by done sets that carried a load)."""
+    rows = (
+        _done_sets(a, since, until)
+        .filter(unit="kg")
+        .filter(Q(actual_value__gt=0) | Q(actual_value__isnull=True, target_value__gt=0))
+        .values("exercise_id")
+        .annotate(c=Count("id"))
+        .order_by("-c", "exercise_id")[:n]
+    )
     return [r["exercise_id"] for r in rows]
+
+
+def key_lifts(a: Athlete) -> list[int]:
+    """The lifts the coach picked for this athlete's strength analytics (that still exist), in order."""
+    from training.models import Exercise
+
+    ids = [i for i in (a.key_lifts or []) if isinstance(i, int)]
+    have = set(Exercise.objects.filter(pk__in=ids).values_list("pk", flat=True))
+    return [i for i in ids if i in have]
 
 
 def weekly_volume(a: Athlete, until: date, weeks: int = 12) -> list[dict]:
@@ -169,7 +185,11 @@ def strength(a: Athlete) -> dict:
     today = today_ = timezone.localdate()
     months = _months(today, 12)
     start = months[0]
-    ids = main_lifts(a, start, today, n=4)
+    from training.models import Exercise
+
+    chosen = key_lifts(a)
+    ids = chosen or main_lifts(a, start, today, n=4)
+    names = dict(Exercise.objects.filter(pk__in=ids).values_list("pk", "name"))
     sets = list(_done_sets(a, start, today).filter(exercise_id__in=ids))
     lifts = []
     for ex_id in ids:
@@ -181,17 +201,25 @@ def strength(a: Athlete) -> dict:
             monthly.append(best["e1rm"] if best else None)
         # Tested maxes: 1RM records, placed on their month.
         tested = []
-        for r in PersonalRecord.objects.filter(athlete=a, exercise_id=ex_id, type="1RM", date__gte=start):
-            tested.append({"month": sum(1 for m in months if m <= r.date) - 1, "value": r.value, "date": r.date})
+        for r in PersonalRecord.objects.filter(athlete=a, exercise_id=ex_id, type="1RM", date__gte=start).order_by("date", "id"):
+            tested.append({"id": r.pk, "month": sum(1 for m in months if m <= r.date) - 1, "value": r.value, "date": r.date})
+        # Heaviest load for at least k reps, from logged sets and the coach's tested records.
+        manual = list(PersonalRecord.objects.filter(athlete=a, exercise_id=ex_id, type__in=["1RM", "3RM", "5RM"], unit="kg"))
         rm = {}
         for k in (1, 3, 5):
             ws = [s.weight for s in mine if s.weight and s.reps and s.reps >= k and s.unit == "kg"]
+            ws += [r.value for r in manual if int(r.type[:-2]) >= k]
             rm[f"rm{k}"] = max(ws) if ws else None
-        vals = [v for v in monthly if v is not None]
+        # First / current: the month's best estimate or tested 1RM, whichever is higher.
+        per_month = list(monthly)
+        for t in tested:
+            i = t["month"]
+            per_month[i] = max(per_month[i] or 0, t["value"])
+        vals = [v for v in per_month if v is not None]
         lifts.append(
             {
                 "exercise_id": ex_id,
-                "name": mine[0].exercise.name if mine else "",
+                "name": names.get(ex_id, ""),
                 "monthly": monthly,
                 "tested": tested,
                 "first": vals[0] if vals else None,
@@ -228,6 +256,8 @@ def strength(a: Athlete) -> dict:
         "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
         "sessions_28d": a.workouts.filter(date__gt=today_ - timedelta(days=28), status__in=["completed", "partial"]).count(),
         "months": months,
+        "key_lifts": ids,
+        "key_lifts_custom": bool(chosen),
         "body_weight": weight.value if weight else None,
         "lifts": lifts,
         "muscles": [{"category": k, "previous": round(v[0], 2), "current": round(v[1], 2)} for k, v in sorted(muscles.items())],
@@ -588,7 +618,7 @@ def trends(a: Athlete, days: int = 180) -> dict:
     minutes, tonnage), daily values otherwise. Aerobic / anaerobic Training Effect and lactate threshold
     are only what the athlete's watch reported for a session; nothing is estimated."""
     from tracking.models import Measurement
-    from training.models import first_int
+    from training.models import Exercise, first_int
 
     today = timezone.localdate()
     days = min(MAX_DAYS, max(7, days))
@@ -649,7 +679,14 @@ def trends(a: Athlete, days: int = 180) -> dict:
         put("resting_hr", d, rhr)
         put("hrv", d, hrv)
 
-    top = [k for k, _ in sorted(lift_counts.items(), key=lambda kv: -kv[1])[:3]]
+    chosen = [n for n in Exercise.objects.filter(pk__in=key_lifts(a)).values_list("pk", "name")]
+    if chosen:
+        order = {pk: i for i, pk in enumerate(key_lifts(a))}
+        top = [name for _, name in sorted(chosen, key=lambda x: order[x[0]])]
+        for k in top:
+            series.setdefault("lift:" + k, {})
+    else:
+        top = [k for k, _ in sorted(lift_counts.items(), key=lambda kv: -kv[1])[:3]]
     lifts = {k: series.pop("lift:" + k) for k in top}
     for k in [k for k in series if k.startswith("lift:")]:
         series.pop(k)

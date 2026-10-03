@@ -315,6 +315,10 @@ export const remote = {
   recentWorkouts: (athleteId: ID, n: number) => http.get<{ count: number; results: Json[] }>(`/workouts/?ordering=-date&athlete=${athleteId}&page_size=${n}`),
   feedback: (workoutId: number, text: string) => mutate(http.post<Json>(`/workouts/${workoutId}/feedback/`, { text })),
   records: (athleteId?: ID) => getAll<Json>(`/records/${athleteId ? `?athlete=${athleteId}` : ''}`),
+  /** A tested max the coach records by hand (e.g. type `1RM`, kg). */
+  addRecord: (athleteId: ID, r: { exerciseId: number; type: string; value: number; date: string }) =>
+    mutate(http.post<Json>('/records/', { athlete: Number(athleteId), unit: 'kg', ...r })),
+  deleteRecord: (id: number) => mutate(http.del(`/records/${id}/`)),
   exercisePrograms: (exerciseId: ID) => http.get<Json[]>(`/exercises/${exerciseId}/programs/`),
   exerciseRecords: (exerciseId: ID) => getAll<Json>(`/records/?exercise=${exerciseId}&ordering=-value`),
   recovery: (athleteId: ID) => getAll<Json>(`/recovery/?athlete=${athleteId}`),
