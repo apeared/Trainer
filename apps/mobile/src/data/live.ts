@@ -182,7 +182,13 @@ export async function loadNutrition(): Promise<void> {
     day: d,
     meals: (plan.meals || [])
       .filter((m: Json) => !m.days?.length || m.days.includes(d))
-      .map((m: Json) => ({ meal: m.name, time: m.time ? faDigits(String(m.time).slice(0, 5)) : '', kcal: Math.round(m.totals?.kcal || 0) })),
+      .map((m: Json) => ({
+        meal: m.name,
+        time: m.time ? faDigits(String(m.time).slice(0, 5)) : '',
+        kcal: Math.round(m.totals?.kcal || 0),
+        protein: Math.round(m.totals?.protein || 0),
+        foods: (m.foods || []).map((f: Json) => ({ name: f.name, grams: Math.round(f.grams || 0), kcal: Math.round(f.totals?.kcal || 0) })),
+      })),
   }));
   nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0, week, updated: plan.updatedAt || null });
 }
