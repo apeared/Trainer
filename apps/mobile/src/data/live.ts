@@ -65,7 +65,18 @@ export async function loadAll(): Promise<void> {
     safe(loadRecords),
     safe(() => loadProgress()),
     safe(loadInbox),
+    safe(loadTomorrow),
   ]);
+}
+
+/** Tomorrow's prescription for the home screen («فردا»). */
+export const tomorrow = createStore<{ day: Json | null }>('tomorrow', { day: null }, { persist: false });
+
+export async function loadTomorrow(): Promise<void> {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const r = await http.get<Json>(`/me/schedule/?start=${iso(d)}&days=1`);
+  tomorrow.set({ day: r.program ? (r.days || [])[0] || null : null });
 }
 
 /* ---------------- in-app notifications ---------------- */
@@ -96,6 +107,8 @@ export async function loadProfile(): Promise<void> {
     age,
     heightCm: a.heightCm ?? 0,
     goal: GOAL[a.goal] || '',
+    goalKey: a.goal || '',
+    birthDate: a.birthDate || null,
     coach: a.coachName || '',
     program: a.programName || 'بدون برنامه',
     programWeek: a.programWeek || 0,
@@ -104,14 +117,29 @@ export async function loadProfile(): Promise<void> {
   profile.set({ photo: me.photo || null, phone: faDigits(me.phone || '') });
 }
 
-/** Photo and phone (M45). */
-export async function saveProfile(photo: { uri: string; mimeType?: string; fileName?: string | null } | null, phone: string): Promise<boolean> {
+const ageOf = (iso: string | null) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / (365.25 * 86400000)) : 0);
+
+/** Photo, phone, birth date and goal (M45). */
+export async function saveProfile(
+  photo: { uri: string; mimeType?: string; fileName?: string | null } | null,
+  phone: string,
+  info: { birthDate?: string | null; goal?: string } = {},
+): Promise<boolean> {
+  const applyInfo = () => {
+    if (info.birthDate !== undefined) Object.assign(ATHLETE, { birthDate: info.birthDate, age: ageOf(info.birthDate) });
+    if (info.goal !== undefined) Object.assign(ATHLETE, { goalKey: info.goal, goal: GOAL[info.goal] || '' });
+  };
   if (!LIVE) {
+    applyInfo();
     profile.set({ photo: photo?.uri ?? profile.get().photo, phone });
     return true;
   }
   try {
     const en = phone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\s/g, '');
+    if (info.birthDate !== undefined || info.goal !== undefined) {
+      await http.patch<Json>('/me/athlete/', { ...(info.birthDate !== undefined ? { birthDate: info.birthDate } : {}), ...(info.goal !== undefined ? { goal: info.goal } : {}) });
+      applyInfo();
+    }
     let me = await http.patch<Json>('/auth/me/', { phone: en });
     if (photo && photo.uri !== profile.get().photo) {
       const fd = new FormData();
@@ -125,7 +153,11 @@ export async function saveProfile(photo: { uri: string; mimeType?: string; fileN
     profile.set({ photo: me.photo || null, phone: faDigits(me.phone || '') });
     return true;
   } catch (e) {
-    toast('ذخیره نشد', e instanceof ApiError && e.fields.phone ? 'شماره را به شکل ۰۹xxxxxxxxx وارد کن.' : faError(e), 'error');
+    toast(
+      'ذخیره نشد',
+      e instanceof ApiError && e.fields.phone ? 'شماره را به شکل ۰۹xxxxxxxxx وارد کن.' : e instanceof ApiError && e.fields.birthDate ? 'تاریخ تولد معتبر نیست.' : faError(e),
+      'error',
+    );
     return false;
   }
 }

@@ -17,6 +17,9 @@ export const ATHLETE = {
   program: 'عضله‌سازی ۸ هفته',
   programWeek: 4,
   programWeeks: 8,
+  /** ISO birth date and the goal code (gain · loss · str · gen) — editable in the profile. */
+  birthDate: '1998-08-03' as string | null,
+  goalKey: 'gain',
 };
 
 /** `mustChangePassword`: signed in with a temporary password (forgot password) — only the password screen opens. */

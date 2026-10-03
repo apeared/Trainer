@@ -22,21 +22,43 @@ export function WorkoutScreen() {
   };
   if (LIVE && (!w.loaded || !EXERCISES.length))
     return (
-      <Screen header={<MobileHeader title="تمرین امروز" back="خانه" onBack={() => nav.navigate('Tabs', { screen: 'Home' })} />}>
+      <Screen
+        header={
+          <MobileHeader
+            title="تمرین امروز"
+            back="خانه"
+            onBack={() => nav.navigate('Tabs', { screen: 'Home' })}
+            actions={w.loaded ? [{ icon: 'calendar', label: 'برنامه هفته', onPress: () => nav.navigate('Plan') }] : []}
+          />
+        }
+      >
         <EmptyState
           icon={w.loaded ? 'moon' : 'clock'}
           title={!w.loaded ? 'در حال بارگذاری…' : SESSION.program === 'بدون برنامه' ? 'هنوز برنامه‌ای نداری' : 'امروز روز استراحت است'}
           description={
             !w.loaded ? undefined : SESSION.program === 'بدون برنامه' ? 'مربی‌ات به‌زودی برنامه تمرینی را برایت می‌فرستد.' : 'ریکاوری بخشی از پیشرفت است. چک‌این صبح را فراموش نکن.'
           }
-        />
+        >
+          {w.loaded && SESSION.program !== 'بدون برنامه' ? (
+            <Button variant="secondary" icon="calendar" onPress={() => nav.navigate('Plan')}>
+              برنامه روزهای بعد
+            </Button>
+          ) : null}
+        </EmptyState>
       </Screen>
     );
   if (w.finished && !editing) {
     const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
     return (
       <Screen
-        header={<MobileHeader title="تمرین امروز" back="خانه" onBack={() => nav.navigate('Tabs', { screen: 'Home' })} />}
+        header={
+          <MobileHeader
+            title="تمرین امروز"
+            back="خانه"
+            onBack={() => nav.navigate('Tabs', { screen: 'Home' })}
+            actions={[{ icon: 'calendar', label: 'برنامه هفته', onPress: () => nav.navigate('Plan') }]}
+          />
+        }
         footer={
           <Footer>
             <Button variant="secondary" size="lg" fullWidth icon="edit" onPress={() => setEditing(true)}>
@@ -113,7 +135,10 @@ export function WorkoutScreen() {
             title={editing ? 'ویرایش تمرین' : 'تمرین امروز'}
             back="خانه"
             onBack={() => nav.navigate('Tabs', { screen: 'Home' })}
-            actions={[{ icon: 'play', label: 'ویدیوی حرکت فعلی', onPress: () => nav.navigate('Exercise', { e: Math.max(0, st.cur) }) }]}
+            actions={[
+              { icon: 'calendar', label: 'برنامه هفته', onPress: () => nav.navigate('Plan') },
+              { icon: 'play', label: 'ویدیوی حرکت فعلی', onPress: () => nav.navigate('Exercise', { e: Math.max(0, st.cur) }) },
+            ]}
           />
         }
         footer={

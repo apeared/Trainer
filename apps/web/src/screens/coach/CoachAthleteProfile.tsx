@@ -30,6 +30,7 @@ import type { Athlete } from '@/data/types';
 import { faDate, faDayMonth, faDigits, faLastSeen, faTime, yearsSince } from '@/lib/format';
 import { HEALTH_LABELS, METRICS, faNum } from '@/lib/metrics';
 import { GOAL_LABEL } from './CoachAthletes';
+import { AthletePersonalModal, faBirth } from './AthletePersonalModal';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -107,10 +108,12 @@ class CoachAthleteProfile extends Screen {
       measures,
       personal: [
         { label: 'نام', value: a.name },
-        { label: 'سن', value: age || 'ثبت نشده' },
+        { label: 'سن', value: age ? age + ' سال' : 'ثبت نشده' },
+        { label: 'تاریخ تولد', value: a.birthDate ? faBirth(a.birthDate) : 'ثبت نشده' },
         { label: 'جنسیت', value: gender || 'ثبت نشده' },
         { label: 'قد', value: a.heightCm ? faNum(a.heightCm) + ' cm' : 'ثبت نشده' },
         { label: 'هدف', value: a.goal ? GOAL_LABEL[a.goal] : 'ثبت نشده' },
+        { label: 'مربی', value: a.coachName || '—' },
         { label: 'ایمیل', value: a.email || 'ثبت نشده' },
         { label: 'تلفن', value: a.phone ? faDigits(a.phone) : 'ثبت نشده' },
         { label: 'عضو از', value: a.createdAt ? faDate(new Date(a.createdAt)) : '—' },
@@ -212,7 +215,8 @@ class CoachAthleteProfile extends Screen {
       four: 4,
       health: this.state.health || [{ label: 'در حال بارگذاری…', value: '' }],
       personal: L.personal,
-      editPersonal: () => toast('ویرایش اطلاعات', 'ورزشکار می‌تواند این اطلاعات را از اپ خود به‌روز کند.'),
+      editPersonal: () => this.setState({ modal: 'personal' }),
+      personalOpen: modal === 'personal',
       measures: L.measures,
       noMeasures: L.measures.length === 0,
       notes,
@@ -277,6 +281,7 @@ class CoachAthleteProfile extends Screen {
                 </div>
               </>
             ) : null}
+            {v.personalOpen ? <AthletePersonalModal athlete={this.props.athlete} onClose={v.closeModal} /> : null}
             {v.measureOpen ? (
               <>
                 <div style={{ position: 'absolute', inset: '0' }}>

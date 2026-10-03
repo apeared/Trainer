@@ -3,7 +3,7 @@ import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { Pressable, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { ATHLETE, measures, MEALS, MEASURE_HISTORY, nutrition, nutritionTotals, profile, recovery } from '../data/athlete';
-import { chatMeta, inbox, records } from '../data/live';
+import { chatMeta, inbox, records, tomorrow } from '../data/live';
 import { EXERCISES, SESSION, stats, workout } from '../data/workout';
 import { greeting, todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
@@ -23,6 +23,7 @@ export function HomeScreen() {
   const kcal = nutritionTotals(n.st)[0];
   const unread = chatMeta.use().unread;
   const notes = inbox.use();
+  const next = tomorrow.use().day;
   // #62: the coach's latest unread feedback on a session.
   const fresh = LIVE ? notes.items.find((x) => x.kind === 'feedback' && x.unread) : undefined;
   const recs = records.use();
@@ -122,6 +123,37 @@ export function HomeScreen() {
         ctaLabel={LIVE && SESSION.rest ? 'جزئیات' : w.finished ? 'مشاهده تمرین' : st.done ? 'ادامه تمرین' : 'شروع تمرین'}
         onCta={() => nav.navigate('Tabs', { screen: 'Workout' })}
       />
+      {LIVE && next ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => nav.navigate('Plan')}
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            alignItems: 'center',
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            borderRadius: 8,
+            backgroundColor: c.surface,
+            borderWidth: 1,
+            borderColor: c.border,
+          }}
+        >
+          <Icon name="calendar" size={18} color="text-muted" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt size={13} lh={20} w={600}>
+              {'فردا · ' + (next.rest ? 'استراحت' : next.focus || 'جلسه تمرین')}
+            </Txt>
+            <Txt size={12} lh={18} color="text-muted" numberOfLines={1}>
+              {next.rest ? 'برنامه کامل هفته را ببین' : next.exercises.map((e: { name: string }) => e.name).join('، ')}
+            </Txt>
+          </View>
+          <Txt size={12} lh={18} w={600} color="brand-primary-text">
+            برنامه هفته
+          </Txt>
+          <Icon name="chevron-left" size={16} color="text-muted" />
+        </Pressable>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {tiles.map((t) => (
           <Pressable

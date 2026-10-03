@@ -82,3 +82,38 @@ def test_saving_an_edited_session_keeps_its_details(api, assigned):
     r = api.post(f"/api/workouts/{log['id']}/finish/", {}, format="json").json()
     w = WorkoutLog.objects.get(pk=log["id"])
     assert w.rpe == 8 and w.duration_min == 50 and w.avg_hr == 140 and r["durationMin"] == 50
+
+
+def test_athlete_sees_the_program_ahead(api, assigned):
+    """The athlete's week view: this week by default, any later week, with the prescribed exercises."""
+    from datetime import date
+
+    api.as_user(assigned.user)
+    r = api.get("/api/me/schedule/").json()
+    days = r["days"]
+    assert len(days) == 7 and date.fromisoformat(days[0]["date"]).weekday() == 5  # Saturday first
+    assert sum(d["today"] for d in days) == 1 and r["program"]["name"]
+    trained = [d for d in days if not d["rest"]]
+    assert trained and trained[0]["exercises"][0]["name"] and trained[0]["exercises"][0]["sets"] == 3
+    nxt = api.get("/api/me/schedule/", {"start": days[-1]["date"], "days": 14}).json()["days"]
+    assert len(nxt) == 14 and nxt[0]["date"] == days[-1]["date"]
+    assert api.get("/api/me/schedule/", {"start": "nope"}).status_code == 400
+
+
+def test_personal_info_editable_by_athlete_and_coach(api, coach, athlete):
+    """Birth date (age) and goal from the app; the coach edits the athlete's personal info too."""
+    api.as_user(athlete.user)
+    r = api.patch("/api/me/athlete/", {"birthDate": "1998-08-03", "goal": "loss"}, format="json")
+    assert r.status_code == 200 and r.json()["birthDate"] == "1998-08-03" and r.json()["goal"] == "loss"
+    assert r.json()["coachName"] == coach.user.name
+
+    api.as_user(coach.user)
+    r = api.patch(
+        f"/api/athletes/{athlete.pk}/",
+        {"name": "علی رستمی‌نژاد", "birthDate": "1999-01-01", "gender": "m", "goal": "str", "phone": "09121234567"},
+        format="json",
+    )
+    assert r.status_code == 200, r.json()
+    athlete.refresh_from_db()
+    assert (athlete.name, str(athlete.birth_date), athlete.gender, athlete.goal) == ("علی رستمی‌نژاد", "1999-01-01", "m", "str")
+    assert api.patch(f"/api/athletes/{athlete.pk}/", {"birthDate": None, "goal": "", "gender": ""}, format="json").status_code == 200

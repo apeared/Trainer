@@ -21,6 +21,7 @@ import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { SessionScreen } from '../screens/SessionScreen';
+import { PlanScreen } from '../screens/PlanScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { RecordsScreen } from '../screens/RecordsScreen';
 import { RecoveryScreen } from '../screens/RecoveryScreen';
@@ -51,6 +52,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Chat: 'chat',
       Notifications: 'notifications',
       Session: 'session/:id',
+      Plan: 'plan',
       Password: 'password',
     },
   },
@@ -112,6 +114,7 @@ export function RootNavigator() {
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="Session" component={SessionScreen} />
+            <Stack.Screen name="Plan" component={PlanScreen} />
             <Stack.Screen name="Password" component={PasswordScreen} />
           </>
         ) : (
