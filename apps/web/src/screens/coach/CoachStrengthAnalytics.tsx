@@ -8,6 +8,7 @@ import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
 import { StrengthVolume } from './StrengthVolume';
+import { KeyLiftsModal, TestedMaxModal } from './KeyLiftsModals';
 
 /** Data container: the athlete's strength analytics (12 months). */
 export default function CoachStrengthAnalyticsPage(props: { brand?: string }) {
@@ -19,7 +20,7 @@ const MUSCLE: Record<string, string> = { chest: 'سینه', back: 'پشت', legs
 const month = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('fa-IR-u-ca-persian', { month: 'long' });
 
 class CoachStrengthAnalytics extends Screen {
-  state: ScreenState = { lift: 0 };
+  state: ScreenState = { lift: 0, modal: null };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -76,17 +77,28 @@ class CoachStrengthAnalytics extends Screen {
             }
           : { label: 'قدرت نسبی', value: 'ثبت نشده', unit: '', du: '', caption: 'نیاز به وزن بدن و ست وزنه‌دار' },
       ],
-      chartTitle: cur ? cur.name + ' · 1RM تخمینی و آزمون‌شده' : 'هنوز ست وزنه‌داری ثبت نشده',
+      chartTitle: cur ? cur.name + ' · 1RM تخمینی و آزمون‌شده' : 'روند 1RM حرکات شاخص',
       legend: [
         { label: '1RM تخمینی · اپلی', color: 'viz-1' },
-        { label: '1RM آزمون‌شده', shape: 'diamond' },
+        { label: '1RM آزمون‌شده', color: 'viz-2' },
       ],
+      keyNote: d.keyLiftsCustom ? 'حرکات شاخص انتخاب مربی' : 'حرکات شاخص: پرتکرارترین حرکات وزنه‌دار (خودکار)',
       chartSummary: last != null ? '1RM تخمینی فعلی ' + fa(last) + ' kg' + (gaps.length ? ' · ماه‌های خالی = جلسه ' + cur.name + ' ثبت نشده' : '') : '',
       liftOpts: d.lifts.map((l, i) => ({ value: String(i), label: l.name })),
       lift: String(lift),
       setLift: (v) => this.setState({ lift: +v }),
       months: labels,
-      line: [{ name: '1RM تخمینی', values: vals }],
+      line: [
+        { name: '1RM تخمینی', values: vals, color: 'viz-1' },
+        {
+          name: '1RM آزمون‌شده',
+          values: d.months.map((_, i) => {
+            const t = (cur?.tested || []).filter((x) => x.month === i);
+            return t.length ? Math.max(...t.map((x) => x.value)) : null;
+          }),
+          color: 'viz-2',
+        },
+      ],
       ann: (cur?.tested || []).map((t) => ({ index: t.month, label: fa(t.value) })),
       n200: 200,
       n240: 240,
@@ -148,7 +160,7 @@ class CoachStrengthAnalytics extends Screen {
               <Tabs variant="pill" value="strength" tabs={v.tabs} onChange={v.goTab} />
             </div>
           </div>
-          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} /> : null}
+          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} athleteId={this.props.athlete.id} /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>
@@ -160,8 +172,30 @@ class CoachStrengthAnalytics extends Screen {
             <div style={{ gridColumn: 'span 2', minWidth: '0' }}>
               <ChartContainer title={v.chartTitle} legend={v.legend} summary={v.chartSummary} footnote="اپلی: e1RM = وزنه × (۱ + تکرار ÷ ۳۰)، بهترین ست هر جلسه.">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '0' }}>
-                  <SegmentedControl options={v.liftOpts} value={v.lift} size="sm" label="حرکت" onChange={v.setLift} />
-                  <LineChart labels={v.months} series={v.line} unit="kg" height={v.n240} width={v.n760} annotations={v.ann} />
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)', flex: 1 }}>{v.keyNote}</span>
+                    <Button variant="secondary" size="sm" icon="settings" onClick={() => this.setState({ modal: 'lifts' })}>
+                      انتخاب حرکات شاخص
+                    </Button>
+                    <Button variant="secondary" size="sm" icon="trophy" disabled={!this.props.data.lifts.length} onClick={() => this.setState({ modal: 'tested' })}>
+                      ثبت رکورد آزمون‌شده
+                    </Button>
+                  </div>
+                  {v.liftOpts.length ? <SegmentedControl options={v.liftOpts} value={v.lift} size="sm" label="حرکت" onChange={v.setLift} /> : null}
+                  <LineChart
+                    labels={v.months}
+                    series={v.line}
+                    unit="kg"
+                    height={v.n240}
+                    width={v.n760}
+                    annotations={v.ann}
+                    emptyTitle={v.liftOpts.length ? 'برای این حرکت در ۱۲ ماه اخیر ست وزنه‌دار یا رکورد آزمون‌شده ثبت نشده' : 'هنوز حرکت شاخصی نیست'}
+                    emptyDescription={
+                      v.liftOpts.length
+                        ? 'ست باید با وزنه و تکرار ثبت شده باشد، یا با «ثبت رکورد آزمون‌شده» نتیجه آزمون را وارد کنید.'
+                        : 'با «انتخاب حرکات شاخص» حرکاتی را که می‌خواهید دنبال کنید انتخاب کنید.'
+                    }
+                  />
                 </div>
               </ChartContainer>
             </div>
@@ -187,6 +221,23 @@ class CoachStrengthAnalytics extends Screen {
             </div>
           </div>
         </div>
+        {this.state.modal === 'lifts' ? (
+          <KeyLiftsModal
+            athleteId={this.props.athlete.id}
+            athleteName={this.props.athlete.name}
+            current={this.props.data.keyLifts || []}
+            custom={!!this.props.data.keyLiftsCustom}
+            onClose={() => this.setState({ modal: null, lift: 0 })}
+          />
+        ) : null}
+        {this.state.modal === 'tested' ? (
+          <TestedMaxModal
+            athleteId={this.props.athlete.id}
+            lifts={this.props.data.lifts}
+            initial={this.props.data.lifts[+v.lift]?.exerciseId}
+            onClose={() => this.setState({ modal: null })}
+          />
+        ) : null}
       </PanelLayout>
     );
   }

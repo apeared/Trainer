@@ -25,6 +25,8 @@ export type RootStackParamList = {
   Notifications: undefined;
   /** A logged session with the coach's feedback. */
   Session: { id: number };
+  /** The program week by week (what's tomorrow, next week). */
+  Plan: undefined;
   /** Change password (from the profile, or forced after signing in with an emailed temporary password). */
   Password: undefined;
 };

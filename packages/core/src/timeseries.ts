@@ -81,3 +81,42 @@ export function groupPoints(points: DatedPoint[], bs: Bucket[], g: Granularity, 
 
 /** How many periods fit on screen at once before the axis scrolls. */
 export const WINDOW: Record<Granularity, number> = { day: 14, week: 12, month: 12 };
+
+/** Muscle group names (exercise categories) for the strength volume charts. */
+export const MUSCLE_GROUPS: Record<string, string> = {
+  chest: 'سینه',
+  back: 'پشت',
+  legs: 'پا',
+  arms: 'بازو',
+  shoulders: 'سرشانه',
+  core: 'میان‌تنه',
+  conditioning: 'هوازی',
+  power: 'توان',
+};
+
+export interface VolumeGroup {
+  category: string;
+  kg: number;
+  points: DatedPoint[];
+}
+
+/**
+ * Strength volume split for a stacked chart: the `n` biggest muscle groups, the rest summed as «سایر».
+ * Each part has its share of the whole range (0–100).
+ */
+export function volumeParts(groups: VolumeGroup[], n = 3): Array<{ name: string; kg: number; share: number; points: DatedPoint[] }> {
+  const total = groups.reduce((a, g) => a + g.kg, 0) || 1;
+  const head = groups.slice(0, groups.length > n + 1 ? n : n + 1);
+  const rest = groups.slice(head.length);
+  const parts = head.map((g) => ({ name: MUSCLE_GROUPS[g.category] || g.category, kg: g.kg, points: g.points }));
+  if (rest.length) {
+    const byDay = new Map<string, number>();
+    rest.forEach((g) => g.points.forEach((p) => byDay.set(p.date, (byDay.get(p.date) || 0) + (p.value || 0))));
+    parts.push({
+      name: 'سایر',
+      kg: rest.reduce((a, g) => a + g.kg, 0),
+      points: [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, value]) => ({ date, value })),
+    });
+  }
+  return parts.map((p) => ({ ...p, share: Math.round((p.kg / total) * 100) }));
+}

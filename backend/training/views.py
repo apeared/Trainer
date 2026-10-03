@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db.models import Count, F, Max, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -344,6 +346,83 @@ class TodayView(APIView):
                 "focus": rx.get("focus", ""),
                 "exercises": items,
                 "log": WorkoutLogSerializer(log, context={"request": request}).data if log else None,
+            }
+        )
+
+
+class ScheduleView(APIView):
+    """The athlete's program ahead (and behind): `?start=YYYY-MM-DD&days=7` (default: this Saturday-first
+    week, up to 42 days). Each day has the week number, focus, rest flag, the prescribed exercises with
+    their sets, and the logged session's status if there is one."""
+
+    permission_classes = [IsAthlete]
+
+    @extend_schema(parameters=[OpenApiParameter("start", str), OpenApiParameter("days", int)], responses={200: dict})
+    def get(self, request):
+        athlete = request.user.athlete
+        today = timezone.localdate()
+        try:
+            start = timezone.datetime.fromisoformat(request.query_params["start"]).date() if request.query_params.get("start") else None
+        except ValueError:
+            raise ValidationError({"start": "Use YYYY-MM-DD."}) from None
+        start = start or today - timedelta(days=(today.weekday() - 5) % 7)  # this week's Saturday
+        n = request.query_params.get("days", "7")
+        n = min(42, max(1, int(n))) if n.isdigit() else 7
+        dates = [start + timedelta(days=i) for i in range(n)]
+        logs = {x.date: x for x in WorkoutLog.objects.filter(athlete=athlete, date__in=dates)}
+        plans = [services.session_for(athlete, d) for d in dates]
+        ex_ids = {slot["exercise_id"] for p in plans for slot in ((p["day"] or {}).get("exercises") or [])}
+        names = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
+        out = []
+        for d, p in zip(dates, plans, strict=True):
+            rx = p["day"] or {}
+            exercises = []
+            for slot in rx.get("exercises") or []:
+                ex = names.get(slot["exercise_id"])
+                sets = slot.get("sets") or []
+                first = sets[0] if sets else {}
+                exercises.append(
+                    {
+                        "exercise_id": slot["exercise_id"],
+                        "name": ex.name if ex else "حرکت",
+                        "category": ex.category if ex else "",
+                        "sets": len(sets),
+                        "reps": first.get("reps", ""),
+                        "value": first.get("value"),
+                        "unit": first.get("unit", "kg"),
+                        "rest_sec": first.get("rest_sec"),
+                        "note": slot.get("note", ""),
+                    }
+                )
+            log = logs.get(d)
+            out.append(
+                {
+                    "date": d,
+                    "weekday": p["weekday"],
+                    "week": p["week"],
+                    "focus": rx.get("focus", ""),
+                    "rest": bool(rx.get("rest")) or not exercises,
+                    "exercises": exercises,
+                    "status": log.status if log else None,
+                    "workout_id": log.pk if log else None,
+                    "today": d == today,
+                }
+            )
+        program = athlete.program
+        return Response(
+            {
+                "start": start,
+                "days": out,
+                "program": (
+                    {
+                        "name": program.name,
+                        "duration_weeks": program.duration_weeks,
+                        "start": athlete.program_start,
+                        "end": athlete.program_start + timedelta(weeks=program.duration_weeks, days=-1) if athlete.program_start else None,
+                    }
+                    if program
+                    else None
+                ),
             }
         )
 

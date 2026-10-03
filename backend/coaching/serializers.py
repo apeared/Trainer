@@ -222,9 +222,23 @@ class AthleteSerializer(serializers.ModelSerializer):
         fields = [
             "id", "coach_id", "coach_name", "user_id", "name", "email", "phone", "status", "goal", "gender", "birth_date",
             "sport", "height_cm", "program_id", "program_name", "program_week", "customized", "stats", "last_active_at", "created_at",
-            "goal_weight_kg", "measure_schedule", "max_hr",
+            "goal_weight_kg", "measure_schedule", "max_hr", "key_lifts",
         ]  # fmt: skip
         read_only_fields = ["status", "last_active_at", "created_at"]
+
+    key_lifts = serializers.ListField(child=serializers.IntegerField(), max_length=6, required=False)
+
+    def validate_key_lifts(self, value):
+        """Key lifts for the strength analytics: the coach's own kg exercises, in the coach's order."""
+        from training.models import Exercise
+
+        ids = list(dict.fromkeys(value))
+        user = self.context["request"].user
+        coach = user.coach if getattr(user, "role", "") == "coach" else None
+        ok = set(Exercise.objects.filter(pk__in=ids, coach=coach, unit="kg").values_list("pk", flat=True)) if coach else set()
+        if set(ids) - ok:
+            raise serializers.ValidationError("Unknown exercise.")
+        return ids
 
     def get_customized(self, a) -> bool:
         return bool(a.program and a.program.kind == "customized")

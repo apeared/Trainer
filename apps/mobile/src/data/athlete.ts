@@ -17,6 +17,9 @@ export const ATHLETE = {
   program: 'عضله‌سازی ۸ هفته',
   programWeek: 4,
   programWeeks: 8,
+  /** ISO birth date and the goal code (gain · loss · str · gen) — editable in the profile. */
+  birthDate: '1998-08-03' as string | null,
+  goalKey: 'gain',
 };
 
 /** `mustChangePassword`: signed in with a temporary password (forgot password) — only the password screen opens. */
@@ -45,7 +48,7 @@ export const TARGETS = { kcal: 2600, protein: 160, carbs: 300, fat: 75, waterL: 
 /** #47: the coach's menu per weekday (sat … fri) — meal names and planned kcal — for the week preview. */
 export interface WeekDayMenu {
   day: string;
-  meals: { meal: string; time: string; kcal: number }[];
+  meals: { meal: string; time: string; kcal: number; protein?: number; foods?: { name: string; grams: number; kcal: number }[] }[];
 }
 
 export const nutrition = createStore<{ st: MealStatus[]; water: number; week?: WeekDayMenu[]; updated?: string | null }>(

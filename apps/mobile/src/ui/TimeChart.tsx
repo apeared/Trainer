@@ -137,7 +137,7 @@ export function TimeChart({
                 <G key={'g' + i}>
                   <Line x1={m.l} x2={W - m.r} y1={Y(t)} y2={Y(t)} stroke={i === 0 ? c['border-strong'] : c['viz-grid']} strokeWidth={1} />
                   <SvgText x={m.l - 6} y={Y(t) + 4} textAnchor="end" {...text}>
-                    {faNumber(t, 1, false)}
+                    {faNumber(t, 1, Math.abs(t) >= 1000)}
                   </SvgText>
                 </G>
               ))}

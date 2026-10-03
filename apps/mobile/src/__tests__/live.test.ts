@@ -12,6 +12,11 @@ const today = (() => {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 })();
+const tomorrowIso = (() => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+})();
 
 const ME = {
   id: 5,
@@ -46,11 +51,15 @@ const ROUTES: Record<string, unknown> = {
     ],
     log: { id: 40, status: 'in_progress', finishedAt: null, rpe: null },
   },
+  [`GET /me/schedule/?start=${tomorrowIso}&days=1`]: {
+    program: { name: 'قدرت ۸ هفته', durationWeeks: 8 },
+    days: [{ date: tomorrowIso, weekday: 'sat', week: 3, focus: 'پا', rest: false, exercises: [{ name: 'اسکوات', sets: 4, reps: '6' }] }],
+  },
   'GET /notifications/': { unread: 1, results: [{ kind: 'message', at: '2026-09-20T10:00:00Z', coachName: 'علی احمدی', text: 'سلام', value: 1, unread: true }] },
   'GET /nutrition-plans/me/': {
     updatedAt: '2026-09-20T10:00:00Z',
     meals: [
-      { id: 3, name: 'صبحانه', time: '07:30:00', days: [], totals: { kcal: 300 }, foods: [{ name: 'تخم‌مرغ', grams: 150 }] },
+      { id: 3, name: 'صبحانه', time: '07:30:00', days: [], totals: { kcal: 300, protein: 20 }, foods: [{ name: 'تخم‌مرغ', grams: 150, totals: { kcal: 233 } }] },
       { id: 4, name: 'ناهار جمعه', time: null, days: ['fri'], totals: { kcal: 500 }, foods: [] },
     ],
   },
@@ -124,12 +133,13 @@ test('sign-in as athlete applies branding and loads every tab from the API', asy
   expect(athlete.MEALS).toEqual([{ id: 3, meal: 'صبحانه', time: '۰۷:۳۰', items: 'تخم‌مرغ ۱۵۰ گرم', k: [300, 20, 10, 20] }]);
   expect(athlete.TARGETS.kcal).toBe(2400);
   expect(athlete.nutrition.get()).toMatchObject({ st: ['followed'], water: 1.25, updated: '2026-09-20T10:00:00Z' });
+  expect(live.tomorrow.get().day).toMatchObject({ focus: 'پا', exercises: [{ name: 'اسکوات' }] });
   // in-app notifications replace push where push isn't available
   expect(live.inbox.get()).toMatchObject({ unread: 1, loaded: true });
   expect(live.inbox.get().items[0]).toMatchObject({ kind: 'message', coachName: 'علی احمدی' });
   // #47: the week preview has each day's own menu
   const week = athlete.nutrition.get().week!;
-  expect(week.find((w) => w.day === 'sat')!.meals).toEqual([{ meal: 'صبحانه', time: '۰۷:۳۰', kcal: 300 }]);
+  expect(week.find((w) => w.day === 'sat')!.meals).toEqual([{ meal: 'صبحانه', time: '۰۷:۳۰', kcal: 300, protein: 20, foods: [{ name: 'تخم‌مرغ', grams: 150, kcal: 233 }] }]);
   expect(week.find((w) => w.day === 'fri')!.meals.map((m) => m.meal)).toEqual(['صبحانه', 'ناهار جمعه']);
   expect(athlete.recovery.get().saved).toBe(false);
   expect(athlete.MEASURE_HISTORY.map((e) => [e.iso, e.by, e.v.w])).toEqual([
