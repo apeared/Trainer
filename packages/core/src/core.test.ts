@@ -66,3 +66,19 @@ describe('timeseries', () => {
     expect(groupPoints(pts, m, 'month', 'sum')).toEqual([12]);
   });
 });
+
+import { volumeParts } from './timeseries';
+
+describe('volumeParts', () => {
+  const g = (category: string, kg: number, date = '2026-10-01') => ({ category, kg, points: [{ date, value: kg }] });
+  it('keeps the biggest groups and sums the rest as «سایر»', () => {
+    const parts = volumeParts([g('legs', 500), g('chest', 300), g('back', 100, '2026-10-02'), g('arms', 60), g('shoulders', 40)]);
+    expect(parts.map((p) => p.name)).toEqual(['پا', 'سینه', 'پشت', 'سایر']);
+    expect(parts[3].kg).toBe(100);
+    expect(parts[3].points).toEqual([{ date: '2026-10-01', value: 100 }]);
+    expect(parts[0].share).toBe(50);
+  });
+  it('shows a fourth group instead of a «سایر» of one', () => {
+    expect(volumeParts([g('legs', 5), g('chest', 3), g('back', 2), g('arms', 1)]).map((p) => p.name)).toEqual(['پا', 'سینه', 'پشت', 'بازو']);
+  });
+});

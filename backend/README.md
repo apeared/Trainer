@@ -193,6 +193,10 @@ The full request and response shapes are in `/api/docs/`. Lists are paginated as
   session/month) of the most-trained lifts, tested 1RM records, weekly tonnage, volume per muscle group,
   field-test series, cardio sessions, resting heart rate, body measurements and check-ins. Only logged
   data is used; gaps stay empty.
+  - `section=trends` (also `trends` in `me/progress`): dated points the charts group by day, week or
+    month. `volume` is strength volume in kg (weight × reps of done sets, in-progress sessions
+    included) per muscle group (`groups`, biggest first), done sets per day, and the last 7 days
+    against the 7 before (`last7`, `prev7`).
   - `section=performance`, modelled on Garmin, Strava and TrainingPeaks:
     - Fitness / fatigue / form: session load = minutes × RPE (Foster) ÷ 10; fitness is a 42-day
       exponentially weighted load, fatigue a 7-day one, and form is yesterday's fitness − fatigue.

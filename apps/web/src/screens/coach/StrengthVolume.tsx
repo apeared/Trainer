@@ -1,46 +1,55 @@
-// Strength training volume (#44), as strength apps show it: weekly tonnage, hard sets per muscle
-// group this week against the usual 10–20 range, and average session effort (RPE).
-import { BarChart, Card, ChartContainer, MetricCard } from '@/ds';
+// Strength training volume (#44), as strength apps show it: volume in kg per muscle group over time
+// (days, weeks or months), hard sets per muscle group this week against the usual 10–20 range, and
+// average session effort (RPE).
+import { Card, MetricCard } from '@/ds';
 import { EX_CATS } from '@/data/exercises';
-import { faDayMonth, faDigits } from '@/lib/format';
+import { remote } from '@/data/api';
+import { useQuery } from '@/data/hooks';
+import { faDigits } from '@/lib/format';
+import { VolumeChart } from './VolumeChart';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
 const fa = (n: number | string) => faDigits(String(n)).replace('.', '٫');
 
-export function StrengthVolume({ data: d }: { data: Json }) {
+const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const kg = (n: number) => Math.round(n).toLocaleString('fa-IR');
+
+export function StrengthVolume({ data: d, athleteId }: { data: Json; athleteId: string }) {
+  const q = useQuery(`analytics:trends:${athleteId}:180`, () => remote.analytics(athleteId, 'trends', 180));
+  const t = q.data as Json | undefined;
+  const v = t?.volume || {};
+  const now = v.last7?.kg ?? 0;
+  const prev = v.prev7?.kg ?? 0;
   const weeks: Json[] = d.weeklyTonnes || [];
+  const trained = weeks.filter((w) => w.tonnes > 0);
+  const avg = trained.length ? (trained.reduce((a, w) => a + w.tonnes, 0) / trained.length) * 1000 : 0;
   const sets: Json[] = d.weekSets || [];
-  const last = weeks[weeks.length - 1]?.tonnes ?? 0;
-  const prev = weeks[weeks.length - 2]?.tonnes ?? 0;
-  const avg = weeks.length ? weeks.reduce((a, w) => a + w.tonnes, 0) / weeks.length : 0;
   const max = Math.max(20, ...sets.map((s) => s.sets));
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 16 }}>
         <MetricCard
-          label="حجم این هفته"
-          value={fa(last)}
-          unit="تن"
-          delta={prev ? Math.round(((last - prev) / prev) * 1000) / 10 : undefined}
-          caption="نسبت به هفته قبل"
+          label="حجم ۷ روز اخیر"
+          value={kg(now)}
+          unit="kg"
+          delta={prev ? Math.round(((now - prev) / prev) * 1000) / 10 : undefined}
+          caption={'نسبت به ۷ روز قبل (' + kg(prev) + ' kg)'}
           icon="dumbbell"
         />
-        <MetricCard label="میانگین حجم هفتگی" value={fa(avg.toFixed(1))} unit="تن" caption="۱۲ هفته اخیر" icon="trending-up" />
+        <MetricCard
+          label="میانگین حجم هفتگی"
+          value={trained.length ? kg(avg) : null}
+          unit="kg"
+          caption={'هفته‌های تمرین‌شده از ۱۲ هفته اخیر (' + fa(trained.length) + ')'}
+          emptyLabel="ثبت نشده"
+          icon="trending-up"
+        />
         <MetricCard label="میانگین RPE" value={d.avgRpe != null ? fa(d.avgRpe) : null} caption="۴ هفته اخیر · ۷ تا ۹ برای عضله‌سازی" emptyLabel="RPE ثبت نشده" icon="gauge" />
         <MetricCard label="جلسات ۴ هفته" value={fa(d.sessions28d ?? 0)} caption={'میانگین ' + fa(((d.sessions28d ?? 0) / 4).toFixed(1)) + ' جلسه در هفته'} icon="calendar" />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 16, alignItems: 'start' }}>
-        <ChartContainer title="حجم هفتگی (تناژ)" summary="Σ وزنه × تکرار ست‌های انجام‌شده · ۱۲ هفته">
-          <BarChart
-            labels={weeks.map((w) => faDayMonth(new Date(w.weekStart + 'T12:00:00')))}
-            series={[{ name: 'حجم', values: weeks.map((w) => w.tonnes), color: 'viz-1' }]}
-            unit="t"
-            height={200}
-            width={560}
-            maxBar={28}
-          />
-        </ChartContainer>
+        {t ? <VolumeChart t={t} from={t.since} to={iso(new Date())} /> : <Card title="حجم تمرین قدرتی">در حال بارگذاری…</Card>}
         <Card title="ست‌های هر عضله در این هفته" subtitle="بازه رایج عضله‌سازی: ۱۰ تا ۲۰ ست در هفته برای هر گروه عضلانی">
           {sets.length ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

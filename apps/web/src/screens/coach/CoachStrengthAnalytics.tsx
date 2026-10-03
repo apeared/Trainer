@@ -148,7 +148,7 @@ class CoachStrengthAnalytics extends Screen {
               <Tabs variant="pill" value="strength" tabs={v.tabs} onChange={v.goTab} />
             </div>
           </div>
-          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} /> : null}
+          {this.props.data.weeklyTonnes ? <StrengthVolume data={this.props.data} athleteId={this.props.athlete.id} /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             {(v.metrics || []).map((m: any, $index: number) => (
               <Fragment key={$index}>

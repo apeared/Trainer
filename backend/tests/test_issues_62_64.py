@@ -117,3 +117,28 @@ def test_personal_info_editable_by_athlete_and_coach(api, coach, athlete):
     athlete.refresh_from_db()
     assert (athlete.name, str(athlete.birth_date), athlete.gender, athlete.goal) == ("علی رستمی‌نژاد", "1999-01-01", "m", "str")
     assert api.patch(f"/api/athletes/{athlete.pk}/", {"birthDate": None, "goal": "", "gender": ""}, format="json").status_code == 200
+
+
+def test_strength_volume_in_kg_by_muscle_group(api, coach, assigned, bench, squat):
+    """Strength volume in kg (not tonnes), stacked by muscle group, and the last 7 days against the 7
+    before. A session still in progress counts: its ticked sets are done."""
+    from training.models import LoggedSet
+
+    today = timezone.localdate()
+    yesterday = WorkoutLog.objects.create(athlete=assigned, date=today - timedelta(days=1), status="in-progress")
+    for i in range(3):
+        LoggedSet.objects.create(log=yesterday, exercise=squat, slot=0, index=i, target_reps="8", target_value=80, unit="kg", done=True)
+    LoggedSet.objects.create(log=yesterday, exercise=bench, slot=1, index=0, target_reps="8", target_value=60, unit="kg", done=True)
+    LoggedSet.objects.create(log=yesterday, exercise=bench, slot=1, index=1, target_reps="8", target_value=60, unit="kg", done=False)
+    before = WorkoutLog.objects.create(athlete=assigned, date=today - timedelta(days=9), status="completed")
+    LoggedSet.objects.create(log=before, exercise=bench, slot=0, index=0, target_reps="10", target_value=50, actual_reps="12", unit="kg", done=True)
+
+    api.as_user(assigned.user)
+    v = api.get("/api/me/progress/?days=30").json()["trends"]["volume"]
+    assert [(g["category"], g["kg"]) for g in v["groups"]] == [("legs", 1920), ("chest", 1080)]
+    assert v["last7"] == {"kg": 2400, "sets": 4} and v["prev7"] == {"kg": 600, "sets": 1}
+    assert v["sets"][-1]["value"] == 4
+
+    api.as_user(coach.user)
+    t = api.get(f"/api/athletes/{assigned.pk}/analytics/?section=trends&days=30").json()
+    assert t["series"]["volumeKg"][-1]["value"] == 2400

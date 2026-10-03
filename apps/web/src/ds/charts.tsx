@@ -96,6 +96,7 @@ export function LineChart(p: LineChartProps) {
   if (tgt) all.push(Number(tgt.value));
   if (!all.length) return <ChartEmpty height={H0} title={p.emptyTitle} description={p.emptyDescription} />;
   const sc = nice(p.yMin != null ? num(p.yMin, 0) : Math.min(...all), p.yMax != null ? num(p.yMax, 0) : Math.max(...all), num(p.ticks, 4));
+  m.l = tickRoom(sc.ticks);
   const n = Math.max(labels.length, Math.max(...series.map((s) => (s.values || []).length)));
   const iw = W0 - m.l - m.r;
   const ih = H0 - m.t - m.b;
@@ -241,6 +242,12 @@ export interface BarChartProps {
   xLabel?: string;
 }
 
+/** Left margin wide enough for the longest Y tick label (e.g. «۱۲٬۰۰۰»). */
+function tickRoom(ticks: number[], suffix = ''): number {
+  const longest = Math.max(...ticks.map((t) => String(fmt(t, 1)).length + suffix.length));
+  return Math.max(44, longest * 7 + 14);
+}
+
 export function BarChart(p: BarChartProps) {
   const labels = p.labels || [];
   const series = p.series || [];
@@ -266,6 +273,7 @@ export function BarChart(p: BarChartProps) {
   const top = Math.max(...totals.concat(tgt ? [Number(tgt.value)] : [0]));
   if (!n || (top === 0 && !series.some((se) => (se.values || []).some((v) => v != null)))) return <ChartEmpty height={H0} title={p.emptyTitle} description={p.emptyDescription} />;
   const sc = nice(0, p.yMax != null ? num(p.yMax, 0) : top, num(p.ticks, 4));
+  m.l = tickRoom(sc.ticks, p.tickSuffix);
   const iw = W0 - m.l - m.r;
   const ih = H0 - m.t - m.b;
   const band = iw / n;

@@ -600,9 +600,12 @@ def trends(a: Athlete, days: int = 180) -> dict:
     first = min((d for d in firsts if d), default=today)
     days = max(30, min(days, (today - first).days + 1)) if days > 365 else days
     since = today - timedelta(days=days)
-    logs = list(a.workouts.filter(date__gt=since, status__in=["completed", "partial"]).prefetch_related("sets__exercise").order_by("date"))
+    # In-progress sessions count too: ticked sets are done even before «پایان تمرین».
+    logs = list(a.workouts.filter(date__gt=since, status__in=["completed", "partial", "in-progress"]).prefetch_related("sets__exercise").order_by("date"))
 
     series: dict[str, dict] = defaultdict(dict)  # metric → {date: value}
+    groups: dict[str, dict] = defaultdict(lambda: defaultdict(float))  # muscle group → {date: kg}
+    sets_by_day: dict[date, int] = defaultdict(int)
 
     def put(metric, d, v, add=False):
         if v is None:
@@ -621,18 +624,24 @@ def trends(a: Athlete, days: int = 180) -> dict:
                     put("vo2max", x.date, vdot(km * 1000, x.duration_min))
         for f in ("aerobic_te", "anaerobic_te", "lt_hr", "lt_pace"):
             put(f, x.date, getattr(x, f))
-        tonnage = 0.0
+        volume = 0.0
         for st in x.sets.all():
-            if st.done and st.unit == "kg" and st.weight:
+            if not st.done:
+                continue
+            if st.unit in ("kg", "rep"):
+                sets_by_day[x.date] += 1
+            if st.unit == "kg" and st.weight:
                 reps = st.reps or first_int(st.target_reps)
-                tonnage += st.weight * (reps or 0)
+                kg = st.weight * (reps or 0)
+                volume += kg
+                groups[st.exercise.category][x.date] += kg
                 if reps:
                     key = st.exercise.name
                     lift_counts[key] += 1
                     e1 = round(st.weight * (1 + reps / 30), 1) if reps > 1 else st.weight
                     series["lift:" + key][x.date] = max(series["lift:" + key].get(x.date, 0), e1)
-        if tonnage:
-            put("tonnage_t", x.date, round(tonnage / 1000, 2), add=True)
+        if volume:
+            put("volume_kg", x.date, round(volume), add=True)
     for metric, key in (("weight", "weight"), ("bodyFat", "body_fat")):
         for d, v in Measurement.objects.filter(athlete=a, metric=metric, date__gt=since).order_by("date").values_list("date", "value"):
             put(key, d, v)
@@ -654,6 +663,16 @@ def trends(a: Athlete, days: int = 180) -> dict:
 
     w = series.get("weight") or {}
     wd = sorted(w)
+    # Strength volume (kg = weight × reps of done sets) per muscle group, biggest first, and the last 7
+    # days against the 7 before (rolling, so a Saturday morning isn't an empty week).
+    d7 = today - timedelta(days=6)
+    weeks = {"current": [0.0, 0], "previous": [0.0, 0]}
+    for st in _done_sets(a, d7 - timedelta(days=7), today).filter(unit__in=["kg", "rep"], log__status__in=["completed", "partial", "in-progress"]):
+        k = weeks["current" if st.log.date >= d7 else "previous"]
+        k[1] += 1
+        if st.unit == "kg" and st.weight:
+            k[0] += st.weight * (st.reps or 0)
+    by_group = sorted(groups.items(), key=lambda kv: -sum(kv[1].values()))
     return {
         "days": days,
         "since": since + timedelta(days=1),
@@ -664,6 +683,14 @@ def trends(a: Athlete, days: int = 180) -> dict:
             "last": w[wd[-1]] if wd else None,
             "change": round(w[wd[-1]] - w[wd[0]], 1) if len(wd) > 1 else None,
             "goal": a.goal_weight_kg,
+        },
+        "volume": {
+            "groups": [
+                {"category": k, "kg": round(sum(v.values())), "points": [{"date": d, "value": round(x)} for d, x in sorted(v.items())]} for k, v in by_group
+            ],
+            "sets": [{"date": d, "value": n} for d, n in sorted(sets_by_day.items())],
+            "last7": {"kg": round(weeks["current"][0]), "sets": weeks["current"][1]},
+            "prev7": {"kg": round(weeks["previous"][0]), "sets": weeks["previous"][1]},
         },
         "watch": {k: latest(k) for k in ("aerobic_te", "anaerobic_te", "lt_hr", "lt_pace")},
         "totals": {"km": round(sum((series.get("km") or {}).values()), 1), "sessions": len(logs), "vo2max": latest("vo2max")},

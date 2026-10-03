@@ -7,6 +7,7 @@ import { remote } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { DatedPoint } from '@baseline/core';
 import { faN, TimeChart } from './TimeChart';
+import { VolumeChart } from './VolumeChart';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
@@ -111,16 +112,7 @@ export function TrendsPanel({ athleteId }: { athleteId: string }) {
           ]}
           empty="ضربان استراحت یا HRV ثبت نشده."
         />
-        <TimeChart
-          {...common}
-          title="حجم تمرین قدرتی"
-          summary={faN(t.totals?.sessions, 0) + ' جلسه'}
-          series={[{ name: 'تن', points: pts('tonnageT'), color: 'viz-4' }]}
-          kind="bar"
-          agg="sum"
-          unit="t"
-          empty="جلسه قدرتی ثبت نشده."
-        />
+        <VolumeChart t={t} {...common} />
         {(t.lifts || []).map((l: Json, i: number) => (
           <TimeChart
             key={l.name}
