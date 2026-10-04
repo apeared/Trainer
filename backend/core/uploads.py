@@ -12,6 +12,8 @@ from django.core.files.base import ContentFile
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif", ".bmp", ".svg"}
 RASTER_EXTS = IMAGE_EXTS - {".svg"}
 VIDEO_EXTS = {".mp4", ".mov", ".webm", ".m4v"}
+# Voice messages: phones record .m4a (AAC), browsers .webm (Opus) or .mp4/.m4a (Safari).
+AUDIO_EXTS = {".m4a", ".aac", ".mp3", ".ogg", ".oga", ".opus", ".wav", ".weba", ".webm", ".mp4", ".3gp", ".caf"}
 
 
 def _path(folder: str, filename: str) -> str:
@@ -65,7 +67,7 @@ def validate_video(f):
 def validate_attachment(f):
     ext = os.path.splitext(f.name)[1].lower()
     limit = settings.MAX_VIDEO_BYTES if ext in VIDEO_EXTS else settings.MAX_ATTACHMENT_BYTES
-    _check(f, RASTER_EXTS | VIDEO_EXTS | {".pdf"}, limit, "Attachment")
+    _check(f, RASTER_EXTS | VIDEO_EXTS | AUDIO_EXTS | {".pdf"}, limit, "Attachment")
 
 
 def shrink_image(instance, field: str, max_side: int = 1600) -> None:

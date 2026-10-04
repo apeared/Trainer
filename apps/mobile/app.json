@@ -7,8 +7,25 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0A0A0A",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "app.baseline.athlete" },
-    "android": { "package": "app.baseline.athlete" },
-    "extra": { "supportsRTL": true, "forcesRTL": true }
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.baseline.athlete"
+    },
+    "android": {
+      "package": "app.baseline.athlete"
+    },
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": true
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "برای فرستادن پیام صوتی به مربی، Baseline به میکروفون دسترسی لازم دارد.",
+          "enableBackgroundRecording": false
+        }
+      ]
+    ]
   }
 }

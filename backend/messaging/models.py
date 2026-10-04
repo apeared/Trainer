@@ -18,6 +18,8 @@ class Message(models.Model):
     sender_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     text = models.TextField(blank=True)
     attachment = models.FileField(upload_to=attachment_upload_to, blank=True, validators=[validate_attachment])
+    # Set for a voice message: the attachment is the recording and this is its length in seconds.
+    voice_sec = models.FloatField(null=True, blank=True)
     # Optional link to an app object, e.g. "workout:42" or "program:7".
     ref = models.CharField(max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -33,8 +35,22 @@ class Message(models.Model):
     def soft_delete(self) -> None:
         if self.attachment:
             self.attachment.delete(save=False)
-        self.text, self.ref, self.attachment, self.deleted_at = "", "", None, timezone.now()
-        self.save(update_fields=["text", "ref", "attachment", "deleted_at"])
+        self.text, self.ref, self.attachment, self.voice_sec, self.deleted_at = "", "", None, None, timezone.now()
+        self.save(update_fields=["text", "ref", "attachment", "voice_sec", "deleted_at"])
+
+    @property
+    def preview(self) -> str:
+        """One line for notifications and the inbox."""
+        return preview(self.text, self.voice_sec, bool(self.attachment), self.deleted_at is not None)
+
+
+def preview(text: str, voice_sec: float | None, attachment: bool, deleted: bool = False) -> str:
+    if deleted:
+        return "پیام حذف شد"
+    if voice_sec is not None:
+        s = round(voice_sec)
+        return "🎤 پیام صوتی " + f"{s // 60}:{s % 60:02d}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+    return text or ("📎 فایل پیوست" if attachment else "")
 
 
 class Device(models.Model):

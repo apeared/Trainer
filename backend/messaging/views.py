@@ -1,3 +1,5 @@
+import os
+
 from django.db.models import Count, Max, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -10,9 +12,12 @@ from rest_framework.views import APIView
 
 from coaching.models import Athlete
 from core.permissions import IsCoach, IsCoachOrAthlete, is_athlete
+from core.uploads import AUDIO_EXTS
 
 from . import push, realtime
-from .models import Device, Message
+from .models import Device, Message, preview
+
+MAX_VOICE_SEC = 300  # 5 minutes
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -24,7 +29,7 @@ class MessageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Message
-        fields = ["id", "athlete", "athlete_id", "sender", "text", "attachment", "ref", "created_at", "read_at", "status", "edited_at", "deleted"]
+        fields = ["id", "athlete", "athlete_id", "sender", "text", "attachment", "voice_sec", "ref", "created_at", "read_at", "status", "edited_at", "deleted"]
         read_only_fields = ["sender", "created_at", "read_at", "edited_at"]
 
     def get_deleted(self, m) -> bool:
@@ -33,7 +38,15 @@ class MessageSerializer(serializers.ModelSerializer):
     def get_status(self, m) -> str:
         return "read" if m.read_at else "sent"
 
+    voice_sec = serializers.FloatField(min_value=0.5, max_value=MAX_VOICE_SEC, required=False, allow_null=True)
+
     def validate(self, attrs):
+        if attrs.get("voice_sec") is not None:
+            f = attrs.get("attachment")
+            if not f:
+                raise ValidationError({"attachment": "Attach the recording."})
+            if os.path.splitext(f.name)[1].lower() not in AUDIO_EXTS:
+                raise ValidationError({"attachment": "A voice message must be an audio file."})
         # A message can be just a file, or just a reference card (e.g. today's session).
         if not attrs.get("text", "").strip() and not attrs.get("attachment") and not attrs.get("ref", "").strip():
             raise ValidationError({"text": "Write a message or attach a file."})
@@ -93,7 +106,7 @@ class MessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.Ge
         msg = serializer.save(athlete=athlete, sender=self.sender(), sender_user=self.request.user)
         realtime.send_to_users(realtime.thread_users(athlete), {"type": "chat.message", "message": dict(serializer.data)})
         if msg.sender == "coach" and not athlete.coach.in_quiet_hours():
-            body = msg.text or "📎 فایل پیوست"
+            body = msg.preview
             push.notify([athlete.user_id], athlete.coach.user.name, body, {"type": "message", "athleteId": athlete.pk, "messageId": msg.pk})
 
     def own_message(self, pk) -> Message:
@@ -161,6 +174,8 @@ class ThreadListView(APIView):
                 last_text=Subquery(last.values("text")[:1]),
                 last_sender=Subquery(last.values("sender")[:1]),
                 last_deleted=Subquery(last.values("deleted_at")[:1]),
+                last_voice=Subquery(last.values("voice_sec")[:1]),
+                last_file=Subquery(last.values("attachment")[:1]),
             )
             .filter(last_at__isnull=False)
             .order_by("-last_at")
@@ -171,7 +186,7 @@ class ThreadListView(APIView):
                     "athlete_id": a.pk,
                     "name": a.name,
                     "last_at": a.last_at,
-                    "last_text": "پیام حذف شد" if a.last_deleted else a.last_text,
+                    "last_text": preview(a.last_text, a.last_voice, bool(a.last_file), a.last_deleted is not None),
                     "last_sender": a.last_sender,
                     "unread": a.unread,
                 }

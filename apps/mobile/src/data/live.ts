@@ -368,6 +368,7 @@ interface ChatMessage {
   sender: 'coach' | 'athlete';
   text: string;
   attachment: string | null;
+  voiceSec?: number | null;
   ref: string;
   createdAt: string;
   readAt: string | null;
@@ -400,7 +401,7 @@ function renderChat() {
       id: m.id,
       ...(m.editedAt ? { edited: true } : {}),
       ...(m.deleted ? { deleted: true } : {}),
-      ...(m.attachment ? { file: m.attachment } : {}),
+      ...(m.attachment && m.voiceSec != null ? { voice: { uri: m.attachment, sec: m.voiceSec } } : m.attachment ? { file: m.attachment } : {}),
       ...(m.ref ? { ref: m.ref.replace(/^session:/, '') } : {}),
     });
   }
@@ -469,6 +470,23 @@ export async function markChatRead(): Promise<void> {
   chatRaw = chatRaw.map((m) => (m.sender === 'coach' && !m.readAt ? { ...m, readAt: now } : m));
   renderChat();
   await http.post('/messages/read/').catch(() => {});
+}
+
+/** Send a voice message (recorded in the chat composer). */
+export async function sendVoice(r: { uri: string; sec: number; name: string; mime: string }): Promise<boolean> {
+  if (!LIVE) return true;
+  try {
+    const fd = new FormData();
+    fd.append('text', '');
+    fd.append('voiceSec', String(Math.round(r.sec * 10) / 10));
+    if (r.uri.startsWith('blob:') || r.uri.startsWith('data:')) fd.append('attachment', await (await fetch(r.uri)).blob(), r.name);
+    else fd.append('attachment', { uri: r.uri, name: r.name, type: r.mime } as unknown as Blob);
+    receiveMessage(await http.post<ChatMessage>('/messages/', fd));
+    return true;
+  } catch (e) {
+    toast('پیام صوتی ارسال نشد', faError(e), 'error');
+    return false;
+  }
 }
 
 /** Send a message (optionally an image or a reference to today's session). */

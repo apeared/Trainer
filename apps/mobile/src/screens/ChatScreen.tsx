@@ -6,10 +6,11 @@ import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, 
 import { LIVE } from '../api/config';
 import { sendTyping } from '../api/realtime';
 import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
-import { chatMeta, deleteChat, editChat, markChatRead, sendChat } from '../data/live';
+import { chatMeta, deleteChat, editChat, markChatRead, sendChat, sendVoice } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
 import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
+import { VoiceBubble, VoiceRecorder, type Recording } from './ChatVoice';
 
 export function ChatScreen() {
   const nav = useNav();
@@ -27,6 +28,7 @@ export function ChatScreen() {
   // Long-press one of your messages → edit or delete it for both sides (#59).
   const [menu, setMenu] = useState<{ id: number; t: string } | null>(null);
   const [editing, setEditing] = useState<{ id: number; before: string } | null>(null);
+  const [recording, setRecording] = useState(false);
   const keyboard = useKeyboardOpen();
   useEffect(() => {
     if (keyboard) setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
@@ -75,6 +77,17 @@ export function ChatScreen() {
         chat.set((s) => ({ msgs: [...s.msgs, { from: 'c', t: 'دریافت شد 👍 بعد از تمرین جزئیاتش رو بررسی می‌کنم.', at: faTime(new Date()) }] }));
       }, 2800),
     );
+  };
+  const sendRecording = async (r: Recording) => {
+    setRecording(false);
+    if (LIVE) {
+      setSending(true);
+      await sendVoice(r);
+      setSending(false);
+      return;
+    }
+    const m: ChatItem = { from: 'a', t: '', at: faTime(new Date()), voice: { uri: r.uri, sec: r.sec } };
+    chat.set((s) => ({ msgs: [...s.msgs, ...(s.msgs.some((x) => 'd' in x && x.d === 'امروز') ? [] : [{ d: 'امروز' }]), m] }));
   };
   const pick = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -179,6 +192,7 @@ export function ChatScreen() {
                     </Txt>
                   </View>
                 ) : null}
+                {m.voice ? <VoiceBubble uri={m.voice.uri} sec={m.voice.sec} /> : null}
                 {m.t ? (
                   <Txt size={14} lh={23}>
                     {m.t}
@@ -249,47 +263,55 @@ export function ChatScreen() {
             </Pressable>
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-end' }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="پیوست عکس"
-            onPress={pick}
-            disabled={!!editing}
-            style={{ width: 44, height: 44, borderWidth: 1, borderColor: c.border, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="image" size={20} />
-          </Pressable>
-          <TextInput
-            accessibilityLabel="پیام به مربی"
-            value={draft}
-            onChangeText={(v) => {
-              setDraft(v);
-              if (LIVE && v) sendTyping();
-            }}
-            placeholder="پیام به مربی…"
-            placeholderTextColor={c['text-muted']}
-            multiline
-            numberOfLines={1}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 44,
-              maxHeight: 110,
-              paddingVertical: 10,
-              paddingHorizontal: 12,
-              borderWidth: 1,
-              borderColor: c.border,
-              borderRadius: 6,
-              fontFamily: fontFamily[400],
-              fontSize: 14,
-              lineHeight: 22,
-              color: c['text-primary'],
-              backgroundColor: c.surface,
-              writingDirection: 'rtl',
-            }}
-          />
-          <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={sending || (!draft.trim() && (!attach || !!editing))} onPress={() => void send()} />
-        </View>
+        {recording ? (
+          <VoiceRecorder onSend={(r) => void sendRecording(r)} onCancel={() => setRecording(false)} />
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-end' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="پیوست عکس"
+              onPress={pick}
+              disabled={!!editing}
+              style={{ width: 44, height: 44, borderWidth: 1, borderColor: c.border, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icon name="image" size={20} />
+            </Pressable>
+            <TextInput
+              accessibilityLabel="پیام به مربی"
+              value={draft}
+              onChangeText={(v) => {
+                setDraft(v);
+                if (LIVE && v) sendTyping();
+              }}
+              placeholder="پیام به مربی…"
+              placeholderTextColor={c['text-muted']}
+              multiline
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                maxHeight: 110,
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                borderWidth: 1,
+                borderColor: c.border,
+                borderRadius: 6,
+                fontFamily: fontFamily[400],
+                fontSize: 14,
+                lineHeight: 22,
+                color: c['text-primary'],
+                backgroundColor: c.surface,
+                writingDirection: 'rtl',
+              }}
+            />
+            {!draft.trim() && !attach && !editing ? (
+              <IconButton icon="mic" label="ضبط پیام صوتی" variant="primary" size="lg" disabled={sending} onPress={() => setRecording(true)} />
+            ) : (
+              <IconButton icon="send" label="ارسال" variant="primary" size="lg" disabled={sending || (!draft.trim() && (!attach || !!editing))} onPress={() => void send()} />
+            )}
+          </View>
+        )}
       </View>
       <Modal open={!!menu} title="پیام" onClose={() => setMenu(null)}>
         <View style={{ gap: 8 }}>

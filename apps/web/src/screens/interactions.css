@@ -71,3 +71,18 @@
   color: var(--brand-primary-text);
   text-decoration: underline;
 }
+
+/* Voice message recording indicator. */
+@keyframes bl-rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.bl-rec-dot {
+  animation: bl-rec-pulse 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-rec-dot {
+    animation: none;
+  }
+}

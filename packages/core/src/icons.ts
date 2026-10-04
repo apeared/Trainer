@@ -63,6 +63,8 @@ export const ICONS = {
   video: 'r3 6 13 12 2|M16 10.5l5-3v9l-5-3',
   play: 'pM8 5.5v13l10.5-6.5L8 5.5Z',
   pause: 'M8.5 5.5v13|M15.5 5.5v13',
+  mic: 'r9 3 6 11.5 3|M5.5 11a6.5 6.5 0 0 0 13 0|M12 17.5V21|M9 21h6',
+  stop: 'pM7 7h10v10H7Z',
   maximize: 'M4 9V4h5|M20 9V4h-5|M4 15v5h5|M20 15v5h-5',
   'trend-up': 'M3 17l6-6 4 4 8-8|M15 7h6v6',
   'trend-down': 'M3 7l6 6 4-4 8 8|M15 17h6v-6',

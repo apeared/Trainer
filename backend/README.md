@@ -109,6 +109,10 @@ can't disable it.
   `message`, `read` and `typing` events (the protocol is documented in `messaging/consumers.py`). Ending a
   user's sessions closes their sockets (code 4003). Channels uses Redis when `REDIS_URL` is set, otherwise
   an in-memory layer (single process only). `messages?after=` polling still works as a fallback.
+- **Voice messages**: `POST messages/` (multipart) with the recording as `attachment` (.m4a from the
+  app, .webm / .m4a from browsers; .mp3, .ogg, .wav also accepted) and its length as `voiceSec` (up to
+  300 s). Messages carry `voiceSec`; notifications and the inbox show «🎤 پیام صوتی ۰:۱۲». The coach
+  panel records with the browser's MediaRecorder, which needs https (or localhost) and microphone access.
 - **Push is optional.** Everything push would say is also in the athlete's in-app list
   (`GET notifications/`): unread coach messages, program / nutrition / recovery-plan changes and today's
   check-in reminder; `POST notifications/read/` marks them seen. Chat is live over the WebSocket anyway.
