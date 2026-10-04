@@ -95,7 +95,7 @@ def coach_notifications(coach, since):
     ):
         latest.setdefault(m.athlete_id, m)
     for m in latest.values():
-        items.append({"kind": "message", "at": m.created_at, "athlete_id": m.athlete_id, "athlete_name": m.athlete.name, "text": m.text[:80]})
+        items.append({"kind": "message", "at": m.created_at, "athlete_id": m.athlete_id, "athlete_name": m.athlete.name, "text": m.preview[:80]})
     seen = set()
     for m in (
         Measurement.objects.filter(athlete__in=athletes, recorded_by="athlete", created_at__gte=since)
@@ -117,7 +117,7 @@ def athlete_notifications(athlete, since):
     unread = Message.objects.filter(athlete=athlete, sender="coach", read_at__isnull=True, created_at__gte=since).order_by("-created_at")
     last = unread.first()
     if last:
-        items.append({"kind": "message", "at": last.created_at, "coach_name": athlete.coach.user.name, "text": last.text[:80], "value": unread.count()})
+        items.append({"kind": "message", "at": last.created_at, "coach_name": athlete.coach.user.name, "text": last.preview[:80], "value": unread.count()})
     program = athlete.program
     if program and program.updated_at >= since and program.updated_at > program.created_at + timedelta(seconds=5):
         items.append({"kind": "program", "at": program.updated_at, "title": program.name})

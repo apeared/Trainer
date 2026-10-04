@@ -256,6 +256,8 @@ export interface ChatMessage {
   sender: 'coach' | 'athlete';
   text: string;
   attachment: string | null;
+  /** Voice message length in seconds (the attachment is the recording). */
+  voiceSec?: number | null;
   ref: string;
   createdAt: string;
   readAt: string | null;
@@ -338,13 +340,16 @@ export const remote = {
 
   threads: () => http.get<Thread[]>('/coach/threads/'),
   messages: (athleteId: ID, after?: number) => http.get<ChatMessage[]>(`/messages/?athlete=${athleteId}${after ? `&after=${after}` : ''}`),
-  sendMessage: (athleteId: ID, text: string, opts: { file?: File; ref?: string } = {}) => {
-    if (!opts.file) return http.post<ChatMessage>('/messages/', { athlete: Number(athleteId), text, ref: opts.ref || '' });
+  sendMessage: (athleteId: ID, text: string, opts: { file?: File; ref?: string; voice?: { blob: Blob; sec: number; ext: string } } = {}) => {
+    if (!opts.file && !opts.voice) return http.post<ChatMessage>('/messages/', { athlete: Number(athleteId), text, ref: opts.ref || '' });
     const fd = new FormData();
     fd.append('athlete', String(athleteId));
     fd.append('text', text);
     fd.append('ref', opts.ref || '');
-    fd.append('attachment', opts.file);
+    if (opts.voice) {
+      fd.append('attachment', opts.voice.blob, 'voice.' + opts.voice.ext);
+      fd.append('voiceSec', String(Math.round(opts.voice.sec * 10) / 10));
+    } else if (opts.file) fd.append('attachment', opts.file);
     return http.post<ChatMessage>('/messages/', fd);
   },
   editMessage: (id: number, text: string) => http.patch<ChatMessage>(`/messages/${id}/`, { text }),

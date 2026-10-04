@@ -70,6 +70,8 @@ body { margin: 0; font-family: var(--font-sans); color: var(--text-primary); bac
 .bl-iconbtn-sm { width: var(--control-sm); height: var(--control-sm); } .bl-iconbtn-lg { width: var(--control-lg); height: var(--control-lg); }
 .bl-iconbtn:hover, .bl-iconbtn.is-hover { background: var(--surface-sunken); color: var(--text-primary); }
 .bl-iconbtn-secondary { background: var(--surface); border-color: var(--border); }
+.bl-iconbtn-primary { background: var(--brand-primary); color: var(--on-brand-primary); }
+.bl-iconbtn-primary:hover, .bl-iconbtn-primary.is-hover { background: var(--brand-primary-hover); color: var(--on-brand-primary); }
 .bl-iconbtn:disabled { color: var(--text-disabled); background: transparent; cursor: not-allowed; }
 .bl-iconbtn-dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--error); box-shadow: 0 0 0 2px var(--surface); }
 

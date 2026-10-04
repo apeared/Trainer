@@ -10,6 +10,7 @@ import { panelUser } from '@/data/session';
 import { faDate, faLastSeen, faTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { Screen } from '../Screen';
+import { canRecord, clock, VoicePlayer, VoiceRecorder, type Recording } from './Voice';
 
 const faN = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
@@ -40,7 +41,8 @@ function toDesignMsgs(raw: ChatMessage[]) {
       edited: !!m.editedAt,
       deleted: !!m.deleted,
       ...(m.ref ? { ref: { title: m.ref.replace(/^session:/, ''), sub: 'جلسه تمرین' } } : {}),
-      ...(m.attachment ? { file: { name, ext: (name.split('.').pop() || '').toUpperCase().slice(0, 4), url: m.attachment } } : {}),
+      ...(m.attachment && m.voiceSec != null ? { voice: { url: m.attachment, sec: m.voiceSec } } : {}),
+      ...(m.attachment && m.voiceSec == null ? { file: { name, ext: (name.split('.').pop() || '').toUpperCase().slice(0, 4), url: m.attachment } } : {}),
     });
   }
   return out;
@@ -234,6 +236,19 @@ export default class CoachChat extends Screen {
     }
   }
 
+  async sendVoice(r: Recording) {
+    const { cur } = this.state;
+    this.setState({ recording: false });
+    if (!cur) return;
+    try {
+      const m = await remote.sendMessage(cur, '', { voice: r });
+      const latest = this.state.T.find((x) => x.id === cur);
+      if (latest && !latest.raw.some((x) => x.id === m.id)) this.setRaw(cur, [...latest.raw, m]);
+    } catch (e) {
+      toast('پیام صوتی ارسال نشد', faError(e), 'error');
+    }
+  }
+
   async sendLive() {
     const { cur, draft, attach, T, editing } = this.state;
     const txt = draft.trim();
@@ -308,7 +323,9 @@ export default class CoachChat extends Screen {
           name: t.name,
           ini: ini(t.name),
           time: l.at || '',
-          preview: (l.from === 'c' ? 'شما: ' : '') + (l.t || (l.file ? 'فایل: ' + l.file.name : l.ref ? 'جلسه: ' + l.ref.title : '')),
+          preview:
+            (l.from === 'c' ? 'شما: ' : '') +
+            (l.deleted ? 'پیام حذف شد' : l.t || (l.voice ? '🎤 پیام صوتی ' + clock(l.voice.sec) : l.file ? 'فایل: ' + l.file.name : l.ref ? 'جلسه: ' + l.ref.title : '')),
           hasUnread: t.unread > 0,
           unread: fa(t.unread),
           weight: t.unread ? '700' : '500',
@@ -350,6 +367,8 @@ export default class CoachChat extends Screen {
               fileExt: m.file ? m.file.ext : '',
               fileUrl: m.file?.url,
               isImage: !!m.file?.url && /^(JPG|JPEG|PNG|WEBP|GIF)$/.test(m.file.ext),
+              voiceUrl: m.voice?.url,
+              voiceSec: m.voice?.sec,
             },
       ),
       typing,
@@ -386,6 +405,16 @@ export default class CoachChat extends Screen {
       },
       placeholder: 'پیام به ' + c.name + '…',
       cantSend: !draft.trim() && !attach,
+      recording: !!this.state.recording,
+      startVoice: () => {
+        if (!canRecord()) {
+          toast('ضبط صدا پشتیبانی نمی‌شود', 'این مرورگر ضبط صدا ندارد یا صفحه روی https باز نشده است.', 'error');
+          return;
+        }
+        this.setState({ recording: true, editing: null, attach: null });
+      },
+      stopVoice: () => this.setState({ recording: false }),
+      sendVoice: (r: Recording) => void this.sendVoice(r),
       send,
       quiet,
       setQuiet: (v) => {
@@ -674,6 +703,7 @@ export default class CoachChat extends Screen {
                               </a>
                             </>
                           ) : null}
+                          {m?.voiceUrl ? <VoicePlayer src={m.voiceUrl} sec={m.voiceSec} /> : null}
                           {m?.isImage ? (
                             <a href={m.fileUrl} target="_blank" rel="noreferrer" style={{ display: 'block' }}>
                               <img src={m.fileUrl} alt={m.fileName} style={{ display: 'block', maxWidth: 260, maxHeight: 260, borderRadius: 8, objectFit: 'cover' }} />
@@ -808,56 +838,66 @@ export default class CoachChat extends Screen {
                   </Fragment>
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
-                <label
-                  className="hv-border-brand"
-                  title="پیوست فایل یا عکس"
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    flexShrink: '0',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--text-secondary)',
-                    fontSize: '18px',
-                  }}
-                >
-                  <input type="file" accept="image/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
-                  <Icon name="image" size="18" />
-                </label>
-                <IconButton icon="dumbbell" label="پیوست جلسه تمرین" variant="secondary" onClick={v.attachWorkout} />
-                <textarea
-                  className="fc-ring"
-                  value={v.draft}
-                  onChange={v.setDraft}
-                  onKeyDown={v.onKey}
-                  rows={1}
-                  placeholder={v.placeholder}
-                  style={{
-                    flex: '1',
-                    minWidth: '0',
-                    minHeight: '40px',
-                    maxHeight: '120px',
-                    resize: 'none',
-                    padding: '9px 12px',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
-                    font: "400 14px/22px 'Vazirmatn',sans-serif",
-                    color: 'var(--text-primary)',
-                    background: 'var(--surface)',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                ></textarea>
-                <Button variant="primary" icon="send" disabled={v.cantSend} onClick={v.send}>
-                  ارسال
-                </Button>
-              </div>
-              <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>Enter برای ارسال · Shift+Enter برای خط جدید</span>
+              {v.recording ? (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <VoiceRecorder onSend={v.sendVoice} onCancel={v.stopVoice} />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+                  <label
+                    className="hv-border-brand"
+                    title="پیوست فایل یا عکس"
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      flexShrink: '0',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-sm)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: 'var(--text-secondary)',
+                      fontSize: '18px',
+                    }}
+                  >
+                    <input type="file" accept="image/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
+                    <Icon name="image" size="18" />
+                  </label>
+                  <IconButton icon="dumbbell" label="پیوست جلسه تمرین" variant="secondary" onClick={v.attachWorkout} />
+                  <textarea
+                    className="fc-ring"
+                    value={v.draft}
+                    onChange={v.setDraft}
+                    onKeyDown={v.onKey}
+                    rows={1}
+                    placeholder={v.placeholder}
+                    style={{
+                      flex: '1',
+                      minWidth: '0',
+                      minHeight: '40px',
+                      maxHeight: '120px',
+                      resize: 'none',
+                      padding: '9px 12px',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-sm)',
+                      font: "400 14px/22px 'Vazirmatn',sans-serif",
+                      color: 'var(--text-primary)',
+                      background: 'var(--surface)',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  ></textarea>
+                  {v.cantSend ? (
+                    <IconButton icon="mic" label="ضبط پیام صوتی" variant="primary" onClick={v.startVoice} />
+                  ) : (
+                    <Button variant="primary" icon="send" onClick={v.send}>
+                      ارسال
+                    </Button>
+                  )}
+                </div>
+              )}
+              <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>Enter برای ارسال · Shift+Enter برای خط جدید · 🎤 برای پیام صوتی</span>
             </footer>
           </section>
           <aside
