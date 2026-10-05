@@ -90,3 +90,45 @@ def test_athlete_in_app_notifications(api, coach, assigned):
     assert api.post("/api/notifications/read/").status_code == 204
     assert api.get("/api/notifications/").json()["unread"] == 0
     assert Message.objects.filter(athlete=athlete).count() == 1
+
+
+def test_pushe_backend(api, coach, athlete, settings, monkeypatch, pushes, django_capture_on_commit_callbacks):
+    """PUSH_BACKEND=pushe: the app registers its Pushe device id; the API sends Pushe "rapid"
+    notifications to those ids, in batches of 500, with a baseline:// link to the screen."""
+    import io
+    import json
+
+    settings.PUSH_BACKEND = "pushe"
+    settings.PUSHE_API_TOKEN = "api-token"
+    settings.PUSHE_APP_ID = "app123"
+    calls = []
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(req)
+        return io.BytesIO(b'{"wrapper_id": "w1"}')
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    api.as_user(athlete.user)
+    assert api.post("/api/devices/", {"token": "a1b2c3d4e5f6", "platform": "android"}).status_code == 201
+
+    coach.quiet_hours = False
+    coach.save()
+    api.as_user(coach.user)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert api.post("/api/messages/", {"athlete": athlete.pk, "text": "سلام، برنامه آپدیت شد"}, format="json").status_code == 201
+    req = calls[-1]
+    assert req.full_url == "https://api.pushe.co/v2/messaging/rapid/" and req.get_header("Authorization") == "Token api-token"
+    body = json.loads(req.data)
+    assert body["app_ids"] == ["app123"] and body["device_id"] == ["a1b2c3d4e5f6"]
+    assert body["data"]["content"] == "سلام، برنامه آپدیت شد"
+    assert body["data"]["action"] == {"action_type": "U", "url": "baseline://chat"}
+
+    # More than 500 devices go out in several requests; missing credentials send nothing.
+    calls.clear()
+    push.send([f"d{i:06d}" for i in range(1200)], "t", "b", {"type": "feedback", "workoutId": 7})
+    assert [len(json.loads(c.data)["device_id"]) for c in calls] == [500, 500, 200]
+    assert json.loads(calls[0].data)["data"]["action"]["url"] == "baseline://session/7"
+    calls.clear()
+    settings.PUSHE_API_TOKEN = ""
+    push.send(["a1b2c3d4e5f6"], "t", "b")
+    assert calls == []

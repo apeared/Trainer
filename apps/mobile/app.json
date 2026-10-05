@@ -25,7 +25,8 @@
           "microphonePermission": "برای فرستادن پیام صوتی به مربی، Baseline به میکروفون دسترسی لازم دارد.",
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      "./plugins/withPushe"
     ]
   }
 }

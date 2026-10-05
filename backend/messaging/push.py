@@ -11,6 +11,9 @@ in the athlete's in-app list (`GET /api/notifications/`) and chat arrives live o
   `PUSH_WEBHOOK_SECRET` in `X-Baseline-Signature`, HMAC-SHA256 of the body). Point it at a small relay
   outside the sanctions or an adapter for a local service such as Pushe or Najva; it answers
   `{"invalid": [tokens]}` to have dead tokens removed.
+- `pushe` — Pushe (pushe.co), an Iranian service, for Android: transactional ("rapid") notifications
+  to the Pushe device ids the app registered. Needs `PUSHE_API_TOKEN` and `PUSHE_APP_ID`; works from
+  servers in Iran. Tapping opens the right screen through a `baseline://` link.
 - `log` — writes each notification to the server log (the development default).
 - `off` — nothing.
 """
@@ -27,7 +30,9 @@ from django.db import transaction
 
 log = logging.getLogger(__name__)
 EXPO_URL = "https://exp.host/--/api/v2/push/send"
-BACKENDS = ("expo", "webhook", "log", "off")
+PUSHE_URL = "https://api.pushe.co/v2/messaging/rapid/"
+PUSHE_BATCH = 500  # Pushe's limit of recipients per request
+BACKENDS = ("expo", "pushe", "webhook", "log", "off")
 
 
 def backend() -> str:
@@ -85,6 +90,37 @@ def _deliver_webhook(payload: dict) -> None:
         Device.objects.filter(token__in=invalid).delete()
 
 
+def deep_link(data: dict | None) -> str:
+    """The app screen a notification opens (the app's `baseline://` links)."""
+    data = data or {}
+    if data.get("type") == "message":
+        return "baseline://chat"
+    if data.get("type") == "feedback" and data.get("workoutId"):
+        return f"baseline://session/{data['workoutId']}"
+    return "baseline://notifications"
+
+
+def _post_pushe(payload: dict) -> dict:
+    body = json.dumps(payload, ensure_ascii=False).encode()
+    headers = {"Authorization": f"Token {settings.PUSHE_API_TOKEN}", "Content-Type": "application/json", "Accept": "application/json"}
+    req = urllib.request.Request(PUSHE_URL, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=10) as res:  # noqa: S310 — fixed https URL
+        raw = res.read().decode()
+        return json.loads(raw) if raw.strip() else {}
+
+
+def _deliver_pushe(tokens: list[str], title: str, body: str, data: dict | None) -> None:
+    if not (settings.PUSHE_API_TOKEN and settings.PUSHE_APP_ID):
+        log.warning("PUSH_BACKEND=pushe but PUSHE_API_TOKEN / PUSHE_APP_ID are not set")
+        return
+    content = {"title": title, "content": body, "action": {"action_type": "U", "url": deep_link(data)}}
+    for i in range(0, len(tokens), PUSHE_BATCH):
+        try:
+            _post_pushe({"app_ids": [settings.PUSHE_APP_ID], "data": content, "device_id": tokens[i : i + PUSHE_BATCH]})
+        except Exception:  # noqa: BLE001 — notifications are best effort
+            log.warning("pushe push failed", exc_info=True)
+
+
 def send(tokens: list[str], title: str, body: str, data: dict | None = None) -> None:
     """Deliver now (in this thread) with the configured backend."""
     kind = backend()
@@ -93,6 +129,8 @@ def send(tokens: list[str], title: str, body: str, data: dict | None = None) -> 
         return
     if kind == "log":
         log.info("push → %d device(s): %s — %s %s", len(tokens), title, body, data or {})
+    elif kind == "pushe":
+        _deliver_pushe(tokens, title, body, data)
     elif kind == "webhook":
         _deliver_webhook({"tokens": tokens, "title": title, "body": body, "data": data or {}})
     else:
@@ -118,7 +156,8 @@ def notify(user_ids, title: str, body: str, data: dict | None = None) -> None:
 
 
 def token_ok(token: str) -> bool:
-    """Expo needs its own token format; other backends take whatever token their SDK gives the app."""
+    """Expo needs its own token format; other backends (Pushe's device id, a webhook's service) take
+    whatever token their SDK gives the app."""
     if backend() == "expo":
         return token.startswith(("ExponentPushToken[", "ExpoPushToken["))
     return 8 <= len(token) <= 255

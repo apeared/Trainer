@@ -119,6 +119,21 @@ build are fully usable. Real push needs:
 - an EAS project id in `app.json` (`expo.extra.eas.projectId`, created by `eas init`);
 - a push backend the server can reach. Expo's service is blocked from Iran; see `PUSH_BACKEND` in
   `backend/README.md`.
+
+**Pushe instead of Expo (servers in Iran, Android).** The app has a small native module
+(`apps/mobile/modules/baseline-pushe`, Pushe SDK `co.pushe.plus:base` from Maven Central) and a config
+plugin (`plugins/withPushe.js`) that puts the Pushe manifest token in the Android manifest.
+
+1. pushe.co console: add the Android app (package `app.baseline.athlete`); copy the *manifest token*,
+   the *app id* and your account's *API token*.
+2. Build the APK with `EXPO_PUBLIC_PUSH=pushe`, `PUSHE_MANIFEST_TOKEN=<manifest token>` and
+   `EXPO_PUBLIC_API_URL=https://<your server>/api`, e.g. `npx expo prebuild -p android` then
+   `cd android && ./gradlew assembleRelease` (or the same variables in an EAS build profile).
+3. Server: `PUSH_BACKEND=pushe`, `PUSHE_API_TOKEN`, `PUSHE_APP_ID`.
+
+After sign-in the app waits for Pushe's registration and sends its device id to `/api/devices/`; the API
+sends Pushe transactional notifications to those ids, and tapping one opens the chat or the session
+through a `baseline://` link. Pushe needs Google Play Services on the phone.
 `node tools/mobile-shots.mjs <url> <outDir> [--dark] [--only=Home,Log]` screenshots every screen at
 390×844.
 

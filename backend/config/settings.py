@@ -90,7 +90,7 @@ CHANNEL_LAYERS = {
     else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 }
 
-# Push notifications to the athlete app (messaging/push.py): expo · webhook · log · off.
+# Push notifications to the athlete app (messaging/push.py): expo · pushe · webhook · log · off.
 # Optional — the app also shows every notification in-app. Development logs them instead of sending;
 # EXPO_PUSH_ENABLED=false (older setting) still turns push off.
 EXPO_PUSH_ENABLED = env_bool("EXPO_PUSH_ENABLED", True)
@@ -98,6 +98,9 @@ PUSH_BACKEND = env("PUSH_BACKEND", ("log" if DEBUG else "expo") if EXPO_PUSH_ENA
 EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN")
 PUSH_WEBHOOK_URL = env("PUSH_WEBHOOK_URL")
 PUSH_WEBHOOK_SECRET = env("PUSH_WEBHOOK_SECRET")
+# PUSH_BACKEND=pushe: the API token (pushe.co console → account → API token) and the app's id.
+PUSHE_API_TOKEN = env("PUSHE_API_TOKEN")
+PUSHE_APP_ID = env("PUSHE_APP_ID")
 
 TEMPLATES = [
     {
