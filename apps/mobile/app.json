@@ -12,7 +12,12 @@
       "bundleIdentifier": "app.baseline.athlete"
     },
     "android": {
-      "package": "app.baseline.athlete"
+      "package": "app.baseline.athlete",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0A"
+      },
+      "versionCode": 1
     },
     "extra": {
       "supportsRTL": true,
@@ -27,6 +32,10 @@
         }
       ],
       "./plugins/withPushe"
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "web": {
+      "favicon": "./public/icons/icon-192.png"
+    }
   }
 }

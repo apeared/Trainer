@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>دریافت اپ Baseline</title>
+    <link rel="icon" href="icon.png" />
+    <style>
+      :root { --bg: #0a0a0a; --card: #161616; --text: #f5f5f5; --muted: #a3a3a3; --brand: #ff9a1f; --line: #2a2a2a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.9 Vazirmatn, Tahoma, sans-serif; }
+      main { max-width: 520px; margin: 0 auto; padding: 32px 16px 48px; }
+      header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+      header img { width: 56px; height: 56px; border-radius: 14px; }
+      h1 { font-size: 22px; margin: 0; }
+      header p { margin: 0; color: var(--muted); font-size: 14px; }
+      section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+      h2 { font-size: 17px; margin: 0 0 8px; }
+      a.btn { display: block; text-align: center; background: var(--brand); color: #111; font-weight: 700; text-decoration: none; border-radius: 10px; padding: 12px; margin-top: 12px; }
+      a.alt { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+      ol { margin: 8px 0 0; padding-inline-start: 20px; }
+      small { color: var(--muted); }
+      .hide { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" alt="" />
+        <div>
+          <h1>اپ Baseline</h1>
+          <p>برنامه تمرین، تغذیه و گفتگو با مربی</p>
+        </div>
+      </header>
+
+      <section id="android">
+        <h2>اندروید</h2>
+        <div>فایل نصبی را دریافت و باز کن. اگر گوشی اجازه نداد، «نصب از منابع ناشناس» را برای مرورگر روشن کن.</div>
+        <a class="btn" href="baseline.apk" download>دریافت اپ اندروید (APK)</a>
+      </section>
+
+      <section id="ios">
+        <h2>آیفون</h2>
+        <ol>
+          <li>این لینک را در <b>Safari</b> باز کن: <a id="app-link" href="#" style="color: var(--brand)"></a></li>
+          <li>دکمه اشتراک‌گذاری (مربع با فلش رو به بالا) را بزن.</li>
+          <li>«<b>Add to Home Screen</b>» را انتخاب کن.</li>
+          <li>از آیکون Baseline روی صفحه اصلی وارد شو و در «اعلان‌ها» دکمه «فعال کردن اعلان‌ها» را بزن.</li>
+        </ol>
+        <small>اعلان روی آیفون از iOS 16.4 به بعد کار می‌کند.</small>
+        <a class="btn alt" id="app-btn" href="#">باز کردن نسخه وب</a>
+      </section>
+
+      <small>مربی‌ات برایت ایمیل یا لینک دعوت می‌فرستد؛ با همان ایمیل وارد اپ شو.</small>
+    </main>
+    <script>
+      // The athlete app lives on app.<this domain> (APP_DOMAIN in deploy/.env).
+      var app = 'https://app.' + location.host;
+      document.getElementById('app-link').textContent = app.replace('https://', '');
+      document.getElementById('app-link').href = app;
+      document.getElementById('app-btn').href = app;
+      var ua = navigator.userAgent;
+      var ios = /iPad|iPhone|iPod/.test(ua) || (ua.indexOf('Macintosh') > -1 && navigator.maxTouchPoints > 1);
+      var android = /Android/.test(ua);
+      if (ios) document.getElementById('android').className = 'hide';
+      if (android) document.getElementById('ios').className = 'hide';
+    </script>
+  </body>
+</html>

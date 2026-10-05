@@ -1,0 +1,79 @@
+# Baseline on one server: `docker compose up -d --build` in this folder (deploy/README.md).
+name: baseline
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: baseline
+      POSTGRES_USER: baseline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baseline -d baseline"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  api:
+    build:
+      context: ../backend
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DJANGO_DEBUG: "false"
+      DATABASE_URL: postgres://baseline:${POSTGRES_PASSWORD}@db:5432/baseline
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_ALLOWED_HOSTS: ${DOMAIN},${APP_DOMAIN},api
+      CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
+      CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+      FRONTEND_URL: https://${DOMAIN}
+    volumes:
+      - media:/app/media
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        DOMAIN: ${DOMAIN}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - media:/srv/media:ro
+      - static:/srv/static:ro
+      - ./download:/srv/download:ro
+    depends_on:
+      - api
+
+volumes:
+  db:
+  media:
+  static:
+  caddy_data:
+  caddy_config:

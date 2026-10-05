@@ -12,5 +12,7 @@ pyotp>=2.9,<3
 django-storages[s3]>=1.14,<2
 channels>=4.2,<5
 channels-redis>=4.2,<5
+# redis-py 8 times out on channels-redis's idle receive (chat sockets drop every few seconds)
+redis>=5,<8
 daphne>=4.1,<5
 pywebpush>=2.0,<3

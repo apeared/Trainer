@@ -42,6 +42,10 @@ python manage.py runserver                          # http://localhost:8000/api/
 
 Start at `/admin/login` or `/coach/login` (`/` sends you to your panel).
 
+**Production server:** `deploy/` runs everything on one Ubuntu VPS with Docker (PostgreSQL, Redis, the
+API, Caddy with automatic HTTPS, the coach panel, the athlete web app / PWA and an app download page):
+`sudo deploy/install.sh`. Guide: `deploy/README.md`.
+
 ### Where the data comes from
 
 All data lives in the Django backend; the demo data is created by `python manage.py seed_demo`
