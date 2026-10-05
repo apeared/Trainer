@@ -15,6 +15,10 @@ in the athlete's in-app list (`GET /api/notifications/`) and chat arrives live o
   to the Pushe device ids the app registered. Needs `PUSHE_API_TOKEN` and `PUSHE_APP_ID`; works from
   servers in Iran. Tapping opens the right screen through a `baseline://` link.
 - `log` — writes each notification to the server log (the development default).
+
+Independently of `PUSH_BACKEND`, browsers (the coach panel, the athlete web app — on an iPhone once it
+is added to the home screen, iOS 16.4+) get Web Push when VAPID keys are set (`WEBPUSH_PUBLIC_KEY`,
+`WEBPUSH_PRIVATE_KEY`; `python manage.py webpush_keys`). Their device token is the subscription JSON.
 - `off` — nothing.
 """
 
@@ -90,14 +94,43 @@ def _deliver_webhook(payload: dict) -> None:
         Device.objects.filter(token__in=invalid).delete()
 
 
-def deep_link(data: dict | None) -> str:
-    """The app screen a notification opens (the app's `baseline://` links)."""
+def app_path(data: dict | None) -> str:
+    """The app screen a notification opens, as a path of the app's links (`baseline://<path>`, `/<path>`)."""
     data = data or {}
     if data.get("type") == "message":
-        return "baseline://chat"
+        return "chat"
     if data.get("type") == "feedback" and data.get("workoutId"):
-        return f"baseline://session/{data['workoutId']}"
-    return "baseline://notifications"
+        return f"session/{data['workoutId']}"
+    return "notifications"
+
+
+def deep_link(data: dict | None) -> str:
+    return "baseline://" + app_path(data)
+
+
+def webpush_enabled() -> bool:
+    return bool(settings.WEBPUSH_PUBLIC_KEY and settings.WEBPUSH_PRIVATE_KEY)
+
+
+def _deliver_webpush(subscriptions: list[str], title: str, body: str, data: dict | None) -> None:
+    """Web Push to browser subscriptions; expired ones (404 / 410) are removed."""
+    from py_vapid import Vapid02
+    from pywebpush import WebPushException, webpush
+
+    from .models import Device
+
+    key = Vapid02.from_raw(settings.WEBPUSH_PRIVATE_KEY.encode())
+    payload = json.dumps({"title": title, "body": body, "url": "/" + app_path(data), "data": data or {}}, ensure_ascii=False)
+    for sub in subscriptions:
+        try:
+            webpush(json.loads(sub), payload, vapid_private_key=key, vapid_claims={"sub": settings.WEBPUSH_SUBJECT}, ttl=86400, timeout=10)
+        except WebPushException as e:
+            if e.response is not None and e.response.status_code in (404, 410):
+                Device.objects.filter(token=sub).delete()
+            else:
+                log.warning("web push failed: %s", e)
+        except Exception:  # noqa: BLE001 — notifications are best effort
+            log.warning("web push failed", exc_info=True)
 
 
 def _post_pushe(payload: dict) -> dict:
@@ -137,27 +170,47 @@ def send(tokens: list[str], title: str, body: str, data: dict | None = None) -> 
         _deliver([{"to": t, "title": title, "body": body, "data": data or {}, "sound": "default"} for t in tokens])
 
 
+def _send_all(tokens: list[str], web: list[str], title: str, body: str, data: dict | None) -> None:
+    send(tokens, title, body, data)
+    if web and webpush_enabled():
+        _deliver_webpush(web, title, body[:180], data)
+
+
 def notify(user_ids, title: str, body: str, data: dict | None = None) -> None:
     """Notify every registered device of these users, after the current transaction commits."""
-    if backend() == "off":
+    if backend() == "off" and not webpush_enabled():
         return
     from .models import Device
 
     def _send():
-        tokens = list(Device.objects.filter(user_id__in=[u for u in user_ids if u]).values_list("token", flat=True))
-        if not tokens:
+        rows = list(Device.objects.filter(user_id__in=[u for u in user_ids if u]).values_list("token", "platform"))
+        web = [t for t, p in rows if p == Device.Platform.WEB]
+        tokens = [t for t, p in rows if p != Device.Platform.WEB]
+        if not tokens and not web:
             return
         if getattr(settings, "PUSH_SYNC", False):
-            send(tokens, title, body, data)
+            _send_all(tokens, web, title, body, data)
         else:
-            threading.Thread(target=send, args=(tokens, title, body, data), daemon=True).start()
+            threading.Thread(target=_send_all, args=(tokens, web, title, body, data), daemon=True).start()
 
     transaction.on_commit(_send)
 
 
-def token_ok(token: str) -> bool:
-    """Expo needs its own token format; other backends (Pushe's device id, a webhook's service) take
-    whatever token their SDK gives the app."""
+def subscription_ok(token: str) -> bool:
+    """A Web Push subscription (`PushSubscription.toJSON()`): https endpoint and its two keys."""
+    try:
+        sub = json.loads(token)
+    except ValueError:
+        return False
+    keys = sub.get("keys") if isinstance(sub, dict) else None
+    return str(sub.get("endpoint", "")).startswith("https://") and isinstance(keys, dict) and bool(keys.get("p256dh") and keys.get("auth"))
+
+
+def token_ok(token: str, platform: str = "") -> bool:
+    """Browsers send a Web Push subscription. For the phone apps Expo needs its own token format; other
+    backends (Pushe's device id, a webhook's service) take whatever token their SDK gives the app."""
+    if platform == "web":
+        return subscription_ok(token)
     if backend() == "expo":
         return token.startswith(("ExponentPushToken[", "ExpoPushToken["))
     return 8 <= len(token) <= 255

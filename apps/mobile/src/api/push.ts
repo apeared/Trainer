@@ -13,6 +13,7 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { Pushe } from '../../modules/baseline-pushe';
 import { http } from './http';
+import { registerWebPush, unregisterWebPush } from './webpush';
 
 const PROVIDER = process.env.EXPO_PUBLIC_PUSH === 'pushe' ? 'pushe' : 'expo';
 
@@ -37,6 +38,7 @@ function notifications(): NotificationsModule | null {
 let token: string | null = null;
 
 export async function registerPush(): Promise<void> {
+  if (Platform.OS === 'web') return registerWebPush();
   const Notifications = notifications();
   if (!Notifications || !Device.isDevice) return;
   try {
@@ -63,6 +65,7 @@ export async function registerPush(): Promise<void> {
 }
 
 export async function unregisterPush(): Promise<void> {
+  if (Platform.OS === 'web') return unregisterWebPush();
   if (!token) return;
   await http.del('/devices/', { token }).catch(() => {});
   token = null;
