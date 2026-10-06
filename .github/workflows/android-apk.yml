@@ -1,0 +1,57 @@
+# Builds the Android APK of the athlete app with EAS (Expo) on GitHub's servers, so nobody needs a VPN.
+# Run it from GitHub: Actions → "Android APK" → Run workflow. Needs the repository secret EXPO_TOKEN
+# (expo.dev → Account settings → Access tokens). The APK is attached to the run (Artifacts) and EAS
+# keeps the signing key in the Expo account, so later builds update the installed app.
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "EAS profile: apk (no push) or apk-pushe (Pushe; needs the PUSHE_MANIFEST_TOKEN EAS secret)"
+        default: apk
+        type: choice
+        options: [apk, apk-pushe]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the repository secret EXPO_TOKEN (expo.dev → Account settings → Access tokens)."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Link the Expo project (created on the first run)
+        working-directory: apps/mobile
+        run: npx --yes eas-cli@latest init --non-interactive --force
+
+      - name: Build on EAS
+        working-directory: apps/mobile
+        run: |
+          npx --yes eas-cli@latest build -p android --profile "${{ inputs.profile }}" --non-interactive --wait --json > build.json
+          cat build.json
+          url="$(node -e 'const b=require("./build.json"); console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)')"
+          echo "APK: $url" >> "$GITHUB_STEP_SUMMARY"
+          curl -fsSL "$url" -o baseline.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-apk
+          path: apps/mobile/baseline.apk
