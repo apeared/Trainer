@@ -43,6 +43,8 @@ if not SECRET_KEY:
 # Development accepts any host so a phone on the LAN can reach `runserver 0.0.0.0:8000` by your
 # computer's IP; production must list its domains.
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "localhost,127.0.0.1")
+# Origins allowed to post forms with a CSRF cookie (Django admin at /django-admin/ behind https).
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
     "daphne",  # `runserver` serves HTTP + WebSockets (ASGI)
@@ -90,7 +92,7 @@ CHANNEL_LAYERS = {
     else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 }
 
-# Push notifications to the athlete app (messaging/push.py): expo · webhook · log · off.
+# Push notifications to the athlete app (messaging/push.py): expo · pushe · webhook · log · off.
 # Optional — the app also shows every notification in-app. Development logs them instead of sending;
 # EXPO_PUSH_ENABLED=false (older setting) still turns push off.
 EXPO_PUSH_ENABLED = env_bool("EXPO_PUSH_ENABLED", True)
@@ -98,6 +100,14 @@ PUSH_BACKEND = env("PUSH_BACKEND", ("log" if DEBUG else "expo") if EXPO_PUSH_ENA
 EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN")
 PUSH_WEBHOOK_URL = env("PUSH_WEBHOOK_URL")
 PUSH_WEBHOOK_SECRET = env("PUSH_WEBHOOK_SECRET")
+# Web Push (browsers, the athlete app installed on an iPhone's home screen): VAPID keys from
+# `python manage.py webpush_keys`. Works next to PUSH_BACKEND, which is for the phone apps.
+WEBPUSH_PUBLIC_KEY = env("WEBPUSH_PUBLIC_KEY")
+WEBPUSH_PRIVATE_KEY = env("WEBPUSH_PRIVATE_KEY")
+WEBPUSH_SUBJECT = env("WEBPUSH_SUBJECT", "mailto:support@baseline.app")
+# PUSH_BACKEND=pushe: the API token (pushe.co console → account → API token) and the app's id.
+PUSHE_API_TOKEN = env("PUSHE_API_TOKEN")
+PUSHE_APP_ID = env("PUSHE_APP_ID")
 
 TEMPLATES = [
     {

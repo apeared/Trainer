@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.baseline'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.baselinepushe"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Pushe (pushe.co) Android SDK from Maven Central; it starts itself and reads `pushe_token` from the
+  // app manifest (added by plugins/withPushe.js).
+  implementation 'co.pushe.plus:base:2.6.4'
+}

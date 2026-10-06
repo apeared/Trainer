@@ -90,3 +90,89 @@ def test_athlete_in_app_notifications(api, coach, assigned):
     assert api.post("/api/notifications/read/").status_code == 204
     assert api.get("/api/notifications/").json()["unread"] == 0
     assert Message.objects.filter(athlete=athlete).count() == 1
+
+
+def test_pushe_backend(api, coach, athlete, settings, monkeypatch, pushes, django_capture_on_commit_callbacks):
+    """PUSH_BACKEND=pushe: the app registers its Pushe device id; the API sends Pushe "rapid"
+    notifications to those ids, in batches of 500, with a baseline:// link to the screen."""
+    import io
+    import json
+
+    settings.PUSH_BACKEND = "pushe"
+    settings.PUSHE_API_TOKEN = "api-token"
+    settings.PUSHE_APP_ID = "app123"
+    calls = []
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(req)
+        return io.BytesIO(b'{"wrapper_id": "w1"}')
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    api.as_user(athlete.user)
+    assert api.post("/api/devices/", {"token": "a1b2c3d4e5f6", "platform": "android"}).status_code == 201
+
+    coach.quiet_hours = False
+    coach.save()
+    api.as_user(coach.user)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert api.post("/api/messages/", {"athlete": athlete.pk, "text": "سلام، برنامه آپدیت شد"}, format="json").status_code == 201
+    req = calls[-1]
+    assert req.full_url == "https://api.pushe.co/v2/messaging/rapid/" and req.get_header("Authorization") == "Token api-token"
+    body = json.loads(req.data)
+    assert body["app_ids"] == ["app123"] and body["device_id"] == ["a1b2c3d4e5f6"]
+    assert body["data"]["content"] == "سلام، برنامه آپدیت شد"
+    assert body["data"]["action"] == {"action_type": "U", "url": "baseline://chat"}
+
+    # More than 500 devices go out in several requests; missing credentials send nothing.
+    calls.clear()
+    push.send([f"d{i:06d}" for i in range(1200)], "t", "b", {"type": "feedback", "workoutId": 7})
+    assert [len(json.loads(c.data)["device_id"]) for c in calls] == [500, 500, 200]
+    assert json.loads(calls[0].data)["data"]["action"]["url"] == "baseline://session/7"
+    calls.clear()
+    settings.PUSHE_API_TOKEN = ""
+    push.send(["a1b2c3d4e5f6"], "t", "b")
+    assert calls == []
+
+
+def test_web_push_for_browsers_and_iphone_home_screen_apps(api, coach, athlete, settings, monkeypatch, pushes, django_capture_on_commit_callbacks):
+    """Browser subscriptions (platform web) get Web Push next to the phone backend; expired ones are
+    removed; the API tells clients the VAPID public key."""
+    import json
+
+    import pywebpush
+    from py_vapid import Vapid02, b64urlencode
+
+    v = Vapid02()
+    v.generate_keys()
+    settings.WEBPUSH_PRIVATE_KEY = b64urlencode(v.private_key.private_numbers().private_value.to_bytes(32, "big"))
+    settings.WEBPUSH_PUBLIC_KEY = "public-key"
+    settings.PUSH_BACKEND = "off"
+    sent = []
+
+    class Gone:
+        status_code = 410
+
+    def fake_webpush(sub, data, **kw):
+        if sub["endpoint"].endswith("/gone"):
+            raise pywebpush.WebPushException("gone", response=Gone())
+        sent.append((sub["endpoint"], json.loads(data)))
+
+    monkeypatch.setattr(pywebpush, "webpush", fake_webpush)
+    sub = {"endpoint": "https://web.push.apple.com/abc", "keys": {"p256dh": "BPk", "auth": "xyz"}}
+    api.as_user(athlete.user)
+    assert api.get("/api/push/config/").json() == {"webPushKey": "public-key"}
+    assert api.post("/api/devices/", {"token": "not json", "platform": "web"}).status_code == 400
+    assert api.post("/api/devices/", {"token": json.dumps(sub), "platform": "web"}, format="json").status_code == 201
+    gone = {**sub, "endpoint": "https://fcm.googleapis.com/gone"}
+    Device.objects.create(user=athlete.user, token=json.dumps(gone), platform="web")
+
+    coach.quiet_hours = False
+    coach.save()
+    api.as_user(coach.user)
+    with django_capture_on_commit_callbacks(execute=True):
+        api.post("/api/messages/", {"athlete": athlete.pk, "text": "سلام"}, format="json")
+    assert sent == [("https://web.push.apple.com/abc", {"title": coach.user.name, "body": "سلام", "url": "/chat", "data": sent[0][1]["data"]})]
+    assert not Device.objects.filter(token=json.dumps(gone)).exists()
+
+    settings.WEBPUSH_PRIVATE_KEY = ""
+    assert api.get("/api/push/config/").json() == {"webPushKey": None}

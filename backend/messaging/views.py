@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.db.models import Count, Max, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -201,10 +202,20 @@ class DeviceSerializer(serializers.ModelSerializer):
         fields = ["token", "platform"]
         extra_kwargs = {"token": {"validators": []}}
 
-    def validate_token(self, value):
-        if not push.token_ok(value):
-            raise ValidationError("Expected an Expo push token." if push.backend() == "expo" else "Invalid push token.")
-        return value
+    def validate(self, attrs):
+        if not push.token_ok(attrs["token"], attrs["platform"]):
+            if attrs["platform"] == "web":
+                raise ValidationError({"token": "Expected a Web Push subscription."})
+            raise ValidationError({"token": "Expected an Expo push token." if push.backend() == "expo" else "Invalid push token."})
+        return attrs
+
+
+class PushConfigView(APIView):
+    """What the clients need to subscribe: the Web Push (VAPID) public key, or null when Web Push is off."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        return Response({"web_push_key": settings.WEBPUSH_PUBLIC_KEY if push.webpush_enabled() else None})
 
 
 class DeviceView(APIView):

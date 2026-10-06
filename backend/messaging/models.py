@@ -54,7 +54,8 @@ def preview(text: str, voice_sec: float | None, attachment: bool, deleted: bool 
 
 
 class Device(models.Model):
-    """A signed-in app install that receives push notifications (Expo push token)."""
+    """A signed-in app install that receives push notifications: an Expo token or Pushe device id (phones),
+    or a Web Push subscription as JSON (browsers and iPhone home-screen apps)."""
 
     class Platform(models.TextChoices):
         IOS = "ios"
@@ -62,7 +63,7 @@ class Device(models.Model):
         WEB = "web"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices")
-    token = models.CharField(max_length=255, unique=True)
+    token = models.CharField(max_length=1024, unique=True)
     platform = models.CharField(max_length=8, choices=Platform.choices)
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(auto_now=True)

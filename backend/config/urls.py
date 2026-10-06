@@ -64,6 +64,7 @@ api = [
     path("coach/dashboard/", coaching.CoachDashboardView.as_view(), name="coach-dashboard"),
     path("coach/threads/", messaging.ThreadListView.as_view(), name="coach-threads"),
     path("devices/", messaging.DeviceView.as_view(), name="devices"),
+    path("push/config/", messaging.PushConfigView.as_view(), name="push-config"),
     path("search/", feed.SearchView.as_view(), name="search"),
     path("notifications/", feed.NotificationsView.as_view(), name="notifications"),
     path("notifications/read/", feed.NotificationsReadView.as_view(), name="notifications-read"),

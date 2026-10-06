@@ -1,0 +1,58 @@
+# HTTPS certificates are automatic (Let's Encrypt) once DOMAIN and APP_DOMAIN point at this server.
+{
+	email {$ACME_EMAIL}
+}
+
+# Coach / admin panel, the API, uploads and the app download page.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Uploads up to 200 MB (exercise videos).
+	request_body /api/* {
+		max_size 250MB
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /ws/* {
+		reverse_proxy api:8000
+	}
+	handle /django-admin* {
+		reverse_proxy api:8000
+	}
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+	redir /download /download/
+	handle_path /download/* {
+		root * /srv/download
+		header /*.apk Content-Type application/vnd.android.package-archive
+		file_server
+	}
+	handle {
+		root * /srv/coach
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Athlete web app (installable on iPhone / Android from the browser).
+{$APP_DOMAIN} {
+	encode zstd gzip
+	header /sw.js Cache-Control "no-cache"
+	header /manifest.webmanifest Content-Type application/manifest+json
+	handle {
+		root * /srv/athlete
+		try_files {path} /index.html
+		file_server
+	}
+}
