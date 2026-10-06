@@ -132,7 +132,8 @@ plugin (`plugins/withPushe.js`) that puts the Pushe manifest token in the Androi
    the *app id* and your account's *API token*.
 2. Build the APK with `EXPO_PUBLIC_PUSH=pushe`, `PUSHE_MANIFEST_TOKEN=<manifest token>` and
    `EXPO_PUBLIC_API_URL=https://<your server>/api`, e.g. `npx expo prebuild -p android` then
-   `cd android && ./gradlew assembleRelease` (or the same variables in an EAS build profile).
+   `cd android && ./gradlew assembleRelease` (or the EAS profile `apk-pushe` with the token as an EAS secret).
+   Without `PUSHE_MANIFEST_TOKEN` the module builds as a stub and the Pushe SDK is left out.
 3. Server: `PUSH_BACKEND=pushe`, `PUSHE_API_TOKEN`, `PUSHE_APP_ID`.
 
 After sign-in the app waits for Pushe's registration and sends its device id to `/api/devices/`; the API
