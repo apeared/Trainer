@@ -20,8 +20,13 @@ ask() { # ask VAR "question" [default]
 setenv() { # setenv KEY VALUE  (in .env)
   if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
 }
-getenv() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | sed 's/[[:space:]]*#.*$//'; }
-rand() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$1"; }
+getenv() { awk -v k="$1" 'index($0, k "=") == 1 { v = substr($0, length(k) + 2); sub(/[[:space:]]*#.*$/, "", v); print v; exit }' .env; }
+# Random letters and digits. (No `tr < /dev/urandom | head`: with pipefail its SIGPIPE ends the script.)
+rand() {
+  local s=""
+  while [ "${#s}" -lt "$1" ]; do s="$s$(head -c 96 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"; done
+  printf '%s' "${s:0:$1}"
+}
 
 # 1. Settings
 [ -f .env ] || cp .env.example .env
@@ -60,7 +65,7 @@ systemctl restart docker
 
 # 3. Time zone (daily jobs at 00:05 Tehran time) and swap for the build on small servers
 timedatectl set-timezone Asia/Tehran || true
-if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 3500 ] && ! swapon --show | grep -q .; then
+if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 3500 ] && [ -z "$(swapon --show 2>/dev/null)" ]; then
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
   grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
