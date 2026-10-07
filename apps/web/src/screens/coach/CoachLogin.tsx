@@ -119,16 +119,18 @@ export default class CoachLogin extends Screen {
             alignItems: 'center',
             justifyContent: 'center',
             gap: '24px',
+            padding: '24px 16px',
           } as CSSProperties
         }
       >
         <div
           style={{
-            width: '440px',
+            width: '100%',
+            maxWidth: '440px',
             background: 'var(--surface)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-md)',
-            padding: '40px',
+            padding: 'clamp(20px, 6vw, 40px)',
             display: 'flex',
             flexDirection: 'column',
             gap: '20px',
@@ -167,7 +169,7 @@ export default class CoachLogin extends Screen {
             >
               <TextField label="ایمیل" placeholder="name@example.com" type="email" dir="ltr" onChange={v.setEmail} error={v.emailError} />
               <TextField label="رمز عبور" placeholder="رمز عبور خود را وارد کنید" type="password" onChange={v.setPw} error={v.pwError} />
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                 <Checkbox label="من را به خاطر بسپار" checked={v.remember} onChange={v.setRemember} />
                 <div style={{ flex: '1' }}></div>
                 <a href="#" onClick={v.forgot} style={{ fontSize: '14px', lineHeight: '22px', fontWeight: '500' }}>

@@ -1,6 +1,7 @@
 # Builds the Android APK of the athlete app with EAS (Expo) on GitHub's servers, so nobody needs a VPN.
 # Run it from GitHub: Actions → "Android APK" → Run workflow. Needs the repository secret EXPO_TOKEN
-# (expo.dev → Account settings → Access tokens). The APK is attached to the run (Artifacts) and EAS
+# (expo.dev → Account settings → Access tokens). The run's Summary links the build page on expo.dev,
+# where the APK can be downloaded once the build has finished. EAS
 # keeps the signing key in the Expo account, so later builds update the installed app.
 name: Android APK
 
@@ -16,7 +17,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -42,16 +43,12 @@ jobs:
         working-directory: apps/mobile
         run: npx --yes eas-cli@latest init --non-interactive --force
 
-      - name: Build on EAS
+      # Only starts the build: the free EAS queue can take hours, and waiting here would spend Actions
+      # minutes (and hit the job timeout). The APK is downloaded from the build page on expo.dev.
+      - name: Start the build on EAS
         working-directory: apps/mobile
         run: |
-          npx --yes eas-cli@latest build -p android --profile "${{ inputs.profile }}" --non-interactive --wait --json > build.json
+          npx --yes eas-cli@latest build -p android --profile "${{ inputs.profile }}" --non-interactive --no-wait --json > build.json
           cat build.json
-          url="$(node -e 'const b=require("./build.json"); console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)')"
-          echo "APK: $url" >> "$GITHUB_STEP_SUMMARY"
-          curl -fsSL "$url" -o baseline.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: baseline-apk
-          path: apps/mobile/baseline.apk
+          page="$(node -e 'const b=require("./build.json"); const x=Array.isArray(b)?b[0]:b; const p=x.project||{}; console.log(p.ownerAccount&&p.slug ? `https://expo.dev/accounts/${p.ownerAccount.name}/projects/${p.slug}/builds/${x.id}` : "https://expo.dev (Projects → baseline-athlete → Builds)")')"
+          echo "Build started. Download the APK here when it's finished: $page" >> "$GITHUB_STEP_SUMMARY"

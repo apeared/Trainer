@@ -82,14 +82,15 @@ export default class AdminLogin extends Screen {
           } as CSSProperties
         }
       >
-        <div style={{ flex: '1 1 0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px', boxSizing: 'border-box' }}>
+        <div style={{ flex: '1 1 0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(16px, 5vw, 48px)', boxSizing: 'border-box' }}>
           <div
             style={{
-              width: '420px',
+              width: '100%',
+              maxWidth: '420px',
               background: 'var(--surface)',
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
-              padding: '32px',
+              padding: 'clamp(20px, 6vw, 32px)',
               display: 'flex',
               flexDirection: 'column',
               gap: '16px',

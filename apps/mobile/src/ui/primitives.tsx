@@ -29,12 +29,19 @@ export interface TxtProps extends TextProps {
   children?: ReactNode;
 }
 
+/**
+ * Largest text scale the app follows from the phone's font-size setting. The layout is sized for the
+ * design's fonts; phones that ship with a large default font otherwise wrap and stretch every screen.
+ */
+export const MAX_FONT_SCALE = 1.2;
+
 /** Text in Vazirmatn (IBM Plex Mono with `mono`). Sizes mirror the design's inline font specs. */
 export function Txt({ size = 14, lh, w = 400, color, align, mono, ltr, italic, style, children, ...rest }: TxtProps) {
   const col = useColor(color);
   const family = mono ? monoFamily[(w >= 600 ? 600 : w >= 500 ? 500 : 400) as 400 | 500 | 600] : fontFamily[w];
   return (
     <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...rest}
       style={[
         { fontFamily: family, fontSize: size, lineHeight: lh ?? Math.round(size * 1.5), color: col, fontVariant: ['tabular-nums'] },
