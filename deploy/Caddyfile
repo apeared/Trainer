@@ -3,6 +3,11 @@
 	email {$ACME_EMAIL}
 }
 
+# www.DOMAIN (people often type it) → the bare domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
 # Coach / admin panel, the API, uploads and the app download page.
 {$DOMAIN} {
 	encode zstd gzip
