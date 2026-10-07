@@ -308,15 +308,19 @@ export function InviteScreen() {
               <View style={{ alignItems: 'center', paddingHorizontal: 16, paddingBottom: 24 }}>
                 <BrandMark name={BRAND.name} initials={BRAND.initials} size="lg" inverse />
               </View>
-              <View style={{ backgroundColor: c.surface, borderRadius: 24, marginHorizontal: 16, paddingVertical: 24, paddingHorizontal: 20, gap: 16 }}>
-                {idx != null ? (
-                  <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={'مرحله ' + (idx + 1) + ' از ۳'}>
-                    {[0, 1, 2].map((i) => (
-                      <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= idx ? c['brand-primary'] : c.border }} />
-                    ))}
-                  </View>
-                ) : null}
-                {sheet}
+              <View style={{ paddingHorizontal: 16 }}>
+                <View
+                  style={{ width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: c.surface, borderRadius: 24, paddingVertical: 24, paddingHorizontal: 20, gap: 16 }}
+                >
+                  {idx != null ? (
+                    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={'مرحله ' + (idx + 1) + ' از ۳'}>
+                      {[0, 1, 2].map((i) => (
+                        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= idx ? c['brand-primary'] : c.border }} />
+                      ))}
+                    </View>
+                  ) : null}
+                  {sheet}
+                </View>
               </View>
             </>
           )}

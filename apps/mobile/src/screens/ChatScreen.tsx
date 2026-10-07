@@ -9,7 +9,7 @@ import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
 import { chatMeta, deleteChat, editChat, markChatRead, sendChat, sendVoice } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
-import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
+import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
 import { VoiceBubble, VoiceRecorder, type Recording } from './ChatVoice';
 
 export function ChatScreen() {
@@ -277,6 +277,7 @@ export function ChatScreen() {
               <Icon name="image" size={20} />
             </Pressable>
             <TextInput
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               accessibilityLabel="پیام به مربی"
               value={draft}
               onChangeText={(v) => {

@@ -4,7 +4,7 @@ import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { fontFamily, useTheme } from '../theme';
 import { Button, SegmentedControl } from './controls';
 import { Badge, ProgressBar, TrendIndicator } from './display';
-import { Icon, Txt } from './primitives';
+import { Icon, MAX_FONT_SCALE, Txt } from './primitives';
 
 /** Today's workout card (`variant="hero"` on Home). */
 export function WorkoutCard({
@@ -331,10 +331,26 @@ export function SetRow({
         {previous}
       </Txt>
       <View style={{ width: 76 }}>
-        <TextInput accessibilityLabel={'وزنه ست ' + faDigits(index)} value={weight} onChangeText={onWeight} keyboardType="decimal-pad" editable={!done} style={input} />
+        <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          accessibilityLabel={'وزنه ست ' + faDigits(index)}
+          value={weight}
+          onChangeText={onWeight}
+          keyboardType="decimal-pad"
+          editable={!done}
+          style={input}
+        />
       </View>
       <View style={{ width: 64 }}>
-        <TextInput accessibilityLabel={'تکرار ست ' + faDigits(index)} value={reps} onChangeText={onReps} keyboardType="number-pad" editable={!done} style={input} />
+        <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          accessibilityLabel={'تکرار ست ' + faDigits(index)}
+          value={reps}
+          onChangeText={onReps}
+          keyboardType="number-pad"
+          editable={!done}
+          style={input}
+        />
       </View>
       <Pressable
         accessibilityRole="button"

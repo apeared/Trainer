@@ -61,7 +61,19 @@ export function LoginScreen() {
           <View style={{ alignItems: 'center' }}>
             <BrandMark name={BRAND.name} initials={BRAND.initials} size="lg" inverse />
           </View>
-          <View style={{ backgroundColor: c.surface, borderRadius: 24, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              alignSelf: 'center',
+              backgroundColor: c.surface,
+              borderRadius: 24,
+              paddingTop: 28,
+              paddingHorizontal: 20,
+              paddingBottom: 24,
+              gap: 16,
+            }}
+          >
             <View style={{ gap: 4 }}>
               <Txt size={24} lh={36} w={700} accessibilityRole="header">
                 خوش برگشتی

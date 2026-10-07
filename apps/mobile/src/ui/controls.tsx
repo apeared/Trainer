@@ -2,7 +2,7 @@ import { faDigits, faNumber, parseFaNumber } from '@baseline/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
 import { fontFamily, makeStyles, useTheme } from '../theme';
-import { Icon, Txt, type IconRef } from './primitives';
+import { Icon, MAX_FONT_SCALE, Txt, type IconRef } from './primitives';
 
 /* ---------------- Button ---------------- */
 
@@ -206,6 +206,7 @@ export function TextField(p: TextFieldProps) {
         }}
       >
         <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           accessibilityLabel={p.accessibilityLabel ?? (typeof p.label === 'string' ? p.label : undefined)}
           value={p.value}
           onChangeText={p.onChange}
@@ -484,6 +485,7 @@ export function NumberStepper({
         </Pressable>
         <View style={[s.val, { height: dim }]}>
           <TextInput
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             accessibilityLabel={typeof label === 'string' ? label : 'مقدار'}
             value={text}
             keyboardType="decimal-pad"
