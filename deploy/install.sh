@@ -70,6 +70,9 @@ if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 3500 ] && [ -z
   grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
+# Small TCP packets: some Iranian networks drop large ones and the site times out there.
+./mss-clamp.sh
+
 # 4. Build, Web Push keys, start
 docker compose build
 if [ -z "$(getenv WEBPUSH_PRIVATE_KEY)" ]; then
@@ -80,7 +83,7 @@ fi
 docker compose up -d
 
 # 5. Daily jobs and backups
-chmod +x backup.sh update.sh
+chmod +x backup.sh update.sh mss-clamp.sh
 cat > /etc/cron.d/baseline <<CRON
 # Baseline: daily maintenance (expired coaches, missed sessions) and backups (deploy/backups, 14 days)
 5 0 * * * root cd $DIR && docker compose exec -T api python manage.py daily_jobs >> /var/log/baseline-daily.log 2>&1
