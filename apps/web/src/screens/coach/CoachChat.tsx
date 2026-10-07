@@ -1,5 +1,5 @@
 // Ported from design handoff: project/C33 Coach Chat.dc.html
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createRef, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, IconButton, SearchField, SegmentedControl, Sidebar, Switch, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
@@ -141,6 +141,38 @@ export default class CoachChat extends Screen {
   componentWillUnmount() {
     this.unsub?.();
     clearTimeout(this.typingTimer);
+  }
+
+  // The message list follows the conversation (#72): opening a thread shows its newest message, and a new
+  // message, the typing note or a late-loading image keeps it at the bottom unless the coach scrolled up.
+  private scroller = createRef<HTMLDivElement>();
+  private atBottom = true;
+  private bottomKey() {
+    const t = this.state.T.find((x) => x.id === this.state.cur);
+    const last = t?.raw[t.raw.length - 1];
+    return [this.state.cur, t?.loaded, t?.msgs.length, last?.id, last?.sender, this.state.typing, this.state.thread].join('|');
+  }
+  private toBottom = () => {
+    const el = this.scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+  private onScroll = () => {
+    const el = this.scroller.current;
+    if (el) this.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+  private lastKey = '';
+  componentDidUpdate(_p, prev) {
+    const key = this.bottomKey();
+    if (key === this.lastKey) return;
+    this.lastKey = key;
+    const t = this.state.T.find((x) => x.id === this.state.cur);
+    const last = t?.raw[t.raw.length - 1];
+    const opened = prev.cur !== this.state.cur || prev.thread !== this.state.thread || !prev.T.find((x) => x.id === this.state.cur)?.loaded;
+    // A thread just opened or loaded, the coach's own message, or they were reading the bottom anyway.
+    if (opened || last?.sender === 'coach' || this.atBottom) {
+      this.atBottom = true;
+      this.toBottom();
+    }
   }
 
   private patchThread(id: string, fn: (t) => Record<string, unknown>) {
@@ -623,7 +655,12 @@ export default class CoachChat extends Screen {
                 </div>
               </>
             ) : null}
-            <div style={{ flex: '1 1 0', minHeight: '0', overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div
+              ref={this.scroller}
+              onScroll={this.onScroll}
+              onLoadCapture={() => this.atBottom && this.toBottom()}
+              style={{ flex: '1 1 0', minHeight: '0', overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}
+            >
               {(v.msgs || []).map((m: any, $index: number) => (
                 <Fragment key={$index}>
                   {m?.isDay ? (
