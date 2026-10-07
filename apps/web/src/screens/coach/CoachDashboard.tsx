@@ -151,7 +151,7 @@ class CoachDashboard extends Screen {
               />
             </>
           ) : null}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+          <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <MetricCard label="کل ورزشکاران" value={v.L.metrics.total} caption={v.L.metrics.totalCap} icon="users" />
             <MetricCard label="ورزشکاران فعال" value={v.L.metrics.active} caption="تمرین در ۷ روز گذشته" icon="activity" />
             <MetricCard label="تمرین‌های امروز" value={v.L.metrics.today} unit={v.L.metrics.todayOf} caption="تا این لحظه انجام شده" icon="dumbbell" />

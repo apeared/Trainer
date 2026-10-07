@@ -342,67 +342,72 @@ class AdminAccess extends Screen {
                     </>
                   ) : null}
                 </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0,1fr) repeat(4,150px)',
-                    alignItems: 'center',
-                    padding: '10px 20px',
-                    background: 'var(--surface-sunken)',
-                    fontSize: '12px',
-                    lineHeight: '18px',
-                    fontWeight: '600',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <span>قابلیت</span>
-                  {(v.roleHeads || []).map((r: any, $index: number) => (
-                    <Fragment key={$index}>
-                      <span style={{ display: 'flex', gap: '4px', alignItems: 'center', justifyContent: 'center' }}>
-                        {r?.label}
-                        {r?.locked ? (
-                          <>
-                            <Icon name="lock" size="12" />
-                          </>
-                        ) : null}
-                      </span>
-                    </Fragment>
-                  ))}
-                </div>
-                {(v.perm || []).map((p: any, $index: number) => (
-                  <Fragment key={$index}>
+                {/* Five columns don't fit a phone: the matrix scrolls sideways inside the card. */}
+                <div className="bl-dt-scroll" style={{ overflowX: 'auto' }}>
+                  <div style={{ minWidth: '720px' }}>
                     <div
                       style={{
                         display: 'grid',
                         gridTemplateColumns: 'minmax(0,1fr) repeat(4,150px)',
                         alignItems: 'center',
-                        minHeight: '48px',
-                        padding: '0 20px',
-                        borderTop: '1px solid var(--border-subtle, var(--border))',
+                        padding: '10px 20px',
+                        background: 'var(--surface-sunken)',
+                        fontSize: '12px',
+                        lineHeight: '18px',
+                        fontWeight: '600',
+                        color: 'var(--text-secondary)',
                       }}
                     >
-                      <span style={{ fontSize: '14px', lineHeight: '22px' }}>{p?.cap}</span>
-                      {(p?.cells || []).map((c: any, $index: number) => (
+                      <span>قابلیت</span>
+                      {(v.roleHeads || []).map((r: any, $index: number) => (
                         <Fragment key={$index}>
-                          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                            {c?.edit ? (
+                          <span style={{ display: 'flex', gap: '4px', alignItems: 'center', justifyContent: 'center' }}>
+                            {r?.label}
+                            {r?.locked ? (
                               <>
-                                <Checkbox checked={c?.on} onChange={c?.toggle} aria-label={c?.aria} />
+                                <Icon name="lock" size="12" />
                               </>
                             ) : null}
-                            {c?.ro ? (
-                              <>
-                                <Badge tone={c?.tone} icon={c?.icon} size="sm">
-                                  {c?.label}
-                                </Badge>
-                              </>
-                            ) : null}
-                          </div>
+                          </span>
                         </Fragment>
                       ))}
                     </div>
-                  </Fragment>
-                ))}
+                    {(v.perm || []).map((p: any, $index: number) => (
+                      <Fragment key={$index}>
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'minmax(0,1fr) repeat(4,150px)',
+                            alignItems: 'center',
+                            minHeight: '48px',
+                            padding: '0 20px',
+                            borderTop: '1px solid var(--border-subtle, var(--border))',
+                          }}
+                        >
+                          <span style={{ fontSize: '14px', lineHeight: '22px' }}>{p?.cap}</span>
+                          {(p?.cells || []).map((c: any, $index: number) => (
+                            <Fragment key={$index}>
+                              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                {c?.edit ? (
+                                  <>
+                                    <Checkbox checked={c?.on} onChange={c?.toggle} aria-label={c?.aria} />
+                                  </>
+                                ) : null}
+                                {c?.ro ? (
+                                  <>
+                                    <Badge tone={c?.tone} icon={c?.icon} size="sm">
+                                      {c?.label}
+                                    </Badge>
+                                  </>
+                                ) : null}
+                              </div>
+                            </Fragment>
+                          ))}
+                        </div>
+                      </Fragment>
+                    ))}
+                  </div>
+                </div>
                 <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>
                   اطلاعات سلامت ورزشکاران هرگز برای نقش‌های مدیر قابل فعال شدن نیست.
                 </div>

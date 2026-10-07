@@ -119,7 +119,7 @@ class AdminDashboard extends Screen {
               ایجاد مربی
             </Button>
           </PageHeader>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
+          <div className="bl-two-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <MetricCard label="مربیان" value={v.L.coaches.value} caption={v.L.coaches.caption} icon="building" />
             <MetricCard label="ورزشکاران" value={v.L.athletes.value} caption={v.L.athletes.caption} icon="users" />
             <MetricCard
