@@ -1,6 +1,16 @@
 # HTTPS certificates are automatic (Let's Encrypt) once DOMAIN and APP_DOMAIN point at this server.
 {
 	email {$ACME_EMAIL}
+	# No HTTP/3: it runs over UDP, which Iranian networks often throttle or drop. Browsers that had
+	# switched to it then time out (ERR_TIMED_OUT) on some networks while others load fine.
+	servers {
+		protocols h1 h2
+	}
+}
+
+# www.DOMAIN (people often type it) → the bare domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
 }
 
 # Coach / admin panel, the API, uploads and the app download page.
