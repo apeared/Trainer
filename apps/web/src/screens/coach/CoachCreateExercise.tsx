@@ -4,7 +4,7 @@ import { Button, Checkbox, ExerciseCard, FileUpload, PageHeader, RadioGroup, Sel
 import { PanelLayout } from '@/app/PanelLayout';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { categoriesFor, EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL, SPORTS } from '@/data/exercises';
 import { api, faError } from '@/data/api';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -126,7 +126,8 @@ export default class CoachCreateExercise extends Screen {
       sportLabel: SPORT_LABEL[sport] || sport,
       setSport: (v) => {
         const m = SPORT_DEF[v] || 'load';
-        this.setState({ sport: v, measure: m, unit: MEAS[m].units[0][0], metrics: MEAS[m].metrics });
+        // A category of the old sport (e.g. «جلسه دویدن» after switching to swimming) is cleared (#75).
+        this.setState((s) => ({ sport: v, measure: m, unit: MEAS[m].units[0][0], metrics: MEAS[m].metrics, cat: categoriesFor(v).includes(s.cat) ? s.cat : null }));
       },
       measure,
       measureOpts: Object.keys(MEAS).map((k) => ({ value: k, label: MEAS[k].label })),
@@ -135,7 +136,8 @@ export default class CoachCreateExercise extends Screen {
       unit,
       unitOpts: MEAS[measure].units.map(([v, l]) => ({ value: v, label: l })),
       setUnit: (v) => this.setState({ unit: v }),
-      catOpts: Object.keys(CATS).map((k) => ({ value: k, label: CATS[k] })),
+      cat,
+      catOpts: categoriesFor(sport).map((k) => ({ value: k, label: CATS[k] })),
       setCat: (v) => this.setState({ cat: v }),
       catErr: tried && bad.cat ? 'دسته را انتخاب کنید.' : undefined,
       equipOpts: Object.keys(EQ).map((k) => ({ value: k, label: EQ[k] })),
@@ -259,7 +261,7 @@ export default class CoachCreateExercise extends Screen {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
                   <TextField label="نام حرکت" placeholder="مثلاً پرس سینه دست جمع" onChange={v.setName} error={v.nameErr} />
                   <Select label="رشته" value={v.sport} options={v.sports} onChange={v.setSport} />
-                  <Select label="دسته" placeholder="انتخاب کنید" options={v.catOpts} onChange={v.setCat} error={v.catErr} />
+                  <Select label="دسته" placeholder="انتخاب کنید" value={v.cat ?? undefined} options={v.catOpts} onChange={v.setCat} error={v.catErr} />
                   <Select label="تجهیزات" placeholder="انتخاب کنید" options={v.equipOpts} onChange={v.setEquip} error={v.equipErr} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>

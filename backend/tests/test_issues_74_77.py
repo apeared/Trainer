@@ -57,3 +57,14 @@ def test_program_delete_archives_by_default_and_deletes_when_permanent(api, coac
     assigned.refresh_from_db()
     log.refresh_from_db()
     assert assigned.program_id is None and log.program_id is None
+
+
+def test_swim_and_ride_sessions_have_their_own_categories():
+    """#75: the library files swim and cycling sessions under their sport's categories, not «آمادگی هوازی»."""
+    from training.library import entries
+
+    for row in entries():
+        if row["sport"] == "swimming":
+            assert row["category"] == "swim", row["name"]
+        if row["sport"] == "cycling":
+            assert row["category"] == "ride", row["name"]
