@@ -60,7 +60,7 @@ export function PlanScreen() {
   const program = data?.program;
   const wk = days.find((d) => d.week)?.week;
   const label = offset === 0 ? 'این هفته' : offset === 1 ? 'هفته بعد' : offset === -1 ? 'هفته قبل' : days.length ? dayMonth(days[0].date) + ' تا ' + dayMonth(days[6].date) : '';
-  const trainingDays = days.filter((d) => !d.rest).length;
+  const trainingDays = days.filter((d) => !d.rest || d.also?.length).length;
   return (
     <Screen gap={12} header={<MobileHeader title="برنامه من" back="بازگشت" onBack={() => nav.goBack()} />}>
       {program ? (
@@ -141,6 +141,12 @@ export function PlanScreen() {
                         {faDigits(d.exercises.length) + ' حرکت · ' + faDigits(d.exercises.reduce((a: number, e: Json) => a + (e.sets || 0), 0)) + ' ست'}
                       </Txt>
                     ) : null}
+                    {(d.also || []).map((x: Json) => (
+                      // The same day in the athlete's other programs (#74).
+                      <Txt key={x.programId} size={12} lh={18} w={500} color="brand-primary-text" numberOfLines={1}>
+                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : '')}
+                      </Txt>
+                    ))}
                   </View>
                   {st ? (
                     <Badge tone={st[1]} size="sm">

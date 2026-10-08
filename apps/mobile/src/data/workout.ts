@@ -37,7 +37,21 @@ export const SESSION = {
   minutes: 60,
   coachNote: 'روی پشت بازو ۱ تا ۲ تکرار در ذخیره نگه دار. اگر شانه چپ درد گرفت متوقف کن.',
   rest: false,
+  /** Live: the program this session belongs to (athletes can follow several, #74). */
+  programId: null as number | null,
 };
+
+/** Today's session of each program the athlete follows (#74); the Workout tab switches between them. */
+export interface TodaySession {
+  programId: number;
+  name: string;
+  sport: string;
+  focus: string;
+  rest: boolean;
+  status: string | null;
+  selected: boolean;
+}
+export const todaySessions = createStore<{ list: TodaySession[] }>('today-sessions', { list: [] }, { persist: false });
 
 export const EXERCISES: WorkoutExercise[] = [
   {
@@ -206,7 +220,7 @@ export function logSet(e: number, set: SetLog): void {
     logs[e] = [...(logs[e] || []), set];
     return { logs };
   });
-  if (LIVE) void saveSet(e, k, set);
+  if (LIVE) void track(saveSet(e, k, set));
 }
 
 export function undoLastSet(e: number): void {
@@ -216,12 +230,12 @@ export function undoLastSet(e: number): void {
     logs[e] = (logs[e] || []).slice(0, -1);
     return { logs };
   });
-  if (LIVE && k >= 0) void unsaveSet(e, k);
+  if (LIVE && k >= 0) void track(unsaveSet(e, k));
 }
 
 export function finishWorkout(rpe: number | null = null, note = ''): void {
   workout.set({ finished: true, rpe });
-  if (LIVE) void finishLive(rpe, note);
+  if (LIVE) void track(finishLive(rpe, note));
 }
 
 /* ---------------------------------------------------------------- live mode (API) */
@@ -238,9 +252,36 @@ const firstInt = (reps: string) =>
     10,
   ) || 0;
 
+/** The program session the athlete picked on the Workout tab (null: the server's default). */
+let chosenProgram: number | null = null;
+/** Set saves / finishes in flight: a refresh then would briefly show the server's older state. */
+let inflight = 0;
+const track = async <T>(p: Promise<T>): Promise<T> => {
+  inflight++;
+  try {
+    return await p;
+  } finally {
+    inflight--;
+  }
+};
+
+/** Switch the Workout tab to another program's session today (#74). */
+export async function selectSession(programId: number): Promise<void> {
+  chosenProgram = programId;
+  workout.set({ loaded: false });
+  await loadToday();
+}
+
+/** Reload today's session unless a set is being saved (tab focus, app foreground, coach changes, #74). */
+export async function refreshToday(): Promise<void> {
+  if (inflight) return;
+  await loadToday();
+}
+
 /** `GET /me/today` → today's session, exercises (targets as prefill) and what's been logged. */
 export async function loadToday(): Promise<void> {
-  const t = await http.get<Json>('/me/today/');
+  const t = await http.get<Json>('/me/today/' + (chosenProgram ? '?program=' + chosenProgram : ''));
+  todaySessions.set({ list: t.sessions || [] });
   const items: Json[] = t.exercises || [];
   const ex: WorkoutExercise[] = items.map((it) => {
     const sets: Json[] = it.sets || [];
@@ -276,6 +317,7 @@ export async function loadToday(): Promise<void> {
         .filter(Boolean)
         .join(' · ') || 'یادداشتی برای امروز ثبت نشده.',
     rest: !!t.rest,
+    programId: t.program?.id ?? null,
   });
   const log = t.log;
   const logs: SetLog[][] = [];
@@ -296,7 +338,7 @@ export async function loadToday(): Promise<void> {
 /** Opens today's server log (prefilled sets) on the first ticked set. */
 async function ensureStarted(): Promise<void> {
   if (workout.get().logId && workout.get().setIds?.some((x) => x.length)) return;
-  const log = await http.post<Json>('/workouts/start/');
+  const log = await http.post<Json>('/workouts/start/', SESSION.programId ? { program: SESSION.programId } : {});
   const setIds: number[][] = EXERCISES.map(() => []);
   (log.sets as Json[]).forEach((x) => {
     (setIds[x.slot] ||= [])[x.index] = x.id;

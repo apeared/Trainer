@@ -28,7 +28,7 @@ import {
   type RecoveryKey,
 } from './athlete';
 import { createStore } from './store';
-import { loadToday } from './workout';
+import { loadToday, refreshToday } from './workout';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = Record<string, any>;
@@ -67,6 +67,19 @@ export async function loadAll(): Promise<void> {
     safe(loadInbox),
     safe(loadTomorrow),
   ]);
+}
+
+let lastTraining = 0;
+/**
+ * Reload what the coach controls about training — today's session(s), tomorrow and the program name —
+ * when the Workout / Home tab is focused, the app comes back to the foreground or the coach changes the
+ * athlete's programs (#74: no more signing out to see a newly assigned program). At most every 5 s
+ * unless `force` (pull to refresh, the coach's change).
+ */
+export async function refreshTraining(force = false): Promise<void> {
+  if (!LIVE || (!force && Date.now() - lastTraining < 5000)) return;
+  lastTraining = Date.now();
+  await Promise.all([safe(refreshToday), safe(loadTomorrow), safe(loadProfile)]);
 }
 
 /** Tomorrow's prescription for the home screen («فردا»). */

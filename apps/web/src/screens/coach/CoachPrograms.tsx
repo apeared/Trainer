@@ -45,8 +45,25 @@ class CoachPrograms extends Screen {
         updated: 'به‌روزرسانی ' + faDayMonth(new Date(p.updatedAt)),
         st: p.archived ? 'archived' : tpl && empty ? 'draft' : 'active',
         athleteId: p.athleteId,
+        athleteName: p.athleteName || '',
+        running: !!p.active || !!p.main,
+        main: !!p.main,
       };
     });
+  }
+
+  activate(p: { id: string; name: string; athleteName: string }, replace: boolean) {
+    api.programs
+      .activate(p.id, { replace })
+      .then(() => toast('برنامه فعال شد', p.athleteName + (replace ? ' از امروز «' + p.name.split(' · ')[0] + '» را دارد.' : ' این برنامه را هم‌زمان با برنامه فعلی دارد.')))
+      .catch((e) => toast('انجام نشد', faError(e), 'error'));
+  }
+
+  stop(p: { id: string; name: string; athleteName: string }) {
+    api.programs
+      .deactivate(p.id)
+      .then(() => toast('برنامه متوقف شد', '«' + p.name.split(' · ')[0] + '» برای ' + p.athleteName + ' متوقف شد؛ هر وقت بخواهید دوباره شروعش کنید.'))
+      .catch((e) => toast('انجام نشد', faError(e), 'error'));
   }
 
   renderVals() {
@@ -66,7 +83,7 @@ class CoachPrograms extends Screen {
       subtitle: fa(tmplN) + ' قالب · ' + fa(copyN) + ' نسخه ورزشکار',
       tabs: [
         { id: 't', label: 'قالب‌ها', count: fa(tmplN) },
-        { id: 'c', label: 'نسخه‌های ورزشکاران', count: fa(copyN) },
+        { id: 'c', label: 'برنامه‌های ورزشکاران', count: fa(copyN) },
         { id: 'd', label: 'پیش‌نویس‌ها', count: fa(n((p) => p.st === 'draft')) },
         { id: 'a', label: 'آرشیو', count: fa(n((p) => p.st === 'archived')) },
       ],
@@ -86,7 +103,16 @@ class CoachPrograms extends Screen {
       emptyDesc: tab === 'a' ? 'برنامه‌هایی که آرشیو کنید اینجا نگه داشته می‌شوند.' : 'جستجو یا فیلتر را تغییر دهید، یا برنامه جدیدی بسازید.',
       items: items.map((p) => ({
         ...p,
-        assignedLabel: p.kind === 'template' ? (p.assigned ? 'اختصاص به ' + fa(p.assigned) + ' نفر' : 'اختصاص نیافته') : 'نسخه اختصاصی',
+        assignedLabel:
+          p.kind === 'template'
+            ? p.assigned
+              ? 'اختصاص به ' + fa(p.assigned) + ' نفر'
+              : 'اختصاص نیافته'
+            : p.running
+              ? p.main
+                ? 'در حال اجرا · برنامه اصلی'
+                : 'در حال اجرا · هم‌زمان'
+              : 'متوقف',
         to: p.kind === 'template' ? (p.st === 'draft' ? 'coach:program-builder?id=' : 'coach:program?id=') + p.id : 'coach:program-builder?id=' + p.id,
         actions:
           p.st === 'archived'
@@ -105,6 +131,14 @@ class CoachPrograms extends Screen {
               ]
             : [
                 ...(p.kind === 'template' ? [{ label: 'اختصاص به ورزشکار', icon: 'users', to: 'coach:assign?id=' + p.id }] : []),
+                // Athlete programs (#74): start one again (e.g. the custom program after a template) or stop it.
+                ...(p.kind !== 'template' && !p.running
+                  ? [
+                      { label: 'شروع دوباره (جایگزین برنامه فعلی)', icon: 'play', onClick: () => this.activate(p, true) },
+                      { label: 'شروع هم‌زمان با برنامه فعلی', icon: 'plus', onClick: () => this.activate(p, false) },
+                    ]
+                  : []),
+                ...(p.kind !== 'template' && p.running ? [{ label: 'توقف این برنامه', icon: 'pause', onClick: () => this.stop(p) }] : []),
                 { label: 'ویرایش در برنامه‌ساز', icon: 'edit', to: 'coach:program-builder?id=' + p.id },
                 {
                   label: 'کپی',

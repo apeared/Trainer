@@ -51,10 +51,15 @@ class Command(BaseCommand):
 
         # 4. Prescribed sessions yesterday with no log at all are recorded as missed.
         missed = 0
+        from training.services import sessions_for, trains
+
         for athlete in Athlete.objects.filter(status=AccountStatus.ACTIVE).exclude(program=None).select_related("program"):
-            if expected_sessions(athlete, yesterday, yesterday) and not athlete.workouts.filter(date=yesterday).exists():
-                WorkoutLog.objects.create(athlete=athlete, program=athlete.program, date=yesterday, status=WorkoutLog.Status.MISSED)
-                missed += 1
+            # Each program the athlete follows (#74) has its own session.
+            for sess in sessions_for(athlete, yesterday):
+                prog = sess["program"]
+                if prog and trains(sess) and not athlete.workouts.filter(date=yesterday, program=prog).exists():
+                    WorkoutLog.objects.create(athlete=athlete, program=prog, date=yesterday, status=WorkoutLog.Status.MISSED)
+                    missed += 1
 
         # 5. Audit log retention (A08 › Security).
         from core.models import AuditEvent, PlatformSettings

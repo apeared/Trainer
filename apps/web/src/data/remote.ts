@@ -132,6 +132,9 @@ export function toProgram(p: Json): Program & { athleteName?: string; assignedCo
     sessionsPerWeek: p.sessionsPerWeek,
     weeks: toWeeks(p.weeks),
     updatedAt: p.updatedAt,
+    active: !!p.active,
+    main: !!p.main,
+    startDate: str(p.startDate),
   };
 }
 
@@ -186,8 +189,13 @@ export const remoteApi = {
       toProgram(await mutate(http.post<Json>('/programs/', { ...p, forAthlete: p.forAthlete ? Number(p.forAthlete) : undefined, weeks: p.weeks ? fromWeeks(p.weeks) : [] }))),
     update: async (id: ID, p: Partial<{ name: string; goal: string; description: string; durationWeeks: number; sessionsPerWeek: number; weeks: ProgramWeek[] }>) =>
       toProgram(await mutate(http.patch<Json>(`/programs/${id}/`, { ...p, ...(p.weeks ? { weeks: fromWeeks(p.weeks) } : {}) }))),
-    assign: async (id: ID, athleteIds: ID[], startDate?: string) =>
-      (await mutate(http.post<Json[]>(`/programs/${id}/assign/`, { athleteIds: athleteIds.map(Number), ...(startDate ? { startDate } : {}) }))).map(toProgram),
+    /** `replace: false` runs the program alongside the athletes' other programs (#74). */
+    assign: async (id: ID, athleteIds: ID[], startDate?: string, replace = true) =>
+      (await mutate(http.post<Json[]>(`/programs/${id}/assign/`, { athleteIds: athleteIds.map(Number), replace, ...(startDate ? { startDate } : {}) }))).map(toProgram),
+    /** Start one of an athlete's programs again (e.g. their custom one), replacing or alongside the others. */
+    activate: async (id: ID, opts: { replace?: boolean; startDate?: string } = {}) =>
+      toProgram(await mutate(http.post<Json>(`/programs/${id}/activate/`, { replace: opts.replace ?? true, ...(opts.startDate ? { startDate: opts.startDate } : {}) }))),
+    deactivate: async (id: ID) => toProgram(await mutate(http.post<Json>(`/programs/${id}/deactivate/`))),
     duplicate: async (id: ID) => toProgram(await mutate(http.post<Json>(`/programs/${id}/duplicate/`))),
     archive: async (id: ID): Promise<void> => {
       await mutate(http.del(`/programs/${id}/`));

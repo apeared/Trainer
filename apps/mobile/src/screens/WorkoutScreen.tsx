@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { LIVE } from '../api/config';
 import { EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
 import { useNav } from '../navigation/types';
+import { SessionPicker } from './SessionPicker';
+import { useTrainingRefresh } from './useTrainingRefresh';
 import { Button, EmptyState, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
 
 export function WorkoutScreen() {
@@ -14,6 +16,8 @@ export function WorkoutScreen() {
   const [confirm, setConfirm] = useState(false);
   // #64: a finished session is closed — a summary with «ویرایش تمرین»; editing reopens the sets.
   const [editing, setEditing] = useState(false);
+  const refresh = useTrainingRefresh();
+  const scrollProps = LIVE ? { refreshControl: refresh } : undefined;
   const open = (e: number) => nav.navigate('Log', { e });
   const doFinish = () => {
     setConfirm(false);
@@ -23,6 +27,7 @@ export function WorkoutScreen() {
   if (LIVE && (!w.loaded || !EXERCISES.length))
     return (
       <Screen
+        scrollProps={scrollProps}
         header={
           <MobileHeader
             title="تمرین امروز"
@@ -32,6 +37,7 @@ export function WorkoutScreen() {
           />
         }
       >
+        <SessionPicker />
         <EmptyState
           icon={w.loaded ? 'moon' : 'clock'}
           title={!w.loaded ? 'در حال بارگذاری…' : SESSION.program === 'بدون برنامه' ? 'هنوز برنامه‌ای نداری' : 'امروز روز استراحت است'}
@@ -51,6 +57,7 @@ export function WorkoutScreen() {
     const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
     return (
       <Screen
+        scrollProps={scrollProps}
         header={
           <MobileHeader
             title="تمرین امروز"
@@ -67,6 +74,7 @@ export function WorkoutScreen() {
           </Footer>
         }
       >
+        <SessionPicker />
         <Surface>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Icon name="check-circle" size={28} color="success" />
@@ -130,6 +138,7 @@ export function WorkoutScreen() {
   return (
     <>
       <Screen
+        scrollProps={scrollProps}
         header={
           <MobileHeader
             title={editing ? 'ویرایش تمرین' : 'تمرین امروز'}
@@ -169,6 +178,7 @@ export function WorkoutScreen() {
           </Footer>
         }
       >
+        <SessionPicker />
         <Surface>
           <View style={{ gap: 2 }}>
             <Txt size={18} lh={28} w={700}>

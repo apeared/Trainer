@@ -7,6 +7,7 @@ Protocol (JSON frames):
   server → {"type": "update", "message": {…}}           a message was edited or deleted (`deleted: true`)
   server → {"type": "read", "athleteId": 7, "reader": "coach", "at": "…"}
   server → {"type": "typing", "athleteId": 7, "sender": "athlete"}
+  server → {"type": "program"}                         the coach changed the athlete's programs (#74): reload
   client → {"type": "typing", "athleteId": 7}         (athletes may omit athleteId)
   client → {"type": "ping"} → server {"type": "pong"}
 The socket closes with code 4001 on a bad token and 4003 when the user's sessions are ended.
@@ -96,6 +97,9 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_read(self, event):
         await self.send_json({"type": "read", "athleteId": event["athlete_id"], "reader": event["reader"], "at": event["at"]})
+
+    async def program_changed(self, event):
+        await self.send_json({"type": "program"})
 
     async def chat_typing(self, event):
         await self.send_json({"type": "typing", "athleteId": event["athlete_id"], "sender": event["sender"]})
