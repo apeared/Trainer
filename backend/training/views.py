@@ -123,7 +123,12 @@ class ProgramViewSet(viewsets.ModelViewSet):
         athlete.save(update_fields=["program", "program_start"])
 
     def perform_destroy(self, instance):
-        """Templates are archived (athlete copies and history keep working); unused copies are deleted."""
+        """Templates are archived (athlete copies and history keep working); unused copies are deleted.
+        `?permanent=true` deletes for good (#77): logged workouts stay in the history without the program,
+        athlete copies of a template stay as they are, and an athlete whose current program it was has none."""
+        if self.request.query_params.get("permanent") in ("1", "true"):
+            instance.delete()
+            return
         if instance.kind == Program.Kind.TEMPLATE or instance.logs.exists():
             instance.archived = True
             instance.save(update_fields=["archived"])

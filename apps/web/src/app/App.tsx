@@ -22,6 +22,7 @@ function Home() {
   const u = currentUser();
   return <Navigate to={u?.role === 'admin' ? '/admin' : u?.role === 'coach' ? '/coach' : '/coach/login'} replace />;
 }
+import { ConfirmHost } from './ConfirmHost';
 import { Toaster } from './Toaster';
 
 /** Same-origin `<a href="/…">` clicks become client-side navigations (design-system links are plain anchors). */
@@ -55,6 +56,7 @@ function Root() {
         <Outlet />
       </Suspense>
       <Toaster />
+      <ConfirmHost />
       <ScrollRestoration />
     </>
   );

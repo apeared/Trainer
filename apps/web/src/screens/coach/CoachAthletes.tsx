@@ -7,6 +7,7 @@ import { useQuery } from '@/data/hooks';
 import type { Athlete, AttentionFlag, Goal, Program } from '@/data/types';
 import { faDigits, faLastActive } from '@/lib/format';
 import { go } from '@/lib/nav';
+import { deleteAthlete } from '@/lib/deletions';
 import { toast } from '@/lib/toast';
 import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
@@ -170,6 +171,8 @@ class CoachAthletes extends Screen {
                   // No email yet (saved as a draft without one): ask for it first (#49).
                   onClick: () => (r.email ? void this.props.resend(r) : this.setState({ ask: r, askEmail: '', askTried: false })),
                 },
+                { divider: true },
+                { icon: 'trash', label: 'حذف ورزشکار', destructive: true, onClick: () => void deleteAthlete({ id: r.id, name: r.a.name }) },
               ]
             : [
                 { icon: 'user', label: 'مشاهده پروفایل', onClick: () => go('coach:athlete?id=' + r.id) },
@@ -184,6 +187,7 @@ class CoachAthletes extends Screen {
                   ? { icon: 'minus-circle', label: 'توقف موقت', onClick: () => void this.props.setStatus(r, 'paused') }
                   : { icon: 'check-circle', label: 'فعال‌سازی دوباره', onClick: () => void this.props.setStatus(r, 'active') },
                 ...(r.s !== 'inactive' ? [{ icon: 'x', label: 'غیرفعال کردن', destructive: true, onClick: () => void this.props.setStatus(r, 'inactive') }] : []),
+                { icon: 'trash', label: 'حذف ورزشکار', destructive: true, onClick: () => void deleteAthlete({ id: r.id, name: r.a.name }) },
               ],
         open: () => (r.s === 'invited' ? toast('ورزشکار هنوز وارد نشده', 'بعد از پذیرش دعوت، پروفایل در دسترس خواهد بود.') : go('coach:athlete?id=' + r.id)),
       })),

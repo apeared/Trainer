@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { SPORT_LABEL } from '@/data/exercises';
 import { Badge, Button, EmptyState, PageHeader, ProgramCard, SearchField, Select, Sidebar, Tabs, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
+import { deleteProgram } from '@/lib/deletions';
 import { toast } from '@/lib/toast';
 import { api, faError, remote } from '@/data/api';
 import { pending } from '@/app/pending';
@@ -100,6 +101,7 @@ class CoachPrograms extends Screen {
                       .catch((e) => toast('انجام نشد', faError(e), 'error'));
                   },
                 },
+                { label: 'حذف برای همیشه', icon: 'trash', destructive: true, onClick: () => void deleteProgram({ id: p.id, name: p.name, template: p.kind === 'template' }) },
               ]
             : [
                 ...(p.kind === 'template' ? [{ label: 'اختصاص به ورزشکار', icon: 'users', to: 'coach:assign?id=' + p.id }] : []),
@@ -128,6 +130,7 @@ class CoachPrograms extends Screen {
                       .catch((e) => toast('انجام نشد', faError(e), 'error'));
                   },
                 },
+                { label: 'حذف', icon: 'trash', destructive: true, onClick: () => void deleteProgram({ id: p.id, name: p.name, template: p.kind === 'template' }) },
               ],
       })),
     };

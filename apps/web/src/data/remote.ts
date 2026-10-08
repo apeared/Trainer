@@ -173,6 +173,10 @@ export const remoteApi = {
     transfer: async (id: ID, coachId: ID): Promise<void> => {
       await mutate(http.post(`/athletes/${id}/transfer/`, { coachId: Number(coachId) }));
     },
+    /** Deletes the athlete with all their data and app account (coach only). */
+    remove: async (id: ID): Promise<void> => {
+      await mutate(http.del(`/athletes/${id}/`));
+    },
   },
 
   programs: {
@@ -187,6 +191,10 @@ export const remoteApi = {
     duplicate: async (id: ID) => toProgram(await mutate(http.post<Json>(`/programs/${id}/duplicate/`))),
     archive: async (id: ID): Promise<void> => {
       await mutate(http.del(`/programs/${id}/`));
+    },
+    /** Deletes for good; workout history stays without the program. */
+    remove: async (id: ID): Promise<void> => {
+      await mutate(http.del(`/programs/${id}/?permanent=true`));
     },
   },
 
