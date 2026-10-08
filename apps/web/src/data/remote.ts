@@ -294,6 +294,9 @@ export interface DeviceSession {
 }
 
 export const remote = {
+  /** Admin activity analytics (online, active users, sections, sign-ins) and one user's. */
+  activity: (days: number) => http.get<Json>(`/admin/activity/?days=${days}`),
+  userActivity: (id: ID, days: number) => http.get<Json>(`/admin/activity/users/${id}/?days=${days}`),
   /** Signed-in devices: your own, or a user's (admins). */
   sessions: (userId?: ID) => http.get<DeviceSession[]>(userId ? `/admin/users/${userId}/sessions/` : '/auth/sessions/'),
   endSession: (id: string, userId?: ID) => mutate(http.del(userId ? `/admin/users/${userId}/sessions/${id}/` : `/auth/sessions/${id}/`)),

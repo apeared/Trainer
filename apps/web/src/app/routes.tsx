@@ -15,6 +15,7 @@ export const SCREENS: Partial<Record<RouteKey, Page>> = {
   'admin:branding': lazy(() => import('@/screens/admin/AdminBranding')),
   'admin:access': lazy(() => import('@/screens/admin/AdminAccess')),
   'admin:settings': lazy(() => import('@/screens/admin/AdminSettings')),
+  'admin:activity': lazy(() => import('@/screens/admin/AdminActivity')),
   'coach:login': lazy(() => import('@/screens/coach/CoachLogin')),
   'coach:dashboard': lazy(() => import('@/screens/coach/CoachDashboard')),
   'coach:athletes': lazy(() => import('@/screens/coach/CoachAthletes')),

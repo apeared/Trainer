@@ -61,3 +61,36 @@ def test_admin_sees_and_ends_a_users_sessions(api, admin, support, coach, athlet
     assert a2.get("/api/auth/me/").status_code == 401
     # Support admins (no `cm` in the default matrix) can't touch coaches' sessions.
     assert api.as_user(support).get(f"/api/admin/users/{coach.user_id}/sessions/").status_code == 403
+
+
+def test_clients_report_section_time_and_admins_see_the_activity(api, admin, coach, athlete):
+    from core.models import SectionUsage
+
+    c, _ = sign_in(coach.user.email)
+    a, _ = sign_in(athlete.user.email, "app-android", "okhttp/4.12")
+    assert (
+        c.post(
+            "/api/activity/", {"items": [{"section": "coach:chat", "seconds": 90, "visits": 1}, {"section": "coach:dashboard", "seconds": 30}]}, format="json"
+        ).status_code
+        == 204
+    )
+    c.post("/api/activity/", {"items": [{"section": "coach:chat", "seconds": 5000}]}, format="json")  # capped at 10 min
+    a.post("/api/activity/", {"items": [{"section": "app:Workout", "seconds": 120, "visits": 2}, {"section": "app:Chat", "seconds": 60}]}, format="json")
+    assert c.post("/api/activity/", {"items": [{"section": "<script>", "seconds": 1}]}, format="json").status_code == 400
+    assert SectionUsage.objects.get(user=coach.user, section="coach:chat").seconds == 690
+
+    r = api.as_user(admin).get("/api/admin/activity/?days=7").json()
+    assert r["online"] == {"coach": 1, "athlete": 1}
+    assert r["activeToday"] == {"coach": 1, "athlete": 1} and r["signIns"] == 2
+    top = {(x["section"], x["role"]): x["minutes"] for x in r["sections"]}
+    assert top[("coach:chat", "coach")] == 11.5 and top[("app:Workout", "athlete")] == 2.0
+    assert r["sections"][0]["section"] == "coach:chat"
+    assert {u["name"] for u in r["users"]} == {coach.user.name, athlete.user.name}
+    assert next(u for u in r["users"] if u["role"] == "athlete")["topSection"] == "app:Workout"
+    assert {x["device"] for x in r["recentLogins"]} == {"Chrome · Windows", "اپ اندروید"}
+
+    u = api.get(f"/api/admin/activity/users/{athlete.user_id}/?days=7").json()
+    assert [x["section"] for x in u["sections"]] == ["app:Workout", "app:Chat"] and u["daily"][-1]["minutes"] == 3.0
+    assert u["signIns"][0]["device"] == "اپ اندروید"
+    # Only admins with reports permission.
+    assert api.as_user(coach.user).get("/api/admin/activity/").status_code == 403

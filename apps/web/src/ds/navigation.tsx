@@ -34,6 +34,7 @@ const NAV: Record<'coach' | 'coachFoot' | 'admin' | 'adminFoot', NavItem[]> = {
     { id: 'dashboard', label: 'نمای کلی', icon: 'dashboard' },
     { id: 'coaches', label: 'مربیان', icon: 'building' },
     { id: 'athletes', label: 'ورزشکاران', icon: 'users' },
+    { id: 'activity', label: 'فعالیت کاربران', icon: 'activity' },
     { id: 'branding', label: 'برندینگ', icon: 'palette' },
     { id: 'access', label: 'دسترسی و نقش‌ها', icon: 'key' },
   ],
@@ -210,6 +211,7 @@ const ADMIN_PAGES: SearchEntry[] = [
   { g: 'صفحه', t: 'ساخت مربی', to: 'admin:create-coach', ic: 'plus' },
   { g: 'صفحه', t: 'ورزشکاران', to: 'admin:athletes', ic: 'users' },
   { g: 'صفحه', t: 'دسترسی‌ها', to: 'admin:access', ic: 'shield' },
+  { g: 'صفحه', t: 'فعالیت کاربران', to: 'admin:activity', ic: 'activity' },
 ];
 const COACH_PAGES: SearchEntry[] = [
   { g: 'صفحه', t: 'داشبورد', to: 'coach:dashboard', ic: 'dashboard' },

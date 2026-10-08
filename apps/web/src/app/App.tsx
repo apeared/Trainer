@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, type JSX } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom';
 import { currentUser } from '@/data/session';
 import { LoadingState } from '@/ds';
+import { startActivityTracking, trackPage } from '@/lib/activity';
 import { setNavigator } from '@/lib/nav';
 import { RequireAuth } from './auth';
 import { screenRoutes } from './routes';
@@ -48,8 +49,16 @@ function useLinkInterception() {
   }, [navigate]);
 }
 
+/** Time per section for the admin's activity analytics. */
+function useActivityTracking() {
+  const { pathname } = useLocation();
+  useEffect(startActivityTracking, []);
+  useEffect(() => trackPage(pathname), [pathname]);
+}
+
 function Root() {
   useLinkInterception();
+  useActivityTracking();
   return (
     <>
       <Suspense fallback={<LoadingState />}>

@@ -14,6 +14,7 @@ export const ROUTES = {
   'admin:branding': '/admin/branding',
   'admin:access': '/admin/access',
   'admin:settings': '/admin/settings',
+  'admin:activity': '/admin/activity',
   'coach:login': '/coach/login',
   'coach:dashboard': '/coach',
   'coach:athletes': '/coach/athletes',
