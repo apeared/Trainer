@@ -770,9 +770,62 @@ def test_board(a: Athlete) -> list[dict]:
     return board
 
 
+LOAD_ZONES = ((0.8, "low"), (1.3, "optimal"), (1.5, "high"))
+
+
+def _zone(ratio):
+    if ratio is None:
+        return None
+    return next((z for top, z in LOAD_ZONES if ratio < top), "danger")
+
+
+def weekly_load(a: Athlete, weeks: int = 12) -> dict:
+    """Training load per week against the athlete's own recent normal (#76): the acute:chronic workload
+    ratio (this week ÷ the average of the 4 weeks before; Gabbett 2016) with the usual zones — under 0.8
+    detraining, 0.8–1.3 the sweet spot, 1.3–1.5 high, over 1.5 a spike that raises injury risk. Load is
+    Foster's session RPE (minutes × RPE, 5 when RPE is missing), so every sport counts. Weeks run
+    Saturday–Friday; «now» is the last 7 days against the 28 before, so it works mid-week too."""
+    today = timezone.localdate()
+    week0 = today - timedelta(days=(today.weekday() - 5) % 7)  # this Saturday
+    start = week0 - timedelta(weeks=weeks + 3)  # 4 earlier weeks for the first bar's average
+    loads = _daily_load(a, start, today)
+    timed = a.workouts.filter(date__gt=today - timedelta(days=28), date__lte=today, status__in=["completed", "partial"])
+    untimed = timed.filter(duration_min__isnull=True).count()
+
+    def total(since, n):
+        return sum(loads.get(since + timedelta(days=i), 0) for i in range(n))
+
+    rows = []
+    for i in range(weeks + 4):
+        ws = start + timedelta(weeks=i)
+        rows.append({"start": ws, "load": round(total(ws, 7)), "sessions": a.workouts.filter(date__gte=ws, date__lt=ws + timedelta(days=7), status__in=["completed", "partial"]).count()})
+    out = []
+    for i in range(4, len(rows)):
+        prev = [r["load"] for r in rows[i - 4 : i]]
+        chronic = sum(prev) / 4 if sum(1 for x in prev if x) >= 2 else None
+        r = rows[i]
+        current = r["start"] == week0
+        ratio = round(r["load"] / chronic, 2) if chronic and not current else None
+        out.append({**r, "average": round(chronic) if chronic else None, "ratio": ratio, "zone": _zone(ratio), "current": current})
+
+    acute = round(total(today - timedelta(days=6), 7))
+    prev28 = total(today - timedelta(days=34), 28)
+    chronic = prev28 / 4 if prev28 else None
+    ratio = round(acute / chronic, 2) if chronic else None
+    # Next 7 days: 0.8–1.3 × the weekly average of the last 4 weeks (including this one).
+    base = total(today - timedelta(days=27), 28) / 4
+    return {
+        "weeks": out,
+        "now": {"load": acute, "average": round(chronic) if chronic else None, "ratio": ratio, "zone": _zone(ratio)},
+        "next_range": [round(base * 0.8), round(base * 1.3)] if base else None,
+        "untimed_sessions": untimed,
+    }
+
+
 def performance(a: Athlete, days: int = 120) -> dict:
     pmc = fitness_fatigue(a, days)
     return {
+        "load": weekly_load(a),
         "pmc": pmc,
         "readiness": readiness(a, pmc),
         "status": training_status(pmc),

@@ -68,3 +68,30 @@ def test_swim_and_ride_sessions_have_their_own_categories():
             assert row["category"] == "swim", row["name"]
         if row["sport"] == "cycling":
             assert row["category"] == "ride", row["name"]
+
+
+def test_weekly_load_compares_each_week_with_the_athletes_normal(api, coach, assigned):
+    """#76: weekly session-RPE load with the acute:chronic ratio and its zone; a sudden doubling is flagged."""
+    from coaching.analytics import weekly_load
+
+    today = timezone.localdate()
+    week0 = today - timedelta(days=(today.weekday() - 5) % 7)
+    # Five steady weeks (3 × 60 min at RPE 5 = 900), then a week at double load.
+    for w in range(6, 1, -1):
+        for k in range(3):
+            WorkoutLog.objects.create(athlete=assigned, date=week0 - timedelta(weeks=w) + timedelta(days=k * 2), status="completed", duration_min=60, rpe=5)
+    for k in range(3):
+        WorkoutLog.objects.create(athlete=assigned, date=week0 - timedelta(weeks=1) + timedelta(days=k * 2), status="completed", duration_min=120, rpe=5)
+    WorkoutLog.objects.create(athlete=assigned, date=today, status="completed", rpe=6)  # no duration
+
+    data = weekly_load(assigned)
+    by_start = {w["start"]: w for w in data["weeks"]}
+    steady = by_start[week0 - timedelta(weeks=2)]
+    spike = by_start[week0 - timedelta(weeks=1)]
+    assert steady["load"] == 900 and steady["zone"] == "optimal" and steady["ratio"] == 1.0
+    assert spike["load"] == 1800 and spike["ratio"] == 2.0 and spike["zone"] == "danger"
+    assert by_start[week0]["current"] and by_start[week0]["ratio"] is None  # the week isn't over
+    assert data["untimed_sessions"] == 1 and data["next_range"][0] < data["next_range"][1]
+
+    r = api.as_user(coach.user).get(f"/api/athletes/{assigned.pk}/analytics/?section=performance").json()
+    assert r["load"]["weeks"] and "nextRange" in r["load"]
