@@ -137,6 +137,7 @@ class ProgramSerializer(serializers.ModelSerializer):
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True, default=None)
     athlete_name = serializers.CharField(source="athlete.name", read_only=True, default=None)
     assigned_count = serializers.IntegerField(read_only=True, default=None)
+    main = serializers.SerializerMethodField(help_text="The athlete's main program (#74).")
     weeks = ProgramWeekSerializer(many=True, required=False)
 
     class Meta:
@@ -157,11 +158,17 @@ class ProgramSerializer(serializers.ModelSerializer):
             "sessions_per_week",
             "assigned_count",
             "archived",
+            "active",
+            "start_date",
+            "main",
             "weeks",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["kind", "version", "created_at", "updated_at"]
+        read_only_fields = ["kind", "version", "active", "start_date", "created_at", "updated_at"]
+
+    def get_main(self, p) -> bool:
+        return bool(p.athlete_id and p.athlete.program_id == p.pk)
 
     def validate_weeks(self, weeks):
         indexes = [w["index"] for w in weeks]
@@ -224,6 +231,12 @@ class ProgramListSerializer(ProgramSerializer):
 class AssignSerializer(serializers.Serializer):
     athlete_ids = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=200)
     start_date = serializers.DateField(required=False)
+    replace = serializers.BooleanField(default=True, help_text="False: runs alongside the athlete's other programs (#74).")
+
+
+class ActivateSerializer(serializers.Serializer):
+    start_date = serializers.DateField(required=False)
+    replace = serializers.BooleanField(default=True)
 
 
 class LoggedSetSerializer(serializers.ModelSerializer):

@@ -7,6 +7,7 @@ import { LIVE } from '../api/config';
 import { onNotificationTap } from '../api/push';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { session } from '../data/athlete';
+import { startActivityTracking, touched, trackScreen } from '../data/activity';
 import { ChatScreen } from '../screens/ChatScreen';
 import { CompleteScreen } from '../screens/CompleteScreen';
 import { ExerciseScreen } from '../screens/ExerciseScreen';
@@ -17,6 +18,7 @@ import { LogScreen } from '../screens/LogScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MeasureScreen } from '../screens/MeasureScreen';
 import { NutritionScreen } from '../screens/NutritionScreen';
+import { DevicesScreen } from '../screens/DevicesScreen';
 import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
@@ -54,6 +56,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Session: 'session/:id',
       Plan: 'plan',
       Password: 'password',
+      Devices: 'devices',
     },
   },
 };
@@ -98,32 +101,45 @@ export function RootNavigator() {
       </View>
     );
   return (
-    <NavigationContainer ref={navRef} theme={navTheme} linking={linking} documentTitle={{ formatter: () => appName }}>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_left' }}>
-        {signedIn && mustChangePassword ? (
-          <Stack.Screen name="Password" component={PasswordScreen} options={{ gestureEnabled: false }} />
-        ) : signedIn ? (
-          <>
-            <Stack.Screen name="Tabs" component={Tabs} />
-            <Stack.Screen name="Exercise" component={ExerciseScreen} />
-            <Stack.Screen name="Log" component={LogScreen} />
-            <Stack.Screen name="Complete" component={CompleteScreen} options={{ gestureEnabled: false }} />
-            <Stack.Screen name="Measure" component={MeasureScreen} />
-            <Stack.Screen name="Records" component={RecordsScreen} />
-            <Stack.Screen name="Health" component={HealthScreen} />
-            <Stack.Screen name="Chat" component={ChatScreen} />
-            <Stack.Screen name="Notifications" component={NotificationsScreen} />
-            <Stack.Screen name="Session" component={SessionScreen} />
-            <Stack.Screen name="Plan" component={PlanScreen} />
-            <Stack.Screen name="Password" component={PasswordScreen} />
-          </>
-        ) : (
-          <>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Invite" component={InviteScreen} />
-          </>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <View style={{ flex: 1 }} onTouchStart={touched}>
+      <NavigationContainer
+        ref={navRef}
+        theme={navTheme}
+        linking={linking}
+        documentTitle={{ formatter: () => appName }}
+        onReady={() => {
+          startActivityTracking();
+          trackScreen(navRef.getCurrentRoute()?.name);
+        }}
+        onStateChange={() => trackScreen(navRef.getCurrentRoute()?.name)}
+      >
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_left' }}>
+          {signedIn && mustChangePassword ? (
+            <Stack.Screen name="Password" component={PasswordScreen} options={{ gestureEnabled: false }} />
+          ) : signedIn ? (
+            <>
+              <Stack.Screen name="Tabs" component={Tabs} />
+              <Stack.Screen name="Exercise" component={ExerciseScreen} />
+              <Stack.Screen name="Log" component={LogScreen} />
+              <Stack.Screen name="Complete" component={CompleteScreen} options={{ gestureEnabled: false }} />
+              <Stack.Screen name="Measure" component={MeasureScreen} />
+              <Stack.Screen name="Records" component={RecordsScreen} />
+              <Stack.Screen name="Health" component={HealthScreen} />
+              <Stack.Screen name="Chat" component={ChatScreen} />
+              <Stack.Screen name="Notifications" component={NotificationsScreen} />
+              <Stack.Screen name="Session" component={SessionScreen} />
+              <Stack.Screen name="Plan" component={PlanScreen} />
+              <Stack.Screen name="Password" component={PasswordScreen} />
+              <Stack.Screen name="Devices" component={DevicesScreen} />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Invite" component={InviteScreen} />
+            </>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </View>
   );
 }

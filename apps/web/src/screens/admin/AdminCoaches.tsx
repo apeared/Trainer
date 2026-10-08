@@ -76,6 +76,7 @@ class AdminCoaches extends Screen {
         { label: 'مشاهده جزئیات', icon: 'eye', onClick: () => go('admin:coach?id=' + c.id) },
         { label: 'تنظیم برندینگ', icon: 'palette', onClick: () => go('admin:branding?id=' + c.id) },
         { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: c.id, userId: c.userId, name: c.name, email: c.email } }) },
+        ...(c.userId ? [{ label: 'فعالیت و دستگاه‌ها', icon: 'activity', onClick: () => go('admin:activity?user=' + c.userId) }] : []),
         {
           label: 'تمدید ۳۰ روز',
           icon: 'calendar',

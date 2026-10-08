@@ -173,7 +173,8 @@ class Athlete(models.Model):
     birth_date = models.DateField(null=True, blank=True)
     max_hr = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Measured max heart rate; otherwise estimated from age (208 − 0.7 × age).")
     sport = models.CharField(max_length=40, blank=True)
-    # Current assigned program (an athlete copy) and when week 1 started.
+    # Main assigned program (an athlete copy) and when its week 1 started. More programs can run alongside
+    # it (`Program.active`, #74); see `active_programs()`.
     program = models.ForeignKey("training.Program", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     program_start = models.DateField(null=True, blank=True)
     # Body composition (C29): target weight, and the measurement schedule when it differs from the coach's
@@ -191,6 +192,14 @@ class Athlete(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def active_programs(self) -> list:
+        """Programs the athlete follows now, the main one first (#74)."""
+        from training.models import Program
+
+        progs = list(Program.objects.filter(athlete=self, active=True, archived=False).order_by("start_date", "id"))
+        progs.sort(key=lambda p: p.pk != self.program_id)
+        return progs
 
     @property
     def program_week(self) -> int | None:

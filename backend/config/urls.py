@@ -10,7 +10,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from accounts import mfa_views as mfa
 from accounts import views as accounts
 from coaching import views as coaching
-from core import feed
+from core import activity, feed
 from messaging import views as messaging
 from tracking import views as tracking
 from training import views as training
@@ -54,8 +54,16 @@ api = [
     path("auth/2fa/verify/", mfa.MfaVerifyView.as_view(), name="mfa-verify"),
     # admin
     path("admin/stats/", coaching.AdminStatsView.as_view(), name="admin-stats"),
+    path("admin/activity/", activity.AdminActivityView.as_view(), name="admin-activity"),
+    path("admin/activity/users/<int:pk>/", activity.AdminUserActivityView.as_view(), name="admin-user-activity"),
+    path("activity/", activity.ActivityReportView.as_view(), name="activity-report"),
     path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
     path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
+    path("admin/users/<int:pk>/sessions/", accounts.AdminUserSessionsView.as_view(), name="admin-user-sessions"),
+    path("admin/users/<int:pk>/sessions/<uuid:sid>/", accounts.AdminUserSessionView.as_view(), name="admin-user-session"),
+    path("auth/sessions/", accounts.MySessionsView.as_view(), name="my-sessions"),
+    path("auth/sessions/end-others/", accounts.MyOtherSessionsView.as_view(), name="my-sessions-end-others"),
+    path("auth/sessions/<uuid:sid>/", accounts.MySessionView.as_view(), name="my-session"),
     path("admin/users/<int:pk>/reset-link/", accounts.AdminResetLinkView.as_view(), name="admin-reset-link"),
     path("admin/users/<int:pk>/2fa-reset/", mfa.AdminMfaResetView.as_view(), name="admin-mfa-reset"),
     # coach

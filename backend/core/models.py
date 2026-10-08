@@ -70,3 +70,19 @@ def audit(actor, action: str, target=None, **meta) -> AuditEvent:
         target_id=str(target.pk) if target is not None else "",
         meta=meta,
     )
+
+
+class SectionUsage(models.Model):
+    """Time a user spent in one section of the panel or the app on one day (seconds the page was visible
+    and the user active), reported by the clients in small batches. For the admin's activity analytics:
+    which sections people use, so the right ones get improved."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="section_usage")
+    date = models.DateField()
+    section = models.CharField(max_length=40)
+    seconds = models.PositiveIntegerField(default=0)
+    visits = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "date", "section"], name="one_usage_row_per_day")]
+        indexes = [models.Index(fields=["date", "section"])]

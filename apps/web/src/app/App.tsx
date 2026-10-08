@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, type JSX } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom';
 import { currentUser } from '@/data/session';
 import { LoadingState } from '@/ds';
+import { startActivityTracking, trackPage } from '@/lib/activity';
 import { setNavigator } from '@/lib/nav';
 import { RequireAuth } from './auth';
 import { screenRoutes } from './routes';
@@ -22,6 +23,7 @@ function Home() {
   const u = currentUser();
   return <Navigate to={u?.role === 'admin' ? '/admin' : u?.role === 'coach' ? '/coach' : '/coach/login'} replace />;
 }
+import { ConfirmHost } from './ConfirmHost';
 import { Toaster } from './Toaster';
 
 /** Same-origin `<a href="/…">` clicks become client-side navigations (design-system links are plain anchors). */
@@ -47,14 +49,23 @@ function useLinkInterception() {
   }, [navigate]);
 }
 
+/** Time per section for the admin's activity analytics. */
+function useActivityTracking() {
+  const { pathname } = useLocation();
+  useEffect(startActivityTracking, []);
+  useEffect(() => trackPage(pathname), [pathname]);
+}
+
 function Root() {
   useLinkInterception();
+  useActivityTracking();
   return (
     <>
       <Suspense fallback={<LoadingState />}>
         <Outlet />
       </Suspense>
       <Toaster />
+      <ConfirmHost />
       <ScrollRestoration />
     </>
   );

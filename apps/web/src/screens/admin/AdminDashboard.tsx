@@ -33,6 +33,9 @@ export const AUDIT_LABEL: Record<string, [string, string]> = {
   'mfa.enable': ['shield', 'ورود دومرحله‌ای فعال شد'],
   'mfa.reset': ['shield', 'ورود دومرحله‌ای بازنشانی شد'],
   'settings.update': ['settings', 'تنظیمات پلتفرم ذخیره شد'],
+  'user.session.end': ['log-out', 'کاربر از یک دستگاه خارج شد'],
+  'user.sessions.end_all': ['log-out', 'کاربر از همه دستگاه‌ها خارج شد'],
+  'athlete.delete': ['trash', 'ورزشکار حذف شد'],
 };
 
 /** Data container: platform KPIs and recent admin activity. */

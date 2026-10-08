@@ -4,7 +4,7 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
+import { categoriesFor, EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
 import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
@@ -156,7 +156,13 @@ class CoachProgramBuilder extends Screen {
         e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
         e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
       ].filter(Boolean);
-    const lib = EX.filter((x) => (!libCats.length || libCats.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())));
+    // The library shows the program's sport: its own categories plus strength (#75).
+    const sportCats = categoriesFor(meta.sport);
+    const libOn = libCats.filter((k) => sportCats.includes(k));
+    const lib = EX.filter(
+      (x) =>
+        (!(x.cat in CATS) || sportCats.includes(x.cat)) && (!libOn.length || libOn.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())),
+    );
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
@@ -217,9 +223,9 @@ class CoachProgramBuilder extends Screen {
       libHref: href('coach:library'),
       libPh: 'جستجو در ' + fa(EX.length) + ' حرکت',
       setLibQ: (v) => this.setState({ libQ: v }),
-      catChips: Object.keys(CATS).map((k) => ({
+      catChips: sportCats.map((k) => ({
         label: CATS[k],
-        on: libCats.includes(k),
+        on: libOn.includes(k),
         toggle: () => this.setState({ libCats: libCats.includes(k) ? libCats.filter((x) => x !== k) : [...libCats, k] }),
       })),
       libEmpty: lib.length === 0,

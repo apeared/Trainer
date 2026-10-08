@@ -2,15 +2,16 @@
 // from their watches and apps:
 //  • Training Readiness (Garmin) — this morning's score from HRV/RHR vs baseline, sleep, soreness, form;
 //  • Training status (Garmin) — productive / maintaining / recovery / detraining / overreaching;
-//  • Fitness & Freshness (Strava, TrainingPeaks PMC) — fitness (42-day load), fatigue (7-day), form;
+//  • Weekly training load against the athlete's normal (acute:chronic ratio, #76);
 //  • Consistency calendar and weekly streak;
 //  • The coach's own tests (any category) with latest, best, trend — logged or designed from here.
 // Everything comes from what the athlete logs; watch numbers are optional and used only when present.
 import { useState } from 'react';
-import { Card, ChartContainer, ChartLegend, LineChart } from '@/ds';
+import { Card, ChartContainer, ChartLegend } from '@/ds';
 import { remote } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import { faDayMonth, faDigits } from '@/lib/format';
+import { LoadChart, loadTable, ZONE } from './LoadChart';
 import { TEST_CAT, TestLogModal, unitLabel } from './TestLogModal';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -144,9 +145,8 @@ export function PerformancePanel({ athlete }: { athlete: { id: string; name: str
   const r = d.readiness;
   const lvl = r.level ? LEVEL[r.level] : null;
   const st = d.status.status ? STATUS[d.status.status] : null;
-  const pmc: Json[] = d.pmc;
-  const last = pmc[pmc.length - 1] || {};
-  const labels = pmc.map((p, i) => (i % 15 === 0 || i === pmc.length - 1 ? faDayMonth(new Date(p.date + 'T12:00:00')) : ''));
+  const load: Json = d.load;
+  const now: Json = load.now;
   const cons = d.consistency;
   const weeks: Json[][] = [];
   for (let i = 0; i < cons.days.length; i += 7) weeks.push(cons.days.slice(i, i + 7));
@@ -184,13 +184,13 @@ export function PerformancePanel({ athlete }: { athlete: { id: string; name: str
               <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{st[1]}</span>
               <div className="bl-keep-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 8 }}>
                 {[
-                  ['آمادگی', last.fitness, (d.status.fitnessChange >= 0 ? '+' : '') + fa(d.status.fitnessChange) + ' در هفته'],
-                  ['خستگی', last.fatigue, ''],
-                  ['فرم', last.form, last.form >= 5 ? 'تازه' : last.form <= -20 ? 'خیلی خسته' : last.form <= -10 ? 'خسته' : 'متعادل'],
+                  ['بار ۷ روز اخیر', now.load != null ? fa(now.load) : '—', ''],
+                  ['میانگین هفتگی', now.average != null ? fa(now.average) : '—', '۴ هفته قبل'],
+                  ['نسبت', now.ratio != null ? fa(now.ratio) : '—', now.zone ? ZONE[now.zone].label : ''],
                 ].map(([label, val, sub]) => (
-                  <div key={label as string} style={{ background: 'var(--surface-sunken)', borderRadius: 8, padding: 8 }}>
+                  <div key={label} style={{ background: 'var(--surface-sunken)', borderRadius: 8, padding: 8 }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{label}</div>
-                    <div style={{ fontSize: 18, fontWeight: 700 }}>{fa(Math.round((val as number) || 0))}</div>
+                    <div style={{ fontSize: 18, fontWeight: 700 }}>{val}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{sub}</div>
                   </div>
                 ))}
@@ -228,27 +228,36 @@ export function PerformancePanel({ athlete }: { athlete: { id: string; name: str
         </Card>
       </div>
       <ChartContainer
-        title="آمادگی، خستگی و فرم (Fitness & Freshness)"
-        summary="آمادگی = میانگین وزنی بار ۴۲ روز · خستگی = ۷ روز · فرم = آمادگی − خستگی"
-        footnote="بار هر جلسه = مدت × RPE (روش فاستر) ÷ ۱۰. فرم مثبت یعنی تازه و آماده مسابقه؛ خیلی منفی (زیر −۲۰) یعنی خستگی زیاد."
+        table={loadTable(load.weeks)}
+        title="بار تمرین هفتگی"
+        summary={
+          now.zone
+            ? 'این هفته: ' + ZONE[now.zone].label + ' (' + fa(now.ratio) + ' برابر میانگین ۴ هفته قبل) — ' + ZONE[now.zone].advice
+            : 'بار هر هفته در مقایسه با حد معمول خود ورزشکار'
+        }
+        footnote={
+          'بار هر جلسه = مدت (دقیقه) × سختی (RPE ۱ تا ۱۰). نوار سبز کم‌رنگ = محدوده معمول هر هفته (۰٫۸ تا ۱٫۳ برابر میانگین ۴ هفته قبل).' +
+          (load.nextRange ? ' پیشنهاد ۷ روز آینده: بار ' + fa(load.nextRange[0]) + ' تا ' + fa(load.nextRange[1]) + '.' : '') +
+          (load.untimedSessions ? ' ' + fa(load.untimedSessions) + ' جلسه در ۴ هفته اخیر مدت ثبت‌شده ندارد و حساب نشده.' : '')
+        }
       >
-        <LineChart
-          labels={labels}
-          series={[
-            { name: 'آمادگی', values: pmc.map((p) => p.fitness), color: 'viz-1', width: 2.5 },
-            { name: 'خستگی', values: pmc.map((p) => p.fatigue), color: 'viz-3' },
-            { name: 'فرم', values: pmc.map((p) => p.form), color: 'viz-2', dashed: true },
-          ]}
-          height={220}
-          width={1100}
-        />
-        <ChartLegend
-          items={[
-            { label: 'آمادگی (Fitness)', color: 'viz-1' },
-            { label: 'خستگی (Fatigue)', color: 'viz-3' },
-            { label: 'فرم (Form)', color: 'viz-2', dashed: true },
-          ]}
-        />
+        {load.weeks.some((w: Json) => w.load) ? (
+          <>
+            <LoadChart weeks={load.weeks} />
+            <ChartLegend
+              items={[
+                { label: ZONE.low.label, color: 'viz-muted', shape: 'bar' },
+                { label: ZONE.optimal.label, color: 'success', shape: 'bar' },
+                { label: ZONE.high.label, color: 'warning', shape: 'bar' },
+                { label: ZONE.danger.label, color: 'error', shape: 'bar' },
+              ]}
+            />
+          </>
+        ) : (
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+            هنوز جلسه‌ای با مدت ثبت نشده. وقتی ورزشکار بعد از هر تمرین مدت و سختی (RPE) را ثبت کند، بار هفتگی و محدوده مناسب اینجا نشان داده می‌شود.
+          </p>
+        )}
       </ChartContainer>
       <TestBoard athlete={athlete} board={d.tests || []} />
     </section>

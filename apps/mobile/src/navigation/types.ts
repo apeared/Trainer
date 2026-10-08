@@ -29,6 +29,8 @@ export type RootStackParamList = {
   Plan: undefined;
   /** Change password (from the profile, or forced after signing in with an emailed temporary password). */
   Password: undefined;
+  /** Devices signed in to the account; sign one out. */
+  Devices: undefined;
 };
 
 export type Nav = NativeStackNavigationProp<RootStackParamList>;

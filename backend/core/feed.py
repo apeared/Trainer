@@ -118,11 +118,11 @@ def athlete_notifications(athlete, since):
     last = unread.first()
     if last:
         items.append({"kind": "message", "at": last.created_at, "coach_name": athlete.coach.user.name, "text": last.preview[:80], "value": unread.count()})
-    program = athlete.program
-    if program and program.updated_at >= since and program.updated_at > program.created_at + timedelta(seconds=5):
-        items.append({"kind": "program", "at": program.updated_at, "title": program.name})
-    elif program and program.created_at >= since:
-        items.append({"kind": "program.assigned", "at": program.created_at, "title": program.name})
+    for program in athlete.active_programs() or ([athlete.program] if athlete.program_id else []):
+        if program.updated_at >= since and program.updated_at > program.created_at + timedelta(seconds=5):
+            items.append({"kind": "program", "at": program.updated_at, "title": program.name})
+        elif program.created_at >= since:
+            items.append({"kind": "program.assigned", "at": program.created_at, "title": program.name})
     for log in athlete.workouts.filter(feedback_at__gte=since).order_by("-feedback_at")[:5]:
         items.append(
             {

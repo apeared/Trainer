@@ -45,7 +45,7 @@ function nextSaturday(): string {
 }
 
 class CoachAssignProgram extends Screen {
-  state: ScreenState = { sel: [], q: '', mode: 'today', custom: startDays()[1].value, fromWeek: '1', notify: true, saving: false };
+  state: ScreenState = { sel: [], q: '', together: 'replace', mode: 'today', custom: startDays()[1].value, fromWeek: '1', notify: true, saving: false };
   renderVals() {
     const fa = (n) =>
       String(n)
@@ -55,7 +55,7 @@ class CoachAssignProgram extends Screen {
     const pr = this.props.program;
     const [pname, ver, weeks] = [pr.name, 'v' + fa(pr.version), pr.durationWeeks];
     const runningIds = new Set(this.props.copies.filter((c) => c.current).map((c) => String(c.athleteId)));
-    const { sel, q, mode, custom, fromWeek, notify, saving } = this.state;
+    const { sel, q, together, mode, custom, fromWeek, notify, saving } = this.state;
     const start = mode === 'today' ? isoOf(new Date()) : mode === 'sat' ? nextSaturday() : custom;
     const ATH = this.props.athletes
       .filter((a) => a.userId || a.status === 'invited' || a.status === 'draft')
@@ -85,6 +85,12 @@ class CoachAssignProgram extends Screen {
       setQ: (v) => this.setState({ q: v }),
       noMatch: shown.length === 0,
       athletes: shown.map((a) => ({ name: a.name, desc: a.desc, locked: !!a.locked, on: sel.includes(a.id) && !a.locked, toggle: () => toggle(a.id) })),
+      together,
+      setTogether: (v) => this.setState({ together: v }),
+      togetherOpts: [
+        { value: 'replace', label: 'جایگزین برنامه فعلی', description: 'برنامه‌های فعلی ورزشکار متوقف می‌شوند (در فهرست برنامه‌هایش می‌مانند و می‌شود دوباره فعالشان کرد).' },
+        { value: 'add', label: 'هم‌زمان با برنامه فعلی', description: 'مثلاً برنامه دو کنار برنامه بدنسازی؛ ورزشکار هر روز جلسه هر دو برنامه را می‌بیند.' },
+      ],
       mode,
       setMode: (v) => this.setState({ mode: v }),
       modeOpts: [
@@ -123,6 +129,7 @@ class CoachAssignProgram extends Screen {
               id,
               chosen.map((a) => a.id),
               iso,
+              together === 'replace',
             );
             if (notify) {
               const when = startLabel;
@@ -204,6 +211,7 @@ class CoachAssignProgram extends Screen {
                   {v.mode === 'date' ? <Select label="تاریخ شروع" value={v.custom} options={v.starts} onChange={v.setCustom} /> : null}
                   <Select label="شروع از" value={v.fromWeek} options={v.weekOpts} onChange={v.setWeek} />
                 </div>
+                <RadioGroup label="برنامه‌های فعلی ورزشکار" value={v.together} options={v.togetherOpts} onChange={v.setTogether} />
                 <Checkbox label="اطلاع‌رسانی به ورزشکاران در اپ" checked={v.notify} onChange={v.setNotify} />
               </div>
             </div>

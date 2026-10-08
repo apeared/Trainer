@@ -10,13 +10,14 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from coaching.models import Athlete
+from coaching.models import Athlete, program_week_of
 from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoach, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
 
 from . import services
 from .models import Exercise, LoggedSet, PersonalRecord, Program, WorkoutLog
 from .serializers import (
+    ActivateSerializer,
     AssignSerializer,
     ExerciseSerializer,
     FeedbackSerializer,
@@ -99,9 +100,9 @@ class ProgramViewSet(viewsets.ModelViewSet):
         if is_athlete(user):
             return Program.objects.filter(athlete=user.athlete)
         qs = Program.objects.filter(coach=user.coach).select_related("athlete", "template")
-        # Athletes whose *current* program is a copy of this one.
+        # Athletes following a copy of this one now (as their main program or alongside others).
         return qs.annotate(
-            assigned_count=Count("copies__athlete", filter=Q(copies__athlete__program_id=F("copies__id")), distinct=True),
+            assigned_count=Count("copies__athlete", filter=Q(copies__active=True) | Q(copies__athlete__program_id=F("copies__id")), distinct=True),
             exercise_count=Count("exercises", distinct=True),
         ).order_by("-updated_at")
 
@@ -119,11 +120,21 @@ class ProgramViewSet(viewsets.ModelViewSet):
         if athlete is None:
             raise ValidationError({"for_athlete": "Unknown athlete."})
         program = serializer.save(coach=coach, kind=Program.Kind.CUSTOMIZED, athlete=athlete)
-        athlete.program, athlete.program_start = program, timezone.localdate()
-        athlete.save(update_fields=["program", "program_start"])
+        replace = str(self.request.data.get("replace", "true")).lower() not in ("false", "0")
+        services.activate(program, timezone.localdate(), replace=replace)
+
+    def perform_update(self, serializer):
+        program = serializer.save()
+        if program.athlete_id:  # an athlete's program was edited: their app reloads it (#74)
+            services.notify_program_changed(program.athlete)
 
     def perform_destroy(self, instance):
-        """Templates are archived (athlete copies and history keep working); unused copies are deleted."""
+        """Templates are archived (athlete copies and history keep working); unused copies are deleted.
+        `?permanent=true` deletes for good (#77): logged workouts stay in the history without the program,
+        athlete copies of a template stay as they are, and an athlete whose current program it was has none."""
+        if self.request.query_params.get("permanent") in ("1", "true"):
+            instance.delete()
+            return
         if instance.kind == Program.Kind.TEMPLATE or instance.logs.exists():
             instance.archived = True
             instance.save(update_fields=["archived"])
@@ -141,8 +152,33 @@ class ProgramViewSet(viewsets.ModelViewSet):
         athletes = list(Athlete.objects.filter(coach=request.user.coach, pk__in=ids))
         if len(athletes) != len(ids):
             raise ValidationError({"athlete_ids": "Unknown athletes."})
-        copies = services.assign(program, athletes, s.validated_data.get("start_date") or timezone.localdate())
+        copies = services.assign(program, athletes, s.validated_data.get("start_date") or timezone.localdate(), replace=s.validated_data["replace"])
         return Response(ProgramListSerializer(copies, many=True, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=ActivateSerializer, responses=ProgramSerializer)
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        """#74: (re)start one of an athlete's programs — e.g. back to their custom program after a template
+        replaced it. `replace: false` runs it alongside their other programs."""
+        program = self.get_object()
+        if program.athlete_id is None:
+            raise ValidationError({"detail": "Assign a template to athletes instead."})
+        s = ActivateSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        services.activate(program, s.validated_data.get("start_date") or timezone.localdate(), replace=s.validated_data["replace"])
+        program.refresh_from_db()
+        return Response(ProgramSerializer(program, context={"request": request}).data)
+
+    @extend_schema(request=None, responses=ProgramSerializer)
+    @action(detail=True, methods=["post"])
+    def deactivate(self, request, pk=None):
+        """#74: stop one of an athlete's programs (kept in their list, can be started again)."""
+        program = self.get_object()
+        if program.athlete_id is None:
+            raise ValidationError({"detail": "Only athlete programs can be stopped."})
+        services.deactivate(program)
+        program.refresh_from_db()
+        return Response(ProgramSerializer(program, context={"request": request}).data)
 
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"])
@@ -154,7 +190,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
         rows = []
         for c in template.copies.select_related("athlete").order_by("-updated_at"):
             a = c.athlete
-            current = a is not None and a.program_id == c.pk
+            current = a is not None and (c.active or a.program_id == c.pk)
             rows.append(
                 {
                     "id": c.pk,
@@ -164,8 +200,8 @@ class ProgramViewSet(viewsets.ModelViewSet):
                     "kind": c.kind,
                     "version": c.version,
                     "current": current,
-                    "start": a.program_start if current else None,
-                    "week": a.program_week if current else None,
+                    "start": services.start_of(a, c) if current else None,
+                    "week": program_week_of(services.start_of(a, c), timezone.localdate()) if current and services.start_of(a, c) else None,
                     "duration_weeks": c.duration_weeks,
                     "adherence_pct": adherence_pct(a) if current else None,
                 }
@@ -221,8 +257,10 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
     @extend_schema(request=serializers.Serializer, responses=WorkoutLogSerializer)
     @action(detail=False, methods=["post"], permission_classes=[IsAthlete])
     def start(self, request):
-        """Open today's session (prefills every prescribed set as a target). Idempotent."""
-        log = services.start_workout(request.user.athlete, timezone.localdate())
+        """Open today's session (prefills every prescribed set as a target). Idempotent. With several
+        programs (#74) `program` picks which one; default: the main program."""
+        athlete = request.user.athlete
+        log = services.start_workout(athlete, timezone.localdate(), _athlete_program(athlete, request.data.get("program")))
         return Response(WorkoutLogSerializer(log, context={"request": request}).data)
 
     @extend_schema(request=FinishSerializer, responses={200: dict})
@@ -314,8 +352,16 @@ class TodayView(APIView):
         athlete = request.user.athlete
         day = request.query_params.get("date")
         day = timezone.datetime.fromisoformat(day).date() if day else timezone.localdate()
-        s = services.session_for(athlete, day)
-        log = WorkoutLog.objects.filter(athlete=athlete, date=day).prefetch_related("sets").first()
+        # Several programs (#74): every program's session today, and the chosen one (`?program=`;
+        # default: the first that trains today, else the main program) in full.
+        all_ = services.sessions_for(athlete, day)
+        logs = {x.program_id: x for x in WorkoutLog.objects.filter(athlete=athlete, date=day)}
+        chosen = _athlete_program(athlete, request.query_params.get("program"))
+        s = next((x for x in all_ if chosen and x["program"] and x["program"].pk == chosen.pk), None)
+        s = s or next((x for x in all_ if services.trains(x) and x["program"] and logs.get(x["program"].pk, None) is None), None)
+        s = s or next((x for x in all_ if services.trains(x)), None) or all_[0]
+        pid = s["program"].pk if s["program"] else None
+        log = WorkoutLog.objects.filter(athlete=athlete, date=day, program_id=pid).prefetch_related("sets").first()
         logged = {(x.slot, x.index): x for x in log.sets.all()} if log else {}
         rx = s["day"] or {}
         ex_ids = [slot["exercise_id"] for slot in rx.get("exercises", [])]
@@ -346,6 +392,19 @@ class TodayView(APIView):
                 "focus": rx.get("focus", ""),
                 "exercises": items,
                 "log": WorkoutLogSerializer(log, context={"request": request}).data if log else None,
+                "sessions": [
+                    {
+                        "program_id": x["program"].pk,
+                        "name": x["program"].name,
+                        "sport": x["program"].sport,
+                        "focus": (x["day"] or {}).get("focus", ""),
+                        "rest": not services.trains(x),
+                        "status": logs[x["program"].pk].status if x["program"].pk in logs else None,
+                        "selected": x["program"].pk == pid,
+                    }
+                    for x in all_
+                    if x["program"]
+                ],
             }
         )
 
@@ -369,8 +428,12 @@ class ScheduleView(APIView):
         n = request.query_params.get("days", "7")
         n = min(42, max(1, int(n))) if n.isdigit() else 7
         dates = [start + timedelta(days=i) for i in range(n)]
-        logs = {x.date: x for x in WorkoutLog.objects.filter(athlete=athlete, date__in=dates)}
+        all_logs = list(WorkoutLog.objects.filter(athlete=athlete, date__in=dates))
+        logs = {x.date: x for x in all_logs if x.program_id == athlete.program_id}
+        logs.update({x.date: x for x in all_logs if x.date not in logs})
         plans = [services.session_for(athlete, d) for d in dates]
+        others = [p for p in athlete.active_programs() if p.pk != athlete.program_id]
+        extra = {d: [services.session_for(athlete, d, p) for p in others] for d in dates}
         ex_ids = {slot["exercise_id"] for p in plans for slot in ((p["day"] or {}).get("exercises") or [])}
         names = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
         out = []
@@ -406,6 +469,18 @@ class ScheduleView(APIView):
                     "status": log.status if log else None,
                     "workout_id": log.pk if log else None,
                     "today": d == today,
+                    # Sessions of the athlete's other programs that day (#74).
+                    "also": [
+                        {
+                            "program_id": x["program"].pk,
+                            "name": x["program"].name,
+                            "focus": (x["day"] or {}).get("focus", ""),
+                            "exercises": len((x["day"] or {}).get("exercises") or []),
+                            "status": next((g.status for g in all_logs if g.date == d and g.program_id == x["program"].pk), None),
+                        }
+                        for x in extra[d]
+                        if services.trains(x)
+                    ],
                 }
             )
         program = athlete.program
@@ -425,6 +500,16 @@ class ScheduleView(APIView):
                 ),
             }
         )
+
+
+def _athlete_program(athlete, pid):
+    """One of the athlete's own programs by id (from a request), or None for the main one."""
+    if not pid or not str(pid).isdigit():
+        return None
+    p = Program.objects.filter(athlete=athlete, pk=pid).first()
+    if p is None:
+        raise ValidationError({"program": "Unknown program."})
+    return p
 
 
 def _best_loads(athlete, exercise_ids) -> dict:

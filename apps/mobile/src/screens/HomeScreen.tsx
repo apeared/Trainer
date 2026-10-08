@@ -4,9 +4,10 @@ import { Pressable, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { ATHLETE, measures, MEALS, MEASURE_HISTORY, nutrition, nutritionTotals, profile, recovery } from '../data/athlete';
 import { chatMeta, inbox, records, tomorrow } from '../data/live';
-import { EXERCISES, SESSION, stats, workout } from '../data/workout';
+import { EXERCISES, selectSession, SESSION, stats, todaySessions, workout } from '../data/workout';
 import { greeting, todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
+import { useTrainingRefresh } from './useTrainingRefresh';
 import { useTheme } from '../theme';
 import { Icon, MobileHeader, PRCard, Screen, toast, TrendIndicator, Txt, WorkoutCard, type IconRef } from '../ui';
 
@@ -31,6 +32,9 @@ export function HomeScreen() {
   // #62: the coach's latest unread feedback on a session.
   const fresh = LIVE ? notes.items.find((x) => x.kind === 'feedback' && x.unread) : undefined;
   const recs = records.use();
+  const refresh = useTrainingRefresh();
+  // Other programs' sessions today (#74), e.g. a run next to the gym session shown in the card.
+  const others = todaySessions.use().list.filter((x) => !x.selected && !x.rest);
   // Live: measured in the last 7 days; latest PR and the last two weigh-ins for «recent progress».
   const measuredThisWeek = LIVE ? MEASURE_HISTORY.some((e) => e.iso && Date.now() - Date.parse(e.iso) < 7 * 86400000) : m.extra.length > 0;
   const weighIns = MEASURE_HISTORY.filter((e) => e.v.w != null);
@@ -53,6 +57,7 @@ export function HomeScreen() {
   ];
   return (
     <Screen
+      scrollProps={LIVE ? { refreshControl: refresh } : undefined}
       header={
         <MobileHeader
           large
@@ -127,6 +132,38 @@ export function HomeScreen() {
         ctaLabel={LIVE && SESSION.rest ? 'جزئیات' : w.finished ? 'مشاهده تمرین' : st.done ? 'ادامه تمرین' : 'شروع تمرین'}
         onCta={() => nav.navigate('Tabs', { screen: 'Workout' })}
       />
+      {others.map((x) => (
+        <Pressable
+          key={x.programId}
+          accessibilityRole="button"
+          onPress={() => {
+            void selectSession(x.programId);
+            nav.navigate('Tabs', { screen: 'Workout' });
+          }}
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            alignItems: 'center',
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            borderRadius: 8,
+            backgroundColor: c.surface,
+            borderWidth: 1,
+            borderColor: c.border,
+          }}
+        >
+          <Icon name="activity" size={18} color="brand-primary-text" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt size={13} lh={20} w={600}>
+              {'امروز · ' + (x.focus || 'جلسه تمرین')}
+            </Txt>
+            <Txt size={12} lh={18} color="text-muted" numberOfLines={1}>
+              {x.name + (x.status === 'completed' ? ' · انجام شد' : x.status === 'in-progress' ? ' · در حال انجام' : '')}
+            </Txt>
+          </View>
+          <Icon name="chevron-left" size={16} color="text-muted" />
+        </Pressable>
+      ))}
       {LIVE && next ? (
         <Pressable
           accessibilityRole="button"

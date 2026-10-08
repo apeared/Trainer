@@ -289,7 +289,7 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     search_fields = ["name", "email", "phone"]
     ordering_fields = ["name", "created_at", "last_active_at"]
     filterset_fields = ["status", "goal", "gender", "coach"]
-    http_method_names = ["get", "post", "patch", "put"]
+    http_method_names = ["get", "post", "patch", "put", "delete"]
 
     def get_queryset(self):
         qs = Athlete.objects.select_related("coach__user", "user", "program")
@@ -329,6 +329,21 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     def perform_update(self, serializer):
         self.coach_only()
         serializer.save()
+
+    def destroy(self, request, pk=None):
+        """Delete an athlete for good (#77): their programs, workouts, measurements, nutrition, recovery,
+        chat and invites go too, and their app account is signed out and removed. Coach only."""
+        self.coach_only()
+        athlete = self.get_object()
+        user = athlete.user
+        name, aid = athlete.name, athlete.pk
+        with transaction.atomic():
+            athlete.delete()
+            if user is not None and user.role == "athlete":
+                user.notify_sessions_ended()
+                user.delete()
+        audit(request.user, "athlete.delete", None, athlete=aid, name=name)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(request=BulkStatusSerializer, responses={200: dict})
     @action(detail=False, methods=["post"], url_path="bulk-status")
@@ -402,7 +417,8 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         from datetime import date as _date
 
         from training.models import WorkoutLog
-        from training.services import session_for
+        from training.services import sessions_for
+        from training.services import trains as _trains
 
         self.coach_only()
         athlete = self.get_object()
@@ -413,20 +429,28 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
             raise ValidationError({"from": "Use YYYY-MM-DD for from and to."}) from None
         if (end - start).days > 62 or end < start:
             raise ValidationError({"to": "Up to 62 days."})
-        logs = {w.date: w for w in WorkoutLog.objects.filter(athlete=athlete, date__gte=start, date__lte=end)}
+        # The main program's session first; other programs' sessions (#74) count for the day too.
+        logs: dict = {}
+        for w in WorkoutLog.objects.filter(athlete=athlete, date__gte=start, date__lte=end).order_by("id"):
+            if w.date not in logs or w.program_id == athlete.program_id:
+                logs[w.date] = w
         today = timezone.localdate()
         rows, d = [], start
         while d <= end:
-            s = session_for(athlete, d)
+            ss = sessions_for(athlete, d)
+            s = next((x for x in ss if _trains(x)), ss[0])
             day = s["day"] or {}
-            trains = bool(day) and not day.get("rest") and bool(day.get("exercises"))
             log = logs.get(d)
-            status_ = log.status if log else ("rest" if not trains else "planned" if d >= today else "missed")
+            status_ = log.status if log else ("rest" if not _trains(s) else "planned" if d >= today else "missed")
             rows.append(
                 {
                     "date": d,
                     "status": status_,
-                    "focus": (log.focus if log and log.focus else day.get("focus", "")),
+                    "focus": (
+                        log.focus
+                        if log and log.focus
+                        else " + ".join(x["day"]["focus"] for x in ss if _trains(x) and x["day"].get("focus")) or day.get("focus", "")
+                    ),
                     "week": s["week"],
                     "workout_id": log.pk if log else None,
                 }

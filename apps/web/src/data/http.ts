@@ -36,7 +36,7 @@ async function refreshTokens(): Promise<boolean> {
     try {
       const res = await fetch(API_URL + '/auth/refresh/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Client': 'panel' },
         body: JSON.stringify({ refresh: t.refresh }),
       });
       if (!res.ok) return false;
@@ -62,7 +62,7 @@ type Body = Record<string, unknown> | unknown[] | FormData | undefined;
 
 export async function request<T>(method: string, path: string, body?: Body, opts: RequestOptions = {}): Promise<T> {
   const send = async (): Promise<Response> => {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', 'X-Client': 'panel' };
     const token = opts.anonymous ? null : tokenStore.get()?.access;
     if (token) headers.Authorization = 'Bearer ' + token;
     let payload: BodyInit | undefined;

@@ -12,8 +12,9 @@ from .models import PY_WEEKDAY, LoggedSet, PersonalRecord, Program, WorkoutLog
 
 
 @transaction.atomic
-def assign(template: Program, athletes: list[Athlete], start: date) -> list[Program]:
-    """Give each athlete their own copy of the program; later template edits never reach the copies."""
+def assign(template: Program, athletes: list[Athlete], start: date, replace: bool = True) -> list[Program]:
+    """Give each athlete their own copy of the program; later template edits never reach the copies.
+    `replace` stops the athlete's other programs; otherwise it runs alongside them (#74)."""
     copies = []
     for athlete in athletes:
         p = Program.objects.create(
@@ -31,30 +32,92 @@ def assign(template: Program, athletes: list[Athlete], start: date) -> list[Prog
             weeks=copy.deepcopy(template.weeks),
         )
         p.sync_exercises()
-        athlete.program, athlete.program_start = p, start
-        athlete.save(update_fields=["program", "program_start"])
+        activate(p, start, replace=replace)
         copies.append(p)
     return copies
 
 
-def session_for(athlete: Athlete, day: date) -> dict:
-    """What the athlete's program prescribes on `day`: `{program, week, weekday, day}` (day may be None)."""
+@transaction.atomic
+def activate(program: Program, start: date, replace: bool = True) -> Program:
+    """Make one of the athlete's programs run from `start` (#74: also to go back to an earlier or custom
+    program). `replace` stops their other programs and makes this the main one; otherwise it runs
+    alongside them and becomes the main one only if they had none."""
+    athlete = program.athlete
+    if replace:
+        Program.objects.filter(athlete=athlete, active=True).exclude(pk=program.pk).update(active=False)
+    program.active, program.start_date, program.archived = True, start, False
+    program.save(update_fields=["active", "start_date", "archived"])
+    main = athlete.program
+    if replace or main is None or not main.active or main.archived or main.pk == program.pk:
+        athlete.program, athlete.program_start = program, start
+        athlete.save(update_fields=["program", "program_start"])
+    notify_program_changed(athlete)
+    return program
+
+
+@transaction.atomic
+def deactivate(program: Program) -> None:
+    """Stop one of the athlete's programs; if it was the main one, the next running program takes over."""
+    athlete = program.athlete
+    program.active = False
+    program.save(update_fields=["active"])
+    if athlete is not None and athlete.program_id == program.pk:
+        nxt = next(iter(athlete.active_programs()), None)
+        athlete.program, athlete.program_start = nxt, nxt.start_date if nxt else None
+        athlete.save(update_fields=["program", "program_start"])
+    notify_program_changed(athlete)
+
+
+def notify_program_changed(*athletes: Athlete) -> None:
+    """Tell the athletes' open apps to reload their training (#74), once the change is committed."""
+    from messaging.realtime import send_to_users
+
+    ids = [a.user_id for a in athletes if a is not None and a.user_id]
+    if ids:
+        transaction.on_commit(lambda: send_to_users(ids, {"type": "program.changed"}))
+
+
+def start_of(athlete: Athlete, program: Program | None):
+    if program is None:
+        return None
+    if program.pk == athlete.program_id and athlete.program_start:
+        return athlete.program_start  # the main program's start can be moved on the athlete
+    return program.start_date
+
+
+def session_for(athlete: Athlete, day: date, program: Program | None = None) -> dict:
+    """What a program prescribes on `day` (the main program by default): `{program, week, weekday, day}`."""
     weekday = PY_WEEKDAY[day.weekday()]
-    program, start = athlete.program, athlete.program_start
+    program = program or athlete.program
+    start = start_of(athlete, program)
     if program is None or start is None or day < start:
         return {"program": program, "week": None, "weekday": weekday, "day": None}
     week = program_week_of(start, day)
     return {"program": program, "week": week, "weekday": weekday, "day": program.day(week, weekday) if week <= program.duration_weeks else None}
 
 
+def sessions_for(athlete: Athlete, day: date) -> list[dict]:
+    """`session_for` of every program the athlete follows, the main one first (#74)."""
+    progs = athlete.active_programs()
+    if athlete.program_id and all(p.pk != athlete.program_id for p in progs):
+        progs.insert(0, athlete.program)  # main program from before #74 that isn't flagged active
+    return [session_for(athlete, day, p) for p in progs] or [session_for(athlete, day)]
+
+
+def trains(s: dict) -> bool:
+    d = s["day"] or {}
+    return bool(d) and not d.get("rest") and bool(d.get("exercises"))
+
+
 @transaction.atomic
-def start_workout(athlete: Athlete, day: date) -> WorkoutLog:
-    """Open (or resume) the day's log with every prescribed set prefilled as a target."""
-    s = session_for(athlete, day)
+def start_workout(athlete: Athlete, day: date, program: Program | None = None) -> WorkoutLog:
+    """Open (or resume) a program's session for the day with every prescribed set prefilled as a target."""
+    s = session_for(athlete, day, program)
     log, created = WorkoutLog.objects.select_for_update().get_or_create(
         athlete=athlete,
         date=day,
-        defaults={"program": s["program"], "week": s["week"], "weekday": s["weekday"], "focus": (s["day"] or {}).get("focus", "")},
+        program=s["program"],
+        defaults={"week": s["week"], "weekday": s["weekday"], "focus": (s["day"] or {}).get("focus", "")},
     )
     if log.status in (WorkoutLog.Status.PLANNED, WorkoutLog.Status.MISSED):
         log.status = WorkoutLog.Status.IN_PROGRESS

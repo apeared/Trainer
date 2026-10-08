@@ -132,6 +132,9 @@ export function toProgram(p: Json): Program & { athleteName?: string; assignedCo
     sessionsPerWeek: p.sessionsPerWeek,
     weeks: toWeeks(p.weeks),
     updatedAt: p.updatedAt,
+    active: !!p.active,
+    main: !!p.main,
+    startDate: str(p.startDate),
   };
 }
 
@@ -173,6 +176,10 @@ export const remoteApi = {
     transfer: async (id: ID, coachId: ID): Promise<void> => {
       await mutate(http.post(`/athletes/${id}/transfer/`, { coachId: Number(coachId) }));
     },
+    /** Deletes the athlete with all their data and app account (coach only). */
+    remove: async (id: ID): Promise<void> => {
+      await mutate(http.del(`/athletes/${id}/`));
+    },
   },
 
   programs: {
@@ -182,11 +189,20 @@ export const remoteApi = {
       toProgram(await mutate(http.post<Json>('/programs/', { ...p, forAthlete: p.forAthlete ? Number(p.forAthlete) : undefined, weeks: p.weeks ? fromWeeks(p.weeks) : [] }))),
     update: async (id: ID, p: Partial<{ name: string; goal: string; description: string; durationWeeks: number; sessionsPerWeek: number; weeks: ProgramWeek[] }>) =>
       toProgram(await mutate(http.patch<Json>(`/programs/${id}/`, { ...p, ...(p.weeks ? { weeks: fromWeeks(p.weeks) } : {}) }))),
-    assign: async (id: ID, athleteIds: ID[], startDate?: string) =>
-      (await mutate(http.post<Json[]>(`/programs/${id}/assign/`, { athleteIds: athleteIds.map(Number), ...(startDate ? { startDate } : {}) }))).map(toProgram),
+    /** `replace: false` runs the program alongside the athletes' other programs (#74). */
+    assign: async (id: ID, athleteIds: ID[], startDate?: string, replace = true) =>
+      (await mutate(http.post<Json[]>(`/programs/${id}/assign/`, { athleteIds: athleteIds.map(Number), replace, ...(startDate ? { startDate } : {}) }))).map(toProgram),
+    /** Start one of an athlete's programs again (e.g. their custom one), replacing or alongside the others. */
+    activate: async (id: ID, opts: { replace?: boolean; startDate?: string } = {}) =>
+      toProgram(await mutate(http.post<Json>(`/programs/${id}/activate/`, { replace: opts.replace ?? true, ...(opts.startDate ? { startDate: opts.startDate } : {}) }))),
+    deactivate: async (id: ID) => toProgram(await mutate(http.post<Json>(`/programs/${id}/deactivate/`))),
     duplicate: async (id: ID) => toProgram(await mutate(http.post<Json>(`/programs/${id}/duplicate/`))),
     archive: async (id: ID): Promise<void> => {
       await mutate(http.del(`/programs/${id}/`));
+    },
+    /** Deletes for good; workout history stays without the program. */
+    remove: async (id: ID): Promise<void> => {
+      await mutate(http.del(`/programs/${id}/?permanent=true`));
     },
   },
 
@@ -266,7 +282,26 @@ export interface ChatMessage {
   deleted?: boolean;
 }
 
+/** One signed-in device (sign-in session). */
+export interface DeviceSession {
+  id: string;
+  device: string;
+  client: string;
+  ip: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
 export const remote = {
+  /** Admin activity analytics (online, active users, sections, sign-ins) and one user's. */
+  activity: (days: number) => http.get<Json>(`/admin/activity/?days=${days}`),
+  userActivity: (id: ID, days: number) => http.get<Json>(`/admin/activity/users/${id}/?days=${days}`),
+  /** Signed-in devices: your own, or a user's (admins). */
+  sessions: (userId?: ID) => http.get<DeviceSession[]>(userId ? `/admin/users/${userId}/sessions/` : '/auth/sessions/'),
+  endSession: (id: string, userId?: ID) => mutate(http.del(userId ? `/admin/users/${userId}/sessions/${id}/` : `/auth/sessions/${id}/`)),
+  /** Admins: every device of the user. Yourself: every device but this one. */
+  endOtherSessions: (userId?: ID) => mutate(http.post(userId ? `/admin/users/${userId}/sessions/` : '/auth/sessions/end-others/')),
   allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived, exerciseCount: p.exerciseCount ?? 0 })),
   programCopies: (id: ID) => http.get<Json[]>(`/programs/${id}/copies/`),
   pushProgramUpdate: (id: ID, copyIds: number[]) => mutate(http.post<{ updated: number }>(`/programs/${id}/push-update/`, { copyIds })),

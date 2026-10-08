@@ -279,6 +279,10 @@ export interface Program {
   weeks?: ProgramWeek[];
   sessionsPerWeek: number;
   updatedAt: ISODate;
+  /** Athlete programs (#74): running now, the athlete's main one, and since when. */
+  active?: boolean;
+  main?: boolean;
+  startDate?: ISODate;
 }
 
 export type SessionStatus = 'completed' | 'partial' | 'missed' | 'planned' | 'in-progress' | 'rest';

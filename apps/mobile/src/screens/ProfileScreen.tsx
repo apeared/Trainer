@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { signOut } from '../api/auth';
+import { LIVE } from '../api/config';
 import { ATHLETE, profile } from '../data/athlete';
 import { saveProfile } from '../data/live';
 import { useNav } from '../navigation/types';
@@ -144,6 +145,7 @@ export function ProfileScreen() {
           <ListRow icon="help" title="راهنما و حریم خصوصی" onPress={() => toast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="key" title="تغییر رمز عبور" onPress={() => nav.navigate('Password')} />
+          {LIVE ? <ListRow icon="lock" title="دستگاه‌های واردشده" subtitle="خروج از گوشی یا مرورگر دیگر" onPress={() => nav.navigate('Devices')} /> : null}
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="log-out" title="خروج از حساب" danger chevron={false} onPress={() => void signOut()} />
         </View>

@@ -20,6 +20,7 @@ AppState.addEventListener?.('change', (s) => {
   // Phones suspend sockets in the background: reconnect (and catch up) when the app comes back.
   if (s === 'active' && wanted && !ws) void open();
   if (s === 'active' && wanted) void live.loadInbox().catch(() => {});
+  if (s === 'active' && wanted) void live.refreshTraining();
 });
 
 async function open() {
@@ -46,6 +47,11 @@ async function open() {
     } else if (data.type === 'update') live.receiveUpdate(data.message);
     else if (data.type === 'read') live.receiveRead(data.reader, data.at);
     else if (data.type === 'typing' && data.sender === 'coach') live.receiveTyping();
+    else if (data.type === 'program') {
+      // The coach assigned, edited or stopped one of our programs (#74).
+      void live.refreshTraining(true);
+      void live.loadInbox().catch(() => {});
+    }
   };
   sock.onclose = (e) => {
     if (ping) clearInterval(ping);

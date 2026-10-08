@@ -2,6 +2,7 @@
 // requires 2FA; anyone whose password was reset with «force change» lands here to pick a new one.
 import { AuthShell } from '@/app/auth';
 import { ChangePasswordForm } from '@/app/ChangePasswordForm';
+import { DeviceSessions } from '@/app/DeviceSessions';
 import { TwoFactorPanel } from '@/app/TwoFactorPanel';
 import { logout, refreshUser, useSessionUser } from '@/data/session';
 import { Banner, Button } from '@/ds';
@@ -28,6 +29,10 @@ export default function AccountSecurity() {
       <div style={{ height: 1, background: 'var(--border-subtle)' }} />
       <strong>تغییر رمز عبور</strong>
       <ChangePasswordForm />
+      <div style={{ height: 1, background: 'var(--border-subtle)' }} />
+      <strong>دستگاه‌های واردشده</strong>
+      <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: -8 }}>اگر دستگاهی را نمی‌شناسید یا گوشی‌تان گم شده، از همین‌جا از آن خارج شوید.</span>
+      <DeviceSessions />
       <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
         <Button variant="primary" disabled={blocked} onClick={() => navigate(home)}>
           ادامه به پنل

@@ -12,6 +12,7 @@ const screens = Object.entries(modules).filter(([file, mod]) => !file.endsWith('
 /** URL each screen is opened at (ids match the recorded fixtures). */
 const URL_OF: Record<string, string> = {
   'admin/AdminAccess': '/admin/access',
+  'admin/AdminActivity': '/admin/activity',
   'admin/AdminActivateCoach': '/admin/coaches/activate?id=1',
   'admin/AdminAthletes': '/admin/athletes',
   'admin/AdminBranding': '/admin/branding?id=1',

@@ -1,5 +1,7 @@
 import hashlib
+import re
 import secrets
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -91,9 +93,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         """Invited but has not set a password yet."""
         return not self.has_usable_password()
 
-    def end_sessions(self) -> None:
+    def end_sessions(self, by: str = "admin") -> None:
         self.session_epoch += 1
         self.save(update_fields=["session_epoch"])
+        self.login_sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now(), ended_by=by)
         self.notify_sessions_ended()
 
     def notify_sessions_ended(self) -> None:
@@ -218,6 +221,69 @@ class ResetToken(OneTimeToken):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class LoginSession(models.Model):
+    """One sign-in on one device (browser or app install). Its id travels in the JWTs as `sid`, so ending
+    it — by the user from another device or by an admin — stops that device only: its tokens are
+    refused, its live socket closes and its push registration is removed. Signing in is never limited."""
+
+    class Client(models.TextChoices):
+        PANEL = "panel"  # coach / admin web panel
+        APP_ANDROID = "app-android"
+        APP_IOS = "app-ios"
+        APP_WEB = "app-web"  # athlete web app (PWA)
+        OTHER = "other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="login_sessions")
+    client = models.CharField(max_length=12, choices=Client.choices, default=Client.OTHER)
+    user_agent = models.CharField(max_length=300, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_by = models.CharField(max_length=10, blank=True, help_text="logout, self, admin, password")
+
+    class Meta:
+        ordering = ["-last_seen_at"]
+        indexes = [models.Index(fields=["user", "ended_at"])]
+
+    @property
+    def active(self) -> bool:
+        """Not ended, and used within the refresh token lifetime (later its tokens can't be refreshed)."""
+        life = settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
+        return self.ended_at is None and self.last_seen_at > timezone.now() - life
+
+    @property
+    def device(self) -> str:
+        """Short label like «Chrome · Windows» or «اپ اندروید» from the client and user agent."""
+        if self.client == self.Client.APP_ANDROID:
+            return "اپ اندروید"
+        if self.client == self.Client.APP_IOS:
+            return "اپ آیفون"
+        ua = self.user_agent
+        os_ = next((n for p, n in OS_PATTERNS if re.search(p, ua)), "")
+        br = next((n for p, n in BROWSER_PATTERNS if re.search(p, ua)), "")
+        label = " · ".join(x for x in (br, os_) if x) or "دستگاه ناشناس"
+        return ("اپ وب · " if self.client == self.Client.APP_WEB else "") + label
+
+
+OS_PATTERNS = [
+    (r"Android", "Android"),
+    (r"iPhone|iPad|iPod", "iOS"),
+    (r"Windows", "Windows"),
+    (r"Mac OS X|Macintosh", "macOS"),
+    (r"Linux", "Linux"),
+]
+BROWSER_PATTERNS = [
+    (r"Edg/", "Edge"),
+    (r"OPR/|Opera", "Opera"),
+    (r"SamsungBrowser", "Samsung Internet"),
+    (r"Firefox/", "Firefox"),
+    (r"Chrome/", "Chrome"),
+    (r"Safari/", "Safari"),
+]
 
 
 PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"  # no look-alikes (0/O, 1/l/I)

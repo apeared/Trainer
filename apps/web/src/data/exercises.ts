@@ -10,8 +10,42 @@ export const EX_CATS: Record<string, string> = {
   power: 'توان',
   run: 'جلسه دویدن',
   drill: 'تکنیک دویدن',
+  swim: 'جلسه شنا',
+  swim_drill: 'تکنیک شنا',
+  ride: 'جلسه رکاب‌زنی',
+  ride_drill: 'تکنیک دوچرخه',
+  brick: 'تمرین ترکیبی (بریک)',
+  wod: 'WOD',
+  gymnastics: 'ژیمناستیک',
+  olympic: 'وزنه‌برداری المپیک',
+  ball: 'تکنیک توپ',
+  agility: 'سرعت و چابکی',
+  technique: 'تکنیک و فرم رزمی',
+  sparring: 'مبارزه و کیسه',
   mobility: 'کشش و تحرک‌پذیری',
 };
+
+/** Bodybuilding / strength categories: every sport has them (athletes of any sport lift). */
+export const STRENGTH_CATS = ['chest', 'back', 'legs', 'arms', 'shoulders', 'core', 'power', 'conditioning', 'mobility'];
+
+/** Each sport's own categories (#75), listed before the strength ones. */
+export const SPORT_CATS: Record<string, string[]> = {
+  fitness: [],
+  running: ['run', 'drill'],
+  swimming: ['swim', 'swim_drill'],
+  cycling: ['ride', 'ride_drill'],
+  triathlon: ['swim', 'swim_drill', 'ride', 'run', 'drill', 'brick'],
+  crossfit: ['wod', 'gymnastics', 'olympic'],
+  football: ['ball', 'agility'],
+  martial: ['technique', 'sparring', 'agility'],
+  endurance: ['run', 'ride', 'swim'],
+};
+
+/** Categories to offer for a sport (all of them when no sport is chosen). */
+export function categoriesFor(sport?: string | null): string[] {
+  if (!sport || !(sport in SPORT_CATS)) return Object.keys(EX_CATS);
+  return [...SPORT_CATS[sport], ...STRENGTH_CATS];
+}
 export const EX_EQUIP: Record<string, string> = {
   barbell: 'هالتر',
   dumbbell: 'دمبل',

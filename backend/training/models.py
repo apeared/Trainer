@@ -81,6 +81,10 @@ class Program(models.Model):
     weeks = models.JSONField(default=list, blank=True)
     exercises = models.ManyToManyField(Exercise, blank=True, related_name="programs")
     archived = models.BooleanField(default=False)
+    # Athlete programs (#74): an athlete can follow several at once (e.g. running + bodybuilding). `active`
+    # marks the ones running now, each from its own `start_date`; `athlete.program` is the main one.
+    active = models.BooleanField(default=False)
+    start_date = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -143,7 +147,8 @@ class WorkoutLog(models.Model):
 
     class Meta:
         ordering = ["-date"]
-        constraints = [models.UniqueConstraint(fields=["athlete", "date"], name="one_workout_per_day")]
+        # One session per program per day (#74: a running and a gym program can both train today).
+        constraints = [models.UniqueConstraint(fields=["athlete", "date", "program"], name="one_workout_per_program_day")]
 
     def __str__(self) -> str:
         return f"{self.athlete} {self.date}"

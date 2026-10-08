@@ -7,6 +7,7 @@ import { api } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, Coach, Program } from '@/data/types';
 import { faDigits, faLastActive, yearsSince } from '@/lib/format';
+import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
@@ -76,6 +77,7 @@ class AdminAthletes extends Screen {
           : [
               { label: 'تغییر رمز', icon: 'key', onClick: () => this.setState({ pw: { id: a.id, userId: a.userId, name: a.name, email } }) },
               { label: 'لینک بازنشانی رمز', icon: 'link', onClick: () => this.setState({ link: { kind: 'reset', id: a.id, userId: a.userId, name: a.name, email } }) },
+              { label: 'فعالیت و دستگاه‌ها', icon: 'activity', onClick: () => go('admin:activity?user=' + a.userId) },
             ]),
         { label: 'انتقال به مربی دیگر', icon: 'arrow-left', onClick: () => this.setState({ transfer: [a.id], transferTo: null }) },
         { divider: true },

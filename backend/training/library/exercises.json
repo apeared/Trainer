@@ -2747,7 +2747,7 @@
  {
   "name": "رکاب‌زنی استقامتی",
   "sport": "cycling",
-  "category": "conditioning",
+  "category": "ride",
   "equipment": "cardio",
   "difficulty": "beginner",
   "measure": "distance",
@@ -2767,7 +2767,7 @@
  {
   "name": "اینتروال دوچرخه",
   "sport": "cycling",
-  "category": "conditioning",
+  "category": "ride",
   "equipment": "cardio",
   "difficulty": "intermediate",
   "measure": "interval",
@@ -2787,7 +2787,7 @@
  {
   "name": "شنای کرال سینه",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "beginner",
   "measure": "distance",
@@ -2807,7 +2807,7 @@
  {
   "name": "شنای کرال پشت",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "beginner",
   "measure": "distance",
@@ -2827,7 +2827,7 @@
  {
   "name": "شنای قورباغه",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "beginner",
   "measure": "distance",
@@ -2847,7 +2847,7 @@
  {
   "name": "شنای پروانه",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "advanced",
   "measure": "distance",
@@ -2867,7 +2867,7 @@
  {
   "name": "اینتروال شنا ۱۰۰ متر",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "intermediate",
   "measure": "interval",
@@ -2887,7 +2887,7 @@
  {
   "name": "پای‌زدن با تخته شنا",
   "sport": "swimming",
-  "category": "conditioning",
+  "category": "swim",
   "equipment": "pool",
   "difficulty": "beginner",
   "measure": "distance",
