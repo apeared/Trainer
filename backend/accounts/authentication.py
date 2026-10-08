@@ -7,10 +7,18 @@ from rest_framework_simplejwt.tokens import RefreshToken
 EPOCH_CLAIM = "epoch"
 
 
-def tokens_for(user) -> dict:
-    """Access + refresh pair carrying the user's session epoch and role."""
+SESSION_CLAIM = "sid"
+
+
+def tokens_for(user, request=None) -> dict:
+    """Access + refresh pair carrying the user's session epoch and role. With the request, the sign-in
+    is also recorded as a device session (`sid`) that can be ended on its own."""
+    from . import sessions
+
     refresh = RefreshToken.for_user(user)
     refresh[EPOCH_CLAIM] = user.session_epoch
+    if request is not None:
+        refresh[SESSION_CLAIM] = str(sessions.start(user, request).pk)
     refresh["role"] = user.role
     refresh["auth_time"] = int(time.time())  # kept through refresh rotation (admin session timeout)
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
@@ -29,8 +37,12 @@ class EpochJWTAuthentication(JWTAuthentication):
 
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
-        if validated_token.get(EPOCH_CLAIM) != user.session_epoch:
+        from . import sessions
+
+        sid = validated_token.get(SESSION_CLAIM)
+        if validated_token.get(EPOCH_CLAIM) != user.session_epoch or not sessions.is_live(sid):
             raise AuthenticationFailed("Session ended. Sign in again.", code="session_ended")
+        sessions.touch(sid)
         reason = user.sign_in_block_reason()
         if reason:
             raise AuthenticationFailed("Account is not active.", code=reason)

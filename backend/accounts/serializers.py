@@ -110,7 +110,10 @@ class EpochTokenRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         refresh = RefreshToken(attrs["refresh"])
         user = User.objects.filter(pk=refresh.get("user_id")).first()
-        if user is None or refresh.get(EPOCH_CLAIM) != user.session_epoch:
+        from .authentication import SESSION_CLAIM
+        from .sessions import is_live
+
+        if user is None or refresh.get(EPOCH_CLAIM) != user.session_epoch or not is_live(refresh.get(SESSION_CLAIM)):
             raise AuthenticationFailed("Session ended. Sign in again.", code="session_ended")
         if user.sign_in_block_reason():
             raise AuthenticationFailed("Account is not active.", code=user.sign_in_block_reason())
@@ -133,7 +136,7 @@ def token_response(user, context) -> dict:
     """Signs the user in: token pair + the user (and records the login time)."""
     user.last_login = timezone.now()
     user.save(update_fields=["last_login"])
-    return {**tokens_for(user), "user": MeSerializer(user, context=context).data}
+    return {**tokens_for(user, context.get("request")), "user": MeSerializer(user, context=context).data}
 
 
 class NewPasswordField(serializers.CharField):

@@ -6,6 +6,9 @@ import { Platform } from 'react-native';
 import { API_URL } from './config';
 import { getTokens, saveTokens } from './tokens';
 
+/** Names this app in the account's device list (sign-in sessions). */
+const CLIENT = Platform.OS === 'web' ? 'app-web' : Platform.OS === 'ios' ? 'app-ios' : 'app-android';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -28,7 +31,11 @@ async function refresh(): Promise<boolean> {
   if (!t) return false;
   refreshing ??= (async () => {
     try {
-      const res = await fetch(API_URL + '/auth/refresh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh: t.refresh }) });
+      const res = await fetch(API_URL + '/auth/refresh/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Client': CLIENT },
+        body: JSON.stringify({ refresh: t.refresh }),
+      });
       if (!res.ok) return false;
       const d = (await res.json()) as { access: string; refresh?: string };
       await saveTokens({ access: d.access, refresh: d.refresh ?? t.refresh });
@@ -79,7 +86,7 @@ function xhrSend(method: string, url: string, headers: Record<string, string>, b
 
 export async function request<T>(method: string, path: string, body?: Body, anonymous = false): Promise<T> {
   const send = (): Promise<Res> => {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', 'X-Client': CLIENT };
     const token = anonymous ? null : getTokens()?.access;
     if (token) headers.Authorization = 'Bearer ' + token;
     const url = /^https?:/.test(path) ? path : API_URL + path;

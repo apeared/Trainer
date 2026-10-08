@@ -5,7 +5,6 @@ from django.utils import timezone
 
 from accounts import emails
 from coaching.models import AccountStatus, Athlete, Coach
-from coaching.stats import expected_sessions
 from core.models import audit
 from training.models import WorkoutLog
 

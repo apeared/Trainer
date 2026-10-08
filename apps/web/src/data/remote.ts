@@ -282,7 +282,23 @@ export interface ChatMessage {
   deleted?: boolean;
 }
 
+/** One signed-in device (sign-in session). */
+export interface DeviceSession {
+  id: string;
+  device: string;
+  client: string;
+  ip: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
 export const remote = {
+  /** Signed-in devices: your own, or a user's (admins). */
+  sessions: (userId?: ID) => http.get<DeviceSession[]>(userId ? `/admin/users/${userId}/sessions/` : '/auth/sessions/'),
+  endSession: (id: string, userId?: ID) => mutate(http.del(userId ? `/admin/users/${userId}/sessions/${id}/` : `/auth/sessions/${id}/`)),
+  /** Admins: every device of the user. Yourself: every device but this one. */
+  endOtherSessions: (userId?: ID) => mutate(http.post(userId ? `/admin/users/${userId}/sessions/` : '/auth/sessions/end-others/')),
   allPrograms: async () => (await getAll<Json>('/programs/')).map((p) => ({ ...toProgram(p), archived: !!p.archived, exerciseCount: p.exerciseCount ?? 0 })),
   programCopies: (id: ID) => http.get<Json[]>(`/programs/${id}/copies/`),
   pushProgramUpdate: (id: ID, copyIds: number[]) => mutate(http.post<{ updated: number }>(`/programs/${id}/push-update/`, { copyIds })),

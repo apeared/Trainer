@@ -17,6 +17,7 @@ import { LogScreen } from '../screens/LogScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MeasureScreen } from '../screens/MeasureScreen';
 import { NutritionScreen } from '../screens/NutritionScreen';
+import { DevicesScreen } from '../screens/DevicesScreen';
 import { PasswordScreen } from '../screens/PasswordScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
@@ -54,6 +55,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Session: 'session/:id',
       Plan: 'plan',
       Password: 'password',
+      Devices: 'devices',
     },
   },
 };
@@ -116,6 +118,7 @@ export function RootNavigator() {
             <Stack.Screen name="Session" component={SessionScreen} />
             <Stack.Screen name="Plan" component={PlanScreen} />
             <Stack.Screen name="Password" component={PasswordScreen} />
+            <Stack.Screen name="Devices" component={DevicesScreen} />
           </>
         ) : (
           <>

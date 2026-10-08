@@ -21,6 +21,8 @@ from djangorestframework_camel_case.util import camelize
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.exceptions import TokenError
 
+from accounts.sessions import group as session_group
+
 from .realtime import group
 
 AUTH_TIMEOUT = 10
@@ -32,12 +34,13 @@ def _user_from_token(token: str):
 
     auth = EpochJWTAuthentication()
     try:
-        user = auth.get_user(auth.get_validated_token(token))
+        validated = auth.get_validated_token(token)
+        user = auth.get_user(validated)
     except (TokenError, APIException):
-        return None
+        return None, None
     if user.role not in ("coach", "athlete") or user.mfa_setup_required:
-        return None
-    return user
+        return None, None
+    return user, validated.get("sid")
 
 
 @database_sync_to_async
@@ -69,16 +72,20 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
             self._auth_timer.cancel()
         if self.user is not None:
             await self.channel_layer.group_discard(group(self.user.pk), self.channel_name)
+            if getattr(self, "sid", None):
+                await self.channel_layer.group_discard(session_group(self.sid), self.channel_name)
 
     async def receive_json(self, content, **kwargs):
         kind = content.get("type")
         if self.user is None:
             if kind != "auth":
                 return await self.close(code=4001)
-            self.user = await _user_from_token(str(content.get("token", "")))
+            self.user, self.sid = await _user_from_token(str(content.get("token", "")))
             if self.user is None:
                 return await self.close(code=4001)
             await self.channel_layer.group_add(group(self.user.pk), self.channel_name)
+            if self.sid:  # ending this device's session closes this socket only
+                await self.channel_layer.group_add(session_group(self.sid), self.channel_name)
             return await self.send_json({"type": "ready", "userId": self.user.pk, "role": self.user.role})
         if kind == "ping":
             return await self.send_json({"type": "pong"})

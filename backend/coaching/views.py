@@ -417,7 +417,8 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         from datetime import date as _date
 
         from training.models import WorkoutLog
-        from training.services import sessions_for, trains as _trains
+        from training.services import sessions_for
+        from training.services import trains as _trains
 
         self.coach_only()
         athlete = self.get_object()
@@ -445,7 +446,11 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
                 {
                     "date": d,
                     "status": status_,
-                    "focus": (log.focus if log and log.focus else " + ".join(x["day"]["focus"] for x in ss if _trains(x) and x["day"].get("focus")) or day.get("focus", "")),
+                    "focus": (
+                        log.focus
+                        if log and log.focus
+                        else " + ".join(x["day"]["focus"] for x in ss if _trains(x) and x["day"].get("focus")) or day.get("focus", "")
+                    ),
                     "week": s["week"],
                     "workout_id": log.pk if log else None,
                 }

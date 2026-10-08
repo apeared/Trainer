@@ -63,6 +63,8 @@ class Device(models.Model):
         WEB = "web"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices")
+    # The sign-in it was registered under: ending that session stops its notifications.
+    session = models.ForeignKey("accounts.LoginSession", null=True, blank=True, on_delete=models.CASCADE, related_name="push_devices")
     token = models.CharField(max_length=1024, unique=True)
     platform = models.CharField(max_length=8, choices=Platform.choices)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -226,7 +226,10 @@ class DeviceView(APIView):
     def post(self, request):
         s = DeviceSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        Device.objects.update_or_create(token=s.validated_data["token"], defaults={"user": request.user, "platform": s.validated_data["platform"]})
+        sid = request.auth.get("sid") if request.auth is not None else None
+        Device.objects.update_or_create(
+            token=s.validated_data["token"], defaults={"user": request.user, "platform": s.validated_data["platform"], "session_id": sid}
+        )
         return Response(s.data, status=201)
 
     @extend_schema(request=DeviceSerializer, responses={204: None})

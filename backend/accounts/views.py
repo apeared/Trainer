@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -76,13 +77,21 @@ class LogoutView(APIView):
         s.is_valid(raise_exception=True)
         if s.validated_data.get("refresh"):
             try:
-                RefreshToken(s.validated_data["refresh"]).blacklist()
+                token = RefreshToken(s.validated_data["refresh"])
+                token.blacklist()
+                from .authentication import SESSION_CLAIM
+                from .models import LoginSession
+                from .sessions import end
+
+                sess = LoginSession.objects.filter(pk=token.get(SESSION_CLAIM)).first() if token.get(SESSION_CLAIM) else None
+                if sess:
+                    end(sess, "logout")
             except TokenError:
                 pass
         if s.validated_data["all"]:
             if not request.user.is_authenticated:
                 raise NotAuthenticated()
-            request.user.end_sessions()
+            request.user.end_sessions(by="self")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -116,6 +125,7 @@ class ChangePasswordView(APIView):
         user.force_password_change = False
         user.session_epoch += 1
         user.save(update_fields=["password", "force_password_change", "session_epoch"])
+        user.login_sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now(), ended_by="password")
         user.notify_sessions_ended()
         audit(user, "password.change", user, self_service=True)
         return Response(token_response(user, {"request": request}))
@@ -338,3 +348,89 @@ class AuditEventViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditEvent.objects.select_related("actor")
     filterset_fields = ["action", "actor", "target_type", "target_id"]
     ordering_fields = ["at"]
+
+
+class SessionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    device = serializers.CharField()
+    client = serializers.CharField()
+    ip = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField()
+    last_seen_at = serializers.DateTimeField()
+    current = serializers.BooleanField()
+
+
+def _session_rows(user, current_sid=None) -> list[dict]:
+    rows = [s for s in user.login_sessions.filter(ended_at__isnull=True) if s.active]
+    return [
+        {
+            "id": s.pk,
+            "device": s.device,
+            "client": s.client,
+            "ip": s.ip,
+            "created_at": s.created_at,
+            "last_seen_at": s.last_seen_at,
+            "current": str(s.pk) == str(current_sid),
+        }
+        for s in rows
+    ]
+
+
+class MySessionsView(APIView):
+    """The devices you're signed in on. End one (lost phone, shared computer) from here; signing in is
+    never limited."""
+
+    @extend_schema(responses=SessionSerializer(many=True))
+    def get(self, request):
+        return Response(_session_rows(request.user, request.auth.get("sid") if request.auth else None))
+
+
+class MySessionView(APIView):
+    @extend_schema(responses={204: None})
+    def delete(self, request, sid):
+        from .sessions import end
+
+        end(get_object_or_404(request.user.login_sessions, pk=sid), "self")
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MyOtherSessionsView(APIView):
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request):
+        """Sign out everywhere except this device."""
+        from .sessions import end
+
+        current = request.auth.get("sid") if request.auth else None
+        n = 0
+        for s in request.user.login_sessions.filter(ended_at__isnull=True).exclude(pk=current):
+            end(s, "self")
+            n += 1
+        return Response({"ended": n})
+
+
+class AdminUserSessionsView(AdminUserActionsView):
+    """A user's signed-in devices (coaches `cm`, athletes `ath`, admins `adm`); end one or all."""
+
+    @extend_schema(responses=SessionSerializer(many=True))
+    def get(self, request, pk):
+        return Response(_session_rows(self.target(request, pk)))
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request, pk):
+        """End every session of the user (all devices sign out; they can sign in again)."""
+        user = self.target(request, pk)
+        user.end_sessions(by="admin")
+        audit(request.user, "user.sessions.end_all", user)
+        return Response({"ended": "all"})
+
+
+class AdminUserSessionView(AdminUserActionsView):
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk, sid):
+        from .sessions import end
+
+        user = self.target(request, pk)
+        s = get_object_or_404(user.login_sessions, pk=sid)
+        end(s, "admin")
+        audit(request.user, "user.session.end", user, device=s.device)
+        return Response(status=status.HTTP_204_NO_CONTENT)

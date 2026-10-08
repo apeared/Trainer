@@ -138,7 +138,9 @@ def test_two_programs_at_once_and_a_session_for_each(api, coach, assigned):
 def test_back_to_the_custom_program_after_a_template(api, coach, program, athlete):
     """#74: a custom program, then a template replaces it; the coach makes the custom one current again."""
     api.as_user(coach.user)
-    custom = api.post("/api/programs/", {"name": "اختصاصی", "durationWeeks": 4, "sessionsPerWeek": 3, "weeks": [], "forAthlete": athlete.pk}, format="json").json()
+    custom = api.post(
+        "/api/programs/", {"name": "اختصاصی", "durationWeeks": 4, "sessionsPerWeek": 3, "weeks": [], "forAthlete": athlete.pk}, format="json"
+    ).json()
     api.post(f"/api/programs/{program.pk}/assign/", {"athleteIds": [athlete.pk]}, format="json")
     athlete.refresh_from_db()
     assert athlete.program_id != custom["id"]

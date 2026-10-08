@@ -56,6 +56,11 @@ api = [
     path("admin/stats/", coaching.AdminStatsView.as_view(), name="admin-stats"),
     path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
     path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
+    path("admin/users/<int:pk>/sessions/", accounts.AdminUserSessionsView.as_view(), name="admin-user-sessions"),
+    path("admin/users/<int:pk>/sessions/<uuid:sid>/", accounts.AdminUserSessionView.as_view(), name="admin-user-session"),
+    path("auth/sessions/", accounts.MySessionsView.as_view(), name="my-sessions"),
+    path("auth/sessions/end-others/", accounts.MyOtherSessionsView.as_view(), name="my-sessions-end-others"),
+    path("auth/sessions/<uuid:sid>/", accounts.MySessionView.as_view(), name="my-session"),
     path("admin/users/<int:pk>/reset-link/", accounts.AdminResetLinkView.as_view(), name="admin-reset-link"),
     path("admin/users/<int:pk>/2fa-reset/", mfa.AdminMfaResetView.as_view(), name="admin-mfa-reset"),
     # coach

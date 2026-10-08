@@ -798,7 +798,13 @@ def weekly_load(a: Athlete, weeks: int = 12) -> dict:
     rows = []
     for i in range(weeks + 4):
         ws = start + timedelta(weeks=i)
-        rows.append({"start": ws, "load": round(total(ws, 7)), "sessions": a.workouts.filter(date__gte=ws, date__lt=ws + timedelta(days=7), status__in=["completed", "partial"]).count()})
+        rows.append(
+            {
+                "start": ws,
+                "load": round(total(ws, 7)),
+                "sessions": a.workouts.filter(date__gte=ws, date__lt=ws + timedelta(days=7), status__in=["completed", "partial"]).count(),
+            }
+        )
     out = []
     for i in range(4, len(rows)):
         prev = [r["load"] for r in rows[i - 4 : i]]
