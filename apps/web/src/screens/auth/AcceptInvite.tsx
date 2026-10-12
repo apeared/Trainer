@@ -51,12 +51,12 @@ export default function AcceptInvite() {
   if (!info) return <AuthShell title="در حال بررسی دعوت…" />;
   if (doneAthlete)
     return (
-      <AuthShell title="حساب شما فعال شد" description={`اپ ${info.branding?.appName ?? 'Baseline'} را روی گوشی باز کنید و با ${info.email} وارد شوید.`}>
+      <AuthShell title="حساب شما فعال شد" description={`اپ ${info.branding?.appName ?? 'indow'} را روی گوشی باز کنید و با ${info.email} وارد شوید.`}>
         <Banner tone="success" icon="check" title="آماده‌اید" description="برنامه تمرینی و پیام‌های مربی در اپ منتظر شماست." />
       </AuthShell>
     );
 
-  const place = info.kind === 'admin' ? 'پنل مدیریت Baseline' : info.kind === 'coach' ? `فضای کاری ${info.branding?.appName ?? ''}` : `${info.branding?.appName ?? 'Baseline'} (مربی: ${info.coachName})`;
+  const place = info.kind === 'admin' ? 'پنل مدیریت indow' : info.kind === 'coach' ? `فضای کاری ${info.branding?.appName ?? ''}` : `${info.branding?.appName ?? 'indow'} (مربی: ${info.coachName})`;
   return (
     <AuthShell title={`سلام ${info.name}`} description={`به ${place} دعوت شده‌اید. برای فعال‌سازی حساب یک رمز عبور بسازید.`}>
       <TextField label="ایمیل" dir="ltr" value={info.email} readOnly />

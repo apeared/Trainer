@@ -1,5 +1,5 @@
 /**
- * Baseline icon set: 24px grid, 1.75 stroke. Shared by the web design system (SVG in the DOM)
+ * indow icon set: 24px grid, 1.75 stroke. Shared by the web design system (SVG in the DOM)
  * and the mobile app (react-native-svg). Each icon is `|`-separated primitives:
  * `c` circle, `f` filled circle, `r` rect, `p` filled path, otherwise a stroked path.
  */

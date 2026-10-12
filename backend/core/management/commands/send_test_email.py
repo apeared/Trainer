@@ -19,7 +19,7 @@ class Command(BaseCommand):
         if backend == "console":
             self.stdout.write(self.style.WARNING("EMAIL_HOST is not set: the email is only printed below, nothing is delivered."))
         try:
-            emails._send(to, "ایمیل آزمایشی Baseline", "اگر این ایمیل را می‌بینید، تنظیمات ارسال ایمیل سرور درست است.")
+            emails._send(to, "ایمیل آزمایشی indow", "اگر این ایمیل را می‌بینید، تنظیمات ارسال ایمیل سرور درست است.")
         except emails.EmailNotSent as e:
             raise CommandError(f"Sending failed: {e.__cause__!r}") from e
         self.stdout.write(self.style.SUCCESS(f"Sent to {to}."))

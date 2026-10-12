@@ -1,6 +1,6 @@
-# Baseline API (Django)
+# indow API (Django)
 
-REST backend for the Baseline platform: the **Admin** and **Coach** web panels (`apps/web`) and the
+REST backend for the indow platform: the **Admin** and **Coach** web panels (`apps/web`) and the
 **Athlete** app (`apps/mobile`). Django 5.2 LTS + Django REST Framework, JWT auth, OpenAPI docs.
 
 JSON is **camelCase** both ways (it matches `apps/web/src/data/types.ts`); dates are ISO strings and the

@@ -33,7 +33,7 @@ def _send(to: str, subject: str, body: str) -> None:
     log.info("email sent to %s: %s", to, subject)
 
 
-def send_invite(email: str, name: str, url: str, kind: str, inviter: str = "", app_name: str = "Baseline") -> None:
+def send_invite(email: str, name: str, url: str, kind: str, inviter: str = "", app_name: str = "indow") -> None:
     by = f"{inviter} شما را دعوت کرده است" if inviter else "شما دعوت شده‌اید"
     _send(
         email,

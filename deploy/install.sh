@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu 22.04 / 24.04 server for Baseline. Run as root from deploy/:
+# One-time setup of a fresh Ubuntu 22.04 / 24.04 server for indow. Run as root from deploy/:
 #   sudo ./install.sh
 # Installs Docker from Ubuntu's own repositories, asks for the domains and the first admin, generates the
 # secrets, builds and starts everything (HTTPS included) and schedules the daily jobs and backups.
@@ -85,14 +85,14 @@ docker compose up -d
 # 5. Daily jobs and backups
 chmod +x backup.sh update.sh mss-clamp.sh
 cat > /etc/cron.d/baseline <<CRON
-# Baseline: daily maintenance (expired coaches, missed sessions) and backups (deploy/backups, 14 days)
+# indow: daily maintenance (expired coaches, missed sessions) and backups (deploy/backups, 14 days)
 5 0 * * * root cd $DIR && docker compose exec -T api python manage.py daily_jobs >> /var/log/baseline-daily.log 2>&1
 30 3 * * * root $DIR/backup.sh >> /var/log/baseline-backup.log 2>&1
 CRON
 
 cat <<DONE
 
-Baseline is starting (the first HTTPS certificate can take a minute).
+indow is starting (the first HTTPS certificate can take a minute).
   Coach panel:   https://$DOMAIN
   Admin panel:   https://$DOMAIN/admin/login
   Athlete app:   https://$APP_DOMAIN

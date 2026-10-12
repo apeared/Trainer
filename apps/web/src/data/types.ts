@@ -1,5 +1,5 @@
 /**
- * Domain model for the Baseline platform (from the handoff README › State management).
+ * Domain model for the indow platform (from the handoff README › State management).
  * These types are the contract between the UI and the (future) backend; the mock API in
  * `./api.ts` returns exactly these shapes. Dates are ISO strings; display formatting
  * (Jalali calendar, Persian digits) happens in the UI.

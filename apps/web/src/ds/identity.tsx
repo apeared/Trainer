@@ -24,13 +24,13 @@ export function BrandMark(p: BrandMarkProps) {
         aria-label={mark ? p.name || 'Logo' : undefined}
         style={p.src ? { background: 'var(--surface)', overflow: 'hidden', padding: 0 } : undefined}
       >
-        {p.src ? <img src={p.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /> : <span>{p.initials || 'B'}</span>}
+        {p.src ? <img src={p.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /> : <span>{p.initials || 'i'}</span>}
         {p.src ? null : <span className="bl-brand-bar" />}
       </span>
       {!mark ? (
         <span className="bl-brand-text">
           <span className="bl-brand-name" style={p.inverse ? { color: '#fff' } : undefined}>
-            {p.name || 'Baseline'}
+            {p.name || 'indow'}
           </span>
           {p.sub ? (
             <span className="bl-brand-sub" style={p.inverse ? { color: '#bdbdbd' } : undefined}>

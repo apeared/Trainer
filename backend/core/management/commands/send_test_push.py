@@ -37,10 +37,10 @@ class Command(BaseCommand):
             return
         if kind == "expo":
             try:
-                res = push._post([{"to": t, "title": "Baseline", "body": "اعلان آزمایشی", "sound": "default"} for t in tokens])
+                res = push._post([{"to": t, "title": "indow", "body": "اعلان آزمایشی", "sound": "default"} for t in tokens])
             except Exception as e:  # noqa: BLE001
                 raise CommandError(f"Expo push failed: {e!r} — Expo blocks sanctioned regions; try a server abroad or PUSH_BACKEND=webhook.") from e
             self.stdout.write(str(res))
         else:
-            push.send(tokens, "Baseline", "اعلان آزمایشی", {"type": "test"})
+            push.send(tokens, "indow", "اعلان آزمایشی", {"type": "test"})
         self.stdout.write(self.style.SUCCESS("Done."))

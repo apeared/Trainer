@@ -1,4 +1,4 @@
-# Baseline — white-label coaching platform
+# indow — white-label coaching platform
 
 Persian (fa-IR, RTL) strength & conditioning platform with three roles: **Admin** (platform owner),
 **Coach** (web, desktop-first) and **Athlete** (mobile app, branded per coach). Implemented from the

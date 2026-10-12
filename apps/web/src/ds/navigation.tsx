@@ -132,7 +132,7 @@ export function Sidebar(p: SidebarProps) {
       <div className="bl-sidebar-brand">
         <div className="bl-grow bl-minw0">
           <BrandMark
-            name={p.brandName || 'Baseline'}
+            name={p.brandName || 'indow'}
             initials={p.brandInitials || (app === 'admin' ? 'B' : 'AF')}
             sub={p.brandSub || (app === 'admin' ? 'مدیریت پلتفرم' : 'فضای کاری مربی')}
             variant={rail ? 'mark' : 'full'}

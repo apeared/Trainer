@@ -99,7 +99,7 @@ export default class AdminLogin extends Screen {
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به پنل مدیریت</h2>
-              <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>با حساب مدیر Baseline وارد شوید.</p>
+              <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>با حساب مدیر indow وارد شوید.</p>
             </div>
             {v.mfa ? (
               <form

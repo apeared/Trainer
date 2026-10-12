@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pyotp
 from django.core import signing
 
-ISSUER = "Baseline"
+ISSUER = "indow"
 MFA_TOKEN_SALT = "accounts.mfa-login"
 MFA_TOKEN_MAX_AGE = 300  # seconds to enter the code after the password step
 RECOVERY_CODE_COUNT = 10
