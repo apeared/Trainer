@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { http } from '@/data/http';
 
-/** Support email etc. for signed-out pages (`GET /public/`). */
-export function useSupportEmail(): string {
-  const [email, setEmail] = useState('');
+let cached: string | null = null;
+
+/** Support email for signed-out pages and the help menu (`GET /public/`), fetched once when needed. */
+export function useSupportEmail(enabled = true): string {
+  const [email, setEmail] = useState(cached || '');
   useEffect(() => {
+    if (!enabled || cached) return;
     http
       .get<{ supportEmail: string }>('/public/')
-      .then((r) => setEmail(r.supportEmail))
+      .then((r) => setEmail((cached = r.supportEmail)))
       .catch(() => {});
-  }, []);
+  }, [enabled]);
   return email;
 }

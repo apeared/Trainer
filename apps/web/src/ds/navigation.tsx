@@ -334,7 +334,7 @@ export function TopBar(p: TopBarProps) {
   const fresh = notif.items.filter((x) => x.unread);
   const NOTIF = fresh.map(notifEntry);
   const read = notif.unread === 0;
-  const supportEmail = useSupportEmail();
+  const supportEmail = useSupportEmail(open === 'help');
   const HELP: SearchEntry[] = [
     { t: 'کلید / برای جستجو', s: 'از هر صفحه‌ای' },
     isAdmin ? { t: 'راهنمای شروع', s: 'ساخت اولین مربی', to: 'admin:create-coach' } : { t: 'راهنمای شروع قدم‌به‌قدم', s: 'از کجا شروع کنم و به چه می‌رسم', act: openGuide },
