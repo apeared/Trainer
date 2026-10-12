@@ -1,3 +1,5 @@
+import os
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -41,16 +43,22 @@ class Message(models.Model):
     @property
     def preview(self) -> str:
         """One line for notifications and the inbox."""
-        return preview(self.text, self.voice_sec, bool(self.attachment), self.deleted_at is not None)
+        return preview(self.text, self.voice_sec, self.attachment.name if self.attachment else "", self.deleted_at is not None)
 
 
-def preview(text: str, voice_sec: float | None, attachment: bool, deleted: bool = False) -> str:
+def preview(text: str, voice_sec: float | None, attachment: str = "", deleted: bool = False) -> str:
+    """`attachment` is the file name (or path); its type picks the label when there's no text."""
+    from core.uploads import RASTER_EXTS, VIDEO_EXTS
+
     if deleted:
         return "پیام حذف شد"
     if voice_sec is not None:
         s = round(voice_sec)
         return "🎤 پیام صوتی " + f"{s // 60}:{s % 60:02d}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
-    return text or ("📎 فایل پیوست" if attachment else "")
+    if text or not attachment:
+        return text
+    ext = os.path.splitext(str(attachment))[1].lower()
+    return "🎬 ویدیو" if ext in VIDEO_EXTS else "📷 عکس" if ext in RASTER_EXTS else "📎 فایل پیوست"
 
 
 class Device(models.Model):

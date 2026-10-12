@@ -503,7 +503,10 @@ export async function sendVoice(r: { uri: string; sec: number; name: string; mim
 }
 
 /** Send a message (optionally an image or a reference to today's session). */
-export async function sendChat(text: string, opts: { image?: { uri: string; mimeType?: string; fileName?: string | null }; ref?: string } = {}): Promise<boolean> {
+export async function sendChat(
+  text: string,
+  opts: { image?: { uri: string; mimeType?: string; fileName?: string | null; type?: string | null }; ref?: string } = {},
+): Promise<boolean> {
   if (!LIVE) return true;
   try {
     let m: ChatMessage;
@@ -511,9 +514,11 @@ export async function sendChat(text: string, opts: { image?: { uri: string; mime
       const fd = new FormData();
       fd.append('text', text);
       if (opts.ref) fd.append('ref', 'session:' + opts.ref);
-      const name = opts.image.fileName || 'photo.jpg';
+      // A picked photo or video (#82); the name's extension is what the server checks.
+      const video = opts.image.type === 'video' || !!opts.image.mimeType?.startsWith('video/');
+      const name = opts.image.fileName || (video ? 'video.mp4' : 'photo.jpg');
       if (opts.image.uri.startsWith('blob:') || opts.image.uri.startsWith('data:')) fd.append('attachment', await (await fetch(opts.image.uri)).blob(), name);
-      else fd.append('attachment', { uri: opts.image.uri, name, type: opts.image.mimeType || 'image/jpeg' } as unknown as Blob);
+      else fd.append('attachment', { uri: opts.image.uri, name, type: opts.image.mimeType || (video ? 'video/mp4' : 'image/jpeg') } as unknown as Blob);
       m = await http.post<ChatMessage>('/messages/', fd);
     } else m = await http.post<ChatMessage>('/messages/', { text, ref: opts.ref ? 'session:' + opts.ref : '' });
     receiveMessage(m);

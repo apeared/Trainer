@@ -187,7 +187,7 @@ class ThreadListView(APIView):
                     "athlete_id": a.pk,
                     "name": a.name,
                     "last_at": a.last_at,
-                    "last_text": preview(a.last_text, a.last_voice, bool(a.last_file), a.last_deleted is not None),
+                    "last_text": preview(a.last_text, a.last_voice, a.last_file or "", a.last_deleted is not None),
                     "last_sender": a.last_sender,
                     "unread": a.unread,
                 }

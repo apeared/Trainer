@@ -399,6 +399,7 @@ export default class CoachChat extends Screen {
               fileExt: m.file ? m.file.ext : '',
               fileUrl: m.file?.url,
               isImage: !!m.file?.url && /^(JPG|JPEG|PNG|WEBP|GIF)$/.test(m.file.ext),
+              isVideo: !!m.file?.url && /^(MP4|MOV|WEBM|M4V)$/.test(m.file.ext),
               voiceUrl: m.voice?.url,
               voiceSec: m.voice?.sec,
             },
@@ -408,11 +409,21 @@ export default class CoachChat extends Screen {
       editingLabel: this.state.editing ? 'ویرایش پیام: ' + this.state.editing.before : '',
       cancelEdit: () => this.setState({ editing: null, draft: '' }),
       hasAttach: !!attach,
-      attachLabel: attach ? (attach.file ? 'فایل: ' + attach.file.name : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub) : '',
+      attachLabel: attach
+        ? attach.file
+          ? (/^(MP4|MOV|WEBM|M4V)$/.test(attach.file.ext) ? 'ویدیو: ' : 'فایل: ') + attach.file.name
+          : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub
+        : '',
       clearAttach: () => this.setState({ attach: null }),
       pickFile: (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
+        // Videos up to 200 MB (#82); everything else up to 20 MB (the server's limits).
+        const video = f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+        if (f.size > (video ? 200 : 20) * 1024 * 1024) {
+          e.target.value = '';
+          return toast('فایل بزرگ است', video ? 'حداکثر حجم ویدیو ۲۰۰ مگابایت است.' : 'حداکثر حجم فایل ۲۰ مگابایت است.', 'error');
+        }
         this.setState({ attach: { file: { name: f.name, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), blob: f } } });
         e.target.value = '';
       },
@@ -746,7 +757,17 @@ export default class CoachChat extends Screen {
                               <img src={m.fileUrl} alt={m.fileName} style={{ display: 'block', maxWidth: 260, maxHeight: 260, borderRadius: 8, objectFit: 'cover' }} />
                             </a>
                           ) : null}
-                          {m?.hasFile && !m?.isImage ? (
+                          {m?.isVideo ? (
+                            // Loads only the first frame until played; plays inline with controls (#82).
+                            <video
+                              src={m.fileUrl}
+                              controls
+                              preload="metadata"
+                              playsInline
+                              style={{ display: 'block', width: 280, maxWidth: '100%', maxHeight: 360, borderRadius: 8, background: '#000' }}
+                            />
+                          ) : null}
+                          {m?.hasFile && !m?.isImage && !m?.isVideo ? (
                             <>
                               <div
                                 style={{
@@ -883,7 +904,7 @@ export default class CoachChat extends Screen {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
                   <label
                     className="hv-border-brand"
-                    title="پیوست فایل یا عکس"
+                    title="پیوست عکس، ویدیو یا فایل"
                     style={{
                       width: '40px',
                       height: '40px',
@@ -898,7 +919,7 @@ export default class CoachChat extends Screen {
                       fontSize: '18px',
                     }}
                   >
-                    <input type="file" accept="image/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
+                    <input type="file" accept="image/*,video/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
                     <Icon name="image" size="18" />
                   </label>
                   <IconButton icon="dumbbell" label="پیوست جلسه تمرین" variant="secondary" onClick={v.attachWorkout} />

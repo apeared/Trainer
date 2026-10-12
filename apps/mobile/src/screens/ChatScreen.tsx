@@ -9,8 +9,11 @@ import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
 import { chatMeta, deleteChat, editChat, markChatRead, sendChat, sendVoice } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
-import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
+import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, toast, Txt, useBottomInset, useKeyboardOpen, VideoPlayer } from '../ui';
 import { VoiceBubble, VoiceRecorder, type Recording } from './ChatVoice';
+
+/** Chat attachments are served under their original extension (#82). */
+const isVideo = (url: string) => /\.(mp4|mov|webm|m4v)(\?|$)/i.test(url);
 
 export function ChatScreen() {
   const nav = useNav();
@@ -90,10 +93,15 @@ export function ChatScreen() {
     chat.set((s) => ({ msgs: [...s.msgs, ...(s.msgs.some((x) => 'd' in x && x.d === 'امروز') ? [] : [{ d: 'امروز' }]), m] }));
   };
   const pick = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (res.canceled || !res.assets[0]) return;
-    asset.current = res.assets[0];
-    setAttach(res.assets[0].fileName ?? 'عکس');
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.8, videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium });
+    const a = res.canceled ? null : res.assets[0];
+    if (!a) return;
+    const video = a.type === 'video';
+    // #82: same limits as the server (core/uploads.py) — 200 MB for video, 20 MB otherwise.
+    if (a.fileSize && a.fileSize > (video ? 200 : 20) * 1024 * 1024)
+      return toast('فایل بزرگ است', video ? 'حداکثر حجم ویدیو ۲۰۰ مگابایت است.' : 'حداکثر حجم فایل ۲۰ مگابایت است.', 'error');
+    asset.current = a;
+    setAttach((video ? 'ویدیو: ' : 'عکس: ') + (a.fileName ?? (video ? 'ویدیو' : 'عکس')));
   };
 
   return (
@@ -168,7 +176,11 @@ export function ChatScreen() {
                     </Txt>
                   </Pressable>
                 ) : null}
-                {m.file && /^(https?|blob|file):/.test(m.file) ? (
+                {m.file && isVideo(m.file) && /^(https?|blob|file):/.test(m.file) ? (
+                  <View style={{ width: 240, maxWidth: '100%' }}>
+                    <VideoPlayer title="ویدیو" src={m.file} />
+                  </View>
+                ) : m.file && /^(https?|blob|file):/.test(m.file) ? (
                   <Pressable accessibilityRole="imagebutton" accessibilityLabel="باز کردن پیوست" onPress={() => void Linking.openURL(m.file as string)}>
                     <Image source={{ uri: m.file }} style={{ width: 200, height: 150, borderRadius: 8, backgroundColor: c['surface-sunken'] }} resizeMode="cover" />
                   </Pressable>
@@ -256,9 +268,17 @@ export function ChatScreen() {
             }}
           >
             <Txt size={12} lh={18} numberOfLines={1}>
-              {'فایل: ' + attach}
+              {attach}
             </Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel="حذف پیوست" onPress={() => setAttach(null)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="حذف پیوست"
+              onPress={() => {
+                setAttach(null);
+                asset.current = null;
+              }}
+              hitSlop={8}
+            >
               <Icon name="x" size={14} color="text-muted" />
             </Pressable>
           </View>

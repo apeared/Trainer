@@ -112,3 +112,27 @@ def test_chat_image_attachment(api, athlete, coach):
     r = api.as_user(coach.user).post("/api/messages/", {"athlete": athlete.pk, "text": "", "attachment": jpeg("form.jpeg", (2400, 1800))}, format="multipart")
     assert r.status_code == 201, r.data
     assert r.json()["attachment"].endswith(".jpg")
+
+
+def test_chat_video_attachment(api, athlete, coach):
+    """#82: the coach sends a video; the athlete gets its URL and the thread preview says it's a video."""
+    clip = SimpleUploadedFile("drill.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 4096, content_type="video/mp4")
+    r = api.as_user(coach.user).post("/api/messages/", {"athlete": athlete.pk, "text": "", "attachment": clip}, format="multipart")
+    assert r.status_code == 201, r.data
+    assert r.json()["attachment"].endswith(".mp4")
+    msgs = api.as_user(athlete.user).get("/api/messages/").json()
+    rows = msgs["results"] if isinstance(msgs, dict) else msgs
+    assert rows[-1]["attachment"].endswith(".mp4")
+    from messaging.models import Message, preview
+
+    assert Message.objects.get().preview == "🎬 ویدیو"
+    assert preview("", None, "attachments/x/form.jpg") == "📷 عکس"
+    assert preview("", None, "attachments/x/plan.pdf") == "📎 فایل پیوست"
+    assert preview("ببین", None, "a.mp4") == "ببین"
+
+
+def test_chat_video_size_limit(api, athlete, coach, settings):
+    settings.MAX_VIDEO_BYTES = 1024
+    clip = SimpleUploadedFile("big.mov", b"\x00" * 2048, content_type="video/quicktime")
+    r = api.as_user(coach.user).post("/api/messages/", {"athlete": athlete.pk, "text": "", "attachment": clip}, format="multipart")
+    assert r.status_code == 400
