@@ -1,12 +1,12 @@
 // Design: project/M47 Athlete Chat.dc.html
-import { faTime } from '@baseline/core';
+import { faDigits, faTime } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { sendTyping } from '../api/realtime';
 import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
-import { chatMeta, deleteChat, editChat, markChatRead, sendChat, sendVoice } from '../data/live';
+import { chatMeta, deleteChat, editChat, groups, markChatRead, sendChat, sendVoice } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
 import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, toast, Txt, useBottomInset, useKeyboardOpen, VideoPlayer } from '../ui';
@@ -21,6 +21,7 @@ export function ChatScreen() {
   const bottom = useBottomInset(10);
   const { msgs } = chat.use();
   profile.use(); // coach name (ATHLETE) in live mode
+  const myGroups = groups.use().list;
   const [draft, setDraft] = useState('');
   const [attach, setAttach] = useState<string | null>(null);
   const asset = useRef<ImagePicker.ImagePickerAsset | null>(null);
@@ -112,6 +113,47 @@ export function ChatScreen() {
           معمولاً ظرف چند ساعت پاسخ می‌دهد · ساعات سکوت ۲۲ تا ۷
         </Txt>
       </View>
+      {myGroups.length ? (
+        // The coach's broadcast groups we're in (#81) — read only, one tap away.
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c['border-subtle'] }}
+          contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 8 }}
+        >
+          {myGroups.map((g) => (
+            <Pressable
+              key={g.id}
+              accessibilityRole="button"
+              accessibilityLabel={'گروه ' + g.name + (g.unread ? '، ' + faDigits(g.unread) + ' پیام جدید' : '')}
+              onPress={() => nav.navigate('Group', { id: g.id })}
+              style={{
+                flexDirection: 'row',
+                gap: 6,
+                alignItems: 'center',
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                backgroundColor: g.unread ? c['brand-primary-subtle'] : c['surface-sunken'],
+              }}
+            >
+              <Icon name="users" size={14} color={g.unread ? 'brand-primary-text' : 'text-secondary'} />
+              <Txt size={13} lh={20} w={g.unread ? 700 : 500} numberOfLines={1}>
+                {g.name}
+              </Txt>
+              {g.unread ? (
+                <View
+                  style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c['brand-primary'], alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Txt size={11} lh={16} w={700} color={c['text-inverse']}>
+                    {faDigits(g.unread)}
+                  </Txt>
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"

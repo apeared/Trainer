@@ -10,6 +10,7 @@ import { panelUser } from '@/data/session';
 import { faDate, faLastSeen, faTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { Screen } from '../Screen';
+import { CoachGroups } from './CoachGroups';
 import { canRecord, clock, VoicePlayer, VoiceRecorder, type Recording } from './Voice';
 
 const faN = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -100,7 +101,19 @@ export default class CoachChat extends Screen {
   constructor(p) {
     super(p);
     // `thread`: on a phone only one pane shows — the list, or the open conversation (`?a=` opens it).
-    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true, thread: !!param('a') };
+    this.state = {
+      T: [],
+      cur: null,
+      q: '',
+      filter: 'all',
+      draft: '',
+      attach: null,
+      quiet: true,
+      typing: false,
+      loading: true,
+      thread: !!param('a'),
+      mode: param('tab') === 'groups' ? 'groups' : 'direct',
+    };
   }
   async componentDidMount() {
     try {
@@ -192,6 +205,7 @@ export default class CoachChat extends Screen {
   }
 
   onEvent = (e: RealtimeEvent) => {
+    if (e.type === 'group') return; // CoachGroups handles those
     const id = String(e.type === 'message' || e.type === 'update' ? e.message.athleteId : e.athleteId);
     const t = this.state.T.find((x) => x.id === id);
     if (!t) return;
@@ -467,8 +481,36 @@ export default class CoachChat extends Screen {
     };
   }
 
+  /** «گفتگوها | گروه‌ها» (#81): one-to-one chats or the coach's broadcast groups. */
+  modeSwitch() {
+    return (
+      <SegmentedControl
+        options={[
+          { value: 'direct', label: 'گفتگوها' },
+          { value: 'groups', label: 'گروه‌ها' },
+        ]}
+        value={this.state.mode}
+        size="sm"
+        fullWidth
+        label="نوع گفتگو"
+        onChange={(mode) => this.setState({ mode })}
+      />
+    );
+  }
+
   render() {
     const v = this.vals();
+    if (this.state.mode === 'groups')
+      return (
+        <PanelLayout
+          theme={v.brand}
+          fullHeight
+          sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
+          topBar={<TopBar breadcrumbs={['گفتگو', 'گروه‌ها']} unread search />}
+        >
+          <CoachGroups modeSwitch={this.modeSwitch()} />
+        </PanelLayout>
+      );
     return (
       <PanelLayout
         theme={v.brand}
@@ -495,6 +537,7 @@ export default class CoachChat extends Screen {
                 <h2 style={{ margin: '0', fontSize: '18px', lineHeight: '26px', fontWeight: '600', flex: '1' }}>گفتگو</h2>
                 <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.unreadTotal}</span>
               </div>
+              {this.modeSwitch()}
               <SearchField placeholder="جستجوی ورزشکار" size="sm" onChange={v.setQ} />
               <SegmentedControl options={v.filterOpts} value={v.filter} size="sm" fullWidth label="فیلتر" onChange={v.setFilter} />
             </div>

@@ -105,6 +105,14 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
     async def chat_read(self, event):
         await self.send_json({"type": "read", "athleteId": event["athlete_id"], "reader": event["reader"], "at": event["at"]})
 
+    async def group_event(self, event):
+        """A coach broadcast group changed (#81): a new or edited post, or the group/its members."""
+        out = {"type": "group", "groupId": event["group_id"]}
+        if event.get("message"):
+            out["message"] = camelize(event["message"])
+            out["update"] = bool(event.get("update"))
+        await self.send_json(out)
+
     async def program_changed(self, event):
         await self.send_json({"type": "program"})
 

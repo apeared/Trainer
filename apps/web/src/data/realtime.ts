@@ -1,5 +1,5 @@
 /**
- * Live events from the backend WebSocket (`/ws/`): new chat messages, read receipts and typing.
+ * Live events from the backend WebSocket (`/ws/`): new chat messages, read receipts, typing and group posts.
  * One shared socket per tab, opened on first subscription, authenticated with the access token in
  * the first frame, and reconnected with backoff. `status` lets the UI fall back to polling while
  * the socket is down.
@@ -10,7 +10,9 @@ export type RealtimeEvent =
   | { type: 'message'; message: Record<string, unknown> & { id: number; athleteId: number; sender: 'coach' | 'athlete' } }
   | { type: 'update'; message: Record<string, unknown> & { id: number; athleteId: number; sender: 'coach' | 'athlete' } }
   | { type: 'read'; athleteId: number; reader: 'coach' | 'athlete'; at: string }
-  | { type: 'typing'; athleteId: number; sender: 'coach' | 'athlete' };
+  | { type: 'typing'; athleteId: number; sender: 'coach' | 'athlete' }
+  /** A broadcast group changed (#81): a new or edited post (`message`), or its name / members. */
+  | { type: 'group'; groupId: number; message?: Record<string, unknown> & { id: number; groupId: number }; update?: boolean };
 
 type Listener = (e: RealtimeEvent) => void;
 type Status = 'idle' | 'connecting' | 'open' | 'closed';
@@ -56,7 +58,8 @@ async function open() {
       ping = setInterval(() => sock.readyState === WebSocket.OPEN && sock.send('{"type":"ping"}'), 25_000);
       return;
     }
-    if (data.type === 'message' || data.type === 'update' || data.type === 'read' || data.type === 'typing') listeners.forEach((l) => l(data as RealtimeEvent));
+    if (data.type === 'message' || data.type === 'update' || data.type === 'read' || data.type === 'typing' || data.type === 'group')
+      listeners.forEach((l) => l(data as RealtimeEvent));
   };
   sock.onclose = () => {
     if (ping) clearInterval(ping);

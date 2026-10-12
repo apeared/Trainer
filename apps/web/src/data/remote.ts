@@ -282,6 +282,30 @@ export interface ChatMessage {
   deleted?: boolean;
 }
 
+/** A coach's broadcast group (#81): the coach posts, member athletes read. */
+export interface ChatGroup {
+  id: number;
+  name: string;
+  /** Athlete ids (coach only). */
+  members?: number[];
+  memberCount: number;
+  coachName: string;
+  createdAt: string;
+  lastText: string;
+  lastAt: string | null;
+  unread: number;
+}
+
+export interface GroupMessage {
+  id: number;
+  groupId: number;
+  text: string;
+  attachment: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+
 /** One signed-in device (sign-in session). */
 export interface DeviceSession {
   id: string;
@@ -390,6 +414,20 @@ export const remote = {
   editMessage: (id: number, text: string) => http.patch<ChatMessage>(`/messages/${id}/`, { text }),
   deleteMessage: (id: number) => http.del<ChatMessage>(`/messages/${id}/`),
   markRead: (athleteId: ID) => http.post('/messages/read/', { athlete: Number(athleteId) }),
+  groups: () => http.get<ChatGroup[]>('/chat-groups/'),
+  saveGroup: (id: number | null, data: { name: string; members: number[] }) =>
+    id ? http.patch<ChatGroup>(`/chat-groups/${id}/`, data) : http.post<ChatGroup>('/chat-groups/', data),
+  deleteGroup: (id: number) => http.del(`/chat-groups/${id}/`),
+  groupMessages: (id: number) => http.get<GroupMessage[]>(`/chat-groups/${id}/messages/`),
+  postToGroup: (id: number, text: string, file?: File) => {
+    if (!file) return http.post<GroupMessage>(`/chat-groups/${id}/messages/`, { text });
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('attachment', file);
+    return http.post<GroupMessage>(`/chat-groups/${id}/messages/`, fd);
+  },
+  editGroupMessage: (id: number, mid: number, text: string) => http.patch<GroupMessage>(`/chat-groups/${id}/messages/${mid}/`, { text }),
+  deleteGroupMessage: (id: number, mid: number) => http.del<GroupMessage>(`/chat-groups/${id}/messages/${mid}/`),
 
   me: () => http.get<Json>('/auth/me/'),
   updateMe: (data: Json | FormData) => http.patch<Json>('/auth/me/', data),

@@ -62,6 +62,7 @@ export async function loadAll(): Promise<void> {
     safe(loadMeasures),
     safe(loadHealth),
     safe(loadChat),
+    safe(loadGroups),
     safe(loadRecords),
     safe(() => loadProgress()),
     safe(loadInbox),
@@ -527,6 +528,65 @@ export async function sendChat(
     toast('پیام ارسال نشد', faError(e), 'error');
     return false;
   }
+}
+
+/* ---------------- coach broadcast groups (#81) ---------------- */
+
+/** A group the coach added us to: they post, we read. */
+export interface ChatGroup {
+  id: number;
+  name: string;
+  memberCount: number;
+  coachName: string;
+  lastText: string;
+  lastAt: string | null;
+  unread: number;
+}
+export interface GroupPost {
+  id: number;
+  groupId: number;
+  text: string;
+  attachment: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+
+export const groups = createStore<{ list: ChatGroup[]; unread: number }>('chat-groups', { list: [], unread: 0 }, { persist: false });
+/** Posts of the group that's open on screen. */
+export const groupPosts = createStore<{ id: number | null; posts: GroupPost[]; loaded: boolean }>('group-posts', { id: null, posts: [], loaded: false }, { persist: false });
+
+export async function loadGroups(): Promise<void> {
+  if (!LIVE) return;
+  const list = await http.get<ChatGroup[]>('/chat-groups/');
+  groups.set({ list, unread: list.reduce((a, g) => a + (g.unread || 0), 0) });
+}
+
+export async function openGroup(id: number): Promise<void> {
+  if (groupPosts.get().id !== id) groupPosts.set({ id, posts: [], loaded: false });
+  const posts = await http.get<GroupPost[]>(`/chat-groups/${id}/messages/`);
+  if (groupPosts.get().id === id) groupPosts.set({ posts, loaded: true });
+  await markGroupRead(id);
+}
+
+export async function markGroupRead(id: number): Promise<void> {
+  const g = groups.get().list.find((x) => x.id === id);
+  if (!g?.unread) return;
+  await http.post(`/chat-groups/${id}/read/`, {});
+  const list = groups.get().list.map((x) => (x.id === id ? { ...x, unread: 0 } : x));
+  groups.set({ list, unread: list.reduce((a, x) => a + (x.unread || 0), 0) });
+}
+
+/** A `group` socket event: a new or edited post in the open group, or any change to our groups. */
+export function receiveGroupEvent(groupId: number, post?: GroupPost): void {
+  const open = groupPosts.get();
+  if (post && open.id === groupId) {
+    const posts = open.posts.some((x) => x.id === post.id) ? open.posts.map((x) => (x.id === post.id ? post : x)) : [...open.posts, post];
+    groupPosts.set({ posts });
+  }
+  void loadGroups()
+    .then(() => (open.id === groupId && post ? markGroupRead(groupId) : undefined))
+    .catch(() => {});
 }
 
 /* ---------------- records & progress (M43, M44) ---------------- */
