@@ -1,7 +1,8 @@
 // Ported from design handoff: project/A06 Admin Athletes.dc.html
-import { Banner, Button, DataTable, Modal, PageHeader, SearchField, Select, Sidebar, TopBar, type BulkAction, type Column, type MenuItem, type Row } from '@/ds';
+import { Banner, Button, DataTable, PageHeader, SearchField, Select, Sidebar, TopBar, type BulkAction, type Column, type MenuItem, type Row } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { ChangePasswordModal, type PasswordTarget } from '@/app/modals/ChangePasswordModal';
+import { CoachPickerModal } from '@/app/modals/CoachPickerModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
 import { api } from '@/data/api';
 import { useQuery } from '@/data/hooks';
@@ -151,13 +152,11 @@ class AdminAthletes extends Screen {
         onPrev: () => this.setState({ page: pg - 1 }),
         onNext: () => this.setState({ page: pg + 1 }),
       },
-      transferOpts: coaches.filter((c) => c.status === 'active').map((c) => ({ value: c.id, label: c.name, description: c.branding.appName })),
     };
   }
 
-  transfer = async () => {
-    const { transfer: ids, transferTo } = this.state as { transfer: string[]; transferTo: string };
-    if (!transferTo) return;
+  transfer = async (transferTo: string) => {
+    const ids = (this.state as { transfer: string[] }).transfer;
     await Promise.all(ids.map((id) => api.athletes.transfer(id, transferTo)));
     const name = this.props.coaches?.find((c) => c.id === transferTo)?.name ?? '';
     this.setState({ transfer: null, sel: [] });
@@ -166,7 +165,7 @@ class AdminAthletes extends Screen {
 
   render() {
     const v = this.vals();
-    const { pw, link, transfer, transferTo } = this.state as { pw: PasswordTarget | null; link: LinkTarget | null; transfer: string[] | null; transferTo: string | null };
+    const { pw, link, transfer } = this.state as { pw: PasswordTarget | null; link: LinkTarget | null; transfer: string[] | null };
     return (
       <PanelLayout
         theme={v.brand}
@@ -177,17 +176,18 @@ class AdminAthletes extends Screen {
             {pw ? <ChangePasswordModal target={pw} roleLabel="ورزشکار" onClose={() => this.setState({ pw: null })} /> : null}
             {link ? <ShareLinkModal target={link} onClose={() => this.setState({ link: null })} /> : null}
             {transfer ? (
-              <Modal
-                title="انتقال به مربی دیگر"
-                description={faDigits(transfer.length) + ' ورزشکار با برنامه و سابقه‌شان به فضای مربی مقصد منتقل می‌شوند.'}
-                primaryLabel="انتقال"
-                primaryDisabled={!transferTo}
-                secondaryLabel="انصراف"
-                onPrimary={this.transfer}
+              <CoachPickerModal
+                coaches={this.props.coaches || []}
+                count={transfer.length}
+                // The athletes' current coach (when they all have the same one) isn't a destination.
+                exclude={
+                  [...new Set((this.props.athletes || []).filter((a) => transfer.includes(a.id)).map((a) => a.coachId))].length === 1
+                    ? [(this.props.athletes || []).find((a) => transfer.includes(a.id))!.coachId]
+                    : []
+                }
+                onPick={this.transfer}
                 onClose={() => this.setState({ transfer: null })}
-              >
-                <Select label="مربی مقصد" placeholder="انتخاب مربی" options={v.transferOpts} onChange={(id) => this.setState({ transferTo: id })} />
-              </Modal>
+              />
             ) : null}
           </>
         }
