@@ -48,8 +48,18 @@ www.{$DOMAIN} {
 		header /*.apk Content-Type application/vnd.android.package-archive
 		file_server
 	}
+	# Built JS/CSS have the content hash in their name: cache them for good, and answer a file from an
+	# older build with a 404 (not index.html), so the panel notices and reloads itself (#86).
+	handle /assets/* {
+		root * /srv/coach
+		@built file
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
 	handle {
 		root * /srv/coach
+		# index.html is always revalidated, so a deploy is picked up on the next page load.
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
@@ -60,8 +70,15 @@ www.{$DOMAIN} {
 	encode zstd gzip
 	header /sw.js Cache-Control "no-cache"
 	header /manifest.webmanifest Content-Type application/manifest+json
+	handle /_expo/* {
+		root * /srv/athlete
+		@built file
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
 	handle {
 		root * /srv/athlete
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, type JSX } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigate, useRouteError } from 'react-router-dom';
 import { currentUser } from '@/data/session';
-import { LoadingState } from '@/ds';
+import { EmptyState, LoadingState } from '@/ds';
 import { startActivityTracking, trackPage } from '@/lib/activity';
 import { setNavigator } from '@/lib/nav';
+import { isChunkError, reloadForNewBuild } from '@/lib/staleBuild';
 import { RequireAuth } from './auth';
 import { screenRoutes } from './routes';
 
@@ -73,9 +74,33 @@ function Root() {
   );
 }
 
+/** A screen that failed to load or crashed: a stale build reloads itself once (#86); otherwise a Persian
+ * message with a reload button instead of the router's default error page. */
+function RouteError() {
+  const err = useRouteError();
+  const stale = isChunkError(err);
+  useEffect(() => {
+    if (stale) reloadForNewBuild();
+  }, [stale]);
+  if (stale) return <LoadingState />;
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'var(--background)' }}>
+      <EmptyState
+        icon="alert-circle"
+        title="این صفحه باز نشد"
+        description="صفحه را دوباره بارگذاری کنید. اگر مشکل ادامه داشت به پشتیبانی خبر دهید."
+        actionLabel="بارگذاری دوباره"
+        actionIcon="refresh"
+        onAction={() => window.location.reload()}
+      />
+    </div>
+  );
+}
+
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <Home /> },
       ...screenRoutes().map(({ path, Page }) => ({ path, element: guard(path, <Page />) })),
