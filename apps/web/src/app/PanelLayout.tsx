@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useCoachBrand } from '@/data/panel';
 import { setNavOpen, useNavOpen } from '@/lib/navDrawer';
+import { CoachGuide } from './CoachGuide';
 
 export interface PanelLayoutProps {
   /** White-label theme (`data-theme`), e.g. `brand` or a coach theme. */
@@ -44,7 +45,12 @@ export function PanelLayout({ theme = 'brand', sidebar, topBar, overlays, fullHe
   // A new page (this layout mounts again) starts with the drawer closed.
   useEffect(() => () => setNavOpen(false), []);
   return (
-    <div data-theme={theme} dir="rtl" className={'bl-panel' + (navOpen ? ' is-nav-open' : '')} style={{ ...rootStyle, ...(fullHeight ? { height: '100vh', overflow: 'hidden' } : { minHeight: '100vh' }) }}>
+    <div
+      data-theme={theme}
+      dir="rtl"
+      className={'bl-panel' + (navOpen ? ' is-nav-open' : '')}
+      style={{ ...rootStyle, ...(fullHeight ? { height: '100vh', overflow: 'hidden' } : { minHeight: '100vh' }) }}
+    >
       <div className="bl-panel-side">{sidebar}</div>
       <div className="bl-panel-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />
       <div className="bl-panel-main" style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', ...(fullHeight ? { minHeight: 0 } : null) }}>
@@ -52,6 +58,7 @@ export function PanelLayout({ theme = 'brand', sidebar, topBar, overlays, fullHe
         {children}
       </div>
       {overlays}
+      <CoachGuide />
     </div>
   );
 }

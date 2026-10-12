@@ -162,8 +162,8 @@
 }
 
 @media (max-width: 600px) {
-  .bl-topbar-search,
-  .bl-topbar-help {
+  /* The help (?) stays: it opens the getting-started guide (#84). */
+  .bl-topbar-search {
     display: none;
   }
 }
