@@ -1,4 +1,4 @@
-# The Baseline API (Django + Daphne: HTTP and the chat WebSocket). Built by deploy/docker-compose.yml.
+# The indow API (Django + Daphne: HTTP and the chat WebSocket). Built by deploy/docker-compose.yml.
 FROM python:3.12-slim
 
 # Optional PyPI mirror for servers where pypi.org is slow or blocked (e.g. https://<mirror>/simple).

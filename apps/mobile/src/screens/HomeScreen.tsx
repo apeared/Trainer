@@ -3,7 +3,7 @@ import { faDigits, faNumber, faJoin } from '@baseline/core';
 import { Pressable, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { ATHLETE, measures, MEALS, MEASURE_HISTORY, nutrition, nutritionTotals, profile, recovery } from '../data/athlete';
-import { chatMeta, inbox, records, tomorrow } from '../data/live';
+import { chatMeta, groups, inbox, records, tomorrow } from '../data/live';
 import { EXERCISES, selectSession, SESSION, stats, todaySessions, workout } from '../data/workout';
 import { greeting, todayLabel } from '../lib';
 import { useNav } from '../navigation/types';
@@ -22,7 +22,7 @@ export function HomeScreen() {
   const st = stats(w);
   const logged = n.st.filter((x) => x !== 'unlogged').length;
   const kcal = nutritionTotals(n.st)[0];
-  const unread = chatMeta.use().unread;
+  const unread = chatMeta.use().unread + groups.use().unread; // direct chat + the coach's groups (#81)
   const notes = inbox.use();
   const next = tomorrow.use().day;
   // Tomorrow's menu from the weekly nutrition plan.

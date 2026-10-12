@@ -1,16 +1,19 @@
 // Design: project/M47 Athlete Chat.dc.html
-import { faTime } from '@baseline/core';
+import { faDigits, faTime } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { LIVE } from '../api/config';
 import { sendTyping } from '../api/realtime';
 import { ATHLETE, chat, profile, type ChatItem } from '../data/athlete';
-import { chatMeta, deleteChat, editChat, markChatRead, sendChat, sendVoice } from '../data/live';
+import { chatMeta, deleteChat, editChat, groups, markChatRead, sendChat, sendVoice } from '../data/live';
 import { useNav } from '../navigation/types';
 import { fontFamily, useTheme } from '../theme';
-import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, Txt, useBottomInset, useKeyboardOpen } from '../ui';
+import { Button, Icon, IconButton, KEYBOARD_BEHAVIOR, MAX_FONT_SCALE, MobileHeader, Modal, toast, Txt, useBottomInset, useKeyboardOpen, VideoPlayer } from '../ui';
 import { VoiceBubble, VoiceRecorder, type Recording } from './ChatVoice';
+
+/** Chat attachments are served under their original extension (#82). */
+const isVideo = (url: string) => /\.(mp4|mov|webm|m4v)(\?|$)/i.test(url);
 
 export function ChatScreen() {
   const nav = useNav();
@@ -18,6 +21,7 @@ export function ChatScreen() {
   const bottom = useBottomInset(10);
   const { msgs } = chat.use();
   profile.use(); // coach name (ATHLETE) in live mode
+  const myGroups = groups.use().list;
   const [draft, setDraft] = useState('');
   const [attach, setAttach] = useState<string | null>(null);
   const asset = useRef<ImagePicker.ImagePickerAsset | null>(null);
@@ -90,10 +94,15 @@ export function ChatScreen() {
     chat.set((s) => ({ msgs: [...s.msgs, ...(s.msgs.some((x) => 'd' in x && x.d === 'امروز') ? [] : [{ d: 'امروز' }]), m] }));
   };
   const pick = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (res.canceled || !res.assets[0]) return;
-    asset.current = res.assets[0];
-    setAttach(res.assets[0].fileName ?? 'عکس');
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.8, videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium });
+    const a = res.canceled ? null : res.assets[0];
+    if (!a) return;
+    const video = a.type === 'video';
+    // #82: same limits as the server (core/uploads.py) — 200 MB for video, 20 MB otherwise.
+    if (a.fileSize && a.fileSize > (video ? 200 : 20) * 1024 * 1024)
+      return toast('فایل بزرگ است', video ? 'حداکثر حجم ویدیو ۲۰۰ مگابایت است.' : 'حداکثر حجم فایل ۲۰ مگابایت است.', 'error');
+    asset.current = a;
+    setAttach((video ? 'ویدیو: ' : 'عکس: ') + (a.fileName ?? (video ? 'ویدیو' : 'عکس')));
   };
 
   return (
@@ -104,6 +113,47 @@ export function ChatScreen() {
           معمولاً ظرف چند ساعت پاسخ می‌دهد · ساعات سکوت ۲۲ تا ۷
         </Txt>
       </View>
+      {myGroups.length ? (
+        // The coach's broadcast groups we're in (#81) — read only, one tap away.
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c['border-subtle'] }}
+          contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 8 }}
+        >
+          {myGroups.map((g) => (
+            <Pressable
+              key={g.id}
+              accessibilityRole="button"
+              accessibilityLabel={'گروه ' + g.name + (g.unread ? '، ' + faDigits(g.unread) + ' پیام جدید' : '')}
+              onPress={() => nav.navigate('Group', { id: g.id })}
+              style={{
+                flexDirection: 'row',
+                gap: 6,
+                alignItems: 'center',
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                backgroundColor: g.unread ? c['brand-primary-subtle'] : c['surface-sunken'],
+              }}
+            >
+              <Icon name="users" size={14} color={g.unread ? 'brand-primary-text' : 'text-secondary'} />
+              <Txt size={13} lh={20} w={g.unread ? 700 : 500} numberOfLines={1}>
+                {g.name}
+              </Txt>
+              {g.unread ? (
+                <View
+                  style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c['brand-primary'], alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Txt size={11} lh={16} w={700} color={c['text-inverse']}>
+                    {faDigits(g.unread)}
+                  </Txt>
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
@@ -168,7 +218,11 @@ export function ChatScreen() {
                     </Txt>
                   </Pressable>
                 ) : null}
-                {m.file && /^(https?|blob|file):/.test(m.file) ? (
+                {m.file && isVideo(m.file) && /^(https?|blob|file):/.test(m.file) ? (
+                  <View style={{ width: 240, maxWidth: '100%' }}>
+                    <VideoPlayer title="ویدیو" src={m.file} />
+                  </View>
+                ) : m.file && /^(https?|blob|file):/.test(m.file) ? (
                   <Pressable accessibilityRole="imagebutton" accessibilityLabel="باز کردن پیوست" onPress={() => void Linking.openURL(m.file as string)}>
                     <Image source={{ uri: m.file }} style={{ width: 200, height: 150, borderRadius: 8, backgroundColor: c['surface-sunken'] }} resizeMode="cover" />
                   </Pressable>
@@ -256,9 +310,17 @@ export function ChatScreen() {
             }}
           >
             <Txt size={12} lh={18} numberOfLines={1}>
-              {'فایل: ' + attach}
+              {attach}
             </Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel="حذف پیوست" onPress={() => setAttach(null)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="حذف پیوست"
+              onPress={() => {
+                setAttach(null);
+                asset.current = null;
+              }}
+              hitSlop={8}
+            >
               <Icon name="x" size={14} color="text-muted" />
             </Pressable>
           </View>

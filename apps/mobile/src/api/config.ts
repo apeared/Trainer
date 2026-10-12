@@ -11,3 +11,6 @@ export function wsUrl(): string {
   const origin = API_URL.match(/^https?:\/\/[^/]+/)?.[0] || (typeof window !== 'undefined' ? window.location.origin : '');
   return origin.replace(/^http/, 'ws') + '/ws/';
 }
+
+/** The panel's website (help and privacy pages live there, #79). */
+export const SITE_URL = API_URL.replace(/\/api$/, '');

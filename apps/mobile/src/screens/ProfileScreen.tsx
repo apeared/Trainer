@@ -2,9 +2,9 @@
 import { faDigits, fromJalali, toEnDigits, toJalali } from '@baseline/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { signOut } from '../api/auth';
-import { LIVE } from '../api/config';
+import { LIVE, SITE_URL } from '../api/config';
 import { ATHLETE, profile } from '../data/athlete';
 import { saveProfile } from '../data/live';
 import { useNav } from '../navigation/types';
@@ -36,6 +36,12 @@ function parseFaDate(v: string): string | null {
   const d = fromJalali(jy, jm, jd, 12);
   const age = (Date.now() - d.getTime()) / (365.25 * 86400000);
   return age >= 5 && age <= 100 ? isoOf(d) : null;
+}
+
+/** Help and privacy pages on the coach's website (#79). */
+function openSite(path: string) {
+  if (!LIVE || !SITE_URL) return toast(path === '/help' ? 'راهنما' : 'حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.');
+  void Linking.openURL(SITE_URL + path).catch(() => toast('باز نشد', SITE_URL + path, 'error'));
 }
 
 export function ProfileScreen() {
@@ -142,7 +148,8 @@ export function ProfileScreen() {
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="scale" title="واحدها" value={p.metric ? 'kg · cm' : 'lb · in'} onPress={() => profile.set({ metric: !p.metric })} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
-          <ListRow icon="help" title="راهنما و حریم خصوصی" onPress={() => toast('حریم خصوصی', 'داده‌هایت فقط نزد تو و مربی‌ات می‌ماند.')} />
+          <ListRow icon="help" title="راهنما" subtitle="شروع کار، نصب اپ، فراموشی رمز" onPress={() => openSite('/help')} />
+          <ListRow icon="shield" title="حریم خصوصی" subtitle="چه اطلاعاتی نگه داشته می‌شود" onPress={() => openSite('/privacy')} />
           <View style={{ height: 1, backgroundColor: c['border-subtle'] }} />
           <ListRow icon="key" title="تغییر رمز عبور" onPress={() => nav.navigate('Password')} />
           {LIVE ? <ListRow icon="lock" title="دستگاه‌های واردشده" subtitle="خروج از گوشی یا مرورگر دیگر" onPress={() => nav.navigate('Devices')} /> : null}

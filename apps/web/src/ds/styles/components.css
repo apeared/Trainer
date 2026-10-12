@@ -1,6 +1,6 @@
-/* Baseline component styles — ported verbatim from the design handoff (ds/baseline/components/bundle.css).
+/* indow component styles — ported verbatim from the design handoff (ds/baseline/components/bundle.css).
    Dark-mode adjustments live in ./dark.css. Fonts are loaded in index.html. */
-/* Baseline component styles. Every colour, space, radius, shadow and duration is a token. */
+/* indow component styles. Every colour, space, radius, shadow and duration is a token. */
 [class^="bl-"], [class*=" bl-"], [class^="bl-"] *, [class*=" bl-"] * { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-sans); color: var(--text-primary); background: var(--background); -webkit-font-smoothing: antialiased; }
 .metric-xl, .metric-lg, .metric-md, .metric-sm { font-variant-numeric: tabular-nums; }

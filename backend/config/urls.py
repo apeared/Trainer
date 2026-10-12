@@ -11,6 +11,7 @@ from accounts import mfa_views as mfa
 from accounts import views as accounts
 from coaching import views as coaching
 from core import activity, feed
+from messaging import groups as messaging_groups
 from messaging import views as messaging
 from tracking import views as tracking
 from training import views as training
@@ -35,6 +36,7 @@ router.register("recovery", tracking.RecoveryCheckInViewSet, basename="recovery"
 router.register("measurements", tracking.MeasurementViewSet, basename="measurement")
 router.register("test-results", tracking.TestResultViewSet, basename="test-result")
 router.register("messages", messaging.MessageViewSet, basename="message")
+router.register("chat-groups", messaging_groups.ChatGroupViewSet, basename="chat-group")
 
 api = [
     # auth
@@ -57,6 +59,7 @@ api = [
     path("admin/activity/", activity.AdminActivityView.as_view(), name="admin-activity"),
     path("admin/activity/users/<int:pk>/", activity.AdminUserActivityView.as_view(), name="admin-user-activity"),
     path("activity/", activity.ActivityReportView.as_view(), name="activity-report"),
+    path("public/", activity.PublicInfoView.as_view(), name="public-info"),
     path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
     path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
     path("admin/users/<int:pk>/sessions/", accounts.AdminUserSessionsView.as_view(), name="admin-user-sessions"),

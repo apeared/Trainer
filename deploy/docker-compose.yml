@@ -1,4 +1,4 @@
-# Baseline on one server: `docker compose up -d --build` in this folder (deploy/README.md).
+# indow on one server: `docker compose up -d --build` in this folder (deploy/README.md).
 name: baseline
 
 services:

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Baseline",
+    "name": "indow",
     "slug": "baseline-athlete",
     "scheme": "baseline",
     "version": "0.1.0",
@@ -27,7 +27,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "برای فرستادن پیام صوتی به مربی، Baseline به میکروفون دسترسی لازم دارد.",
+          "microphonePermission": "برای فرستادن پیام صوتی به مربی، indow به میکروفون دسترسی لازم دارد.",
           "enableBackgroundRecording": false
         }
       ],

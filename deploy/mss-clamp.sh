@@ -21,7 +21,7 @@ fi
 
 cat > /etc/systemd/system/baseline-mss.service <<UNIT
 [Unit]
-Description=Baseline: clamp TCP MSS to $MSS (networks that drop large packets)
+Description=indow: clamp TCP MSS to $MSS (networks that drop large packets)
 After=network-online.target docker.service
 Wants=network-online.target
 

@@ -10,6 +10,7 @@ import { panelUser } from '@/data/session';
 import { faDate, faLastSeen, faTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { Screen } from '../Screen';
+import { CoachGroups } from './CoachGroups';
 import { canRecord, clock, VoicePlayer, VoiceRecorder, type Recording } from './Voice';
 
 const faN = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -100,7 +101,19 @@ export default class CoachChat extends Screen {
   constructor(p) {
     super(p);
     // `thread`: on a phone only one pane shows — the list, or the open conversation (`?a=` opens it).
-    this.state = { T: [], cur: null, q: '', filter: 'all', draft: '', attach: null, quiet: true, typing: false, loading: true, thread: !!param('a') };
+    this.state = {
+      T: [],
+      cur: null,
+      q: '',
+      filter: 'all',
+      draft: '',
+      attach: null,
+      quiet: true,
+      typing: false,
+      loading: true,
+      thread: !!param('a'),
+      mode: param('tab') === 'groups' ? 'groups' : 'direct',
+    };
   }
   async componentDidMount() {
     try {
@@ -192,6 +205,7 @@ export default class CoachChat extends Screen {
   }
 
   onEvent = (e: RealtimeEvent) => {
+    if (e.type === 'group') return; // CoachGroups handles those
     const id = String(e.type === 'message' || e.type === 'update' ? e.message.athleteId : e.athleteId);
     const t = this.state.T.find((x) => x.id === id);
     if (!t) return;
@@ -399,6 +413,7 @@ export default class CoachChat extends Screen {
               fileExt: m.file ? m.file.ext : '',
               fileUrl: m.file?.url,
               isImage: !!m.file?.url && /^(JPG|JPEG|PNG|WEBP|GIF)$/.test(m.file.ext),
+              isVideo: !!m.file?.url && /^(MP4|MOV|WEBM|M4V)$/.test(m.file.ext),
               voiceUrl: m.voice?.url,
               voiceSec: m.voice?.sec,
             },
@@ -408,11 +423,21 @@ export default class CoachChat extends Screen {
       editingLabel: this.state.editing ? 'ویرایش پیام: ' + this.state.editing.before : '',
       cancelEdit: () => this.setState({ editing: null, draft: '' }),
       hasAttach: !!attach,
-      attachLabel: attach ? (attach.file ? 'فایل: ' + attach.file.name : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub) : '',
+      attachLabel: attach
+        ? attach.file
+          ? (/^(MP4|MOV|WEBM|M4V)$/.test(attach.file.ext) ? 'ویدیو: ' : 'فایل: ') + attach.file.name
+          : 'جلسه: ' + attach.ref.title + ' · ' + attach.ref.sub
+        : '',
       clearAttach: () => this.setState({ attach: null }),
       pickFile: (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
+        // Videos up to 200 MB (#82); everything else up to 20 MB (the server's limits).
+        const video = f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+        if (f.size > (video ? 200 : 20) * 1024 * 1024) {
+          e.target.value = '';
+          return toast('فایل بزرگ است', video ? 'حداکثر حجم ویدیو ۲۰۰ مگابایت است.' : 'حداکثر حجم فایل ۲۰ مگابایت است.', 'error');
+        }
         this.setState({ attach: { file: { name: f.name, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), blob: f } } });
         e.target.value = '';
       },
@@ -456,8 +481,36 @@ export default class CoachChat extends Screen {
     };
   }
 
+  /** «گفتگوها | گروه‌ها» (#81): one-to-one chats or the coach's broadcast groups. */
+  modeSwitch() {
+    return (
+      <SegmentedControl
+        options={[
+          { value: 'direct', label: 'گفتگوها' },
+          { value: 'groups', label: 'گروه‌ها' },
+        ]}
+        value={this.state.mode}
+        size="sm"
+        fullWidth
+        label="نوع گفتگو"
+        onChange={(mode) => this.setState({ mode })}
+      />
+    );
+  }
+
   render() {
     const v = this.vals();
+    if (this.state.mode === 'groups')
+      return (
+        <PanelLayout
+          theme={v.brand}
+          fullHeight
+          sidebar={<Sidebar app="coach" active="chat" brandSub="فضای کاری مربی" user={v.user} />}
+          topBar={<TopBar breadcrumbs={['گفتگو', 'گروه‌ها']} unread search />}
+        >
+          <CoachGroups modeSwitch={this.modeSwitch()} />
+        </PanelLayout>
+      );
     return (
       <PanelLayout
         theme={v.brand}
@@ -484,6 +537,7 @@ export default class CoachChat extends Screen {
                 <h2 style={{ margin: '0', fontSize: '18px', lineHeight: '26px', fontWeight: '600', flex: '1' }}>گفتگو</h2>
                 <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{v.unreadTotal}</span>
               </div>
+              {this.modeSwitch()}
               <SearchField placeholder="جستجوی ورزشکار" size="sm" onChange={v.setQ} />
               <SegmentedControl options={v.filterOpts} value={v.filter} size="sm" fullWidth label="فیلتر" onChange={v.setFilter} />
             </div>
@@ -746,7 +800,17 @@ export default class CoachChat extends Screen {
                               <img src={m.fileUrl} alt={m.fileName} style={{ display: 'block', maxWidth: 260, maxHeight: 260, borderRadius: 8, objectFit: 'cover' }} />
                             </a>
                           ) : null}
-                          {m?.hasFile && !m?.isImage ? (
+                          {m?.isVideo ? (
+                            // Loads only the first frame until played; plays inline with controls (#82).
+                            <video
+                              src={m.fileUrl}
+                              controls
+                              preload="metadata"
+                              playsInline
+                              style={{ display: 'block', width: 280, maxWidth: '100%', maxHeight: 360, borderRadius: 8, background: '#000' }}
+                            />
+                          ) : null}
+                          {m?.hasFile && !m?.isImage && !m?.isVideo ? (
                             <>
                               <div
                                 style={{
@@ -883,7 +947,7 @@ export default class CoachChat extends Screen {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
                   <label
                     className="hv-border-brand"
-                    title="پیوست فایل یا عکس"
+                    title="پیوست عکس، ویدیو یا فایل"
                     style={{
                       width: '40px',
                       height: '40px',
@@ -898,7 +962,7 @@ export default class CoachChat extends Screen {
                       fontSize: '18px',
                     }}
                   >
-                    <input type="file" accept="image/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
+                    <input type="file" accept="image/*,video/*,.pdf" onChange={v.pickFile} style={{ display: 'none' }} />
                     <Icon name="image" size="18" />
                   </label>
                   <IconButton icon="dumbbell" label="پیوست جلسه تمرین" variant="secondary" onClick={v.attachWorkout} />

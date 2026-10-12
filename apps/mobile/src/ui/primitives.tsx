@@ -56,7 +56,7 @@ export function Txt({ size = 14, lh, w = 400, color, align, mono, ltr, italic, s
   );
 }
 
-/** Icon from the shared Baseline set (24px grid, 1.75 stroke). */
+/** Icon from the shared indow set (24px grid, 1.75 stroke). */
 export function Icon({ name, size = 20, color, stroke = 1.75 }: { name: IconRef; size?: number; color?: ColorRef; stroke?: number }) {
   const col = useColor(color, 'text-secondary');
   return (

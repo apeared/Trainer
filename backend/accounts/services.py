@@ -25,7 +25,7 @@ def issue_invite(*, kind: str, email: str, name: str, by, send: bool, user=None,
     invite, raw = Invite.issue(created_by=by, kind=kind, email=email, **scope)
     target = user or athlete
     if send:
-        emails.send_invite(to or email, name, invite.url_for(raw), kind, inviter=getattr(by, "name", ""), app_name=coach.app_name if coach else "Baseline")
+        emails.send_invite(to or email, name, invite.url_for(raw), kind, inviter=getattr(by, "name", ""), app_name=coach.app_name if coach else "indow")
         audit(by, "invite.send", target, kind=kind)
     else:
         audit(by, "invite.copy", target, kind=kind)

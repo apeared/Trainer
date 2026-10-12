@@ -1,8 +1,10 @@
+import os
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from coaching.models import Athlete
+from coaching.models import Athlete, Coach
 from core.uploads import attachment_upload_to, validate_attachment
 
 
@@ -41,16 +43,72 @@ class Message(models.Model):
     @property
     def preview(self) -> str:
         """One line for notifications and the inbox."""
-        return preview(self.text, self.voice_sec, bool(self.attachment), self.deleted_at is not None)
+        return preview(self.text, self.voice_sec, self.attachment.name if self.attachment else "", self.deleted_at is not None)
 
 
-def preview(text: str, voice_sec: float | None, attachment: bool, deleted: bool = False) -> str:
+def preview(text: str, voice_sec: float | None, attachment: str = "", deleted: bool = False) -> str:
+    """`attachment` is the file name (or path); its type picks the label when there's no text."""
+    from core.uploads import RASTER_EXTS, VIDEO_EXTS
+
     if deleted:
         return "پیام حذف شد"
     if voice_sec is not None:
         s = round(voice_sec)
         return "🎤 پیام صوتی " + f"{s // 60}:{s % 60:02d}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
-    return text or ("📎 فایل پیوست" if attachment else "")
+    if text or not attachment:
+        return text
+    ext = os.path.splitext(str(attachment))[1].lower()
+    return "🎬 ویدیو" if ext in VIDEO_EXTS else "📷 عکس" if ext in RASTER_EXTS else "📎 فایل پیوست"
+
+
+class ChatGroup(models.Model):
+    """A coach's broadcast group (#81): the coach posts, the member athletes only read."""
+
+    coach = models.ForeignKey(Coach, on_delete=models.CASCADE, related_name="chat_groups")
+    name = models.CharField(max_length=120)
+    members = models.ManyToManyField(Athlete, through="GroupMember", related_name="chat_groups")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class GroupMember(models.Model):
+    group = models.ForeignKey(ChatGroup, on_delete=models.CASCADE, related_name="memberships")
+    athlete = models.ForeignKey(Athlete, on_delete=models.CASCADE, related_name="group_memberships")
+    joined_at = models.DateTimeField(auto_now_add=True)
+    # Up to when the athlete has read the group; later messages count as unread.
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["group", "athlete"], name="one_membership_per_group")]
+
+
+class GroupMessage(models.Model):
+    """A post in a group. Only the coach writes; they can edit the text or delete it for everyone."""
+
+    group = models.ForeignKey(ChatGroup, on_delete=models.CASCADE, related_name="messages")
+    text = models.TextField(blank=True)
+    attachment = models.FileField(upload_to=attachment_upload_to, blank=True, validators=[validate_attachment])
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def soft_delete(self) -> None:
+        if self.attachment:
+            self.attachment.delete(save=False)
+        self.text, self.attachment, self.deleted_at = "", None, timezone.now()
+        self.save(update_fields=["text", "attachment", "deleted_at"])
+
+    @property
+    def preview(self) -> str:
+        return preview(self.text, None, self.attachment.name if self.attachment else "", self.deleted_at is not None)
 
 
 class Device(models.Model):

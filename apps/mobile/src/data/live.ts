@@ -62,6 +62,7 @@ export async function loadAll(): Promise<void> {
     safe(loadMeasures),
     safe(loadHealth),
     safe(loadChat),
+    safe(loadGroups),
     safe(loadRecords),
     safe(() => loadProgress()),
     safe(loadInbox),
@@ -503,7 +504,10 @@ export async function sendVoice(r: { uri: string; sec: number; name: string; mim
 }
 
 /** Send a message (optionally an image or a reference to today's session). */
-export async function sendChat(text: string, opts: { image?: { uri: string; mimeType?: string; fileName?: string | null }; ref?: string } = {}): Promise<boolean> {
+export async function sendChat(
+  text: string,
+  opts: { image?: { uri: string; mimeType?: string; fileName?: string | null; type?: string | null }; ref?: string } = {},
+): Promise<boolean> {
   if (!LIVE) return true;
   try {
     let m: ChatMessage;
@@ -511,9 +515,11 @@ export async function sendChat(text: string, opts: { image?: { uri: string; mime
       const fd = new FormData();
       fd.append('text', text);
       if (opts.ref) fd.append('ref', 'session:' + opts.ref);
-      const name = opts.image.fileName || 'photo.jpg';
+      // A picked photo or video (#82); the name's extension is what the server checks.
+      const video = opts.image.type === 'video' || !!opts.image.mimeType?.startsWith('video/');
+      const name = opts.image.fileName || (video ? 'video.mp4' : 'photo.jpg');
       if (opts.image.uri.startsWith('blob:') || opts.image.uri.startsWith('data:')) fd.append('attachment', await (await fetch(opts.image.uri)).blob(), name);
-      else fd.append('attachment', { uri: opts.image.uri, name, type: opts.image.mimeType || 'image/jpeg' } as unknown as Blob);
+      else fd.append('attachment', { uri: opts.image.uri, name, type: opts.image.mimeType || (video ? 'video/mp4' : 'image/jpeg') } as unknown as Blob);
       m = await http.post<ChatMessage>('/messages/', fd);
     } else m = await http.post<ChatMessage>('/messages/', { text, ref: opts.ref ? 'session:' + opts.ref : '' });
     receiveMessage(m);
@@ -522,6 +528,65 @@ export async function sendChat(text: string, opts: { image?: { uri: string; mime
     toast('پیام ارسال نشد', faError(e), 'error');
     return false;
   }
+}
+
+/* ---------------- coach broadcast groups (#81) ---------------- */
+
+/** A group the coach added us to: they post, we read. */
+export interface ChatGroup {
+  id: number;
+  name: string;
+  memberCount: number;
+  coachName: string;
+  lastText: string;
+  lastAt: string | null;
+  unread: number;
+}
+export interface GroupPost {
+  id: number;
+  groupId: number;
+  text: string;
+  attachment: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+
+export const groups = createStore<{ list: ChatGroup[]; unread: number }>('chat-groups', { list: [], unread: 0 }, { persist: false });
+/** Posts of the group that's open on screen. */
+export const groupPosts = createStore<{ id: number | null; posts: GroupPost[]; loaded: boolean }>('group-posts', { id: null, posts: [], loaded: false }, { persist: false });
+
+export async function loadGroups(): Promise<void> {
+  if (!LIVE) return;
+  const list = await http.get<ChatGroup[]>('/chat-groups/');
+  groups.set({ list, unread: list.reduce((a, g) => a + (g.unread || 0), 0) });
+}
+
+export async function openGroup(id: number): Promise<void> {
+  if (groupPosts.get().id !== id) groupPosts.set({ id, posts: [], loaded: false });
+  const posts = await http.get<GroupPost[]>(`/chat-groups/${id}/messages/`);
+  if (groupPosts.get().id === id) groupPosts.set({ posts, loaded: true });
+  await markGroupRead(id);
+}
+
+export async function markGroupRead(id: number): Promise<void> {
+  const g = groups.get().list.find((x) => x.id === id);
+  if (!g?.unread) return;
+  await http.post(`/chat-groups/${id}/read/`, {});
+  const list = groups.get().list.map((x) => (x.id === id ? { ...x, unread: 0 } : x));
+  groups.set({ list, unread: list.reduce((a, x) => a + (x.unread || 0), 0) });
+}
+
+/** A `group` socket event: a new or edited post in the open group, or any change to our groups. */
+export function receiveGroupEvent(groupId: number, post?: GroupPost): void {
+  const open = groupPosts.get();
+  if (post && open.id === groupId) {
+    const posts = open.posts.some((x) => x.id === post.id) ? open.posts.map((x) => (x.id === post.id ? post : x)) : [...open.posts, post];
+    groupPosts.set({ posts });
+  }
+  void loadGroups()
+    .then(() => (open.id === groupId && post ? markGroupRead(groupId) : undefined))
+    .catch(() => {});
 }
 
 /* ---------------- records & progress (M43, M44) ---------------- */

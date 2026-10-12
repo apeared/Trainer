@@ -78,6 +78,11 @@ const ROUTES: Record<string, unknown> = {
   },
   'GET /me/health/': { conditions: 'آسم', injuries: '', medications: '', allergies: '', limitations: '', history: '', note: '', updatedAt: '2026-09-01T10:00:00Z' },
   'GET /messages/': [{ id: 1, sender: 'coach', text: 'سلام', attachment: null, ref: '', createdAt: '2026-09-20T09:00:00Z', readAt: null }],
+  'GET /chat-groups/': [{ id: 5, name: 'تیم صبح', memberCount: 8, coachName: 'علی احمدی', lastText: '🎬 ویدیو', lastAt: '2026-09-21T07:00:00Z', unread: 2 }],
+  'GET /chat-groups/5/messages/': [
+    { id: 9, groupId: 5, text: '', attachment: 'http://api.test/media/attachments/warmup.mp4', createdAt: '2026-09-21T07:00:00Z', editedAt: null, deleted: false },
+  ],
+  'POST /chat-groups/5/read/': { updated: 1 },
   'GET /records/?ordering=-date&page_size=200': { results: [{ exerciseName: 'اسکوات', type: '5RM', date: '2026-09-18', value: 100, previous: 95, unit: 'kg' }], next: null },
   'GET /test-results/?ordering=-date&page_size=200': { results: [], next: null },
   'GET /me/progress/?days=180': { adherence: { training: 90, nutrition: 70, recovery: null }, lifts: [] },
@@ -184,6 +189,17 @@ test('writes: meal status, recovery check-in, measurements, chat', async () => {
   expect(athlete.chat.get().msgs.filter((m) => 'from' in m && m.from === 'a')).toHaveLength(1);
   live.receiveRead('coach', '2026-09-21T10:00:00Z');
   expect(live.chatMeta.get().lastRead).toBe(true);
+});
+
+test("#81: the coach's groups load with unread counts; opening one reads it; live posts arrive", async () => {
+  await live.loadGroups();
+  expect(live.groups.get()).toMatchObject({ unread: 2, list: [{ name: 'تیم صبح', unread: 2 }] });
+  await live.openGroup(5);
+  expect(live.groupPosts.get()).toMatchObject({ id: 5, loaded: true, posts: [{ id: 9 }] });
+  expect(calls.some((c) => c.method === 'POST' && c.path === '/chat-groups/5/read/')).toBe(true);
+  expect(live.groups.get().unread).toBe(0);
+  live.receiveGroupEvent(5, { id: 10, groupId: 5, text: 'فردا ساعت ۷', attachment: null, createdAt: '2026-09-21T08:00:00Z', editedAt: null, deleted: false });
+  expect(live.groupPosts.get().posts.map((p) => p.id)).toEqual([9, 10]);
 });
 
 test('sign-out forgets the tokens', async () => {

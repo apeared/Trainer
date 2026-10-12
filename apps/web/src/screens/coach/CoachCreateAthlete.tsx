@@ -327,7 +327,7 @@ export class CoachCreateAthlete extends Screen {
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>
                   {'ارسال از '}
                   <span dir="ltr" style={{ fontFamily: 'var(--font-mono)' }}>
-                    no-reply@baseline.app
+                    no-reply@indow.ir
                   </span>
                 </p>
                 <div style={{ height: '1px', background: 'var(--border)' }}></div>

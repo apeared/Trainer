@@ -22,6 +22,8 @@ export type RootStackParamList = {
   Records: undefined;
   Health: undefined;
   Chat: undefined;
+  /** A coach's broadcast group (#81), read only. */
+  Group: { id: number };
   Notifications: undefined;
   /** A logged session with the coach's feedback. */
   Session: { id: number };

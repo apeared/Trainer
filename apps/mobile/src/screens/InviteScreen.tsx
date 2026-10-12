@@ -2,10 +2,10 @@
 import { fromJalali, parseFaNumber } from '@baseline/core';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { acceptInvite, enterApp, inviteInfo, type InviteInfo } from '../api/auth';
-import { LIVE } from '../api/config';
+import { LIVE, SITE_URL } from '../api/config';
 import { ApiError, faError, http } from '../api/http';
 import { addMeasurement, ATHLETE, health, session } from '../data/athlete';
 import { addMeasurements, saveHealth } from '../data/live';
@@ -161,6 +161,11 @@ export function InviteScreen() {
           error={tried && !match ? 'تکرار رمز یکسان نیست.' : undefined}
         />
         <Checkbox label="شرایط استفاده و حریم خصوصی را می‌پذیرم" checked={f.terms} onChange={set('terms')} error={tried && !f.terms ? 'برای ادامه باید بپذیری.' : undefined} />
+        {LIVE && SITE_URL ? (
+          <Txt size={12} lh={18} w={500} color="brand-primary-text" onPress={() => void Linking.openURL(SITE_URL + '/privacy')} accessibilityRole="link">
+            خواندن حریم خصوصی
+          </Txt>
+        ) : null}
         <Button size="lg" fullWidth loading={loading} onPress={activate}>
           فعال‌سازی و ادامه
         </Button>

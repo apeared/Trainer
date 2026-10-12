@@ -1,5 +1,5 @@
 /**
- * Baseline design tokens — the single source of truth for the web panels (Admin + Coach)
+ * indow design tokens — the single source of truth for the web panels (Admin + Coach)
  * and the athlete mobile app. Light values mirror `ds/baseline/tokens.css` from the design
  * handoff; dark values follow the "Light / Dark mode" section of the handoff README.
  *

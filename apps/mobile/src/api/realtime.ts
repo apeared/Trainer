@@ -1,6 +1,6 @@
 /**
  * Live chat over the backend WebSocket (`/ws/`, protocol in backend/messaging/consumers.py): new
- * messages, read receipts and the coach typing. Authenticated with the access token in the first
+ * messages, read receipts, the coach typing and posts in the coach's groups. Authenticated with the access token in the first
  * frame; reconnects with backoff and catches up on missed messages by reloading the thread.
  * Close code 4003 means the account's sessions were ended (password change, admin) → sign out.
  */
@@ -20,6 +20,7 @@ AppState.addEventListener?.('change', (s) => {
   // Phones suspend sockets in the background: reconnect (and catch up) when the app comes back.
   if (s === 'active' && wanted && !ws) void open();
   if (s === 'active' && wanted) void live.loadInbox().catch(() => {});
+  if (s === 'active' && wanted) void live.loadGroups().catch(() => {});
   if (s === 'active' && wanted) void live.refreshTraining();
 });
 
@@ -47,6 +48,7 @@ async function open() {
     } else if (data.type === 'update') live.receiveUpdate(data.message);
     else if (data.type === 'read') live.receiveRead(data.reader, data.at);
     else if (data.type === 'typing' && data.sender === 'coach') live.receiveTyping();
+    else if (data.type === 'group') live.receiveGroupEvent(data.groupId, data.message);
     else if (data.type === 'program') {
       // The coach assigned, edited or stopped one of our programs (#74).
       void live.refreshTraining(true);

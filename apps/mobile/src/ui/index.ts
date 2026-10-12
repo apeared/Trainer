@@ -1,5 +1,5 @@
 /**
- * Baseline native UI kit — React Native counterparts of the design-system components the athlete
+ * indow native UI kit — React Native counterparts of the design-system components the athlete
  * screens (M34–M48) use, sized from the handoff CSS and themed with the shared tokens.
  */
 export * from './primitives';

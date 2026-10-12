@@ -99,6 +99,8 @@ def app_path(data: dict | None) -> str:
     data = data or {}
     if data.get("type") == "message":
         return "chat"
+    if data.get("type") == "group" and data.get("groupId"):
+        return f"group/{data['groupId']}"
     if data.get("type") == "feedback" and data.get("workoutId"):
         return f"session/{data['workoutId']}"
     return "notifications"

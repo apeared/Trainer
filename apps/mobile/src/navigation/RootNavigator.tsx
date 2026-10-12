@@ -9,6 +9,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { session } from '../data/athlete';
 import { startActivityTracking, touched, trackScreen } from '../data/activity';
 import { ChatScreen } from '../screens/ChatScreen';
+import { GroupScreen } from '../screens/GroupScreen';
 import { CompleteScreen } from '../screens/CompleteScreen';
 import { ExerciseScreen } from '../screens/ExerciseScreen';
 import { HealthScreen } from '../screens/HealthScreen';
@@ -52,6 +53,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Records: 'records',
       Health: 'health',
       Chat: 'chat',
+      Group: 'group/:id',
       Notifications: 'notifications',
       Session: 'session/:id',
       Plan: 'plan',
@@ -85,9 +87,10 @@ export function RootNavigator() {
     return onNotificationTap((data) => {
       const open = () => {
         if (data.type === 'message') navRef.navigate('Chat');
+        else if (data.type === 'group' && data.groupId) navRef.navigate('Group', { id: Number(data.groupId) });
         else if (data.type === 'feedback' && data.workoutId) navRef.navigate('Session', { id: Number(data.workoutId) });
       };
-      if (data.type !== 'message' && data.type !== 'feedback') return;
+      if (data.type !== 'message' && data.type !== 'feedback' && data.type !== 'group') return;
       const go = () => (navRef.isReady() ? open() : setTimeout(go, 100));
       go();
     });
@@ -126,6 +129,7 @@ export function RootNavigator() {
               <Stack.Screen name="Records" component={RecordsScreen} />
               <Stack.Screen name="Health" component={HealthScreen} />
               <Stack.Screen name="Chat" component={ChatScreen} />
+              <Stack.Screen name="Group" component={GroupScreen} />
               <Stack.Screen name="Notifications" component={NotificationsScreen} />
               <Stack.Screen name="Session" component={SessionScreen} />
               <Stack.Screen name="Plan" component={PlanScreen} />

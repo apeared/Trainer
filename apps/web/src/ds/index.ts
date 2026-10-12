@@ -1,5 +1,5 @@
 /**
- * Baseline design system — React port of `ds/baseline/components/bundle.js` from the design
+ * indow design system — React port of `ds/baseline/components/bundle.js` from the design
  * handoff. Class names and markup match the prototype so `styles/components.css` applies as-is.
  */
 export * from './Icon';

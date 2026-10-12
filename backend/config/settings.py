@@ -1,4 +1,4 @@
-"""Django settings for the Baseline API. Everything environment-specific comes from env vars (see .env.example)."""
+"""Django settings for the indow API. Everything environment-specific comes from env vars (see .env.example)."""
 
 import os
 from datetime import timedelta
@@ -105,7 +105,7 @@ PUSH_WEBHOOK_SECRET = env("PUSH_WEBHOOK_SECRET")
 # `python manage.py webpush_keys`. Works next to PUSH_BACKEND, which is for the phone apps.
 WEBPUSH_PUBLIC_KEY = env("WEBPUSH_PUBLIC_KEY")
 WEBPUSH_PRIVATE_KEY = env("WEBPUSH_PRIVATE_KEY")
-WEBPUSH_SUBJECT = env("WEBPUSH_SUBJECT", "mailto:support@baseline.app")
+WEBPUSH_SUBJECT = env("WEBPUSH_SUBJECT", "mailto:support@indow.ir")
 # PUSH_BACKEND=pushe: the API token (pushe.co console → account → API token) and the app's id.
 PUSHE_API_TOKEN = env("PUSHE_API_TOKEN")
 PUSHE_APP_ID = env("PUSHE_APP_ID")
@@ -176,8 +176,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Baseline API",
-    "DESCRIPTION": "Backend for the Baseline white-label coaching platform (Admin · Coach · Athlete).",
+    "TITLE": "indow API",
+    "DESCRIPTION": "Backend for the indow white-label coaching platform (Admin · Coach · Athlete).",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -206,11 +206,11 @@ CORS_ALLOW_HEADERS = (*default_headers, "x-client")
 
 # --- Links & email ---
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Baseline <no-reply@baseline.app>")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "indow <no-reply@indow.ir>")
 # Shown on the admin dashboard (A02 › پلتفرم).
-PLATFORM_VERSION = env("PLATFORM_VERSION", "Baseline 2.4.0")
+PLATFORM_VERSION = env("PLATFORM_VERSION", "indow 2.4.0")
 PLATFORM_REGION = env("PLATFORM_REGION", "اروپا (فرانکفورت)")
-SUPPORT_EMAIL = env("SUPPORT_EMAIL", "support@baseline.app")
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", "support@indow.ir")
 # Real email needs SMTP (without EMAIL_HOST, emails are only printed on the runserver console).
 # Gmail: EMAIL_HOST=smtp.gmail.com, EMAIL_HOST_USER=<address>, EMAIL_HOST_PASSWORD=<16-char app password>.
 if env("EMAIL_HOST"):
@@ -224,7 +224,7 @@ if env("EMAIL_HOST"):
     EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "20"))
     # Gmail and most providers reject (or rewrite) a From address the account doesn't own.
     if EMAIL_HOST_USER and not env("DEFAULT_FROM_EMAIL"):
-        DEFAULT_FROM_EMAIL = f"Baseline <{EMAIL_HOST_USER}>"
+        DEFAULT_FROM_EMAIL = f"indow <{EMAIL_HOST_USER}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

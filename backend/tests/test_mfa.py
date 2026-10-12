@@ -15,7 +15,7 @@ def enable(api, user) -> tuple[str, list[str]]:
     """Runs setup + enable for `user`; returns the secret and the recovery codes."""
     api.as_user(user)
     setup = api.post("/api/auth/2fa/setup/").json()
-    assert setup["otpauthUrl"].startswith("otpauth://totp/Baseline:")
+    assert setup["otpauthUrl"].startswith("otpauth://totp/indow:")
     r = api.post("/api/auth/2fa/enable/", {"otp": pyotp.TOTP(setup["secret"]).now()})
     assert r.status_code == 200, r.data
     return setup["secret"], r.json()["recoveryCodes"]

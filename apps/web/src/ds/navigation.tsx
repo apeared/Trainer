@@ -3,7 +3,9 @@ import { useCoachBrand, useLiveAthleteCount, useNotifications, useSearch, type N
 import { useSessionUser } from '@/data/session';
 import { logout } from '@/data/session';
 import { faDigits, faLastSeen } from '@/lib/format';
-import { go, href } from '@/lib/nav';
+import { useSupportEmail } from '@/app/public/usePublicInfo';
+import { openGuide } from '@/lib/guide';
+import { go, href, navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { setNavOpen, useMedia } from '@/lib/navDrawer';
 import { IconButton } from './actions';
@@ -130,7 +132,7 @@ export function Sidebar(p: SidebarProps) {
       <div className="bl-sidebar-brand">
         <div className="bl-grow bl-minw0">
           <BrandMark
-            name={p.brandName || 'Baseline'}
+            name={p.brandName || 'indow'}
             initials={p.brandInitials || (app === 'admin' ? 'B' : 'AF')}
             sub={p.brandSub || (app === 'admin' ? 'مدیریت پلتفرم' : 'فضای کاری مربی')}
             variant={rail ? 'mark' : 'full'}
@@ -332,10 +334,13 @@ export function TopBar(p: TopBarProps) {
   const fresh = notif.items.filter((x) => x.unread);
   const NOTIF = fresh.map(notifEntry);
   const read = notif.unread === 0;
+  const supportEmail = useSupportEmail(open === 'help');
   const HELP: SearchEntry[] = [
     { t: 'کلید / برای جستجو', s: 'از هر صفحه‌ای' },
-    { t: 'راهنمای شروع', s: 'ساخت اولین ورزشکار و برنامه', to: isAdmin ? 'admin:create-coach' : 'coach:create-athlete' },
-    { t: 'تماس با پشتیبانی', s: 'support@baseline.app', act: () => toast('درخواست پشتیبانی ثبت شد', 'تیم پشتیبانی تا ۲۴ ساعت پاسخ می‌دهد.') },
+    isAdmin ? { t: 'راهنمای شروع', s: 'ساخت اولین مربی', to: 'admin:create-coach' } : { t: 'راهنمای شروع قدم‌به‌قدم', s: 'از کجا شروع کنم و به چه می‌رسم', act: openGuide },
+    { t: 'راهنما و سؤالات رایج', s: 'شروع کار برای مربی و شاگرد', act: () => navigate('/help') },
+    { t: 'تماس با پشتیبانی', s: supportEmail || 'ایمیل پشتیبانی', act: () => supportEmail && window.location.assign('mailto:' + supportEmail) },
+    { t: 'حریم خصوصی', s: 'چه اطلاعاتی نگه می‌داریم', act: () => navigate('/privacy') },
   ];
   const pick = (x: SearchEntry) => {
     setOpen(null);
