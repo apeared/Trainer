@@ -88,10 +88,23 @@ const cardStyle: CSSProperties = {
 };
 
 /** Centered card on the black + orange-lines background (same frame as the login screens). */
-export function AuthShell({ title, description, children, brand = 'brand' }: { title: ReactNode; description?: ReactNode; children?: ReactNode; brand?: string }) {
+export function AuthShell({
+  title,
+  description,
+  children,
+  brand = 'brand',
+  width,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  brand?: string;
+  /** Wider card for reading pages (help, privacy). */
+  width?: number;
+}) {
   return (
     <div data-theme={brand} dir="rtl" style={shellStyle}>
-      <div style={cardStyle}>
+      <div style={width ? { ...cardStyle, maxWidth: width } : cardStyle}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h2 style={{ margin: 0, fontSize: 20, lineHeight: '32px', fontWeight: 600 }}>{title}</h2>
           {description ? <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>{description}</p> : null}

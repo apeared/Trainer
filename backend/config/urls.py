@@ -57,6 +57,7 @@ api = [
     path("admin/activity/", activity.AdminActivityView.as_view(), name="admin-activity"),
     path("admin/activity/users/<int:pk>/", activity.AdminUserActivityView.as_view(), name="admin-user-activity"),
     path("activity/", activity.ActivityReportView.as_view(), name="activity-report"),
+    path("public/", activity.PublicInfoView.as_view(), name="public-info"),
     path("admin/settings/", accounts.PlatformSettingsView.as_view(), name="admin-settings"),
     path("admin/users/<int:pk>/password/", accounts.AdminSetPasswordView.as_view(), name="admin-set-password"),
     path("admin/users/<int:pk>/sessions/", accounts.AdminUserSessionsView.as_view(), name="admin-user-sessions"),

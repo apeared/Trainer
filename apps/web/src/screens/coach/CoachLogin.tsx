@@ -76,13 +76,14 @@ export default class CoachLogin extends Screen {
         e.preventDefault();
         this.setState({ fp: 'form', fpTried: false, fpEmail: this.state.email || '' });
       },
+      // #79: real pages, not toasts.
       privacy: (e) => {
         e.preventDefault();
-        toast('حریم خصوصی', 'داده‌های تمرینی فقط نزد شما و ورزشکارانتان می‌ماند.');
+        navigate('/privacy');
       },
       help: (e) => {
         e.preventDefault();
-        toast('راهنما', 'برای پشتیبانی به support@baseline.app ایمیل بزنید.');
+        navigate('/help');
       },
       signIn: async () => {
         if (emailBad || !pw) return this.setState({ tried: true });
@@ -184,11 +185,11 @@ export default class CoachLogin extends Screen {
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '12px', lineHeight: '18px', color: '#a3aab5' }}>
           <span>·</span>
-          <a href="#" onClick={v.privacy} style={{ color: '#c9ced6' }}>
+          <a href="/privacy" onClick={v.privacy} style={{ color: '#c9ced6' }}>
             حریم خصوصی
           </a>
           <span>·</span>
-          <a href="#" onClick={v.help} style={{ color: '#c9ced6' }}>
+          <a href="/help" onClick={v.help} style={{ color: '#c9ced6' }}>
             راهنما
           </a>
         </div>

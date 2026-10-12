@@ -164,3 +164,16 @@ class AdminUserActivityView(APIView):
                 ],
             }
         )
+
+
+class PublicInfoView(APIView):
+    """What signed-out pages need: the support email (help and privacy pages, login screens)."""
+
+    permission_classes = []
+    authentication_classes = []
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        from django.conf import settings
+
+        return Response({"support_email": settings.SUPPORT_EMAIL})

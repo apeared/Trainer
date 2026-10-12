@@ -10,6 +10,8 @@ import { screenRoutes } from './routes';
 const AccountSecurity = lazy(() => import('@/screens/auth/AccountSecurity'));
 const AcceptInvite = lazy(() => import('@/screens/auth/AcceptInvite'));
 const ResetPassword = lazy(() => import('@/screens/auth/ResetPassword'));
+const HelpPage = lazy(() => import('@/app/public/PublicPages').then((m) => ({ default: m.HelpPage })));
+const PrivacyPage = lazy(() => import('@/app/public/PublicPages').then((m) => ({ default: m.PrivacyPage })));
 
 /** Panel screens need a session of that panel's role in live mode (login pages don't). */
 function guard(path: string, page: JSX.Element): JSX.Element {
@@ -80,6 +82,8 @@ export const router = createBrowserRouter([
       { path: '/account', element: <AccountSecurity /> },
       { path: '/invite/:token', element: <AcceptInvite /> },
       { path: '/reset/:token', element: <ResetPassword /> },
+      { path: '/help', element: <HelpPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
