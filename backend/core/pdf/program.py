@@ -1,0 +1,226 @@
+"""The athlete's weekly program as a printable A4 PDF (RTL, Vazirmatn, the coach's brand colour and logo):
+header → macro targets → each training session of the week (every active program) → each distinct daily
+menu with amounts in household units → supplements → recovery. Rendered with WeasyPrint."""
+
+import base64
+import json
+import mimetypes
+from datetime import date, timedelta
+from pathlib import Path
+
+from django.template.loader import render_to_string
+from django.utils import timezone
+
+from core.jalali import fa_date
+from core.text import fa_digits
+
+FONTS = Path(__file__).resolve().parent / "fonts"
+WEEK = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
+DAY_FA = {"sat": "شنبه", "sun": "یکشنبه", "mon": "دوشنبه", "tue": "سه‌شنبه", "wed": "چهارشنبه", "thu": "پنجشنبه", "fri": "جمعه"}
+LETTERS = "ABCDEFG"
+
+
+def week_dates(today: date) -> list[date]:
+    sat = today - timedelta(days=(today.weekday() - 5) % 7)
+    return [sat + timedelta(days=i) for i in range(7)]
+
+
+def num(v, digits: int = 0) -> str:
+    """A number in Persian digits without a pointless «.0»."""
+    if v is None or v == "":
+        return ""
+    v = round(float(v), digits)
+    return fa_digits(int(v) if v == int(v) else v)
+
+
+def _tint(hex_color: str, k: float) -> str:
+    """Mix a brand colour with white (k = share of white)."""
+    try:
+        r, g, b = (int(hex_color.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        r, g, b = 44, 75, 199
+    return "#{:02x}{:02x}{:02x}".format(*(round(c + (255 - c) * k) for c in (r, g, b)))
+
+
+def _logo(coach) -> str | None:
+    if not coach.logo:
+        return None
+    try:
+        with coach.logo.open("rb") as f:
+            raw = f.read()
+    except (OSError, ValueError):
+        return None
+    mime = mimetypes.guess_type(coach.logo.name)[0] or "image/png"
+    return f"data:{mime};base64,{base64.b64encode(raw).decode()}"
+
+
+UNIT_FA = {"km": "کیلومتر", "m": "متر", "min": "دقیقه", "sec": "ثانیه", "s": "ثانیه", "kg": "کیلو"}
+
+
+def _row(i: int, slot: dict, exercises: dict) -> dict:
+    ex = exercises.get(slot.get("exercise_id"))
+    sets = slot.get("sets") or []
+    first = sets[0] if sets else {}
+    reps = [str(s.get("reps") or "").strip() for s in sets if str(s.get("reps") or "").strip()]
+    reps_text = reps[0] if reps and len(set(reps)) == 1 else "/".join(reps)
+    unit = first.get("unit") or "kg"
+    value = num(first.get("value"), 2) + " " + UNIT_FA.get(unit, unit) if first.get("value") not in (None, "") else ""
+    load = ""
+    if unit == "kg":
+        load = value
+    elif value:  # distance / time work: «۵ کیلومتر», intervals «۲ × ۴۰۰ متر»
+        reps_text = value if reps_text in ("", "1") else reps_text + " × " + value
+    note = " · ".join(x for x in [load, f"RPE {num(first['rpe'])}" if first.get("rpe") else "", (slot.get("note") or "").strip()] if x)
+    return {
+        "i": num(i),
+        "name": ex.name if ex else "حرکت",
+        "sets": num(len(sets)) if sets else "",
+        "reps": fa_digits(reps_text),
+        "rest": num(first.get("rest_sec")) + "ث" if first.get("rest_sec") else "",
+        "note": fa_digits(note),
+    }
+
+
+def training(athlete, dates: list[date]) -> dict:
+    """Every active program's distinct sessions this week («روز A (شنبه / سه‌شنبه)»), main program first."""
+    from training import services
+    from training.models import Exercise
+
+    programs = athlete.active_programs()
+    if athlete.program_id and all(p.pk != athlete.program_id for p in programs):
+        programs.insert(0, athlete.program)
+    programs.sort(key=lambda p: p.pk != athlete.program_id)
+    out, train_days, week_no, weeks_total = [], set(), None, None
+    for program in programs:
+        groups: dict[str, dict] = {}
+        for d in dates:
+            s = services.session_for(athlete, d, program)
+            if program.pk == athlete.program_id and s["week"] is not None and week_no is None:
+                week_no, weeks_total = s["week"], program.duration_weeks
+            if not services.trains(s):
+                continue
+            train_days.add(s["weekday"])
+            key = json.dumps({k: v for k, v in s["day"].items() if k != "weekday"}, sort_keys=True, ensure_ascii=False)
+            groups.setdefault(key, {"day": s["day"], "weekdays": []})["weekdays"].append(s["weekday"])
+        if not groups:
+            continue
+        ids = {slot.get("exercise_id") for g in groups.values() for slot in g["day"].get("exercises") or []}
+        names = {e.pk: e for e in Exercise.objects.filter(pk__in=ids)}
+        sessions = []
+        for n, g in enumerate(groups.values()):
+            day = g["day"]
+            sessions.append(
+                {
+                    "label": "روز " + LETTERS[n % len(LETTERS)],
+                    "days": " / ".join(DAY_FA[w] for w in g["weekdays"]),
+                    "focus": day.get("focus", ""),
+                    "note": fa_digits(day.get("note", "") or ""),
+                    "rows": [_row(i, slot, names) for i, slot in enumerate(day.get("exercises") or [], 1)],
+                }
+            )
+        out.append({"name": program.name, "sessions": sessions})
+    if week_no is None and athlete.program_id:
+        weeks_total = athlete.program.duration_weeks
+    return {
+        "programs": out,
+        "rest_days": "، ".join(DAY_FA[w] for w in WEEK if w not in train_days),
+        "week": week_no,
+        "weeks_total": weeks_total,
+    }
+
+
+def _amount(f) -> tuple[str, str]:
+    """(«۳ عدد», «۹۹g») for a bank food in a unit; («۱۵۰ گرم», «۱۵۰g») otherwise."""
+    grams = num(f.grams, 1) + "g"
+    if f.food_id and f.unit and f.unit != "گرم" and f.quantity is not None:
+        return num(f.quantity, 2) + " " + f.unit, grams
+    return num(f.grams, 1) + " گرم", grams
+
+
+def nutrition(plan) -> dict:
+    """Each distinct daily menu (days with the same meals share one), with per-meal and per-day totals."""
+    if plan is None:
+        return {"menus": [], "targets": None, "supplements": []}
+    meals = list(plan.meals.prefetch_related("foods"))
+    by_day: dict[tuple, list[str]] = {}
+    for w in WEEK:
+        by_day.setdefault(tuple(m.pk for m in meals if m.on(w)), []).append(w)
+    menus = []
+    for ids, days in by_day.items():
+        if not ids:
+            continue
+        rows, day_kcal, day_p = [], 0.0, 0.0
+        for m in (m for m in meals if m.pk in ids):
+            foods = []
+            mk = mp = 0.0
+            for f in m.foods.all():
+                amount, grams = _amount(f)
+                k, p = f.amount(f.kcal_per_100g), f.amount(f.protein_per_100g)
+                mk, mp = mk + k, mp + p
+                foods.append({"name": f.name, "amount": amount, "grams": grams, "kcal": num(k), "protein": num(p)})
+            day_kcal, day_p = day_kcal + mk, day_p + mp
+            rows.append({"name": m.name, "time": fa_digits(m.time.strftime("%H:%M")) if m.time else "", "foods": foods, "kcal": num(mk), "protein": num(mp)})
+        title = "منوی هر روز" if len(days) == len(WEEK) else "منوی " + "، ".join(DAY_FA[w] for w in days)
+        menus.append({"title": title, "meals": rows, "kcal": num(day_kcal), "protein": num(day_p)})
+    return {
+        "menus": menus,
+        "targets": {"kcal": num(plan.kcal), "protein": num(plan.protein), "carbs": num(plan.carbs), "fat": num(plan.fat), "water": num(plan.water_l, 1)},
+        "supplements": [
+            {"name": s.get("name", ""), "dose": fa_digits(s.get("dose", "")), "timing": fa_digits(s.get("timing", ""))} for s in plan.supplements or []
+        ],
+    }
+
+
+def recovery(rplan, water_l) -> list[str]:
+    if rplan is None:
+        return []
+    lines = [f"خواب: {num(rplan.sleep_hours, 1)} ساعت در شب"]
+    if rplan.stretch_min:
+        lines.append(f"کشش و تحرک: {num(rplan.stretch_min)} دقیقه در روز")
+    if rplan.rest_days:
+        lines.append("روزهای استراحت: " + "، ".join(DAY_FA.get(d, d) for d in WEEK if d in rplan.rest_days))
+    if water_l:
+        lines.append(f"آب: حداقل {num(water_l, 1)} لیتر در روز")
+    if rplan.note.strip():
+        lines.append(fa_digits(rplan.note.strip()))
+    return lines
+
+
+def context(athlete, today: date | None = None) -> dict:
+    from tracking.models import NutritionPlan, RecoveryPlan
+
+    today = today or timezone.localdate()
+    coach = athlete.coach
+    primary = coach.primary or "#2c4bc7"
+    plan = NutritionPlan.objects.filter(athlete=athlete).first()
+    rplan = RecoveryPlan.objects.filter(athlete=athlete).first()
+    t = training(athlete, week_dates(today))
+    meta = [f"مربی: {coach.user.name}", coach.app_name]
+    if t["week"]:
+        meta.append(fa_digits(f"هفته {t['week']} از {t['weeks_total']}"))
+    meta.append("صادره " + fa_date(today))
+    return {
+        "athlete": athlete.name,
+        "goal": athlete.get_goal_display() if athlete.goal else "",
+        "meta": " · ".join(x for x in meta if x),
+        "logo": _logo(coach),
+        "initials": (coach.initials or coach.app_name[:1] or "i")[:2],
+        "primary": primary,
+        "tint": _tint(primary, 0.9),
+        "tint2": _tint(primary, 0.96),
+        "training": t,
+        "nutrition": nutrition(plan),
+        "recovery": recovery(rplan, plan.water_l if plan else None),
+        "font_dir": FONTS.as_uri(),
+    }
+
+
+def render_pdf(athlete, today: date | None = None) -> bytes:
+    from weasyprint import HTML
+
+    html = render_to_string("pdf/program.html", context(athlete, today))
+    return HTML(string=html, base_url=str(FONTS)).write_pdf()
+
+
+def filename(athlete) -> str:
+    return f"program-{athlete.pk}.pdf"

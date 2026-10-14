@@ -282,6 +282,20 @@ export interface ChatMessage {
   deleted?: boolean;
 }
 
+/** A food in the bank; nutrition per 100 g, units in grams (e.g. «عدد» = 33 g for an egg white). */
+export interface BankFood {
+  id: number;
+  name: string;
+  category: string;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  defaultUnit: string;
+  units: Array<{ unit: string; grams: number }>;
+  mine: boolean;
+}
+
 /** A coach's broadcast group (#81): the coach posts, member athletes read. */
 export interface ChatGroup {
   id: number;
@@ -386,6 +400,12 @@ export const remote = {
   testResults: (athleteId?: ID) => getAll<Json>(`/test-results/${athleteId ? `?athlete=${athleteId}` : ''}`),
   nutritionPlan: (athleteId: ID) => http.get<Json>(`/nutrition-plans/${athleteId}/`),
   saveNutritionPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/nutrition-plans/${athleteId}/`, plan)),
+  /** Food bank: shared Persian foods + the coach's own (with household units). */
+  foods: (q: string) => http.get<BankFood[]>(`/foods/?q=${encodeURIComponent(q)}`),
+  createFood: (food: Omit<BankFood, 'id' | 'mine'>) => http.post<BankFood>('/foods/', food),
+  /** The athlete's weekly program (training, nutrition, supplements, recovery) as a PDF. */
+  programPdf: (athleteId: ID) => http.get<Blob>(`/athletes/${athleteId}/program.pdf`, { blob: true }),
+  sendProgramPdf: (athleteId: ID) => http.post<ChatMessage>(`/athletes/${athleteId}/program-pdf/send/`),
   mealLogs: (athleteId: ID, from?: string) => getAll<Json>(`/meal-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
   waterLogs: (athleteId: ID, from?: string) => getAll<Json>(`/water-logs/?athlete=${athleteId}${from ? `&from=${from}` : ''}`),
 

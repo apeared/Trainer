@@ -33,6 +33,7 @@ import { GOAL_LABEL } from './CoachAthletes';
 import { AthletePersonalModal, faBirth } from './AthletePersonalModal';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
+import { ProgramPdfButtons } from './ProgramPdf';
 
 /** Data container: the athlete in `?id=` with overview, measurements and notes. */
 export default function CoachAthleteProfilePage(props: { brand?: string }) {
@@ -313,6 +314,7 @@ class CoachAthleteProfile extends Screen {
             <Button variant="secondary" icon="ruler" onClick={v.openMeasure}>
               ثبت اندازه‌گیری
             </Button>
+            <ProgramPdfButtons athleteId={v.L.a.id} name={v.L.a.name} />
             <Button variant="primary" icon="edit" to={'coach:customize?id=' + v.L.a.id}>
               ویرایش برنامه
             </Button>

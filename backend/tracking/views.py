@@ -1,6 +1,8 @@
 from datetime import date
 
 from django.db import transaction
+from django.db.models import Value
+from django.db.models.functions import Replace
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -11,12 +13,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from coaching.models import Athlete
-from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoachOrAthlete, is_athlete, is_coach
+from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoach, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
 from training.models import PY_WEEKDAY
 
-from .models import MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
+from .models import Food, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 from .serializers import (
+    FoodSerializer,
     MealLogSerializer,
     MeasurementBatchSerializer,
     MeasurementSerializer,
@@ -27,6 +30,7 @@ from .serializers import (
     WaterLogSerializer,
     food_totals,
     sum_totals,
+    visible_foods,
 )
 
 DATE_RANGE = [OpenApiParameter("athlete", int), OpenApiParameter("from", str), OpenApiParameter("to", str)]
@@ -54,6 +58,50 @@ class DateRangeMixin:
         return qs
 
 
+# ---------------------------------------------------------------- food bank
+
+
+def normalize_fa(text: str) -> str:
+    """Arabic ي/ك → Persian ی/ک and no zero-width joiner, so «سفيده» finds «سفیده»."""
+    return text.replace("ي", "ی").replace("ك", "ک").replace("\u200c", "").strip()
+
+
+@extend_schema(parameters=[OpenApiParameter("q", str, description="Search by name"), OpenApiParameter("category", str)])
+class FoodViewSet(viewsets.ModelViewSet):
+    """The food bank for nutrition plans: the shared Persian foods plus the coach's own. `?q=` searches by
+    name (names starting with the query first). A coach adds, edits and deletes only their own foods."""
+
+    serializer_class = FoodSerializer
+    permission_classes = [IsCoach]
+    pagination_class = None
+    LIMIT = 40
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Food.objects.none()
+        coach = self.request.user.coach
+        qs = visible_foods(coach).prefetch_related("units")
+        if self.action not in ("list", "retrieve"):
+            return qs.filter(owner=coach)
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        qs = self.get_queryset()
+        if request.query_params.get("category"):
+            qs = qs.filter(category=request.query_params["category"])
+        q = normalize_fa(request.query_params.get("q", ""))
+        if q:
+            # Compare on names with the zero-width joiner removed, e.g. «تخممرغ» and «تخم‌مرغ».
+            qs = qs.annotate(flat=Replace("name", Value("\u200c"), Value(""))).filter(flat__icontains=q)
+            rows = sorted(qs, key=lambda f: (not f.flat.startswith(q), len(f.name), f.name))[: self.LIMIT]
+        else:
+            rows = list(qs[: self.LIMIT])
+        return Response(self.get_serializer(rows, many=True).data)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user.coach)
+
+
 # ---------------------------------------------------------------- nutrition
 
 
@@ -74,6 +122,7 @@ class NutritionPlanView(APIView):
     @extend_schema(responses=NutritionPlanSerializer)
     def get(self, request, athlete_id):
         plan, _ = NutritionPlan.objects.get_or_create(athlete=self.athlete(request, athlete_id))
+        plan = NutritionPlan.objects.prefetch_related("meals__foods__food__units").get(pk=plan.pk)
         return Response(NutritionPlanSerializer(plan).data)
 
     @extend_schema(request=NutritionPlanSerializer, responses=NutritionPlanSerializer)
@@ -81,7 +130,7 @@ class NutritionPlanView(APIView):
         athlete = self.athlete(request, athlete_id)
         if not is_coach(request.user):
             raise PermissionDenied()
-        s = NutritionPlanSerializer(data=request.data)
+        s = NutritionPlanSerializer(data=request.data, context={"coach": request.user.coach})
         s.is_valid(raise_exception=True)
         return Response(NutritionPlanSerializer(s.save_plan(athlete)).data)
 

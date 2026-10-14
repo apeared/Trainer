@@ -5,21 +5,130 @@ from coaching.models import TestDefinition
 from coaching.serializers import OwnAthleteField
 from training.models import WEEKDAYS
 
-from .models import FoodItem, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
+from .models import Food, FoodItem, FoodUnit, Meal, MealLog, Measurement, NutritionPlan, RecoveryCheckIn, RecoveryPlan, TestResult, WaterLog
 
 MACROS = ("kcal", "protein", "carbs", "fat")
 
 
+class FoodUnitSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FoodUnit
+        fields = ["unit", "grams"]
+
+
+def visible_foods(coach):
+    """The shared bank plus the coach's own foods."""
+    from django.db.models import Q
+
+    return Food.objects.filter(Q(owner=None) | Q(owner=coach)) if coach else Food.objects.filter(owner=None)
+
+
+class FoodSerializer(serializers.ModelSerializer):
+    """A food in the bank. A coach's own food needs at least one unit; «گرم» is always added."""
+
+    units = FoodUnitSerializer(many=True)
+    mine = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Food
+        fields = ["id", "name", "category", "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g", "default_unit", "units", "mine"]
+
+    def get_mine(self, f) -> bool:
+        return f.owner_id is not None
+
+    def validate_units(self, units):
+        names = [u["unit"].strip() for u in units]
+        if len(set(names)) != len(names):
+            raise serializers.ValidationError("Each unit can appear once.")
+        if "گرم" not in names:
+            units = [*units, {"unit": "گرم", "grams": 1}]
+        return units
+
+    def validate(self, attrs):
+        units = attrs.get("units")
+        if units is not None:
+            if not attrs.get("default_unit") or attrs["default_unit"] not in [u["unit"] for u in units]:
+                attrs["default_unit"] = units[0]["unit"]
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated):
+        units = validated.pop("units")
+        food = Food.objects.create(**validated)
+        FoodUnit.objects.bulk_create([FoodUnit(food=food, order=i, **u) for i, u in enumerate(units)])
+        return food
+
+    @transaction.atomic
+    def update(self, food, validated):
+        units = validated.pop("units", None)
+        for k, v in validated.items():
+            setattr(food, k, v)
+        food.save()
+        if units is not None:
+            food.units.all().delete()
+            FoodUnit.objects.bulk_create([FoodUnit(food=food, order=i, **u) for i, u in enumerate(units)])
+        return food
+
+
 class FoodItemSerializer(serializers.ModelSerializer):
+    """A food in a meal: from the bank (`food` + `unit` + `quantity`; grams and macros are filled in here) or
+    typed by hand (`name` + `grams` + per-100 g values)."""
+
     id = serializers.IntegerField(required=False)
+    food = serializers.PrimaryKeyRelatedField(queryset=Food.objects.all(), required=False, allow_null=True)
+    unit = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    quantity = serializers.FloatField(min_value=0, max_value=10000, required=False, allow_null=True)
+    name = serializers.CharField(max_length=80, required=False)
+    grams = serializers.FloatField(min_value=0, required=False)
+    kcal_per_100g = serializers.FloatField(min_value=0, required=False)
     totals = serializers.SerializerMethodField()
+    units = serializers.SerializerMethodField(help_text="The food's units, for editing (bank foods only)")
 
     class Meta:
         model = FoodItem
-        fields = ["id", "name", "grams", "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g", "totals"]
+        fields = ["id", "food", "unit", "quantity", "name", "grams", "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g", "totals", "units"]
 
     def get_totals(self, f) -> dict:
         return food_totals(f)
+
+    def get_units(self, f) -> list:
+        return FoodUnitSerializer(f.food.units.all(), many=True).data if f.food_id else []
+
+    def validate(self, attrs):
+        food = attrs.get("food")
+        if food is None:
+            attrs["food"], attrs["unit"], attrs["quantity"] = None, "", None
+            missing = [k for k in ("name", "grams", "kcal_per_100g") if k not in attrs]
+            if missing:
+                raise serializers.ValidationError({k: "This field is required." for k in missing})
+            return attrs
+        coach = self.context.get("coach")
+        if food.owner_id is not None and (coach is None or food.owner_id != coach.pk):
+            raise serializers.ValidationError({"food": "Unknown food."})
+        unit_name = attrs.get("unit") or food.default_unit
+        unit = food.units.filter(unit=unit_name).first()
+        if unit is None:
+            raise serializers.ValidationError({"unit": f"«{unit_name}» is not a unit of {food.name}."})
+        qty = attrs.get("quantity")
+        if qty is None:
+            raise serializers.ValidationError({"quantity": "This field is required."})
+        attrs.update(
+            unit=unit.unit,
+            quantity=qty,
+            grams=round(qty * unit.grams, 1),
+            name=attrs.get("name") or food.name,
+            kcal_per_100g=food.kcal_per_100g,
+            protein_per_100g=food.protein_per_100g,
+            carbs_per_100g=food.carbs_per_100g,
+            fat_per_100g=food.fat_per_100g,
+        )
+        return attrs
+
+
+class SupplementSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=80)
+    dose = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    timing = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
 
 
 def food_totals(f) -> dict:
@@ -68,12 +177,13 @@ class NutritionPlanSerializer(serializers.ModelSerializer):
     athlete_id = serializers.IntegerField(source="athlete.pk", read_only=True)
     targets = TargetsSerializer(source="*")
     meals = MealSerializer(many=True, default=list)
+    supplements = SupplementSerializer(many=True, required=False, max_length=20)
     totals = serializers.SerializerMethodField(help_text="Average day of the week")
     day_totals = serializers.SerializerMethodField(help_text="Planned totals per weekday (sat … fri)")
 
     class Meta:
         model = NutritionPlan
-        fields = ["athlete_id", "targets", "meals", "totals", "day_totals", "updated_at"]
+        fields = ["athlete_id", "targets", "meals", "supplements", "totals", "day_totals", "updated_at"]
         read_only_fields = ["updated_at"]
 
     def get_day_totals(self, plan) -> dict:
@@ -90,6 +200,8 @@ class NutritionPlanSerializer(serializers.ModelSerializer):
         plan, _ = NutritionPlan.objects.get_or_create(athlete=athlete)
         for k in ("kcal", "protein", "carbs", "fat", "water_l"):
             setattr(plan, k, data[k])
+        if "supplements" in data:
+            plan.supplements = [dict(s) for s in data["supplements"]]
         plan.save()
         keep_meals = []
         for i, m in enumerate(data.get("meals", [])):
@@ -103,7 +215,7 @@ class NutritionPlanSerializer(serializers.ModelSerializer):
                 food = meal.foods.filter(pk=f.get("id")).first() if f.get("id") else None
                 food = food or FoodItem(meal=meal)
                 food.order = j
-                for k in ("name", "grams", "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g"):
+                for k in ("food", "unit", "quantity", "name", "grams", "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g"):
                     if k in f:
                         setattr(food, k, f[k])
                 food.save()

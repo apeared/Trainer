@@ -1,0 +1,94 @@
+"""The weekly program PDF: what goes into it, who may download it, sending it to chat, the athlete's signed link."""
+
+from datetime import date
+
+import pytest
+from django.utils import timezone
+
+from core.pdf.program import context, week_dates
+from messaging.models import Message
+from tracking.models import Food
+
+from .conftest import Api
+
+pytestmark = pytest.mark.django_db
+
+
+def as_(user) -> Api:
+    return Api().as_user(user)
+
+
+@pytest.fixture
+def planned(assigned, coach):
+    white = Food.objects.get(name="سفیده تخم‌مرغ")
+    plan = {
+        "targets": {"kcal": 1800, "protein": 160, "carbs": 190, "fat": 50, "waterL": 3},
+        "supplements": [{"name": "کراتین", "dose": "۵ گرم", "timing": "بعد از تمرین"}],
+        "meals": [
+            {"name": "صبحانه", "time": "08:00", "foods": [{"food": white.pk, "unit": "عدد", "quantity": 3}, {"name": "قهوه", "grams": 200, "kcalPer100g": 2}]},
+            {"name": "شام جمعه", "days": ["fri"], "foods": [{"name": "پیتزا", "grams": 300, "kcalPer100g": 250, "proteinPer100g": 11}]},
+        ],
+    }
+    assert as_(coach.user).put(f"/api/nutrition-plans/{assigned.pk}/", plan, format="json").status_code == 200
+    as_(coach.user).put(f"/api/recovery-plans/{assigned.pk}/", {"sleepHours": 8, "stretchMin": 10, "restDays": ["fri"]}, format="json")
+    return assigned
+
+
+def test_week_starts_on_saturday():
+    days = week_dates(date(2026, 10, 14))  # a Wednesday
+    assert days[0] == date(2026, 10, 10) and days[0].weekday() == 5 and len(days) == 7
+
+
+def test_context_has_training_menus_supplements_and_recovery(planned):
+    c = context(planned)
+    assert planned.name in c["athlete"] and "مربی:" in c["meta"] and "هفته ۱ از ۸" in c["meta"]
+    assert c["nutrition"]["targets"]["kcal"] == "۱۸۰۰"
+    # the program (started today) trains every day with one prescription → one session for the rest of the week
+    [prog] = c["training"]["programs"]
+    [session] = prog["sessions"]
+    today = timezone.localdate()
+    assert len(session["days"].split(" / ")) == 7 - week_dates(today).index(today) and session["rows"][0]["sets"] == "۳" and session["rows"][0]["reps"] == "۸"
+    # Saturday–Thursday share a menu; Friday adds its own meal
+    menus = c["nutrition"]["menus"]
+    assert [len(m["meals"]) for m in menus] == [1, 2] and menus[1]["title"] == "منوی جمعه"
+    egg = menus[0]["meals"][0]["foods"][0]
+    assert egg == {"name": "سفیده تخم‌مرغ", "amount": "۳ عدد", "grams": "۹۹g", "kcal": "۵۲", "protein": "۱۱"}
+    assert menus[0]["meals"][0]["foods"][1]["amount"] == "۲۰۰ گرم"
+    assert c["nutrition"]["supplements"][0]["name"] == "کراتین"
+    assert any("خواب: ۸ ساعت" in line for line in c["recovery"]) and any("جمعه" in line for line in c["recovery"])
+
+
+def test_coach_downloads_pdf(planned, coach, other_coach):
+    r = as_(coach.user).get(f"/api/athletes/{planned.pk}/program.pdf")
+    assert r.status_code == 200 and r["Content-Type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF") and "attachment" in r["Content-Disposition"]
+    assert as_(other_coach.user).get(f"/api/athletes/{planned.pk}/program.pdf").status_code == 404
+    assert as_(planned.user).get(f"/api/athletes/{planned.pk}/program.pdf").status_code == 403
+
+
+def test_empty_athlete_still_gets_a_pdf(athlete, coach):
+    r = as_(coach.user).get(f"/api/athletes/{athlete.pk}/program.pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
+def test_send_to_chat_attaches_pdf(planned, coach, pushes):
+    r = as_(coach.user).post(f"/api/athletes/{planned.pk}/program-pdf/send/")
+    assert r.status_code == 201, r.content
+    msg = Message.objects.get(athlete=planned)
+    assert msg.sender == "coach" and msg.attachment.name.endswith(".pdf")
+    assert msg.attachment.open("rb").read(4) == b"%PDF"
+    assert r.json()["attachment"].endswith(".pdf")
+    # the athlete sees it in their thread
+    assert as_(planned.user).get("/api/messages/").json()[0]["id"] == msg.pk
+
+
+def test_athlete_downloads_own_pdf_and_signed_link(planned, coach):
+    me = as_(planned.user)
+    r = me.get("/api/me/program.pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert as_(coach.user).get("/api/me/program.pdf").status_code == 403
+    link = me.post("/api/me/program-link/").json()["url"]
+    path = link.split("testserver", 1)[1]
+    r = Api().get(path)  # no token needed
+    assert r.status_code == 200 and r.content.startswith(b"%PDF") and "inline" in r["Content-Disposition"]
+    assert Api().get(path[:-3] + "xx/").status_code == 404

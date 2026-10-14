@@ -48,10 +48,17 @@ export const TARGETS = { kcal: 2600, protein: 160, carbs: 300, fat: 75, waterL: 
 /** #47: the coach's menu per weekday (sat … fri) — meal names and planned kcal — for the week preview. */
 export interface WeekDayMenu {
   day: string;
-  meals: { meal: string; time: string; kcal: number; protein?: number; foods?: { name: string; grams: number; kcal: number }[] }[];
+  meals: { meal: string; time: string; kcal: number; protein?: number; foods?: { name: string; grams: number; kcal: number; label?: string }[] }[];
 }
 
-export const nutrition = createStore<{ st: MealStatus[]; water: number; week?: WeekDayMenu[]; updated?: string | null }>(
+/** A supplement the coach prescribes (name, dose, when). */
+export interface Supplement {
+  name: string;
+  dose: string;
+  timing: string;
+}
+
+export const nutrition = createStore<{ st: MealStatus[]; water: number; week?: WeekDayMenu[]; updated?: string | null; supps?: Supplement[] }>(
   'nutrition',
   { st: ['followed', 'partial', 'unlogged', 'unlogged'], water: 1.5 },
   keep,

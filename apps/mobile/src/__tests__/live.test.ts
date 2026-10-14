@@ -144,7 +144,9 @@ test('sign-in as athlete applies branding and loads every tab from the API', asy
   expect(live.inbox.get().items[0]).toMatchObject({ kind: 'message', coachName: 'علی احمدی' });
   // #47: the week preview has each day's own menu
   const week = athlete.nutrition.get().week!;
-  expect(week.find((w) => w.day === 'sat')!.meals).toEqual([{ meal: 'صبحانه', time: '۰۷:۳۰', kcal: 300, protein: 20, foods: [{ name: 'تخم‌مرغ', grams: 150, kcal: 233 }] }]);
+  expect(week.find((w) => w.day === 'sat')!.meals).toEqual([
+    { meal: 'صبحانه', time: '۰۷:۳۰', kcal: 300, protein: 20, foods: [{ name: 'تخم‌مرغ', grams: 150, kcal: 233, label: 'تخم‌مرغ ۱۵۰ گرم' }] },
+  ]);
   expect(week.find((w) => w.day === 'fri')!.meals.map((m) => m.meal)).toEqual(['صبحانه', 'ناهار جمعه']);
   expect(athlete.recovery.get().saved).toBe(false);
   expect(athlete.MEASURE_HISTORY.map((e) => [e.iso, e.by, e.v.w])).toEqual([
@@ -200,6 +202,13 @@ test("#81: the coach's groups load with unread counts; opening one reads it; liv
   expect(live.groups.get().unread).toBe(0);
   live.receiveGroupEvent(5, { id: 10, groupId: 5, text: 'فردا ساعت ۷', attachment: null, createdAt: '2026-09-21T08:00:00Z', editedAt: null, deleted: false });
   expect(live.groupPosts.get().posts.map((p) => p.id)).toEqual([9, 10]);
+});
+
+test('food-bank items read as «۳ عدد سفیده تخم‌مرغ (۹۹g)»; grams-only and typed foods as «name N گرم»', () => {
+  expect(live.foodLabel({ food: 2, name: 'سفیده تخم‌مرغ', unit: 'عدد', quantity: 3, grams: 99 })).toBe('۳ عدد سفیده تخم‌مرغ (۹۹g)');
+  expect(live.foodLabel({ food: 29, name: 'برنج', unit: 'کفگیر', quantity: 1.5, grams: 135 })).toBe('۱٫۵ کفگیر برنج (۱۳۵g)');
+  expect(live.foodLabel({ food: 5, name: 'سینه مرغ', unit: 'گرم', quantity: 150, grams: 150 })).toBe('سینه مرغ ۱۵۰ گرم');
+  expect(live.foodLabel({ food: null, name: 'قهوه', unit: '', quantity: null, grams: 200 })).toBe('قهوه ۲۰۰ گرم');
 });
 
 test('sign-out forgets the tokens', async () => {

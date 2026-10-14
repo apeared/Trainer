@@ -19,7 +19,7 @@ export const tomorrowCode = () => CODES[(new Date().getDay() + 1) % 7];
 
 export function NutritionScreen() {
   const nav = useNav();
-  const { st, water, week, updated } = nutrition.use();
+  const { st, water, week, updated, supps } = nutrition.use();
   const { c } = useTheme();
   // Today's meals are logged above; the menu ahead starts on tomorrow.
   const [day, setDay] = useState(tomorrowCode());
@@ -71,6 +71,26 @@ export function NutritionScreen() {
           onChange={(v) => void setMealStatus(i, v)}
         />
       ))}
+      {supps?.length ? (
+        <Surface padding={14} gap={8}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Icon name="zap" size={16} />
+            <Txt size={14} lh={22} w={600}>
+              مکمل‌ها
+            </Txt>
+          </View>
+          {supps.map((x, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'baseline', borderTopWidth: i ? 1 : 0, borderTopColor: c['border-subtle'], paddingTop: i ? 8 : 0 }}>
+              <Txt size={14} lh={22} w={600}>
+                {x.name}
+              </Txt>
+              <Txt size={13} lh={20} color="text-secondary" style={{ flex: 1 }}>
+                {faJoin([x.dose, x.timing])}
+              </Txt>
+            </View>
+          ))}
+        </Surface>
+      ) : null}
       {hasMenu && menu ? (
         <Surface padding={14} gap={10}>
           <Txt size={14} lh={22} w={600}>
@@ -125,10 +145,10 @@ export function NutritionScreen() {
                     ? m.foods?.map((f, i) => (
                         <View key={i} style={{ flexDirection: 'row', gap: 8, paddingTop: 6, paddingStart: 10 }}>
                           <Txt size={13} lh={20} color="text-secondary" style={{ flex: 1 }}>
-                            {f.name}
+                            {f.label || f.name}
                           </Txt>
                           <Txt size={12} lh={20} color="text-muted">
-                            {faJoin([f.grams ? faDigits(f.grams) + ' گرم' : '', f.kcal ? faDigits(f.kcal) + ' کالری' : ''])}
+                            {faJoin([!f.label && f.grams ? faDigits(f.grams) + ' گرم' : '', f.kcal ? faDigits(f.kcal) + ' کالری' : ''])}
                           </Txt>
                         </View>
                       ))

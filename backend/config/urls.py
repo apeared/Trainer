@@ -11,6 +11,7 @@ from accounts import mfa_views as mfa
 from accounts import views as accounts
 from coaching import views as coaching
 from core import activity, feed
+from core.pdf import views as program_pdf
 from messaging import groups as messaging_groups
 from messaging import views as messaging
 from tracking import views as tracking
@@ -33,6 +34,7 @@ router.register("records", training.PersonalRecordViewSet, basename="record")
 router.register("meal-logs", tracking.MealLogViewSet, basename="meal-log")
 router.register("water-logs", tracking.WaterLogViewSet, basename="water-log")
 router.register("recovery", tracking.RecoveryCheckInViewSet, basename="recovery")
+router.register("foods", tracking.FoodViewSet, basename="food")
 router.register("measurements", tracking.MeasurementViewSet, basename="measurement")
 router.register("test-results", tracking.TestResultViewSet, basename="test-result")
 router.register("messages", messaging.MessageViewSet, basename="message")
@@ -81,6 +83,9 @@ api = [
     path("notifications/read/", feed.NotificationsReadView.as_view(), name="notifications-read"),
     path("nutrition-plans/<str:athlete_id>/", tracking.NutritionPlanView.as_view(), name="nutrition-plan"),
     path("recovery-plans/<str:athlete_id>/", tracking.RecoveryPlanView.as_view(), name="recovery-plan"),
+    path("athletes/<int:pk>/program.pdf", program_pdf.CoachProgramPdfView.as_view(), name="athlete-program-pdf"),
+    path("athletes/<int:pk>/program-pdf/send/", program_pdf.SendProgramPdfView.as_view(), name="athlete-program-pdf-send"),
+    path("program-pdf/<str:token>/", program_pdf.SignedProgramPdfView.as_view(), name="program-pdf-link"),
     # athlete app
     path("me/athlete/", coaching.MyAthleteView.as_view(), name="me-athlete"),
     path("me/health/", coaching.MyHealthView.as_view(), name="me-health"),
@@ -89,6 +94,8 @@ api = [
     path("me/schedule/", training.ScheduleView.as_view(), name="me-schedule"),
     path("me/nutrition/", tracking.NutritionDayView.as_view(), name="me-nutrition"),
     path("me/water/", tracking.WaterView.as_view(), name="me-water"),
+    path("me/program.pdf", program_pdf.MyProgramPdfView.as_view(), name="me-program-pdf"),
+    path("me/program-link/", program_pdf.MyProgramLinkView.as_view(), name="me-program-link"),
     path("", include(router.urls)),
 ]
 
