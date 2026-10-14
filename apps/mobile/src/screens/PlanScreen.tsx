@@ -2,11 +2,11 @@
 // done. Days open to show their exercises; a logged day opens the session.
 import { faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '@baseline/core';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { http } from '../api/http';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Badge, EmptyState, Icon, MobileHeader, Screen, Surface, Txt } from '../ui';
+import { Badge, Button, EmptyState, Icon, MobileHeader, Screen, Surface, toast, Txt } from '../ui';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -41,6 +41,20 @@ export function PlanScreen() {
   const [data, setData] = useState<Json | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [pdfBusy, setPdfBusy] = useState(false);
+  // The weekly program as a PDF (training, nutrition, supplements, recovery). The browser can't send the
+  // token, so the server hands out a short-lived signed link.
+  const openPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const { url } = await http.post<{ url: string }>('/me/program-link/');
+      await Linking.openURL(url);
+    } catch {
+      toast('PDF باز نشد', 'اتصال را بررسی کن و دوباره امتحان کن.', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   useEffect(() => {
     setData(null);
     setFailed(false);
@@ -71,6 +85,9 @@ export function PlanScreen() {
           <Txt size={12} lh={18} color="text-muted">
             {faJoin([faDigits(program.durationWeeks) + ' هفته', program.start ? 'از ' + dayMonth(program.start) : '', program.end ? 'تا ' + dayMonth(program.end) : ''])}
           </Txt>
+          <Button variant="secondary" size="sm" icon="download" loading={pdfBusy} onPress={openPdf} style={{ alignSelf: 'flex-start', marginTop: 8 }}>
+            دانلود PDF برنامه این هفته
+          </Button>
         </Surface>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

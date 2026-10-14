@@ -3,7 +3,7 @@
  * to change it. Every action falls back to the local sample behaviour when the app runs without an API
  * (`LIVE` false: tests and design review).
  */
-import { faDigits, faTime, toJalali, JALALI_MONTHS } from '@baseline/core';
+import { faDigits, faNumber, faTime, toJalali, JALALI_MONTHS } from '@baseline/core';
 import { LIVE } from '../api/config';
 import { ApiError, faError, getAll, http } from '../api/http';
 import { toast } from '../ui/overlays';
@@ -178,11 +178,16 @@ export async function saveProfile(
 
 /* ---------------- nutrition (M40) ---------------- */
 
+/** «۳ عدد سفیده تخم‌مرغ (۹۹g)» for a food-bank item in a unit; «سینه مرغ ۱۵۰ گرم» otherwise. */
+export function foodLabel(f: Json): string {
+  const g = faDigits(Math.round(f.grams || 0));
+  if (f.food && f.unit && f.unit !== 'گرم' && f.quantity != null) return faNumber(f.quantity) + ' ' + f.unit + ' ' + f.name + ' (' + g + 'g)';
+  return f.name + ' ' + g + ' گرم';
+}
+
 export async function loadNutrition(): Promise<void> {
   const [plan, day] = await Promise.all([http.get<Json>('/nutrition-plans/me/'), http.get<Json>(`/me/nutrition/?date=${iso()}`)]);
-  const foods = new Map<number, string>(
-    (plan.meals || []).map((m: Json) => [m.id, (m.foods || []).map((f: Json) => f.name + ' ' + faDigits(Math.round(f.grams)) + ' گرم').join(' · ')]),
-  );
+  const foods = new Map<number, string>((plan.meals || []).map((m: Json) => [m.id, (m.foods || []).map(foodLabel).join(' · ')]));
   const meals: PlanMeal[] = (day.meals || []).map((m: Json) => ({
     id: m.id,
     meal: m.name,
@@ -201,10 +206,16 @@ export async function loadNutrition(): Promise<void> {
         time: m.time ? faDigits(String(m.time).slice(0, 5)) : '',
         kcal: Math.round(m.totals?.kcal || 0),
         protein: Math.round(m.totals?.protein || 0),
-        foods: (m.foods || []).map((f: Json) => ({ name: f.name, grams: Math.round(f.grams || 0), kcal: Math.round(f.totals?.kcal || 0) })),
+        foods: (m.foods || []).map((f: Json) => ({ name: f.name, grams: Math.round(f.grams || 0), kcal: Math.round(f.totals?.kcal || 0), label: foodLabel(f) })),
       })),
   }));
-  nutrition.set({ st: (day.meals || []).map((m: Json) => m.status as MealStatus), water: day.waterL || 0, week, updated: plan.updatedAt || null });
+  nutrition.set({
+    st: (day.meals || []).map((m: Json) => m.status as MealStatus),
+    water: day.waterL || 0,
+    week,
+    updated: plan.updatedAt || null,
+    supps: (plan.supplements || []).map((x: Json) => ({ name: x.name, dose: x.dose || '', timing: x.timing || '' })),
+  });
 }
 
 export async function setMealStatus(i: number, st: MealStatus): Promise<void> {

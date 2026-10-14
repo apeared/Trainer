@@ -166,9 +166,9 @@ another coach's athlete returns 404.
 | --- | --- |
 | Auth | `auth/login` · `auth/refresh` · `auth/logout` · `auth/me` (GET/PATCH: name, phone `09…`, photo, theme) · `auth/password` · `auth/forgot-password` · `auth/reset-password` · `auth/invites/{token}` (GET info / POST accept) · `auth/2fa` (+ `setup`, `enable`, `disable`, `recovery-codes`, `verify`) |
 | Admin | `coaches` (list/create/patch, `?status=active\|inactive\|expiring…`) · `coaches/{id}/extend` · `…/status` · `…/invite` · `admin/users/{userId}/password` · `…/reset-link` · `admin/admins` · `admin/settings` · `admin/audit-events` · `admin/stats` · `admin/users/{userId}/2fa-reset` |
-| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `test-results` · `coach/threads` · `coach/documents` · `coach/renewal-request` · `athletes/{id}/overview` · `…/calendar` · `…/notes` · `…/analytics?section=overview\|strength\|endurance\|body\|recovery` · `recovery-plans/{athleteId}` · `exercises/{id}/programs` |
+| Coach | `coach/profile` · `coach/dashboard` · `athletes` (+ `bulk-status`, `{id}/invite`, `{id}/health`, `{id}/transfer` for admins) · `tests` · `exercises` · `programs` (+ `{id}/assign`, `{id}/duplicate`, `{id}/copies`, `{id}/push-update`) · `workouts` (+ `{id}/feedback`) · `records` · `nutrition-plans/{athleteId}` · `foods?q=` (food bank; POST adds the coach's own food) · `athletes/{id}/program.pdf` · `athletes/{id}/program-pdf/send` · `test-results` · `coach/threads` · `coach/documents` · `coach/renewal-request` · `athletes/{id}/overview` · `…/calendar` · `…/notes` · `…/analytics?section=overview\|strength\|endurance\|body\|recovery` · `recovery-plans/{athleteId}` · `exercises/{id}/programs` |
 | Both panels | `search?q=` (top-bar search) · `notifications` (+ `read`) |
-| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery-plans/me` · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `test-results` · `me/progress?days=` · `messages` (+ `read`, `?after=` polling) · `devices` (push) |
+| Athlete | `me/athlete` · `me/health` · `me/today` · `workouts/start` · `sets/{id}` (PATCH) · `workouts/{id}/finish` · `me/nutrition?date=` · `meal-logs` · `me/water` · `nutrition-plans/me` · `recovery-plans/me` · `me/program.pdf` · `me/program-link` (10-minute signed link) · `recovery` · `measurements` (+ `batch`, `latest`) · `records` · `test-results` · `me/progress?days=` · `messages` (+ `read`, `?after=` polling) · `devices` (push) |
 
 The full request and response shapes are in `/api/docs/`. Lists are paginated as
 `{count, next, previous, results}` (`?page=`, `?page_size=`), and most lists accept `athlete`, `from`,
@@ -189,6 +189,13 @@ The full request and response shapes are in `/api/docs/`. Lists are paginated as
   count followed meals at 100 %, partial at 50 % and skipped at 0. Editing a plan keeps meal ids, so the
   logs stay valid. Each meal has `days` (weekday codes; empty = every day), so every day of the week can
   have its own menu; `me/nutrition?date=` returns that weekday's meals and the plan has `dayTotals`.
+  A food can come from the **food bank** (`food` + `unit` + `quantity`, e.g. 3 × «عدد» egg white): the server
+  sets `grams = quantity × unit grams` and copies the per-100 g values, so totals work as before. The shared
+  bank (`tracking/data/foods_fa.json`) is loaded by a migration; coaches' own foods are private to them.
+  `supplements` is a list of `{name, dose, timing}`.
+- **Program PDF** (`core/pdf`, WeasyPrint + bundled Vazirmatn): this week's sessions of every active
+  program, each distinct daily menu with household units, supplements and recovery, in the coach's colour
+  and logo. Sending it adds a coach chat message with the PDF attached. The image needs pango (Dockerfile).
 - **Recovery check-in**: the coach picks the questions (`checks`), optional sports-watch numbers (resting
   HR, HRV, sleep score, Body Battery, SpO₂, steps) and up to 12 own questions (`customFields`: scale,
   number, yes/no or text). Answers to custom questions are stored in `extra`.

@@ -56,13 +56,15 @@ export interface RequestOptions {
   /** Send without the bearer token (login, forgot password, invites). */
   anonymous?: boolean;
   signal?: AbortSignal;
+  /** Return the body as a Blob (file downloads such as the program PDF). */
+  blob?: boolean;
 }
 
 type Body = Record<string, unknown> | unknown[] | FormData | undefined;
 
 export async function request<T>(method: string, path: string, body?: Body, opts: RequestOptions = {}): Promise<T> {
   const send = async (): Promise<Response> => {
-    const headers: Record<string, string> = { Accept: 'application/json', 'X-Client': 'panel' };
+    const headers: Record<string, string> = { Accept: opts.blob ? '*/*' : 'application/json', 'X-Client': 'panel' };
     const token = opts.anonymous ? null : tokenStore.get()?.access;
     if (token) headers.Authorization = 'Bearer ' + token;
     let payload: BodyInit | undefined;
@@ -90,6 +92,7 @@ export async function request<T>(method: string, path: string, body?: Body, opts
     }
   }
   if (res.status === 204) return undefined as T;
+  if (opts.blob && res.ok) return (await res.blob()) as T;
   const text = await res.text();
   const data = text ? safeJson(text) : undefined;
   if (!res.ok) throw ApiError.fromResponse(res.status, data);

@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from coaching.models import Athlete, TestDefinition
+from coaching.models import Athlete, Coach, TestDefinition
 
 
 class NutritionPlan(models.Model):
@@ -14,7 +14,40 @@ class NutritionPlan(models.Model):
     carbs = models.PositiveIntegerField(default=220, help_text="g")
     fat = models.PositiveIntegerField(default=65, help_text="g")
     water_l = models.FloatField(default=2.5)
+    # Supplements the coach prescribes: [{"name", "dose", "timing"}] (e.g. کراتین · ۵ گرم · بعد از تمرین).
+    supplements = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Food(models.Model):
+    """The food bank: shared Persian foods (owner empty, loaded from data/foods_fa.json) and each coach's
+    own foods (visible to that coach only). Nutrition is per 100 g; units say how many grams one unit is."""
+
+    owner = models.ForeignKey(Coach, null=True, blank=True, on_delete=models.CASCADE, related_name="foods")
+    name = models.CharField(max_length=80)
+    category = models.CharField(max_length=40, blank=True)
+    kcal_per_100g = models.FloatField(validators=[MinValueValidator(0)])
+    protein_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    carbs_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    fat_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    default_unit = models.CharField(max_length=40, default="گرم")
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class FoodUnit(models.Model):
+    food = models.ForeignKey(Food, on_delete=models.CASCADE, related_name="units")
+    unit = models.CharField(max_length=40)
+    grams = models.FloatField(validators=[MinValueValidator(0.01)])
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["food", "unit"], name="one_unit_name_per_food")]
 
 
 def default_checks():
@@ -66,6 +99,11 @@ class FoodItem(models.Model):
     meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name="foods")
     order = models.PositiveSmallIntegerField(default=0)
     name = models.CharField(max_length=80)
+    # From the food bank: «۳ عدد» of a food. grams = quantity × the unit's grams and the per-100 g values are
+    # copied from the food when saved, so totals below work the same for bank and hand-typed foods.
+    food = models.ForeignKey(Food, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    unit = models.CharField(max_length=40, blank=True)
+    quantity = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0)])
     grams = models.FloatField(validators=[MinValueValidator(0)])
     kcal_per_100g = models.FloatField(validators=[MinValueValidator(0)])
     protein_per_100g = models.FloatField(default=0, validators=[MinValueValidator(0)])

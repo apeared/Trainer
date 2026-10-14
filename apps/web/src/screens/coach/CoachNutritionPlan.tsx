@@ -10,6 +10,8 @@ import { AthleteSwitcher } from './AthleteSwitcher';
 import { param } from '@/lib/nav';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
+import { CustomFoodModal, FoodNameInput, inputStyle } from './FoodPicker';
+import { ProgramPdfButtons } from './ProgramPdf';
 
 const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const faS = (v: number | string) =>
@@ -62,6 +64,11 @@ function toDesignPlan(p, logs) {
         id: f.id,
         sid: f.id,
         name: f.name,
+        // From the food bank (#food-bank): «۳ عدد» of a food; grams follow from the unit.
+        food: f.food ?? null,
+        unit: f.unit || '',
+        qty: f.quantity != null ? faS(f.quantity) : '',
+        units: f.units || [],
         g: faS(f.grams),
         k100: faS(f.kcalPer100g),
         p100: f.proteinPer100g,
@@ -69,6 +76,7 @@ function toDesignPlan(p, logs) {
         f100: f.fatPer100g,
       })),
     })),
+    supps: (p.supplements || []).map((x) => ({ name: x.name, dose: x.dose || '', timing: x.timing || '' })),
   };
 }
 
@@ -87,18 +95,30 @@ function toApiPlan(plan, keepIds = true) {
       days: WEEK.filter((d) => (m.days || []).includes(d)),
       foods: m.foods
         .filter((f) => f.name.trim())
-        .map((f) => ({
-          ...(keepIds && f.sid ? { id: f.sid } : {}),
-          name: f.name.trim(),
-          grams: enN(f.g),
-          kcalPer100g: enN(f.k100),
-          proteinPer100g: f.p100 || 0,
-          carbsPer100g: f.c100 || 0,
-          fatPer100g: f.f100 || 0,
-        })),
+        .map((f) =>
+          f.food
+            ? { ...(keepIds && f.sid ? { id: f.sid } : {}), food: f.food, unit: f.unit, quantity: enN(f.qty), name: f.name.trim() }
+            : {
+                ...(keepIds && f.sid ? { id: f.sid } : {}),
+                food: null,
+                name: f.name.trim(),
+                grams: enN(f.g),
+                kcalPer100g: enN(f.k100),
+                proteinPer100g: f.p100 || 0,
+                carbsPer100g: f.c100 || 0,
+                fatPer100g: f.f100 || 0,
+              },
+        ),
     })),
+    supplements: (plan.supps || []).filter((x) => x.name.trim()).map((x) => ({ name: x.name.trim(), dose: x.dose.trim(), timing: x.timing.trim() })),
   };
 }
+
+/** A bank food's grams for a quantity of one of its units. */
+const unitGrams = (f) => (f.units || []).find((u) => u.unit === f.unit)?.grams || 0;
+const regram = (f) => {
+  f.g = faS(Math.round(enN(f.qty) * unitGrams(f) * 10) / 10);
+};
 
 class CoachNutritionPlan extends Screen {
   constructor(p) {
@@ -213,12 +233,47 @@ class CoachNutritionPlan extends Screen {
           }),
         foods: m.foods.map((f, j) => ({
           ...f,
-          gFa: f.g ? f.g + ' g' : '—',
+          bank: !!f.food,
+          gFa: f.food && f.unit !== 'گرم' ? f.qty + ' ' + f.unit + ' (' + f.g + ' g)' : f.g ? f.g + ' g' : '—',
+          pFa: fa(Math.round((en(f.g) * (f.p100 || 0)) / 100)) + 'g پروتئین',
+          unitOpts: (f.units || []).map((u) => u.unit),
           k100Fa: f.k100 || '—',
           kcalFa: fa(fk(f)),
           setName: (e) =>
             upd((d) => {
-              d.meals[i].foods[j].name = ev(e);
+              const x = d.meals[i].foods[j];
+              x.name = ev(e);
+              // Edited by hand → a typed food again (no bank link, grams entered directly).
+              if (x.food) Object.assign(x, { food: null, unit: '', qty: '', units: [] });
+            }),
+          pick: (food) =>
+            upd((d) => {
+              const x = d.meals[i].foods[j];
+              Object.assign(x, {
+                name: food.name,
+                food: food.id,
+                units: food.units,
+                unit: food.defaultUnit,
+                qty: food.defaultUnit === 'گرم' ? '۱۰۰' : '۱',
+                k100: faS(food.kcalPer100g),
+                p100: food.proteinPer100g,
+                c100: food.carbsPer100g,
+                f100: food.fatPer100g,
+              });
+              regram(x);
+            }),
+          create: (name) => this.setState({ newFood: { i, j, name } }),
+          setQty: (e) =>
+            upd((d) => {
+              const x = d.meals[i].foods[j];
+              x.qty = ev(e);
+              regram(x);
+            }),
+          setUnit: (e) =>
+            upd((d) => {
+              const x = d.meals[i].foods[j];
+              x.unit = ev(e);
+              regram(x);
             }),
           setG: (e) =>
             upd((d) => {
@@ -256,6 +311,7 @@ class CoachNutritionPlan extends Screen {
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       whoName: who.name,
+      whoId: who.id,
       headerSub: [
         who.programName,
         this.props.livePlan.updatedAt ? 'به‌روزرسانی ' + new Date(this.props.livePlan.updatedAt).toLocaleDateString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }) : null,
@@ -348,6 +404,33 @@ class CoachNutritionPlan extends Screen {
         this.setState({ copy: false, pick: [] });
         toast('برنامه کپی شد', n.join('، '));
       },
+      supps: (cur.supps || []).map((x, k) => ({
+        ...x,
+        set: (key) => (e) =>
+          upd((d) => {
+            d.supps[k][key] = ev(e);
+          }),
+        remove: () =>
+          upd((d) => {
+            d.supps.splice(k, 1);
+          }),
+      })),
+      addSupp: () => {
+        const add = (d) => (d.supps = [...(d.supps || []), { name: '', dose: '', timing: '' }]);
+        if (editing) upd(add);
+        else {
+          const d = JSON.parse(JSON.stringify(plan));
+          add(d);
+          this.setState({ draft: d });
+        }
+      },
+      newFood: this.state.newFood,
+      closeNewFood: () => this.setState({ newFood: null }),
+      savedNewFood: (food) => {
+        const nf = this.state.newFood;
+        this.setState({ newFood: null });
+        if (nf) mealRows[nf.i]?.foods[nf.j]?.pick(food);
+      },
       ...this.liveStats(plan, en),
     };
   }
@@ -384,6 +467,7 @@ class CoachNutritionPlan extends Screen {
                 </div>
               </>
             ) : null}
+            {v.newFood ? <CustomFoodModal name={v.newFood.name} onSaved={v.savedNewFood} onClose={v.closeNewFood} /> : null}
           </>
         }
       >
@@ -394,6 +478,7 @@ class CoachNutritionPlan extends Screen {
             </Button>
             {v.viewing ? (
               <>
+                <ProgramPdfButtons athleteId={v.whoId} name={v.whoName} />
                 <Button variant="primary" icon="edit" onClick={v.startEdit}>
                   ویرایش برنامه
                 </Button>
@@ -544,7 +629,7 @@ class CoachNutritionPlan extends Screen {
                           className="bl-foodrow"
                           style={{
                             display: 'grid',
-                            gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',
+                            gridTemplateColumns: 'minmax(0,1fr) 190px 110px 120px 32px',
                             gap: '12px',
                             alignItems: 'center',
                             padding: '8px 12px',
@@ -552,9 +637,9 @@ class CoachNutritionPlan extends Screen {
                           }}
                         >
                           <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>غذا</span>
-                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>مقدار (گرم)</span>
+                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>مقدار</span>
                           <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>کالری در ۱۰۰ گرم</span>
-                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>کالری</span>
+                          <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', fontWeight: '500' }}>کالری · پروتئین</span>
                           <span></span>
                         </div>
                         {(m?.foods || []).map((f: any, $index: number) => (
@@ -563,7 +648,7 @@ class CoachNutritionPlan extends Screen {
                               className="bl-foodrow"
                               style={{
                                 display: 'grid',
-                                gridTemplateColumns: 'minmax(0,1fr) 110px 130px 100px 32px',
+                                gridTemplateColumns: 'minmax(0,1fr) 190px 110px 120px 32px',
                                 gap: '12px',
                                 alignItems: 'center',
                                 minHeight: '44px',
@@ -576,63 +661,42 @@ class CoachNutritionPlan extends Screen {
                                   <span style={{ fontSize: '14px', lineHeight: '22px', minWidth: '0' }}>{f?.name}</span>
                                   <span style={{ font: "400 14px/22px 'Vazirmatn',sans-serif", color: 'var(--text-secondary)' }}>{f?.gFa}</span>
                                   <span style={{ font: "400 14px/22px 'Vazirmatn',sans-serif", color: 'var(--text-secondary)' }}>{f?.k100Fa}</span>
-                                  <span style={{ font: "600 14px/22px 'Vazirmatn',sans-serif" }}>{f?.kcalFa}</span>
+                                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ font: "600 14px/20px 'Vazirmatn',sans-serif" }}>{f?.kcalFa + ' kcal'}</span>
+                                    <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{f?.pFa}</span>
+                                  </span>
                                   <span></span>
                                 </>
                               ) : null}
                               {v.editing ? (
                                 <>
-                                  <input
-                                    value={f?.name}
-                                    onChange={f?.setName}
-                                    placeholder="مثلاً سینه مرغ"
-                                    style={{
-                                      width: '100%',
-                                      boxSizing: 'border-box',
-                                      height: '34px',
-                                      padding: '0 10px',
-                                      border: '1px solid var(--border)',
-                                      borderRadius: 'var(--radius-sm)',
-                                      background: 'var(--surface)',
-                                      color: 'var(--text-primary)',
-                                      font: "400 14px/20px 'Vazirmatn',sans-serif",
-                                    }}
-                                  />
-                                  <input
-                                    value={f?.g}
-                                    onChange={f?.setG}
-                                    inputMode="decimal"
-                                    placeholder="۱۵۰"
-                                    style={{
-                                      width: '100%',
-                                      boxSizing: 'border-box',
-                                      height: '34px',
-                                      padding: '0 10px',
-                                      border: '1px solid var(--border)',
-                                      borderRadius: 'var(--radius-sm)',
-                                      background: 'var(--surface)',
-                                      color: 'var(--text-primary)',
-                                      font: "400 14px/20px 'Vazirmatn',sans-serif",
-                                    }}
-                                  />
-                                  <input
-                                    value={f?.k100}
-                                    onChange={f?.setK}
-                                    inputMode="decimal"
-                                    placeholder="۱۶۵"
-                                    style={{
-                                      width: '100%',
-                                      boxSizing: 'border-box',
-                                      height: '34px',
-                                      padding: '0 10px',
-                                      border: '1px solid var(--border)',
-                                      borderRadius: 'var(--radius-sm)',
-                                      background: 'var(--surface)',
-                                      color: 'var(--text-primary)',
-                                      font: "400 14px/20px 'Vazirmatn',sans-serif",
-                                    }}
-                                  />
-                                  <span style={{ font: "600 14px/22px 'Vazirmatn',sans-serif" }}>{f?.kcalFa}</span>
+                                  <FoodNameInput value={f?.name} onChange={(v) => f?.setName(v)} onPick={f?.pick} onCreate={f?.create} />
+                                  {f?.bank ? (
+                                    <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+                                      <input value={f?.qty} onChange={f?.setQty} inputMode="decimal" aria-label="تعداد" style={{ ...inputStyle, width: 64, flex: '0 0 64px' }} />
+                                      <select value={f?.unit} onChange={f?.setUnit} aria-label="واحد" style={{ ...inputStyle, flex: 1, minWidth: 0, padding: '0 6px' }}>
+                                        {(f?.unitOpts || []).map((u: string) => (
+                                          <option key={u} value={u}>
+                                            {u}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  ) : (
+                                    <input value={f?.g} onChange={f?.setG} inputMode="decimal" placeholder="گرم" aria-label="گرم" style={inputStyle} />
+                                  )}
+                                  {f?.bank ? (
+                                    <span style={{ display: 'flex', flexDirection: 'column', fontSize: 12, lineHeight: '16px', color: 'var(--text-secondary)' }}>
+                                      <span>{f?.k100Fa + ' kcal / ۱۰۰g'}</span>
+                                      <span style={{ color: 'var(--text-muted)' }}>{'= ' + f?.g + ' گرم'}</span>
+                                    </span>
+                                  ) : (
+                                    <input value={f?.k100} onChange={f?.setK} inputMode="decimal" placeholder="کالری ۱۰۰g" aria-label="کالری در ۱۰۰ گرم" style={inputStyle} />
+                                  )}
+                                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ font: "600 14px/20px 'Vazirmatn',sans-serif" }}>{f?.kcalFa + ' kcal'}</span>
+                                    <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{f?.pFa}</span>
+                                  </span>
                                   <button
                                     className="hv-danger-soft"
                                     type="button"
@@ -718,6 +782,38 @@ class CoachNutritionPlan extends Screen {
                 </Button>
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>ورزشکار هر وعده را «رعایت شد»، «تا حدی» یا «رد شد» علامت می‌زند.</p>
               </div>
+              <Card title="مکمل‌ها" subtitle="در اپ شاگرد و فایل PDF برنامه نمایش داده می‌شود">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {!v.supps.length ? <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>مکملی تعیین نشده.</span> : null}
+                  {v.supps.map((x: any, k: number) =>
+                    v.editing ? (
+                      <div key={k} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 32px', gap: 8, alignItems: 'center' }}>
+                        <input value={x.name} onChange={x.set('name')} placeholder="نام، مثلاً کراتین" aria-label="نام مکمل" style={inputStyle} />
+                        <input value={x.dose} onChange={x.set('dose')} placeholder="مقدار، مثلاً ۵ گرم" aria-label="مقدار مکمل" style={inputStyle} />
+                        <input value={x.timing} onChange={x.set('timing')} placeholder="زمان، مثلاً بعد از تمرین" aria-label="زمان مصرف" style={inputStyle} />
+                        <button
+                          type="button"
+                          title="حذف مکمل"
+                          onClick={x.remove}
+                          style={{ border: 0, background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 18 }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <div key={k} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: 14 }}>
+                        <strong>{x.name}</strong>
+                        <span style={{ color: 'var(--text-secondary)' }}>{[x.dose, x.timing].filter(Boolean).join(' · ')}</span>
+                      </div>
+                    ),
+                  )}
+                  <div>
+                    <Button size="sm" variant="ghost" icon="plus" onClick={v.addSupp}>
+                      افزودن مکمل
+                    </Button>
+                  </div>
+                </div>
+              </Card>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
               <Card title="پایبندی" subtitle={v.todaySub}>

@@ -37,6 +37,7 @@ sudo ./install.sh
 DOCKER_MIRROR=https://آینه-داکر
 PIP_INDEX_URL=https://آینه-pypi/simple
 NPM_REGISTRY=https://آینه-npm/
+APT_MIRROR=https://آینه-دبیان
 ```
 آدرس آینه‌ها را از پشتیبانی یا مستندات ارائه‌دهنده سرور بپرس (بیشتر شرکت‌های ایرانی آینه داخلی دارند).
 
