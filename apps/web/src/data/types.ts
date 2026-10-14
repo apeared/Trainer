@@ -228,6 +228,20 @@ export interface Exercise {
   cues?: string[];
   /** The coach uploaded this picture (otherwise it's the library illustration). */
   hasOwnImage?: boolean;
+  /** Library v2: start pose of the illustration (`imageSrc` is the end pose); none with the coach's own picture. */
+  imageStartSrc?: string | null;
+  steps?: string[];
+  musclesPrimary?: string[];
+  musclesSecondary?: string[];
+  /** Corrective issue keys (`ISSUES` in @baseline/core). */
+  issues?: string[];
+  /** `band`: the picture shows the cable/dumbbell version of this band exercise. */
+  badge?: string;
+  /** exact · approx (look-alike movement) · none */
+  illustrationMatch?: string;
+  libraryKey?: string;
+  /** Ids of this coach's band / no-equipment alternatives, and (on band exercises) what they replace. */
+  alternatives?: { band?: ID[]; home?: ID[]; replaces?: ID[] };
 }
 
 /** Load unit of a set: kilograms, metres (distance), seconds, … */

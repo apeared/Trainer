@@ -3,7 +3,7 @@ import { createRef, Fragment } from 'react';
 import { Button, Checkbox, DataTable, EmptyState, ExerciseCard, PageHeader, SearchField, SegmentedControl, Select, Sidebar, Tag, TopBar } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
-import { categoriesFor, EX_CATS, EX_EQUIP, EX_DIFF, LIBRARY_CREDIT, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { categoriesFor, EX_CATS, EX_EQUIP, EX_DIFF, ISSUES, LIBRARY_CREDIT, SPORT_LABEL, SPORTS } from '@/data/exercises';
 import { pending } from '@/app/pending';
 import { api, faError } from '@/data/api';
 import { parseCsv } from '@/lib/csv';
@@ -53,14 +53,16 @@ class CoachExerciseLibrary extends Screen {
     toast('ورود فایل انجام شد', faDigits(ok) + ' حرکت اضافه شد' + (rows.length - todo.length ? ' · ' + faDigits(rows.length - todo.length) + ' تکراری رد شد' : ''));
   }
 
-  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0, filtersOpen: false };
+  state: ScreenState = { pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', q: '', sort: 'used', view: 'grid', rk: 0, filtersOpen: false, band: false, issue: '' };
   renderVals() {
     const EX = this.props.exercises,
       CATS = EX_CATS || {},
       EQ = EX_EQUIP || {},
       DF = EX_DIFF || {};
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const { sports, cats, equip, diff, q, sort, view, rk } = this.state;
+    const { sports, cats, equip, diff, q, sort, view, rk, band, issue } = this.state;
+    // «قابل انجام با کش»: band / mini-band exercises and those with a band alternative.
+    const bandable = (e) => e.equip === 'band' || e.equip === 'loop_band' || !!e.alternatives?.band?.length;
     const PER = 24; // cards per page — keeps the page short (#51)
     let items = EX.filter(
       (e) =>
@@ -68,6 +70,8 @@ class CoachExerciseLibrary extends Screen {
         (!cats.length || cats.includes(e.cat)) &&
         (equip === 'any' || e.equip === equip) &&
         (diff === 'all' || e.diff === diff) &&
+        (!band || bandable(e)) &&
+        (!issue || (issue === 'any' ? !!e.issues?.length : e.issues?.includes(issue))) &&
         (!q.trim() || e.name.includes(q.trim())),
     );
     items = items.slice().sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fa') : sort === 'video' ? Number(b.video) - Number(a.video) : b.used - a.used));
@@ -77,6 +81,7 @@ class CoachExerciseLibrary extends Screen {
       sportLabel: SPORT_LABEL[e.sport || 'fitness'] || e.sport,
       equipLabel: EQ[e.equip],
       diffLabel: DF[e.diff],
+      badgeLabel: e.badge === 'band' ? 'کش' : undefined,
       dur: e.dur ? fa(e.dur) : undefined,
       usage: 'در ' + fa(e.used) + ' برنامه استفاده شده',
       to: 'coach:exercise?id=' + e.id,
@@ -97,6 +102,8 @@ class CoachExerciseLibrary extends Screen {
       ...cats.map((c) => ({ label: CATS[c], remove: () => toggleCat(c) })),
       ...(equip !== 'any' ? [{ label: EQ[equip], remove: () => this.setState({ equip: 'any', rk: rk + 1 }) }] : []),
       ...(diff !== 'all' ? [{ label: DF[diff], remove: () => this.setState({ diff: 'all', rk: rk + 1 }) }] : []),
+      ...(band ? [{ label: 'قابل انجام با کش', remove: () => this.setState({ band: false, pg: 0 }) }] : []),
+      ...(issue ? [{ label: issue === 'any' ? 'اصلاحی' : 'اصلاحی: ' + ISSUES[issue], remove: () => this.setState({ issue: '', pg: 0 }) }] : []),
     ];
     const pages = Math.max(1, Math.ceil(mapped.length / PER));
     const pg = Math.min(this.state.pg || 0, pages - 1);
@@ -137,7 +144,18 @@ class CoachExerciseLibrary extends Screen {
       hasFilters: tags.length > 0,
       filtersOpen: !!this.state.filtersOpen,
       toggleFilters: () => this.setState({ filtersOpen: !this.state.filtersOpen }),
-      clearAll: () => this.setState({ pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', rk: rk + 1 }),
+      clearAll: () => this.setState({ pg: 0, sports: [], cats: [], equip: 'any', diff: 'all', band: false, issue: '', rk: rk + 1 }),
+      band,
+      bandCount: fa(EX.filter(bandable).length),
+      toggleBand: () => this.setState({ band: !band, pg: 0 }),
+      issue,
+      corrective: !!issue,
+      toggleCorrective: () => this.setState({ issue: issue ? '' : 'any', pg: 0 }),
+      issueOpts: [
+        { value: 'any', label: 'همه مشکلات' },
+        ...Object.entries(ISSUES).map(([k, label]) => ({ value: k, label: label + ' (' + fa(EX.filter((e) => e.issues?.includes(k)).length) + ')' })),
+      ],
+      setIssue: (v) => this.setState({ issue: v, pg: 0 }),
       setQ: (v) => this.setState({ q: v, pg: 0 }),
       sortOpts: [
         { value: 'used', label: 'مرتب‌سازی: پرکاربردترین' },
@@ -239,6 +257,13 @@ class CoachExerciseLibrary extends Screen {
                 ) : null}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
+                <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>نوع</p>
+                <Checkbox key={'band' + v.band} label="قابل انجام با کش" description={v.bandCount + ' حرکت'} checked={v.band} onChange={v.toggleBand} />
+                <Checkbox key={'corr' + v.corrective} label="اصلاحی" description="بر اساس مشکل" checked={v.corrective} onChange={v.toggleCorrective} />
+                {v.corrective ? <Select value={v.issue} options={v.issueOpts} onChange={v.setIssue} /> : null}
+              </div>
+              <div style={{ height: '1px', background: 'var(--border-subtle)' }}></div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
                 <p style={{ margin: '0', fontSize: '12px', lineHeight: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>رشته</p>
                 {v.sportBoxes.map((c) => (
                   <Checkbox key={c.key} label={c.label} description={c.count + ' حرکت'} checked={c.on} onChange={c.toggle} />
@@ -292,6 +317,7 @@ class CoachExerciseLibrary extends Screen {
                           category={e?.catLabel}
                           equipment={e?.equipLabel}
                           sport={e?.sportLabel}
+                          badge={e?.badgeLabel}
                           imageSrc={e?.imageSrc}
                           difficulty={e?.diffLabel}
                           hasVideo={e?.video}

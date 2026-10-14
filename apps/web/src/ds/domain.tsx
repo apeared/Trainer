@@ -32,6 +32,8 @@ export interface ExerciseCardProps {
   category?: string;
   equipment?: string;
   sport?: ReactNode;
+  /** Small label on the picture, e.g. «کش» for a band exercise shown with its cable/dumbbell picture. */
+  badge?: ReactNode;
   difficulty?: string;
   metrics?: string[];
   hasVideo?: boolean;
@@ -101,6 +103,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
           </span>
         )}
         {p.sport ? <span className="bl-excard-sport">{p.sport}</span> : null}
+        {p.badge ? <span className="bl-excard-badge">{p.badge}</span> : null}
       </div>
       <div className="bl-excard-body">
         <h3 className="bl-excard-name">{p.name}</h3>

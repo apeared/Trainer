@@ -3,7 +3,7 @@
 import { Modal } from '@/ds';
 import type { Exercise } from '@/data/types';
 import { faDigits } from '@/lib/format';
-import { loadLabel, type BuilderWeek } from '@/lib/programs';
+import { loadText, type BuilderWeek } from '@/lib/programs';
 
 const DAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 
@@ -75,7 +75,6 @@ export function BuilderPreview({
           {d?.ex.length ? (
             d.ex.map((e, i) => {
               const ex = byId.get(e.exId);
-              const unit = loadLabel(e.unit);
               return (
                 <div
                   key={e.uid}
@@ -90,7 +89,7 @@ export function BuilderPreview({
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {faDigits(e.sets)} ست × {e.reps || '—'}
-                      {e.load ? ' · ' + e.load + ' ' + unit.suffix : ''}
+                      {e.load ? ' · ' + loadText(e.unit, e.load) : ''}
                       {e.rest ? ' · استراحت ' + e.rest + ' ث' : ''}
                     </div>
                     {e.note ? <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{e.note}</div> : null}
