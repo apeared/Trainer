@@ -55,6 +55,7 @@ def _logo(coach) -> str | None:
 
 
 UNIT_FA = {"km": "کیلومتر", "m": "متر", "min": "دقیقه", "sec": "ثانیه", "s": "ثانیه", "kg": "کیلو"}
+BAND_LEVELS = ["زرد", "قرمز", "سبز", "آبی", "مشکی"]  # band intensity 1–5 (see packages/core exercises)
 
 
 def _row(i: int, slot: dict, exercises: dict) -> dict:
@@ -66,6 +67,9 @@ def _row(i: int, slot: dict, exercises: dict) -> dict:
     unit = first.get("unit") or "kg"
     value = num(first.get("value"), 2) + " " + UNIT_FA.get(unit, unit) if first.get("value") not in (None, "") else ""
     load = ""
+    if unit == "band":
+        level = int(first.get("value") or 0)
+        load, value = ("کش " + BAND_LEVELS[level - 1] if 1 <= level <= 5 else ""), ""
     if unit == "kg":
         load = value
     elif value:  # distance / time work: «۵ کیلومتر», intervals «۲ × ۴۰۰ متر»

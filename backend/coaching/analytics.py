@@ -245,6 +245,7 @@ def strength(a: Athlete) -> dict:
         last[s.exercise.category] = s.log.date
     fresh = [{"category": k, "days_since": (today_ - d).days, "sets_7d": week_sets.get(k, 0)} for k, d in sorted(last.items())]
     return {
+        "bands": band_progress(a, start, today_),
         "weekly_tonnes": weekly_volume(a, today_, 12),
         "freshness": fresh,
         "relative": [
@@ -265,6 +266,25 @@ def strength(a: Athlete) -> dict:
             {"id": r.pk, "exercise": r.exercise.name, "type": r.type, "value": r.value, "unit": r.unit, "previous": r.previous, "date": r.date} for r in prs
         ],
     }
+
+
+def band_progress(a: Athlete, since: date, until: date) -> list[dict]:
+    """Band exercises (logged as a band level 1 yellow … 5 black, not kilos): each session's best set —
+    the highest level, then the most reps — so progress reads as «green × 12 → blue × 10»."""
+    per: dict[int, dict] = {}
+    for s in _done_sets(a, since, until).filter(unit="band").order_by("log__date", "id"):
+        level, reps = int(s.weight or 0), s.reps or 0
+        if not level:
+            continue
+        ex = per.setdefault(s.exercise_id, {"exercise_id": s.exercise_id, "name": s.exercise.name, "sessions": {}})
+        best = ex["sessions"].get(s.log.date)
+        if best is None or (level, reps) > (best["level"], best["reps"]):
+            ex["sessions"][s.log.date] = {"date": s.log.date, "level": level, "reps": reps}
+    out = []
+    for ex in per.values():
+        points = list(ex.pop("sessions").values())
+        out.append({**ex, "points": points, "first": points[0], "current": points[-1]})
+    return sorted(out, key=lambda x: -len(x["points"]))
 
 
 def max_hr(a: Athlete) -> int | None:

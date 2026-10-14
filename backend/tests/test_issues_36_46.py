@@ -167,7 +167,8 @@ def test_library_illustrations_replace_photos_but_not_the_coachs_own(coach, sett
     library.install(coach)
     squat.refresh_from_db()
     own.refresh_from_db()
-    assert squat.stock_image == "library/illustrations/squat.webp"
+    assert squat.stock_image == "library/illustrations/squat-peak.webp"
+    assert squat.stock_image_start == "library/illustrations/squat-start.webp"
     assert own.image.name.endswith(".png")  # the coach's own picture is kept
     n = len(calls)
     library.install(coach)  # already stored → no new downloads

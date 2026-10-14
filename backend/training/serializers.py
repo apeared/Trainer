@@ -22,6 +22,12 @@ class ExerciseSerializer(serializers.ModelSerializer):
     image_src = serializers.SerializerMethodField()
     has_own_image = serializers.SerializerMethodField(help_text="True when the coach uploaded the picture (vs the library one).")
     remove_image = serializers.BooleanField(write_only=True, required=False)
+    steps = serializers.ListField(child=serializers.CharField(max_length=300), required=False, max_length=12)
+    muscles_primary = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
+    muscles_secondary = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
+    issues = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
+    image_start_src = serializers.SerializerMethodField(help_text="Start pose of the library illustration (the end pose is `imageSrc`).")
+    alternatives = serializers.SerializerMethodField(help_text="{band, home, replaces}: ids of this coach's exercises.")
 
     class Meta:
         model = Exercise
@@ -48,9 +54,18 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "image_src",
             "has_own_image",
             "remove_image",
+            "steps",
+            "muscles_primary",
+            "muscles_secondary",
+            "issues",
+            "badge",
+            "illustration_match",
+            "library_key",
+            "image_start_src",
+            "alternatives",
             "updated_at",
         ]
-        read_only_fields = ["updated_at"]
+        read_only_fields = ["updated_at", "badge", "illustration_match", "library_key"]
         extra_kwargs = {"video": {"write_only": True, "required": False}, "image": {"write_only": True, "required": False}}
 
     def update(self, ex, validated):
@@ -82,6 +97,24 @@ class ExerciseSerializer(serializers.ModelSerializer):
             return None
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
+
+    def get_image_start_src(self, ex) -> str | None:
+        if ex.image or not ex.stock_image_start:
+            return None
+        url = default_storage.url(ex.stock_image_start)
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+    def get_alternatives(self, ex) -> dict:
+        """Library keys → ids of the same coach's exercises (looked up once per response)."""
+        if not ex.alternatives:
+            return {}
+        cache = self.context.setdefault("_library_ids", {})
+        if ex.coach_id not in cache:
+            cache[ex.coach_id] = dict(Exercise.objects.filter(coach_id=ex.coach_id).exclude(library_key="").values_list("library_key", "id"))
+        ids = cache[ex.coach_id]
+        out = {k: [str(ids[x]) for x in keys if x in ids] for k, keys in ex.alternatives.items()}
+        return {k: v for k, v in out.items() if v}
 
     def get_has_own_image(self, ex) -> bool:
         return bool(ex.image)
