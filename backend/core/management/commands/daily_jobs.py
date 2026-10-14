@@ -40,18 +40,22 @@ class Command(BaseCommand):
                 coach.save(update_fields=["reminder_sent_for"])
                 reminded += 1
 
-        # 3. Sessions left open yesterday become partial (or missed when nothing was ticked).
+        # 3. Sessions left open yesterday become partial (or missed when nothing was ticked). One opened on a
+        # day that prescribed nothing and left untouched is dropped: that was a rest day, not a miss (#89).
+        from training.services import session_for, sessions_for, trains
+
         closed = 0
         for log in WorkoutLog.objects.filter(date__lt=today, status__in=[WorkoutLog.Status.IN_PROGRESS, WorkoutLog.Status.PLANNED]).prefetch_related("sets"):
             done = sum(1 for s in log.sets.all() if s.done)
+            if not done and not trains(session_for(log.athlete, log.date, log.program)):
+                log.delete()
+                continue
             log.status = WorkoutLog.Status.PARTIAL if done else WorkoutLog.Status.MISSED
             log.save(update_fields=["status"])
             closed += 1
 
         # 4. Prescribed sessions yesterday with no log at all are recorded as missed.
         missed = 0
-        from training.services import sessions_for, trains
-
         for athlete in Athlete.objects.filter(status=AccountStatus.ACTIVE).exclude(program=None).select_related("program"):
             # Each program the athlete follows (#74) has its own session.
             for sess in sessions_for(athlete, yesterday):

@@ -16,6 +16,8 @@ const STATUS: Record<string, [string, 'success' | 'warning' | 'error' | 'info']>
   partial: ['ناقص', 'warning'],
   missed: ['انجام نشد', 'error'],
   in_progress: ['در حال انجام', 'info'],
+  'in-progress': ['در حال انجام', 'info'],
+  rest: ['استراحت ✓', 'success'], // a past day with nothing prescribed counts as done (#89)
 };
 const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dayMonth = (s: string) => {
@@ -161,7 +163,7 @@ export function PlanScreen() {
                     {(d.also || []).map((x: Json) => (
                       // The same day in the athlete's other programs (#74).
                       <Txt key={x.programId} size={12} lh={18} w={500} color="brand-primary-text" numberOfLines={1}>
-                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : '')}
+                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : x.status === 'missed' ? ' · انجام نشد' : '')}
                       </Txt>
                     ))}
                   </View>

@@ -14,7 +14,7 @@ from coaching.models import Athlete, program_week_of
 from core.permissions import CoachWritesAthleteReads, IsAthlete, IsCoach, IsCoachOrAthlete, is_athlete, is_coach
 from core.scoping import AthleteScopedMixin
 
-from . import services
+from . import days, services
 from .models import Exercise, LoggedSet, PersonalRecord, Program, WorkoutLog
 from .serializers import (
     ActivateSerializer,
@@ -429,10 +429,13 @@ class ScheduleView(APIView):
         n = min(42, max(1, int(n))) if n.isdigit() else 7
         dates = [start + timedelta(days=i) for i in range(n)]
         all_logs = list(WorkoutLog.objects.filter(athlete=athlete, date__in=dates))
-        logs = {x.date: x for x in all_logs if x.program_id == athlete.program_id}
-        logs.update({x.date: x for x in all_logs if x.date not in logs})
-        plans = [services.session_for(athlete, d) for d in dates]
         others = [p for p in athlete.active_programs() if p.pk != athlete.program_id]
+        # The main program's session for the day; a log of another active program belongs to that program's
+        # line (`also`), not to the day (#89). Logs of a program no longer followed still show here.
+        other_ids = {p.pk for p in others}
+        logs = {x.date: x for x in all_logs if x.program_id == athlete.program_id}
+        logs.update({x.date: x for x in all_logs if x.date not in logs and x.program_id not in other_ids})
+        plans = [services.session_for(athlete, d) for d in dates]
         extra = {d: [services.session_for(athlete, d, p) for p in others] for d in dates}
         ex_ids = {slot["exercise_id"] for p in plans for slot in ((p["day"] or {}).get("exercises") or [])}
         names = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
@@ -458,15 +461,22 @@ class ScheduleView(APIView):
                     }
                 )
             log = logs.get(d)
+            rest = bool(rx.get("rest")) or not exercises
+            if log and (not rest or log.status in days.DONE):
+                status_ = log.status
+            elif d >= today:
+                status_ = None
+            else:  # #89: a past rest day was done by resting; a past session with no log was missed
+                status_ = "rest" if rest else "missed"
             out.append(
                 {
                     "date": d,
                     "weekday": p["weekday"],
                     "week": p["week"],
                     "focus": rx.get("focus", ""),
-                    "rest": bool(rx.get("rest")) or not exercises,
+                    "rest": rest,
                     "exercises": exercises,
-                    "status": log.status if log else None,
+                    "status": status_,
                     "workout_id": log.pk if log else None,
                     "today": d == today,
                     # Sessions of the athlete's other programs that day (#74).
@@ -476,7 +486,7 @@ class ScheduleView(APIView):
                             "name": x["program"].name,
                             "focus": (x["day"] or {}).get("focus", ""),
                             "exercises": len((x["day"] or {}).get("exercises") or []),
-                            "status": next((g.status for g in all_logs if g.date == d and g.program_id == x["program"].pk), None),
+                            "status": next((g.status for g in all_logs if g.date == d and g.program_id == x["program"].pk), None if d >= today else "missed"),
                         }
                         for x in extra[d]
                         if services.trains(x)

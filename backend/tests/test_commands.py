@@ -26,8 +26,8 @@ def test_daily_jobs(assigned, coach):
     soon.refresh_from_db()
     assert expired.status == "inactive"
     assert [m.to for m in mail.outbox] == [["soon@x.app"]] and soon.reminder_sent_for == soon.expires_at
-    open_log.refresh_from_db()
-    assert open_log.status == "missed"
+    # opened before the program started (nothing prescribed) and never used → dropped, not «missed» (#89)
+    assert not WorkoutLog.objects.filter(pk=open_log.pk).exists()
     assert WorkoutLog.objects.get(athlete=assigned, date=yesterday).status == "missed"
 
     call_command("daily_jobs", stdout=open("/dev/null", "w"))  # idempotent: no second reminder

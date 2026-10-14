@@ -9,7 +9,7 @@ export const STATUS = {
   planned: { tone: 'neutral', icon: 'circle', label: 'برنامه‌ریزی‌شده' },
   'not-started': { tone: 'neutral', icon: 'circle', label: 'شروع‌نشده' },
   'in-progress': { tone: 'brand', icon: 'circle-half', label: 'در حال انجام' },
-  rest: { tone: 'neutral', icon: 'moon', label: 'روز استراحت' },
+  rest: { tone: 'success', icon: 'moon', label: 'استراحت' },
   active: { tone: 'success', icon: 'check-circle', label: 'فعال' },
   inactive: { tone: 'neutral', icon: 'minus-circle', label: 'غیرفعال' },
   paused: { tone: 'warning', icon: 'pause', label: 'متوقف' },

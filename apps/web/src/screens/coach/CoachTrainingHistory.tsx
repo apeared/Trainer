@@ -1,6 +1,6 @@
 // Ported from design handoff: project/C23 Coach Training History.dc.html
 import { Fragment } from 'react';
-import { Badge, Button, Card, EmptyState, PageHeader, Sidebar, Table, TextField, TopBar, ValueDisplay } from '@/ds';
+import { Badge, Button, Card, EmptyState, Icon, PageHeader, Sidebar, Table, TextField, TopBar, ValueDisplay } from '@/ds';
 import { PanelLayout } from '@/app/PanelLayout';
 import { href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
@@ -69,11 +69,40 @@ class CoachTrainingHistory extends Screen {
     const wdn = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
     const dateLbl = wdn[(d + month.offset - 1) % 7] + ' ' + fa(d) + ' ' + JALALI_MONTHS[month.jm - 1];
     const st = row.status;
-    const base = { title: st === 'rest' ? 'روز استراحت' : row.focus || 'جلسه تمرین', status: st, feedback: log?.coachFeedback || [], workoutId: log?.id };
+    // #89: everything the day asked for and whether it was logged; a day with nothing prescribed is rest.
+    const MARK = {
+      done: ['check-circle', 'success', 'ثبت شد'],
+      missing: ['x-circle', 'error', 'ثبت نشد'],
+      planned: ['clock', 'muted', 'پیش رو'],
+      none: ['minus', 'muted', 'در برنامه نیست'],
+    };
+    const TRAIN = {
+      rest: ['moon', 'success', 'استراحت · انجام شد'],
+      completed: ['check-circle', 'success', 'انجام شد'],
+      partial: ['circle-half', 'warning', 'ناقص'],
+      missed: ['x-circle', 'error', 'از دست رفته'],
+      planned: ['clock', 'muted', 'پیش رو'],
+      'in-progress': ['activity', 'brand-primary-text', 'در حال انجام'],
+    };
+    const checks = [
+      ['تمرین', TRAIN[st] || TRAIN.planned],
+      ['تغذیه', MARK[row.nutrition] || MARK.none],
+      ['ریکاوری', MARK[row.recovery] || MARK.none],
+      ['اندازه‌گیری', MARK[row.measure] || MARK.none],
+    ].map(([label, [icon, tone, text]]) => ({ label, icon, color: tone === 'muted' ? 'var(--text-muted)' : 'var(--' + tone + ')', text }));
+    const missing = row.missing?.length ? 'انجام نشد: ' + row.missing.join('، ') : '';
+    const base = {
+      title: st === 'rest' ? 'روز استراحت' : row.focus || 'جلسه تمرین',
+      status: st,
+      feedback: log?.coachFeedback || [],
+      workoutId: log?.id,
+      checks,
+      missing,
+    };
     const weekLbl = row.week ? ' · هفته ' + fa(row.week) : '';
     if (!log) {
       const empty = {
-        rest: ['moon', 'استراحت برنامه‌ریزی‌شده', 'تمرینی برای این روز در برنامه نیست.'],
+        rest: ['moon', 'استراحت (انجام شد)', 'تمرینی برای این روز در برنامه نیست؛ استراحت هم بخشی از برنامه است.'],
         planned: ['calendar', 'هنوز انجام نشده', 'این جلسه در آینده است. می‌توانید از برنامه‌ساز آن را تغییر دهید.'],
         missed: ['x-circle', 'جلسه انجام نشد', (athlete?.name.split(' ')[0] || 'ورزشکار') + ' این جلسه را ثبت نکرده است.'],
       }[st] || ['calendar', 'ثبت نشده', ''];
@@ -126,7 +155,7 @@ class CoachTrainingHistory extends Screen {
       missed: 'var(--error, #c62828)',
       'in-progress': 'var(--brand-primary)',
       planned: 'var(--border)',
-      rest: 'transparent',
+      rest: 'color-mix(in srgb, var(--success, #2e7d32) 40%, transparent)',
     };
     return this.liveVals(fa, COL);
   }
@@ -177,7 +206,7 @@ class CoachTrainingHistory extends Screen {
           vis: 'visible',
           n: fa(d),
           dot: COL[st],
-          title: fa(d) + ' ' + JALALI_MONTHS[month.jm - 1],
+          title: fa(d) + ' ' + JALALI_MONTHS[month.jm - 1] + (calendar[d - 1]?.missing?.length ? ' · انجام نشد: ' + calendar[d - 1].missing.join('، ') : ''),
           border: on ? '2px solid var(--brand-primary)' : d === today ? '1px solid var(--brand-primary)' : '1px solid transparent',
           bg: on ? 'var(--brand-primary-subtle)' : 'var(--surface-sunken)',
           fg: st === 'planned' ? 'var(--text-muted)' : 'var(--text-primary)',
@@ -188,7 +217,8 @@ class CoachTrainingHistory extends Screen {
       legend: [
         { t: 'انجام شد', c: COL.completed },
         { t: 'ناقص', c: COL.partial },
-        { t: 'از دست رفت', c: COL.missed },
+        { t: 'از دست رفته', c: COL.missed },
+        { t: 'استراحت', c: COL.rest },
         { t: 'در حال انجام', c: COL['in-progress'] },
         { t: 'برنامه‌ریزی‌شده', c: COL.planned },
       ],
@@ -364,6 +394,31 @@ class CoachTrainingHistory extends Screen {
                   <div style={{ flex: '1' }}></div>
                   <Badge status={v.s?.status} />
                 </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '8px' }}>
+                  {(v.s?.checks || []).map((c: any) => (
+                    <div
+                      key={c.label}
+                      style={{
+                        display: 'flex',
+                        gap: '8px',
+                        alignItems: 'center',
+                        padding: '8px 10px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--surface-sunken)',
+                        minWidth: 0,
+                      }}
+                    >
+                      <span style={{ color: c.color, display: 'flex' }}>
+                        <Icon name={c.icon} size={18} />
+                      </span>
+                      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{c.label}</span>
+                        <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: 600 }}>{c.text}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {v.s?.missing ? <p style={{ margin: 0, fontSize: '13px', lineHeight: '20px', color: 'var(--error)' }}>{v.s.missing}</p> : null}
                 {v.s?.hasData ? (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
