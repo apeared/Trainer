@@ -1,6 +1,6 @@
 // «برنامه من»: the program the coach wrote, week by week — what's tomorrow, what's next week, what was
 // done. Days open to show their exercises; a logged day opens the session.
-import { faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '@baseline/core';
+import { bandLabel, faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '@baseline/core';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { http } from '../api/http';
@@ -32,7 +32,12 @@ function weekStart(offset: number): string {
 }
 
 function setsText(e: Json): string {
-  const load = e.value != null && e.value !== '' ? faNumber(Number(e.value)) + ' ' + (e.unit === 'kg' ? 'kg' : e.unit === 'km' ? 'کیلومتر' : e.unit === 'm' ? 'متر' : e.unit) : '';
+  const load =
+    e.value == null || e.value === ''
+      ? ''
+      : e.unit === 'band'
+        ? bandLabel(Number(e.value))
+        : faNumber(Number(e.value)) + ' ' + (e.unit === 'kg' ? 'kg' : e.unit === 'km' ? 'کیلومتر' : e.unit === 'm' ? 'متر' : e.unit);
   return faJoin([faDigits(e.sets) + ' × ' + faDigits(e.reps || '—'), load, e.restSec ? 'استراحت ' + faDigits(e.restSec) + ' ثانیه' : '']);
 }
 
