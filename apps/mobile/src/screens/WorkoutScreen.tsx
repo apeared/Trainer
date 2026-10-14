@@ -2,16 +2,18 @@
 import { bandLabel, faDigits, faNumber, faJoin } from '@baseline/core';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useTheme } from '../theme';
 import { LIVE } from '../api/config';
 import { EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
 import { useNav } from '../navigation/types';
 import { SessionPicker } from './SessionPicker';
 import { useTrainingRefresh } from './useTrainingRefresh';
-import { Button, EmptyState, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
+import { Button, EmptyState, ExerciseImage, Footer, Icon, ListGroup, ListRow, MobileHeader, Modal, ProgressBar, Screen, Surface, Txt, ValueDisplay } from '../ui';
 
 export function WorkoutScreen() {
   const nav = useNav();
   const w = workout.use();
+  const { c } = useTheme();
   const st = stats(w);
   const [confirm, setConfirm] = useState(false);
   // #64: a finished session is closed — a summary with «ویرایش تمرین»; editing reopens the sets.
@@ -213,6 +215,28 @@ export function WorkoutScreen() {
                   key={e.id}
                   icon={full ? 'check-circle' : n ? 'circle-half' : 'circle'}
                   iconColor={full ? 'success' : n ? 'brand-primary-text' : undefined}
+                  thumb={
+                    <View>
+                      <ExerciseImage src={e.image} name={e.name} size={56} />
+                      {n ? (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            bottom: -4,
+                            end: -4,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            backgroundColor: c.surface,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Icon name={full ? 'check-circle' : 'circle-half'} size={18} color={full ? 'success' : 'brand-primary-text'} />
+                        </View>
+                      ) : null}
+                    </View>
+                  }
                   title={e.name}
                   subtitle={faJoin([
                     faDigits(e.sets) + ' × ' + e.reps,

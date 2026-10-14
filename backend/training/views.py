@@ -439,6 +439,7 @@ class ScheduleView(APIView):
         extra = {d: [services.session_for(athlete, d, p) for p in others] for d in dates}
         ex_ids = {slot["exercise_id"] for p in plans for slot in ((p["day"] or {}).get("exercises") or [])}
         names = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
+        pics = ExerciseSerializer(context={"request": request})  # picture URLs (coach's own or the library's)
         out = []
         for d, p in zip(dates, plans, strict=True):
             rx = p["day"] or {}
@@ -458,6 +459,8 @@ class ScheduleView(APIView):
                         "unit": first.get("unit", "kg"),
                         "rest_sec": first.get("rest_sec"),
                         "note": slot.get("note", ""),
+                        "image_src": pics.get_image_src(ex) if ex else None,
+                        "image_start_src": pics.get_image_start_src(ex) if ex else None,
                     }
                 )
             log = logs.get(d)

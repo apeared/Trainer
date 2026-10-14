@@ -1,52 +1,20 @@
 // Design: project/M37 Athlete Exercise Details.dc.html
 import { bandLabel, faDigits, faNumber, illustrationNote, ISSUES, MUSCLES } from '@baseline/core';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Image, View } from 'react-native';
+import { View } from 'react-native';
 import { EXERCISES, isBand, type WorkoutExercise } from '../data/workout';
 import { useNav, type RootStackParamList } from '../navigation/types';
 import { useTheme } from '../theme';
 import { LIVE } from '../api/config';
-import { Button, Footer, MobileHeader, Screen, Stat, Tag, Txt, VideoPlayer } from '../ui';
+import { Button, ExerciseImage, Footer, MobileHeader, Screen, Stat, Tag, Txt, VideoPlayer } from '../ui';
 
-/** The library picture: two frames (start → end) alternate every 1.2 s; still when reduce motion is on. */
+/** The picture under the coach's video (or alone), with the look-alike / band note. */
 function ExercisePicture({ e }: { e: WorkoutExercise }) {
-  const { c } = useTheme();
-  const [still, setStill] = useState(false);
-  const [end, setEnd] = useState(false);
-  const two = !!(e.image && e.imageStart);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((r) => live && setStill(r));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  useEffect(() => {
-    if (!two || still) return;
-    const t = setInterval(() => setEnd((x) => !x), 1200);
-    return () => clearInterval(t);
-  }, [two, still]);
   if (!e.image) return null;
   const note = illustrationNote(e.illustrationMatch, e.badge);
-  const src = two && !end ? e.imageStart! : e.image;
   return (
-    <View style={{ gap: 6 }}>
-      <View style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: c['surface-sunken'], aspectRatio: 4 / 3 }}>
-        <Image
-          source={{ uri: src }}
-          accessibilityLabel={e.name + (two ? (end ? ' · پایان حرکت' : ' · شروع حرکت') : '')}
-          resizeMode="contain"
-          style={{ width: '100%', height: '100%' }}
-        />
-      </View>
-      {two ? (
-        <Txt size={12} lh={18} color="text-muted" align="center">
-          {still ? 'شروع و پایان حرکت' : end ? 'پایان حرکت' : 'شروع حرکت'}
-        </Txt>
-      ) : null}
+    <View style={{ gap: 4 }}>
+      <ExerciseImage src={e.image} start={e.imageStart} name={e.name} caption />
       {note ? (
         <Txt size={12} lh={18} color="text-muted" align="center">
           {note}
@@ -86,7 +54,7 @@ export function ExerciseScreen() {
       }
     >
       {LIVE && !e.video ? null : <VideoPlayer title={'ویدیوی آموزشی ' + e.name} duration="0:45" src={e.video} />}
-      {e.video ? null : <ExercisePicture e={e} />}
+      <ExercisePicture e={e} />
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
         <Tag>{e.cat}</Tag>
         <Tag>{e.eq}</Tag>
