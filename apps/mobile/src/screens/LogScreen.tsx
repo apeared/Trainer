@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { EXERCISES, finishWorkout, isBand, isPR, logSet, nextUnfinished, stats, undoLastSet, workout, type SetLog } from '../data/workout';
 import { useNav, type RootStackParamList } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Badge, Button, Footer, Icon, MobileHeader, Screen, SetRow, SetRowHeader, TextField, toast, Txt } from '../ui';
+import { Badge, Button, ExerciseImage, Footer, Icon, MobileHeader, Screen, SetRow, SetRowHeader, TextField, toast, Txt } from '../ui';
 
 /**
  * Log sets for one exercise. Each pending set is prefilled with the plan (last session's numbers):
@@ -140,6 +140,12 @@ export function LogScreen() {
       }
     >
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        {ex.image ? (
+          // The movement while logging: start ↔ end pose; tap for steps and tips.
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={'تصویر و نکات ' + ex.name} onPress={() => nav.navigate('Exercise', { e })}>
+            <ExerciseImage src={ex.image} start={ex.imageStart} name={ex.name} size={96} />
+          </Pressable>
+        ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt size={12} lh={18} color="text-muted">
             {faJoin(['حرکت ' + faDigits(e + 1) + ' از ' + faDigits(EXERCISES.length), faDigits(ex.sets) + ' × ' + ex.reps, 'استراحت ' + faDigits(ex.rest) + ' ثانیه'])}

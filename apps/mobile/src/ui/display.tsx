@@ -176,8 +176,11 @@ export function ListRow({
   danger,
   chevron = true,
   iconColor,
+  thumb,
 }: {
   icon?: IconRef;
+  /** A picture in place of the icon (e.g. the exercise's thumbnail). */
+  thumb?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
   value?: ReactNode;
@@ -201,7 +204,8 @@ export function ListRow({
         backgroundColor: pressed && onPress ? c['surface-sunken'] : c.surface,
       })}
     >
-      {icon ? (
+      {thumb ?? null}
+      {icon && !thumb ? (
         <View style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: c['surface-sunken'], alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon} size={18} color={danger ? 'error' : (iconColor ?? 'text-secondary')} />
         </View>

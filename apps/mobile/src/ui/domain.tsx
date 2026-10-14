@@ -1,6 +1,6 @@
 import { BAND_LEVELS, faClock, faDigits, faJoin, faNumber, parseFaNumber } from '@baseline/core';
 import { createElement, useEffect, useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Image, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { fontFamily, useTheme } from '../theme';
 import { Button, SegmentedControl } from './controls';
 import { Badge, ProgressBar, TrendIndicator } from './display';
@@ -399,6 +399,76 @@ export function SetRow({
             رکورد
           </Txt>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** True while the phone asks for less motion (the exercise pictures then stay still). */
+function useReduceMotion(): boolean {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((r) => live && setStill(r));
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return still;
+}
+
+/**
+ * Exercise picture (the coach's own, or the library illustration). With a start pose it alternates
+ * start ↔ end every 1.2 s so the movement reads at a glance; still when reduce motion is on.
+ * `size` makes a square thumbnail; without it the picture fills the width (4:3).
+ */
+export function ExerciseImage({
+  src,
+  start,
+  name,
+  size,
+  radius = 8,
+  caption,
+}: {
+  src?: string | null;
+  start?: string | null;
+  name: string;
+  size?: number;
+  radius?: number;
+  /** Show «شروع حرکت / پایان حرکت» under a full-width picture. */
+  caption?: boolean;
+}) {
+  const { c } = useTheme();
+  const still = useReduceMotion();
+  const two = !!(src && start);
+  const [end, setEnd] = useState(false);
+  useEffect(() => {
+    if (!two || still) return;
+    const t = setInterval(() => setEnd((x) => !x), 1200);
+    return () => clearInterval(t);
+  }, [two, still]);
+  const box = size ? { width: size, height: size } : { width: '100%' as const, aspectRatio: 4 / 3 };
+  const uri = two && !end && !still ? start! : src;
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ ...box, borderRadius: radius, overflow: 'hidden', backgroundColor: c['surface-sunken'], alignItems: 'center', justifyContent: 'center' }}>
+        {uri ? (
+          <Image
+            source={{ uri }}
+            accessibilityLabel={name + (two ? (end ? ' · پایان حرکت' : ' · شروع حرکت') : '')}
+            resizeMode="contain"
+            style={{ width: '100%', height: '100%' }}
+          />
+        ) : (
+          <Icon name="dumbbell" size={size ? Math.round(size / 2.4) : 32} color="text-muted" />
+        )}
+      </View>
+      {caption && two ? (
+        <Txt size={12} lh={18} color="text-muted" align="center">
+          {still ? 'شروع و پایان حرکت' : end ? 'پایان حرکت' : 'شروع حرکت'}
+        </Txt>
       ) : null}
     </View>
   );

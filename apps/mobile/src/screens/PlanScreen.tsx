@@ -6,7 +6,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { http } from '../api/http';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
-import { Badge, Button, EmptyState, Icon, MobileHeader, Screen, Surface, toast, Txt } from '../ui';
+import { Badge, Button, EmptyState, ExerciseImage, Icon, MobileHeader, Screen, Surface, toast, Txt } from '../ui';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -186,6 +186,7 @@ export function PlanScreen() {
                         <Txt size={12} lh={20} w={600} color="text-muted" style={{ width: 18 }}>
                           {faDigits(i + 1)}
                         </Txt>
+                        <ExerciseImage src={e.imageSrc} start={e.imageStartSrc} name={e.name} size={48} radius={6} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Txt size={14} lh={22} w={500}>
                             {e.name}

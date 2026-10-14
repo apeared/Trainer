@@ -124,3 +124,21 @@ def test_band_exercises_log_a_band_level_not_kilos(coach, athlete):
     data = Api().as_user(coach.user).get(f"/api/athletes/{athlete.pk}/analytics/", {"section": "strength"}).json()
     [b] = data["bands"]
     assert b["name"] == "پول‌اپارت با کش" and b["current"]["level"] == 3 and b["current"]["reps"] == 10
+
+
+def test_athlete_schedule_has_exercise_pictures(coach, athlete, online):
+    from django.utils import timezone
+
+    from training import services
+    from training.models import Program
+
+    library.install(coach)
+    squat = Exercise.objects.get(coach=coach, name="اسکوات هالتر")
+    days = [
+        {"weekday": w, "focus": "پا", "rest": False, "exercises": [{"exercise_id": squat.pk, "sets": [{"reps": "8", "value": 80, "unit": "kg"}]}]}
+        for w in ("sat", "sun", "mon", "tue", "wed", "thu", "fri")
+    ]
+    services.assign(Program.objects.create(coach=coach, name="پا", duration_weeks=4, weeks=[{"index": 1, "days": days}]), [athlete], timezone.localdate())
+    [day] = [d for d in Api().as_user(athlete.user).get("/api/me/schedule/").json()["days"] if d["today"]]
+    ex = day["exercises"][0]
+    assert ex["imageSrc"].endswith("squat-peak.webp") and ex["imageStartSrc"].endswith("squat-start.webp")
