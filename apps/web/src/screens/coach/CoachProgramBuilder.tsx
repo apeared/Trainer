@@ -4,14 +4,17 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { categoriesFor, EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
+import { BAND_LEVELS, categoriesFor, EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
 import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { fromBuilderWeeks, loadLabel, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
+
+const toFa = (v: string | number) => String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+const toEn = (v: string) => String(v ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
 /** Data container: the program in `?id=` (or a new one) and the exercise library. */
 export default function CoachProgramBuilderPage(props: { brand?: string }) {
@@ -152,7 +155,7 @@ class CoachProgramBuilder extends Screen {
     const rx = (e) =>
       [
         { t: fa(e.sets) + ' ست × ' + (e.reps || '—') + ' تکرار', dir: 'rtl' },
-        e.load ? { t: e.load + ' ' + loadLabel(e.unit).suffix, dir: 'ltr' } : null,
+        e.load ? { t: loadText(e.unit, e.load), dir: e.unit === 'band' ? 'rtl' : 'ltr' } : null,
         e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
         e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
       ].filter(Boolean);
@@ -165,6 +168,21 @@ class CoachProgramBuilder extends Screen {
     );
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
+    // Library v2: swap for a band or no-equipment alternative, keeping sets and reps; kilos become a band level.
+    const mEx = m ? EX.find((x) => x.id === m.exId) : null;
+    const swapOpts = [...(mEx?.alternatives?.band || []).map((id) => ['با کش', id]), ...(mEx?.alternatives?.home || []).map((id) => ['بدون وسیله', id])]
+      .map(([kind, id]) => [kind, EX.find((x) => x.id === id)])
+      .filter(([, x]) => x)
+      .map(([kind, x]) => ({ value: x.id, label: kind + ': ' + x.name }));
+    const swapTo = (id) => {
+      const x = EX.find((y) => y.id === id);
+      if (!x) return;
+      const kg = m.unit === 'kg' ? parseFloat(toEn(m.load)) : NaN;
+      const unit = x.unit || 'kg';
+      const load = unit === 'band' ? toFa(Number.isFinite(kg) && kg > 0 ? Math.min(5, Math.max(1, Math.ceil(kg / 15))) : 2) : unit === m.unit ? m.load : '';
+      this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, exId: x.id, name: x.name, unit, load } } }));
+      toast('جایگزین شد: «' + x.name + '»', 'ست‌ها و تکرارها همان ماند' + (unit === 'band' ? '؛ وزنه به شدت کش تبدیل شد.' : '.'));
+    };
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
@@ -374,6 +392,12 @@ class CoachProgramBuilder extends Screen {
       mLoadLabel: loadLabel(m?.unit).label,
       mLoadSuffix: loadLabel(m?.unit).suffix,
       mLoadPh: { km: '۵', m: '۴۰۰', s: '۶۰', min: '۳۰' }[m?.unit] || '۶۰',
+      mBand: m?.unit === 'band',
+      mBandLevel: m ? toEn(m.load) || 'none' : 'none',
+      bandOpts: [{ value: 'none', label: 'انتخاب کنید' }, ...BAND_LEVELS.map((b) => ({ value: String(b.level), label: b.label }))],
+      mSetBand: (v) => this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, load: v === 'none' ? '' : toFa(v) } } })),
+      swapOpts,
+      swapTo,
       mRest: m ? m.rest : '',
       mRpe: m ? m.rpe || 'none' : 'none',
       mNote: m ? m.note : '',
@@ -521,7 +545,11 @@ class CoachProgramBuilder extends Screen {
                         </div>
                       </div>
                       <TextField label="تکرار" value={v.mReps} placeholder="مثلاً ۸–۱۰" onChange={v.mSetReps} />
-                      <TextField label={v.mLoadLabel} value={v.mLoad} suffix={v.mLoadSuffix} optional placeholder={v.mLoadPh} onChange={v.mSetLoad} />
+                      {v.mBand ? (
+                        <Select label="شدت کش" value={v.mBandLevel} options={v.bandOpts} onChange={v.mSetBand} />
+                      ) : (
+                        <TextField label={v.mLoadLabel} value={v.mLoad} suffix={v.mLoadSuffix} optional placeholder={v.mLoadPh} onChange={v.mSetLoad} />
+                      )}
                       <TextField label="استراحت" value={v.mRest} suffix="ثانیه" optional placeholder="۹۰" onChange={v.mSetRest} />
                       <Select label="RPE" value={v.mRpe} options={v.rpeOpts} onChange={v.mSetRpe} />
                       <Select label="انتقال به روز" value={v.mDay} options={v.dayOpts} onChange={v.mSetDay} />
@@ -529,6 +557,18 @@ class CoachProgramBuilder extends Screen {
                     <div style={{ marginTop: '12px' }}>
                       <TextField label="یادداشت برای ورزشکار" value={v.mNote} optional placeholder="مثلاً فاز منفی آهسته" onChange={v.mSetNote} />
                     </div>
+                    {v.swapOpts.length ? (
+                      <div style={{ marginTop: '12px' }}>
+                        <Select
+                          key={v.mTitle}
+                          label="جایگزین با کش / بدون وسیله"
+                          hint="ست و تکرار حفظ می‌شود؛ وزنه به شدت کش تبدیل می‌شود."
+                          value=""
+                          options={[{ value: '', label: 'انتخاب حرکت جایگزین…' }, ...v.swapOpts]}
+                          onChange={v.swapTo}
+                        />
+                      </div>
+                    ) : null}
                   </Modal>
                 </div>
               </>

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { Button, Card } from '@/ds';
 import { api, faError } from '@/data/api';
-import { LIBRARY_CREDIT } from '@/data/exercises';
+import { illustrationNote, LIBRARY_CREDIT } from '@/data/exercises';
 import type { Exercise } from '@/data/types';
 import { toast } from '@/lib/toast';
 
@@ -37,24 +37,43 @@ export function ExerciseImageCard({ ex }: { ex: Exercise }) {
       setBusy(false);
     }
   };
+  // Library v2: start and end pose side by side; the coach's own picture is shown alone.
+  const frames: Array<[string | undefined, string]> =
+    !ex.hasOwnImage && ex.imageStartSrc && ex.imageSrc
+      ? [
+          [ex.imageStartSrc, 'شروع'],
+          [ex.imageSrc, 'پایان'],
+        ]
+      : [[ex.imageSrc, '']];
+  const note = ex.hasOwnImage || !ex.imageSrc ? '' : illustrationNote(ex.illustrationMatch, ex.badge);
   return (
     <Card title="تصویر حرکت" subtitle={ex.hasOwnImage ? 'تصویر خودتان' : ex.imageSrc ? 'تصویر پیش‌فرض کتابخانه' : 'بدون تصویر'}>
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div
-          style={{
-            width: 160,
-            height: 160,
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--surface-sunken)',
-            overflow: 'hidden',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--text-muted)',
-            fontSize: 12,
-          }}
-        >
-          {ex.imageSrc ? <img src={ex.imageSrc} alt={ex.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : 'بدون تصویر'}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {frames.map(([src, label]) => (
+              <figure key={label || 'one'} style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: 160,
+                    height: 160,
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--surface-sunken)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--text-muted)',
+                    fontSize: 12,
+                  }}
+                >
+                  {src ? <img src={src} alt={ex.name + (label ? ' · ' + label : '')} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : 'بدون تصویر'}
+                </div>
+                {label ? <figcaption style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</figcaption> : null}
+              </figure>
+            ))}
+          </div>
+          {note ? <span style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 328 }}>{note}</span> : null}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, flex: 1 }}>
           <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>تصویر بندانگشتی حرکت در کتابخانه، برنامه‌ها و اپ ورزشکار. JPG، PNG یا WebP تا ۲۰ مگابایت.</span>

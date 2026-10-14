@@ -5,6 +5,7 @@ import { PanelLayout } from '@/app/PanelLayout';
 import { toast } from '@/lib/toast';
 import { faLastSeen } from '@/lib/format';
 import { panelUser } from '@/data/session';
+import { bandLabel } from '@/data/exercises';
 import { Screen, type ScreenState } from '../Screen';
 import { ANALYTICS_TABS, athletePicker, goSection, useAnalyticsPage } from './analytics';
 import { StrengthVolume } from './StrengthVolume';
@@ -134,6 +135,20 @@ class CoachStrengthAnalytics extends Screen {
         isNew: Date.now() - Date.parse(r.date) < 7 * 86400000,
       })),
       recordsTo: 'coach:records?id=' + a.id,
+      // Band exercises progress by band level and reps, not kilos.
+      bandCols: [
+        { key: 'n', label: 'حرکت' },
+        { key: 'f', label: 'اولین' },
+        { key: 'c', label: 'اکنون' },
+        { key: 's', label: 'جلسه', align: 'right' },
+      ],
+      bandRows: (d.bands || []).map((b) => ({
+        id: String(b.exerciseId),
+        n: b.name,
+        f: bandLabel(b.first.level) + ' × ' + fa(b.first.reps),
+        c: bandLabel(b.current.level) + ' × ' + fa(b.current.reps),
+        s: fa(b.points.length),
+      })),
       backTo: 'coach:analytics?id=' + a.id,
     };
   }
@@ -199,9 +214,16 @@ class CoachStrengthAnalytics extends Screen {
                 </div>
               </ChartContainer>
             </div>
-            <Card title="حداکثر تکرارها (kg)" subtitle="بهترین ثبت‌شده · خالی = آزمون نشده" padding="none">
-              <Table columns={v.rmCols} rows={v.rmRows} dense />
-            </Card>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
+              <Card title="حداکثر تکرارها (kg)" subtitle="بهترین ثبت‌شده · خالی = آزمون نشده" padding="none">
+                <Table columns={v.rmCols} rows={v.rmRows} dense />
+              </Card>
+              {v.bandRows.length ? (
+                <Card title="حرکات کش" subtitle="بهترین ست هر جلسه: شدت کش × تکرار" padding="none">
+                  <Table columns={v.bandCols} rows={v.bandRows} dense />
+                </Card>
+              ) : null}
+            </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '16px', alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 2', minWidth: '0' }}>

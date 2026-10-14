@@ -1,6 +1,6 @@
 // «برنامه من»: the program the coach wrote, week by week — what's tomorrow, what's next week, what was
 // done. Days open to show their exercises; a logged day opens the session.
-import { faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '@baseline/core';
+import { bandLabel, faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '@baseline/core';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { http } from '../api/http';
@@ -16,6 +16,8 @@ const STATUS: Record<string, [string, 'success' | 'warning' | 'error' | 'info']>
   partial: ['ناقص', 'warning'],
   missed: ['انجام نشد', 'error'],
   in_progress: ['در حال انجام', 'info'],
+  'in-progress': ['در حال انجام', 'info'],
+  rest: ['استراحت ✓', 'success'], // a past day with nothing prescribed counts as done (#89)
 };
 const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dayMonth = (s: string) => {
@@ -30,7 +32,12 @@ function weekStart(offset: number): string {
 }
 
 function setsText(e: Json): string {
-  const load = e.value != null && e.value !== '' ? faNumber(Number(e.value)) + ' ' + (e.unit === 'kg' ? 'kg' : e.unit === 'km' ? 'کیلومتر' : e.unit === 'm' ? 'متر' : e.unit) : '';
+  const load =
+    e.value == null || e.value === ''
+      ? ''
+      : e.unit === 'band'
+        ? bandLabel(Number(e.value))
+        : faNumber(Number(e.value)) + ' ' + (e.unit === 'kg' ? 'kg' : e.unit === 'km' ? 'کیلومتر' : e.unit === 'm' ? 'متر' : e.unit);
   return faJoin([faDigits(e.sets) + ' × ' + faDigits(e.reps || '—'), load, e.restSec ? 'استراحت ' + faDigits(e.restSec) + ' ثانیه' : '']);
 }
 
@@ -161,7 +168,7 @@ export function PlanScreen() {
                     {(d.also || []).map((x: Json) => (
                       // The same day in the athlete's other programs (#74).
                       <Txt key={x.programId} size={12} lh={18} w={500} color="brand-primary-text" numberOfLines={1}>
-                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : '')}
+                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : x.status === 'missed' ? ' · انجام نشد' : '')}
                       </Txt>
                     ))}
                   </View>

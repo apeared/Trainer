@@ -25,7 +25,22 @@ export interface WorkoutExercise {
   /** Live: API exercise id and the coach's video URL. */
   exerciseId?: number;
   video?: string | null;
+  /** Load unit: kg, or `band` (the value is the band level 1–5), km, s… */
+  unit?: string;
+  /** Library picture: end pose (or the coach's own picture) and, for two-frame illustrations, the start pose. */
+  image?: string | null;
+  imageStart?: string | null;
+  illustrationMatch?: string;
+  badge?: string;
+  steps?: string[];
+  musclesPrimary?: string[];
+  musclesSecondary?: string[];
+  issues?: string[];
 }
+
+/** Band work is logged as a band level, not kilos (no volume, no kg records). */
+export const isBand = (e: WorkoutExercise) => e.unit === 'band';
+const isKg = (e: WorkoutExercise) => !e.unit || e.unit === 'kg';
 
 /** Today's session (live mode rewrites it in place from `GET /me/today`). */
 export const SESSION = {
@@ -182,7 +197,7 @@ export interface PR {
 
 /** Preview of a PR (the server decides for real in live mode: best load for at least as many reps). */
 export function isPR(e: WorkoutExercise, [w, r]: SetLog): boolean {
-  return !!e.pr8 && (LIVE || r >= 8) && w > e.pr8;
+  return isKg(e) && !!e.pr8 && (LIVE || r >= 8) && w > e.pr8;
 }
 
 export function stats(s: WorkoutState, ex: WorkoutExercise[] = EXERCISES) {
@@ -195,7 +210,7 @@ export function stats(s: WorkoutState, ex: WorkoutExercise[] = EXERCISES) {
     const l = s.logs[i] || [];
     done += Math.min(l.length, e.sets);
     l.forEach((x, k) => {
-      vol += x[0] * x[1];
+      if (isKg(e)) vol += x[0] * x[1];
       const flagged = LIVE ? !!s.prFlags?.[i]?.[k] : !!e.pr8 && isPR(e, x);
       if (flagged) prs.push({ ex: e.name, w: x[0], r: x[1], prev: e.pr8 || 0 });
     });
@@ -301,6 +316,15 @@ export async function loadToday(): Promise<void> {
       cues: it.exercise?.cues || [],
       note: it.note || '',
       video: it.exercise?.videoSrc || null,
+      unit: first.unit || it.exercise?.unit || 'kg',
+      image: it.exercise?.imageSrc || null,
+      imageStart: it.exercise?.imageStartSrc || null,
+      illustrationMatch: it.exercise?.illustrationMatch || '',
+      badge: it.exercise?.badge || '',
+      steps: it.exercise?.steps || [],
+      musclesPrimary: it.exercise?.musclesPrimary || [],
+      musclesSecondary: it.exercise?.musclesSecondary || [],
+      issues: it.exercise?.issues || [],
     };
   });
   EXERCISES.splice(0, EXERCISES.length, ...ex);

@@ -1,5 +1,5 @@
 // Design: project/M36 Athlete Todays Workout.dc.html
-import { faDigits, faNumber, faJoin } from '@baseline/core';
+import { bandLabel, faDigits, faNumber, faJoin } from '@baseline/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { LIVE } from '../api/config';
@@ -214,7 +214,12 @@ export function WorkoutScreen() {
                   icon={full ? 'check-circle' : n ? 'circle-half' : 'circle'}
                   iconColor={full ? 'success' : n ? 'brand-primary-text' : undefined}
                   title={e.name}
-                  subtitle={faJoin([faDigits(e.sets) + ' × ' + e.reps, faNumber(e.w) + ' kg', 'استراحت ' + faDigits(e.rest) + ' ثانیه', n > 0 && !full && 'در حال انجام'])}
+                  subtitle={faJoin([
+                    faDigits(e.sets) + ' × ' + e.reps,
+                    e.unit === 'band' ? bandLabel(e.w) : faNumber(e.w) + ' kg',
+                    'استراحت ' + faDigits(e.rest) + ' ثانیه',
+                    n > 0 && !full && 'در حال انجام',
+                  ])}
                   value={faDigits(n) + '/' + faDigits(e.sets)}
                   onPress={() => open(i)}
                 />

@@ -3,6 +3,7 @@
  * `i` is weekday `i` of the Saturday-first week; each exercise row has a set count with one
  * prescription (reps · load · rest · RPE). The API stores one prescription per set.
  */
+import { bandLabel } from '@baseline/core';
 import type { Exercise, ProgramWeek, Weekday } from '@/data/types';
 
 export const WEEKDAYS: Weekday[] = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
@@ -36,9 +37,18 @@ export function loadLabel(unit: string | undefined): { label: string; suffix: st
       return { label: 'وزنه', suffix: 'lb' };
     case 'rep':
       return { label: 'وزنه', suffix: '' };
+    case 'band':
+      return { label: 'شدت کش', suffix: '' };
     default:
       return { label: 'وزنه', suffix: 'kg' };
   }
+}
+
+/** «۶۰ kg», «۵ km» or, for band work, «کش سبز» (the load is the band level). */
+export function loadText(unit: string | undefined, load: string): string {
+  if (!load) return '';
+  if (unit === 'band') return bandLabel(+toEn(load)) || load;
+  return load + ' ' + loadLabel(unit).suffix;
 }
 
 export interface BuilderWeek {

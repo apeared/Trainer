@@ -412,10 +412,12 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     @extend_schema(parameters=[OpenApiParameter("from", str), OpenApiParameter("to", str)], responses={200: dict})
     @action(detail=True, methods=["get"])
     def calendar(self, request, pk=None):
-        """C23: one row per day in [from, to] — the logged session's status, or what the program
-        prescribes (planned in the future, missed in the past) or rest."""
+        """C23: one row per day in [from, to] — the training status over every program (rest when nothing
+        is prescribed; planned ahead, missed behind), and whether the day's nutrition, recovery check-in and
+        scheduled measurement were logged, with `missing` listing what wasn't (#89)."""
         from datetime import date as _date
 
+        from training.days import day_checks
         from training.models import WorkoutLog
         from training.services import sessions_for
         from training.services import trains as _trains
@@ -434,28 +436,33 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         for w in WorkoutLog.objects.filter(athlete=athlete, date__gte=start, date__lte=end).order_by("id"):
             if w.date not in logs or w.program_id == athlete.program_id:
                 logs[w.date] = w
-        today = timezone.localdate()
-        rows, d = [], start
-        while d <= end:
+        dates = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        checks = day_checks(athlete, dates)
+        rows = []
+        for d in dates:
             ss = sessions_for(athlete, d)
             s = next((x for x in ss if _trains(x)), ss[0])
             day = s["day"] or {}
             log = logs.get(d)
-            status_ = log.status if log else ("rest" if not _trains(s) else "planned" if d >= today else "missed")
+            c = checks[d]
             rows.append(
                 {
                     "date": d,
-                    "status": status_,
+                    # #89: a day with nothing prescribed is rest (done), not missed.
+                    "status": c["training"],
                     "focus": (
                         log.focus
                         if log and log.focus
                         else " + ".join(x["day"]["focus"] for x in ss if _trains(x) and x["day"].get("focus")) or day.get("focus", "")
                     ),
                     "week": s["week"],
-                    "workout_id": log.pk if log else None,
+                    "workout_id": log.pk if log and (c["training"] != "rest" or log.status in ("completed", "partial", "in-progress")) else None,
+                    "nutrition": c["nutrition"],
+                    "recovery": c["recovery"],
+                    "measure": c["measure"],
+                    "missing": c["missing"],
                 }
             )
-            d += timedelta(days=1)
         return Response(rows)
 
     @extend_schema(responses={200: dict})

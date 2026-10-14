@@ -5,7 +5,7 @@ import { Button, Card, Checkbox, DataTable, DescriptionList, FileUpload, ListRow
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { EX_CATS, EX_EQUIP, EX_DIFF, SPORT_LABEL } from '@/data/exercises';
+import { EX_CATS, EX_EQUIP, EX_DIFF, ISSUES, MUSCLES, SPORT_LABEL } from '@/data/exercises';
 import type { Exercise } from '@/data/types';
 import { api, faError, remote } from '@/data/api';
 import { pending } from '@/app/pending';
@@ -22,10 +22,23 @@ export default function CoachExerciseDetailsPage(props: { brand?: string }) {
   const ex = useQuery('exercise:' + id, () => api.exercises.get(id));
   const records = useQuery('exercise-records:' + id, () => remote.exerciseRecords(id));
   const programs = useQuery('exercise-programs:' + id, () => remote.exercisePrograms(id));
-  const wait = pending(ex, records, programs);
+  const all = useQuery('exercises', api.exercises.list); // names of the band / no-equipment alternatives
+  const wait = pending(ex, records, programs, all);
   if (wait) return wait;
-  return <CoachExerciseDetails key={ex.data?.id} {...props} exercise={ex.data} records={records.data} programs={programs.data} />;
+  return <CoachExerciseDetails key={ex.data?.id} {...props} exercise={ex.data} records={records.data} programs={programs.data} all={all.data} />;
 }
+
+const SECTION = { margin: 0, fontSize: '14px', lineHeight: '22px', fontWeight: 600 } as const;
+const LIST = {
+  margin: 0,
+  paddingInlineStart: '20px',
+  fontSize: '14px',
+  lineHeight: '24px',
+  color: 'var(--text-secondary)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6px',
+} as const;
 
 const WEEKDAY_FA: Record<string, string> = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
 
@@ -36,6 +49,8 @@ class CoachExerciseDetails extends Screen {
     cues: null,
     draftDesc: '',
     draftCues: '',
+    steps: null,
+    draftSteps: '',
     saved: null,
     draft: null,
     videoUrl: null,
@@ -55,7 +70,20 @@ class CoachExerciseDetails extends Screen {
     const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const ex: Exercise = this.props.exercise;
     const desc = this.state.desc ?? ex.description ?? '',
-      cues = this.state.cues ?? ex.cues ?? [];
+      cues = this.state.cues ?? ex.cues ?? [],
+      steps: string[] = this.state.steps ?? ex.steps ?? [];
+    const lines = (t: string) =>
+      t
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean);
+    const byId = new Map((this.props.all as Exercise[]).map((e) => [e.id, e]));
+    const altRows = (ids?: string[]) =>
+      (ids || [])
+        .map((i) => byId.get(i))
+        .filter(Boolean)
+        .map((e) => ({ id: e.id, name: e.name, sub: [EX_CATS[e.cat], EX_EQUIP[e.equip]].filter(Boolean).join(' · '), to: 'coach:exercise?id=' + e.id }));
+    const alt = ex.alternatives || {};
     const base = this.state.saved || {
       name: ex.name,
       cat: ex.cat,
@@ -110,7 +138,7 @@ class CoachExerciseDetails extends Screen {
           .then((c) => go('coach:exercise?id=' + c.id, { title: 'حرکت کپی شد', desc: '«' + ex.name + ' (کپی)» به کتابخانه اضافه شد (بدون ویدیو).' }))
           .catch((e) => toast('کپی نشد', faError(e), 'error'));
       },
-      toggleEdit: () => this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n'), draft: base }),
+      toggleEdit: () => this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n'), draftSteps: steps.join('\n'), draft: base }),
       viewMode: !edit,
       editMode: edit,
       one: 1,
@@ -119,6 +147,17 @@ class CoachExerciseDetails extends Screen {
       desc,
       cues,
       cuesText: cues.join('\n'),
+      steps,
+      stepsText: steps.join('\n'),
+      setSteps: (v) => this.setState({ draftSteps: v }),
+      musclesPrimary: (ex.musclesPrimary || []).map((k) => MUSCLES[k] || k),
+      musclesSecondary: (ex.musclesSecondary || []).map((k) => MUSCLES[k] || k),
+      issues: (ex.issues || []).map((k) => ISSUES[k] || k),
+      altGroups: [
+        ['با کش', altRows(alt.band)],
+        ['بدون وسیله', altRows(alt.home)],
+        ['جایگزینِ این حرکات باشگاهی', altRows(alt.replaces)],
+      ].filter(([, rows]) => rows.length),
       setDesc: (v) => this.setState({ draftDesc: v }),
       setCues: (v) => this.setState({ draftCues: v }),
       cancelEdit: () => this.setState({ edit: false, draft: null }),
@@ -140,6 +179,7 @@ class CoachExerciseDetails extends Screen {
               metrics: dr.metrics,
               description: this.state.draftDesc.trim(),
               cues: newCues,
+              steps: lines(this.state.draftSteps),
             });
           } catch (e) {
             return toast('ذخیره نشد', faError(e), 'error');
@@ -150,6 +190,7 @@ class CoachExerciseDetails extends Screen {
           saved: { ...dr, name: dr.name.trim() },
           draft: null,
           desc: s.draftDesc.trim() || desc,
+          steps: lines(s.draftSteps),
           cues: s.draftCues
             .split('\n')
             .map((x) => x.trim())
@@ -162,7 +203,7 @@ class CoachExerciseDetails extends Screen {
       duration: ex.dur || '0:45',
       fileRef: this.fileRef,
       pickFile: () => {
-        if (!edit) this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n') });
+        if (!edit) this.setState({ edit: true, draftDesc: desc, draftCues: cues.join('\n'), draftSteps: steps.join('\n') });
         this.fileRef.current && this.fileRef.current.click();
       },
       onFile: (e) => {
@@ -314,37 +355,38 @@ class CoachExerciseDetails extends Screen {
                 </>
               ) : null}
               <ExerciseImageCard ex={this.props.exercise} />
-              <Card title="توضیحات و نکات مربیگری">
+              <Card title="توضیحات و نحوه اجرا">
                 {v.viewMode ? (
-                  <>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '0' }}>
-                      <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{v.desc}</p>
-                      <ul
-                        style={{
-                          margin: '0',
-                          paddingInlineStart: '18px',
-                          fontSize: '14px',
-                          lineHeight: '24px',
-                          color: 'var(--text-secondary)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '6px',
-                        }}
-                      >
-                        {(v.cues || []).map((c: any, $index: number) => (
-                          <Fragment key={$index}>
-                            <li>{c}</li>
-                          </Fragment>
-                        ))}
-                      </ul>
-                    </div>
-                  </>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' }}>
+                    {v.desc ? <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{v.desc}</p> : null}
+                    {v.steps.length ? (
+                      <section style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <h3 style={SECTION}>مراحل اجرا</h3>
+                        <ol style={LIST}>
+                          {v.steps.map((x, i) => (
+                            <li key={i}>{x}</li>
+                          ))}
+                        </ol>
+                      </section>
+                    ) : null}
+                    {v.cues.length ? (
+                      <section style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <h3 style={SECTION}>نکات و خطاهای رایج</h3>
+                        <ul style={LIST}>
+                          {v.cues.map((x, i) => (
+                            <li key={i}>{x}</li>
+                          ))}
+                        </ul>
+                      </section>
+                    ) : null}
+                  </div>
                 ) : null}
                 {v.editMode ? (
                   <>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '0' }}>
                       <TextField label="توضیحات" multiline rows={v.three} value={v.desc} onChange={v.setDesc} />
-                      <TextField label="نکات مربیگری" hint="هر نکته در یک خط" multiline rows={v.four} value={v.cuesText} onChange={v.setCues} />
+                      <TextField label="مراحل اجرا" hint="هر مرحله در یک خط" multiline rows={v.four} value={v.stepsText} onChange={v.setSteps} />
+                      <TextField label="نکات و خطاهای رایج" hint="هر نکته در یک خط" multiline rows={v.four} value={v.cuesText} onChange={v.setCues} />
                     </div>
                   </>
                 ) : null}
@@ -379,6 +421,46 @@ class CoachExerciseDetails extends Screen {
                   </>
                 ) : null}
               </Card>
+              {v.musclesPrimary.length || v.musclesSecondary.length ? (
+                <Card title="عضلات درگیر">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {v.musclesPrimary.map((m) => (
+                      <span key={'p' + m} className="bl-chip" style={{ background: 'var(--brand-primary-subtle)', color: 'var(--brand-primary-text)', fontWeight: 600 }}>
+                        {m}
+                      </span>
+                    ))}
+                    {v.musclesSecondary.map((m) => (
+                      <span key={'s' + m} className="bl-chip">
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                  <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>رنگی: عضلات اصلی · خاکستری: عضلات کمکی</p>
+                </Card>
+              ) : null}
+              {v.issues.length ? (
+                <Card title="مناسب برای">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {v.issues.map((m) => (
+                      <span key={m} className="bl-chip">
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                </Card>
+              ) : null}
+              {v.altGroups.length ? (
+                <Card title="جایگزین‌ها" padding="none">
+                  {v.altGroups.map(([label, rows]) => (
+                    <div key={label as string} style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ padding: '10px 16px 2px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>{label}</span>
+                      {(rows as any[]).map((r) => (
+                        <ListRow key={r.id} icon="refresh" title={r.name} subtitle={r.sub} to={r.to} />
+                      ))}
+                    </div>
+                  ))}
+                </Card>
+              ) : null}
               <Card title={v.usedTitle} actionLabel="همه" actionTo="coach:programs" padding="none">
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0' }}>
                   {v.usedIn.map((u, i) => (

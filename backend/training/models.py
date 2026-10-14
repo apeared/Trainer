@@ -43,7 +43,18 @@ class Exercise(models.Model):
     measure = models.CharField(max_length=40, blank=True)
     unit = models.CharField(max_length=10, default="kg")
     description = models.TextField(blank=True)
-    cues = models.JSONField(default=list, blank=True)
+    cues = models.JSONField(default=list, blank=True, help_text="Tips and common mistakes.")
+    # Standard library v2: how to do it, what it trains, what it helps with, and its band / no-equipment
+    # alternatives (by `library_key`, resolved to this coach's exercises when read).
+    library_key = models.CharField(max_length=80, blank=True, db_index=True)
+    steps = models.JSONField(default=list, blank=True)
+    muscles_primary = models.JSONField(default=list, blank=True)
+    muscles_secondary = models.JSONField(default=list, blank=True)
+    issues = models.JSONField(default=list, blank=True, help_text="Corrective issue keys (posture, knee, shoulder…).")
+    alternatives = models.JSONField(default=dict, blank=True, help_text="{band: [key], home: [key], replaces: [key]}")
+    stock_image_start = models.CharField(max_length=200, blank=True, help_text="Start pose of the library illustration; `stock_image` is the end pose.")
+    illustration_match = models.CharField(max_length=10, blank=True, help_text="exact · approx (a look-alike movement) · none")
+    badge = models.CharField(max_length=20, blank=True, help_text="band: the picture shows the cable/dumbbell version.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

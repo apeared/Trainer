@@ -1,9 +1,9 @@
 // Design: project/M38 Athlete Set Logging.dc.html
-import { faClock, faDigits, faNumber, parseFaNumber, faJoin } from '@baseline/core';
+import { bandLabel, faClock, faDigits, faNumber, parseFaNumber, faJoin } from '@baseline/core';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { EXERCISES, finishWorkout, isPR, logSet, nextUnfinished, stats, undoLastSet, workout, type SetLog } from '../data/workout';
+import { EXERCISES, finishWorkout, isBand, isPR, logSet, nextUnfinished, stats, undoLastSet, workout, type SetLog } from '../data/workout';
 import { useNav, type RootStackParamList } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Badge, Button, Footer, Icon, MobileHeader, Screen, SetRow, SetRowHeader, TextField, toast, Txt } from '../ui';
@@ -53,6 +53,9 @@ export function LogScreen() {
   const willPR = !full && isPR(ex, [pw, pr]) && !hadPR;
   const st = stats(w);
   const next = nextUnfinished(w, e);
+  const band = isBand(ex);
+  /** «۶۰ کیلو» or, for band work, «کش سبز». */
+  const load = (v: number) => (band ? bandLabel(v) || 'کش' : faNumber(v) + ' کیلو');
 
   const startRest = (sec: number) => {
     setRest(sec);
@@ -150,7 +153,7 @@ export function LogScreen() {
         <Badge tone={full ? 'success' : 'neutral'}>{faDigits(Math.min(n, ex.sets)) + ' از ' + faDigits(ex.sets) + ' ست'}</Badge>
       </View>
       <View style={{ gap: 4 }}>
-        <SetRowHeader />
+        <SetRowHeader unit={band ? 'کش' : 'kg'} />
         {Array.from({ length: ex.sets }, (_, k) => {
           const l = logs[k];
           const p = prevOf(k);
@@ -159,7 +162,8 @@ export function LogScreen() {
             <SetRow
               key={k}
               index={k + 1}
-              previous={faNumber(p[0]) + ' × ' + faDigits(p[1])}
+              previous={(band ? bandLabel(p[0]).replace('کش ', '') || '—' : faNumber(p[0])) + ' × ' + faDigits(p[1])}
+              band={band}
               weight={l ? faNumber(l[0], 2, false) : d[0]}
               reps={l ? faDigits(l[1]) : d[1]}
               state={l ? 'done' : k === n ? 'active' : 'pending'}
@@ -187,7 +191,12 @@ export function LogScreen() {
             ) : null}
           </View>
           <Txt size={13} lh={20} color="text-secondary">
-            {'برنامه: ' + faNumber(pw) + ' کیلو، ' + faDigits(pr) + ' تکرار. اگر همین را زدی فقط تیک بزن؛ اگر کمتر یا بیشتر رفتی، عدد ردیف را عوض کن.'}
+            {'برنامه: ' +
+              load(pw) +
+              '، ' +
+              faDigits(pr) +
+              ' تکرار. اگر همین را زدی فقط تیک بزن؛ ' +
+              (band ? 'اگر کش دیگری زدی، روی رنگ کش بزن تا عوض شود.' : 'اگر کمتر یا بیشتر رفتی، عدد ردیف را عوض کن.')}
           </Txt>
           <TextField placeholder="یادداشت یا RPE (اختیاری)" size="sm" value={note} onChange={setNote} accessibilityLabel="یادداشت ست" />
         </View>

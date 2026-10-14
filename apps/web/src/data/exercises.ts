@@ -1,3 +1,7 @@
+import { EQUIPMENT_V2 } from '@baseline/core';
+
+export { BAND_LEVELS, ISSUES, MUSCLES, bandLabel, illustrationNote } from '@baseline/core';
+
 /** Exercise library labels (the exercises themselves come from `api.exercises`). */
 export const EX_CATS: Record<string, string> = {
   chest: 'سینه',
@@ -23,10 +27,11 @@ export const EX_CATS: Record<string, string> = {
   technique: 'تکنیک و فرم رزمی',
   sparring: 'مبارزه و کیسه',
   mobility: 'کشش و تحرک‌پذیری',
+  corrective: 'حرکات اصلاحی',
 };
 
 /** Bodybuilding / strength categories: every sport has them (athletes of any sport lift). */
-export const STRENGTH_CATS = ['chest', 'back', 'legs', 'arms', 'shoulders', 'core', 'power', 'conditioning', 'mobility'];
+export const STRENGTH_CATS = ['chest', 'back', 'legs', 'arms', 'shoulders', 'core', 'power', 'conditioning', 'mobility', 'corrective'];
 
 /** Each sport's own categories (#75), listed before the strength ones. */
 export const SPORT_CATS: Record<string, string[]> = {
@@ -61,6 +66,7 @@ export const EX_EQUIP: Record<string, string> = {
   cardio: 'دستگاه هوازی',
   roller: 'فوم رولر',
   pool: 'استخر',
+  ...EQUIPMENT_V2,
 };
 export const EX_DIFF: Record<string, string> = { beginner: 'مبتدی', intermediate: 'متوسط', advanced: 'پیشرفته' };
 

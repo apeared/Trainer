@@ -85,6 +85,15 @@ export function toExercise(e: Json): Exercise {
     unit: str(e.unit),
     description: str(e.description),
     cues: e.cues || [],
+    imageStartSrc: e.imageStartSrc ?? null,
+    steps: e.steps || [],
+    musclesPrimary: e.musclesPrimary || [],
+    musclesSecondary: e.musclesSecondary || [],
+    issues: e.issues || [],
+    badge: e.badge || '',
+    illustrationMatch: e.illustrationMatch || '',
+    libraryKey: e.libraryKey || '',
+    alternatives: e.alternatives || {},
   };
 }
 
@@ -246,7 +255,20 @@ export const remoteApi = {
 };
 
 function exerciseBody(ex: Partial<Exercise>): Json {
-  const { id: _id, video: _video, videoSrc: _src, imageSrc: _img, hasOwnImage: _own, used: _used, ...rest } = ex;
+  const {
+    id: _id,
+    video: _video,
+    videoSrc: _src,
+    imageSrc: _img,
+    hasOwnImage: _own,
+    used: _used,
+    imageStartSrc: _start,
+    badge: _badge,
+    illustrationMatch: _match,
+    libraryKey: _key,
+    alternatives: _alt,
+    ...rest
+  } = ex;
   return rest;
 }
 

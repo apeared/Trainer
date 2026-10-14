@@ -1,4 +1,4 @@
-import { faClock, faDigits, faJoin, faNumber } from '@baseline/core';
+import { BAND_LEVELS, faClock, faDigits, faJoin, faNumber, parseFaNumber } from '@baseline/core';
 import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { fontFamily, useTheme } from '../theme';
@@ -268,6 +268,7 @@ export function SetRow({
   onWeight,
   onReps,
   onToggle,
+  band,
 }: {
   index: number;
   previous: string;
@@ -275,6 +276,8 @@ export function SetRow({
   reps: string;
   state: SetState;
   isPR?: boolean;
+  /** Band exercise: the weight cell is the band level (1 yellow … 5 black); tapping moves to the next one. */
+  band?: boolean;
   onWeight: (v: string) => void;
   onReps: (v: string) => void;
   onToggle: () => void;
@@ -331,15 +334,19 @@ export function SetRow({
         {previous}
       </Txt>
       <View style={{ width: 76 }}>
-        <TextInput
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          accessibilityLabel={'وزنه ست ' + faDigits(index)}
-          value={weight}
-          onChangeText={onWeight}
-          keyboardType="decimal-pad"
-          editable={!done}
-          style={input}
-        />
+        {band ? (
+          <BandCell index={index} level={parseFaNumber(weight) ?? 0} done={done} onLevel={(l) => onWeight(faDigits(l))} />
+        ) : (
+          <TextInput
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            accessibilityLabel={'وزنه ست ' + faDigits(index)}
+            value={weight}
+            onChangeText={onWeight}
+            keyboardType="decimal-pad"
+            editable={!done}
+            style={input}
+          />
+        )}
       </View>
       <View style={{ width: 64 }}>
         <TextInput
@@ -394,6 +401,37 @@ export function SetRow({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Band level of a set: the band's colour and name; tap for the next level (wraps after black). */
+function BandCell({ index, level, done, onLevel }: { index: number; level: number; done: boolean; onLevel: (l: number) => void }) {
+  const { c } = useTheme();
+  const b = BAND_LEVELS.find((x) => x.level === Math.round(level));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={'شدت کش ست ' + faDigits(index) + ': ' + (b ? b.label : 'انتخاب نشده')}
+      accessibilityHint="برای کش بعدی بزنید"
+      disabled={done}
+      onPress={() => onLevel(b ? (b.level % BAND_LEVELS.length) + 1 : 1)}
+      style={{
+        height: 48,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: done ? 'transparent' : c['border-strong'],
+        backgroundColor: done ? 'transparent' : c.surface,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+      }}
+    >
+      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: b?.color || c['surface-sunken'], borderWidth: 1, borderColor: c.border }} />
+      <Txt size={14} lh={20} w={600}>
+        {b ? b.short : '—'}
+      </Txt>
+    </Pressable>
   );
 }
 
