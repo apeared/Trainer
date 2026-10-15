@@ -1,0 +1,16 @@
+{
+  "name": "indow-instagram-coach-day",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Reel out/indow-coach-day-reel.mp4",
+    "render:guide": "remotion render src/index.ts ReelGuide out/indow-coach-day-reel-guide.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.535",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.535"
+  }
+}
