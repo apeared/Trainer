@@ -43,11 +43,14 @@ def test_context_has_training_menus_supplements_and_recovery(planned):
     c = context(planned)
     assert planned.name in c["athlete"] and "مربی:" in c["meta"] and "هفته ۱ از ۸" in c["meta"]
     assert c["nutrition"]["targets"]["kcal"] == "۱۸۰۰"
-    # the program (started today) trains every day with one prescription → one session for the rest of the week
-    [prog] = c["training"]["programs"]
-    [session] = prog["sessions"]
+    # day by day: the program started today, so the days before it are rest days and the rest train
+    days = c["training"]["days"]
     today = timezone.localdate()
-    assert len(session["days"].split(" / ")) == 7 - week_dates(today).index(today) and session["rows"][0]["sets"] == "۳" and session["rows"][0]["reps"] == "۸"
+    trained = [d for d in days if not d["rest"]]
+    assert len(days) == 7 and len(trained) == 7 - week_dates(today).index(today)
+    [part] = trained[0]["parts"]
+    [session] = part["sessions"]
+    assert part["label"] == "" and session["rows"][0]["sets"] == "۳" and session["rows"][0]["reps"] == "۸"
     # Saturday–Thursday share a menu; Friday adds its own meal
     menus = c["nutrition"]["menus"]
     assert [len(m["meals"]) for m in menus] == [1, 2] and menus[1]["title"] == "منوی جمعه"
@@ -92,3 +95,67 @@ def test_athlete_downloads_own_pdf_and_signed_link(planned, coach):
     r = Api().get(path)  # no token needed
     assert r.status_code == 200 and r.content.startswith(b"%PDF") and "inline" in r["Content-Disposition"]
     assert Api().get(path[:-3] + "xx/").status_code == 404
+
+
+def test_meals_are_grouped_into_parts_of_the_day():
+    from datetime import time
+    from types import SimpleNamespace as M
+
+    from core.pdf.program import part_of_day
+
+    assert part_of_day(M(time=time(7, 30), name="x"), None) == "morning"
+    assert part_of_day(M(time=time(13, 0), name="x"), None) == "noon"
+    assert part_of_day(M(time=time(16, 30), name="میان‌وعده"), None) == "afternoon"
+    assert part_of_day(M(time=time(21, 0), name="x"), None) == "night"
+    # without a time: by name, else the part of the meal before it
+    assert part_of_day(M(time=None, name="شام"), "noon") == "night"
+    assert part_of_day(M(time=None, name="میان‌وعده"), "noon") == "noon"
+
+
+def test_pdf_menu_has_day_parts(planned):
+    menus = context(planned)["nutrition"]["menus"]
+    assert [p["label"] for p in menus[1]["parts"]] == ["صبح", "شب"]  # breakfast 08:00, Friday dinner (by name)
+
+
+def test_training_day_by_day_grouped_by_time(assigned, coach, bench, squat):
+    """Two programs the same day: the evening gym session comes after the morning run, under صبح / عصر."""
+    from training.models import Program
+    from training.services import assign
+
+    from .conftest import week
+
+    gym = assigned.program
+    for w in gym.weeks:
+        for d in w["days"]:
+            d["time"] = "afternoon"
+    gym.save()
+    run_weeks = [week([squat.pk])]
+    for d in run_weeks[0]["days"]:
+        d["time"], d["focus"] = "morning", "دویدن"
+    run = Program.objects.create(coach=coach, name="دو", duration_weeks=4, weeks=run_weeks)
+    assign(run, [assigned], timezone.localdate(), replace=False)
+    today = [d for d in context(assigned)["training"]["days"] if not d["rest"]][0]
+    assert [p["label"] for p in today["parts"]] == ["صبح", "عصر"]
+    assert today["parts"][0]["sessions"][0]["focus"] == "دویدن"
+
+
+def test_program_time_is_the_default_for_its_days(coach, athlete, bench):
+    """The program's time applies to every day without its own; the athlete's copy keeps it."""
+    from training.models import Program
+    from training.services import assign
+
+    from .conftest import Api, week
+
+    c = Api().as_user(coach.user)
+    wk = week([bench.pk])
+    wk["days"][0]["time"] = "night"  # Saturday has its own time
+    r = c.post("/api/programs/", {"name": "دو", "durationWeeks": 4, "time": "morning", "weeks": [wk]}, format="json")
+    assert r.status_code == 201, r.content
+    tpl = Program.objects.get(pk=r.json()["id"])
+    assert tpl.time == "morning" and c.post("/api/programs/", {"name": "x", "time": "midnight"}, format="json").status_code == 400
+    [copy] = assign(tpl, [athlete], timezone.localdate())
+    assert copy.time == "morning"
+    assert copy.day(1, "sat")["time"] == "night" and copy.day(1, "sun")["time"] == "morning"
+    athlete.refresh_from_db()
+    labels = {p["label"] for d in context(athlete)["training"]["days"] for p in d["parts"]}
+    assert "صبح" in labels

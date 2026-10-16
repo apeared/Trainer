@@ -4,7 +4,7 @@
  * prescription (reps · load · rest · RPE). The API stores one prescription per set.
  */
 import { bandLabel } from '@baseline/core';
-import type { Exercise, ProgramWeek, Weekday } from '@/data/types';
+import type { DayTime, Exercise, ProgramWeek, Weekday } from '@/data/types';
 
 export const WEEKDAYS: Weekday[] = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
 
@@ -51,8 +51,17 @@ export function loadText(unit: string | undefined, load: string): string {
   return load + ' ' + loadLabel(unit).suffix;
 }
 
+/** Parts of the day a session can be set to (program builder, PDF, athlete app). */
+export const DAY_TIMES: Array<[DayTime, string]> = [
+  ['', 'بدون زمان'],
+  ['morning', 'صبح'],
+  ['noon', 'ظهر'],
+  ['afternoon', 'عصر'],
+  ['night', 'شب'],
+];
+
 export interface BuilderWeek {
-  days: Array<{ focus: string; ex: BuilderExercise[] }>;
+  days: Array<{ focus: string; time?: DayTime; ex: BuilderExercise[] }>;
 }
 
 const toFa = (v: string | number) =>
@@ -79,6 +88,7 @@ export function toBuilderWeeks(weeks: ProgramWeek[] | undefined, exercises: Exer
         const d = byDay.get(i);
         return {
           focus: d?.focus || '',
+          time: d?.time || '',
           ex: (d?.exercises || []).map((slot) => {
             const first = slot.sets[0] || { reps: '', unit: 'kg' };
             const ex = exercises.find((e) => e.id === slot.exerciseId);
@@ -107,6 +117,7 @@ export function fromBuilderWeeks(weeks: BuilderWeek[]): ProgramWeek[] {
     days: w.days.slice(0, 7).map((d, di) => ({
       weekday: WEEKDAYS[di],
       focus: d.focus || undefined,
+      time: d.time || '',
       rest: d.ex.length === 0,
       exercises: d.ex.map((e) => ({
         id: e.uid,

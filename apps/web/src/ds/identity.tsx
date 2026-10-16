@@ -43,6 +43,34 @@ export function BrandMark(p: BrandMarkProps) {
   );
 }
 
+/**
+ * The indow logo (brand package in `/brand`, web copies in `public/brand`). `kind`: primary (stripes +
+ * wordmark), symbol (the «i» alone) or wordmark. `tone`: auto follows light/dark mode (ink letters on
+ * light, white on dark); color / reversed force one. Platform pages only — a coach's own panel and app
+ * keep their white-label brand.
+ */
+export function IndowLogo({
+  kind = 'primary',
+  tone = 'auto',
+  height = 32,
+  className,
+}: {
+  kind?: 'primary' | 'symbol' | 'wordmark';
+  tone?: 'auto' | 'color' | 'reversed';
+  height?: number;
+  className?: string;
+}) {
+  const src = (t: string) => `/brand/indow-${kind}-${t}.svg`;
+  const img = (t: string, cls?: string) => <img className={cls} src={src(t)} alt="indow" style={{ height, width: 'auto', display: 'block' }} />;
+  if (tone !== 'auto') return <span className={cx('bl-indow', className)}>{img(tone)}</span>;
+  return (
+    <span className={cx('bl-indow', className)}>
+      {img('color', 'bl-indow-light')}
+      {img('reversed', 'bl-indow-dark')}
+    </span>
+  );
+}
+
 export function initialsOf(name: string): string {
   return name
     .split(/\s+/)

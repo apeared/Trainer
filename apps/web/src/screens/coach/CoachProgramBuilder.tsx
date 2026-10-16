@@ -9,7 +9,7 @@ import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { DAY_TIMES, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -45,7 +45,16 @@ class CoachProgramBuilder extends Screen {
     if (p.program) {
       const pr = p.program;
       return {
-        meta: { id: pr.id, name: pr.name, goal: pr.goal, sport: pr.sport, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
+        meta: {
+          id: pr.id,
+          name: pr.name,
+          goal: pr.goal,
+          sport: pr.sport,
+          time: pr.time || '',
+          kind: pr.kind === 'template' ? 'template' : 'one',
+          athlete: pr.athleteName,
+          version: 'v' + pr.version,
+        },
         weeks: toBuilderWeeks(pr.weeks, EXL),
         dirty: false,
         ret,
@@ -101,6 +110,7 @@ class CoachProgramBuilder extends Screen {
       name: meta.name,
       goal: meta.goal || '',
       ...(meta.sport ? { sport: meta.sport } : {}),
+      time: meta.time || '',
       durationWeeks: weeks.length,
       sessionsPerWeek: sessionsPerWeek(weeks),
       weeks: fromBuilderWeeks(weeks),
@@ -183,6 +193,7 @@ class CoachProgramBuilder extends Screen {
       this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, exId: x.id, name: x.name, unit, load } } }));
       toast('جایگزین شد: «' + x.name + '»', 'ست‌ها و تکرارها همان ماند' + (unit === 'band' ? '؛ وزنه به شدت کش تبدیل شد.' : '.'));
     };
+    const imgOf = new Map(EX.map((x) => [x.id, x.imageSrc]));
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
@@ -209,7 +220,8 @@ class CoachProgramBuilder extends Screen {
         this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true });
       },
       preview: () => this.setState({ preview: true }),
-      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness' } }),
+      programTime: (DAY_TIMES.find(([k]) => k && k === meta.time) || [])[1] || '',
+      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness', time: meta.time || '' } }),
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
       saveReturn: async () => {
@@ -231,7 +243,7 @@ class CoachProgramBuilder extends Screen {
         commit((nw) => nw.splice(w + 1, 0, clone(nw[w])), { w: w + 1 });
         toast('هفته کپی شد', 'هفته ' + fa(w + 2) + ' از روی هفته ' + fa(w + 1) + ' ساخته شد.');
       },
-      addWeek: () => commit((nw) => nw.push({ days: nw[nw.length - 1].days.map((d) => ({ focus: d.focus, ex: [] })) }), { w: weeks.length }),
+      addWeek: () => commit((nw) => nw.push({ days: nw[nw.length - 1].days.map((d) => ({ focus: d.focus, time: d.time, ex: [] })) }), { w: weeks.length }),
       oneWeek: weeks.length <= 1,
       removeWeek: () => {
         if (weeks.length <= 1) return;
@@ -251,6 +263,7 @@ class CoachProgramBuilder extends Screen {
         name: x.name,
         meta: [CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '),
         icon: x.video ? '▶' : '▢',
+        img: x.imageSrc || null,
         addTitle: 'افزودن به روز ' + fa(sel + 1),
         add: () => (week.days.length ? addTo(Math.min(sel, week.days.length - 1), x) : toast('روزی وجود ندارد', 'اول یک روز تمرین اضافه کنید.', 'error')),
         dragStart: (e) => {
@@ -267,6 +280,8 @@ class CoachProgramBuilder extends Screen {
         return {
           label: dayNames[di] + ' · روز ' + fa(di + 1),
           focus: d.focus || '',
+          time: d.time || '',
+          setTime: (e) => commit((nw) => (nw[w].days[di].time = e.target.value)),
           border: drop ? '2px dashed var(--brand-primary)' : on ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
           shadow: on ? 'var(--shadow-1)' : 'none',
           selTag: on ? 'انتخاب‌شده' : '',
@@ -318,6 +333,7 @@ class CoachProgramBuilder extends Screen {
           ex: d.ex.map((e, i) => ({
             code: String.fromCharCode(65 + i),
             name: e.name,
+            img: imgOf.get(e.exId) || null,
             rxParts: rx(e),
             note: e.note,
             hasNote: !!e.note,
@@ -465,7 +481,7 @@ class CoachProgramBuilder extends Screen {
                 onPrimary={() => {
                   const m = this.state.metaEdit;
                   if (!m.name.trim()) return toast('نام برنامه خالی است', 'یک نام وارد کنید.', 'error');
-                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport }, metaEdit: null, dirty: true });
+                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport, time: m.time }, metaEdit: null, dirty: true });
                 }}
                 onClose={() => this.setState({ metaEdit: null })}
               >
@@ -483,6 +499,13 @@ class CoachProgramBuilder extends Screen {
                     value={this.state.metaEdit.sport}
                     options={SPORTS.map(([value, label]) => ({ value, label }))}
                     onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, sport: x } })}
+                  />
+                  <Select
+                    label="زمان جلسات"
+                    hint="زمان پیش‌فرض همه روزهای این برنامه؛ هر روز می‌تواند زمان خودش را داشته باشد."
+                    value={this.state.metaEdit.time || 'none'}
+                    options={DAY_TIMES.map(([value, label]) => ({ value: value || 'none', label }))}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, time: x === 'none' ? '' : x } })}
                   />
                 </div>
               </Modal>
@@ -628,6 +651,8 @@ class CoachProgramBuilder extends Screen {
                 alignSelf: 'flex-start',
                 position: 'sticky',
                 top: '16px',
+                // #94: never taller than the screen, so the day columns' side scroll is in view.
+                maxHeight: 'max(360px, calc(100vh - 250px))',
               }}
             >
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -649,7 +674,7 @@ class CoachProgramBuilder extends Screen {
                   </Fragment>
                 ))}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', maxHeight: '560px', overflow: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', minHeight: '160px', flex: '1 1 auto', overflow: 'auto' }}>
                 {(v.libItems || []).map((x: any, $index: number) => (
                   <Fragment key={$index}>
                     <div
@@ -661,8 +686,8 @@ class CoachProgramBuilder extends Screen {
                     >
                       <span
                         style={{
-                          width: '28px',
-                          height: '28px',
+                          width: '36px',
+                          height: '36px',
                           flexShrink: '0',
                           borderRadius: '6px',
                           background: 'var(--surface-sunken)',
@@ -671,9 +696,10 @@ class CoachProgramBuilder extends Screen {
                           justifyContent: 'center',
                           color: 'var(--text-muted)',
                           fontSize: '11px',
+                          overflow: 'hidden',
                         }}
                       >
-                        {x?.icon}
+                        {x?.img ? <img src={x.img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : x?.icon}
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
                         <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -711,7 +737,20 @@ class CoachProgramBuilder extends Screen {
               </div>
               <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', textWrap: 'pretty' }}>{v.libHint}</p>
             </div>
-            <div style={{ flex: '1 1 0', minWidth: '0', overflowX: 'auto', paddingBottom: '4px' }}>
+            <div
+              className="bl-unstick-mobile"
+              style={{
+                flex: '1 1 0',
+                minWidth: '0',
+                paddingBottom: '4px',
+                alignSelf: 'flex-start',
+                // #94: the days scroll inside a screen-high box, so the side scrollbar is always in view.
+                overflow: 'auto',
+                maxHeight: 'max(360px, calc(100vh - 250px))',
+                position: 'sticky',
+                top: '16px',
+              }}
+            >
               <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(230px,1fr)', gap: '12px', alignItems: 'start' }}>
                 {(v.days || []).map((d: any, $index: number) => (
                   <Fragment key={$index}>
@@ -750,6 +789,29 @@ class CoachProgramBuilder extends Screen {
                               minWidth: '0',
                             }}
                           />
+                          <select
+                            aria-label="زمان جلسه"
+                            value={d?.time}
+                            onChange={d?.setTime}
+                            onClick={v.stop}
+                            style={{
+                              alignSelf: 'flex-start',
+                              marginTop: '2px',
+                              border: '1px solid var(--border)',
+                              borderRadius: '999px',
+                              background: d?.time || v.programTime ? 'var(--brand-primary-subtle)' : 'var(--surface)',
+                              color: d?.time || v.programTime ? 'var(--brand-primary-text)' : 'var(--text-muted)',
+                              font: "500 12px/18px 'Vazirmatn',sans-serif",
+                              padding: '1px 8px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {DAY_TIMES.map(([k, label]) => (
+                              <option key={k} value={k}>
+                                {k ? 'زمان: ' + label : v.programTime ? 'زمان: ' + v.programTime + ' (برنامه)' : 'زمان جلسه: —'}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <button
                           className="hv-sunken-text"
@@ -809,6 +871,14 @@ class CoachProgramBuilder extends Screen {
                               >
                                 {e?.code}
                               </span>
+                              {e?.img ? (
+                                <img
+                                  src={e.img}
+                                  alt=""
+                                  loading="lazy"
+                                  style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
+                                />
+                              ) : null}
                               <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
                                 <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>

@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { faError } from '@/data/api';
+import { IndowLogo } from '@/ds';
 import { login, useSessionUser, verifyMfa, type Role, type SessionUser } from '@/data/session';
 import { applyUserTheme } from '@/lib/theme';
 
@@ -105,6 +106,7 @@ export function AuthShell({
   return (
     <div data-theme={brand} dir="rtl" style={shellStyle}>
       <div style={width ? { ...cardStyle, maxWidth: width } : cardStyle}>
+        <IndowLogo height={28} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h2 style={{ margin: 0, fontSize: 20, lineHeight: '32px', fontWeight: 600 }}>{title}</h2>
           {description ? <p style={{ margin: 0, fontSize: 14, lineHeight: '24px', color: 'var(--text-secondary)' }}>{description}</p> : null}

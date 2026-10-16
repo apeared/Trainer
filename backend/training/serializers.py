@@ -147,6 +147,8 @@ class ExerciseSlotSerializer(serializers.Serializer):
 class ProgramDaySerializer(serializers.Serializer):
     weekday = serializers.ChoiceField(choices=WEEKDAYS)
     focus = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    # Part of the day the session is meant for (#PDF day-by-day): morning · noon · afternoon · night, or none.
+    time = serializers.ChoiceField(choices=["", "morning", "noon", "afternoon", "night"], required=False, default="")
     rest = serializers.BooleanField(default=False)
     exercises = ExerciseSlotSerializer(many=True, max_length=30, default=list)
 
@@ -172,6 +174,7 @@ class ProgramSerializer(serializers.ModelSerializer):
     assigned_count = serializers.IntegerField(read_only=True, default=None)
     main = serializers.SerializerMethodField(help_text="The athlete's main program (#74).")
     weeks = ProgramWeekSerializer(many=True, required=False)
+    time = serializers.ChoiceField(choices=["", "morning", "noon", "afternoon", "night"], required=False, allow_blank=True)
 
     class Meta:
         model = Program
@@ -181,6 +184,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             "name",
             "goal",
             "sport",
+            "time",
             "description",
             "kind",
             "template_id",

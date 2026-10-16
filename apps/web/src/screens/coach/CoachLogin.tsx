@@ -2,7 +2,7 @@
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
 import { api, faError } from '@/data/api';
-import { BrandMark, Button, Checkbox, Modal, TextField } from '@/ds';
+import { Button, Checkbox, IndowLogo, Modal, TextField } from '@/ds';
 import { navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
@@ -138,7 +138,10 @@ export default class CoachLogin extends Screen {
             boxSizing: 'border-box',
           }}
         >
-          <BrandMark name="indow" initials="i" sub="فضای کاری مربی" size="lg" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-start' }}>
+            <IndowLogo height={40} />
+            <span style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text-muted)' }}>فضای کاری مربی</span>
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به فضای کاری مربی</h2>
             <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>ورزشکاران، برنامه‌ها و پیشرفت را مدیریت کنید.</p>

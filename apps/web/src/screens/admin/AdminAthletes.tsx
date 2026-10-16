@@ -4,6 +4,7 @@ import { PanelLayout } from '@/app/PanelLayout';
 import { ChangePasswordModal, type PasswordTarget } from '@/app/modals/ChangePasswordModal';
 import { CoachPickerModal } from '@/app/modals/CoachPickerModal';
 import { ShareLinkModal, type LinkTarget } from '@/app/modals/ShareLinkModal';
+import { AdminAddAthleteModal } from '@/app/modals/AdminAddAthleteModal';
 import { api } from '@/data/api';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, Coach, Program } from '@/data/types';
@@ -175,6 +176,7 @@ class AdminAthletes extends Screen {
           <>
             {pw ? <ChangePasswordModal target={pw} roleLabel="ورزشکار" onClose={() => this.setState({ pw: null })} /> : null}
             {link ? <ShareLinkModal target={link} onClose={() => this.setState({ link: null })} /> : null}
+            {this.state.add ? <AdminAddAthleteModal coaches={this.props.coaches || []} onClose={() => this.setState({ add: false })} /> : null}
             {transfer ? (
               <CoachPickerModal
                 coaches={this.props.coaches || []}
@@ -196,6 +198,9 @@ class AdminAthletes extends Screen {
           <PageHeader title="ورزشکاران" subtitle={v.subtitle}>
             <Button variant="secondary" icon="download" onClick={v.exportCsv}>
               خروجی
+            </Button>
+            <Button variant="primary" icon="plus" onClick={() => this.setState({ add: true })}>
+              افزودن ورزشکار
             </Button>
           </PageHeader>
           <Banner

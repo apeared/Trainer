@@ -65,6 +65,7 @@ All data lives in the Django backend; the demo data is created by `python manage
 
 | Layer | Where | Notes |
 | --- | --- | --- |
+| Brand | `brand/` | indow logo package (all logos, colourways, favicons, app icons) and where each one is used — see `brand/README.md`. |
 | Tokens | `packages/tokens` | Single source for colors/spacing/type/motion. `buildCss()` emits CSS variables for every `data-theme` (brand, base, ali-fitness, northline, kova) × `data-mode` (light/dark); `colors(theme, mode)` feeds React Native. Dark brand text is lifted to WCAG AA automatically (tested). |
 | Design system | `apps/web/src/ds` | Typed React port of the handoff's `bundle.js` (~70 components: forms, tables, charts, overlays, domain cards…). Markup/class names match the prototype so `ds/styles/components.css` (the handoff CSS, verbatim) applies unchanged. |
 | App shell | `apps/web/src/app` | Router (code-split screens), `PanelLayout` (sticky collapsible sidebar + top bar), toasts, link interception, shared modals (`ChangePasswordModal`, `ShareLinkModal`), `AppearanceSettings`. |

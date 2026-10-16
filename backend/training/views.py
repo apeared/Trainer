@@ -228,7 +228,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, pk=None):
         src = self.get_object()
         dup = Program.objects.create(
-            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, sport=src.sport, description=src.description, kind=Program.Kind.TEMPLATE,
+            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, sport=src.sport, time=src.time, description=src.description, kind=Program.Kind.TEMPLATE,
             duration_weeks=src.duration_weeks, sessions_per_week=src.sessions_per_week, weeks=src.weeks,
         )  # fmt: skip
         dup.sync_exercises()
@@ -477,6 +477,7 @@ class ScheduleView(APIView):
                     "weekday": p["weekday"],
                     "week": p["week"],
                     "focus": rx.get("focus", ""),
+                    "time": rx.get("time", ""),
                     "rest": rest,
                     "exercises": exercises,
                     "status": status_,
@@ -488,6 +489,7 @@ class ScheduleView(APIView):
                             "program_id": x["program"].pk,
                             "name": x["program"].name,
                             "focus": (x["day"] or {}).get("focus", ""),
+                            "time": (x["day"] or {}).get("time", ""),
                             "exercises": len((x["day"] or {}).get("exercises") or []),
                             "status": next((g.status for g in all_logs if g.date == d and g.program_id == x["program"].pk), None if d >= today else "missed"),
                         }

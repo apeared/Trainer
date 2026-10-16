@@ -133,10 +133,10 @@ export function Sidebar(p: SidebarProps) {
         <div className="bl-grow bl-minw0">
           <BrandMark
             name={p.brandName || 'indow'}
-            initials={p.brandInitials || (app === 'admin' ? 'B' : 'AF')}
+            initials={p.brandInitials || (app === 'admin' ? 'i' : 'AF')}
             sub={p.brandSub || (app === 'admin' ? 'مدیریت پلتفرم' : 'فضای کاری مربی')}
             variant={rail ? 'mark' : 'full'}
-            src={p.brandSrc}
+            src={p.brandSrc || (app === 'admin' ? '/brand/indow-app-icon-orange.svg' : undefined)}
             size="sm"
           />
         </div>

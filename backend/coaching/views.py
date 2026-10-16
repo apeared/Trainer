@@ -307,8 +307,16 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 
     @extend_schema(request=AthleteCreateSerializer, responses=AthleteCreateSerializer)
     def create(self, request):
-        self.coach_only()
-        coach = request.user.coach
+        """Coach: a new athlete of theirs. Admin (`ath`, #96): for the coach in `coach`; the invite is in that
+        coach's name (their app, their name in the email) and the admin gets the link to copy."""
+        if is_coach(request.user):
+            coach, inviter = request.user.coach, request.user
+        else:
+            coach_id = request.data.get("coach")
+            if not str(coach_id or "").isdigit():
+                raise ValidationError({"coach": "Choose the athlete's coach."})
+            coach = get_object_or_404(Coach.objects.select_related("user"), pk=coach_id)
+            inviter = coach.user
         s = AthleteCreateSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)
         invite = s.validated_data.pop("invite")
@@ -320,8 +328,10 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
             link = None
             if invite:
                 link = services.issue_invite(
-                    kind="athlete", email=athlete.email, name=athlete.name, by=request.user, send=invite == "email", athlete=athlete, coach=coach
+                    kind="athlete", email=athlete.email, name=athlete.name, by=inviter, send=invite == "email", athlete=athlete, coach=coach
                 )
+        if inviter != request.user:
+            audit(request.user, "athlete.create", athlete, coach=coach.pk)
         data = AthleteSerializer(athlete, context={"request": request}).data
         data["invite_link"] = link
         return Response(data, status=status.HTTP_201_CREATED)
@@ -398,7 +408,7 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
             kind="athlete",
             email=athlete.email,
             name=athlete.name,
-            by=request.user,
+            by=request.user if is_coach(request.user) else athlete.coach.user,  # always in the coach's name (#96)
             send=s.validated_data["send"],
             to=s.validated_data.get("email"),
             athlete=athlete,
