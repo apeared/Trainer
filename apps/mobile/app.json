@@ -15,7 +15,7 @@
       "package": "app.baseline.athlete",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0A0A0A"
+        "backgroundColor": "#FF9A1F"
       },
       "versionCode": 1
     },
@@ -31,7 +31,16 @@
           "enableBackgroundRecording": false
         }
       ],
-      "./plugins/withPushe"
+      "./plugins/withPushe",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0A"
+        }
+      ]
     ],
     "icon": "./assets/icon.png",
     "web": {

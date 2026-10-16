@@ -2,7 +2,7 @@
 import { type CSSProperties } from 'react';
 import { landingPath, stepError, submitOtp, submitPassword } from '@/app/auth';
 import { api, faError } from '@/data/api';
-import { Button, Checkbox, Icon, TextField } from '@/ds';
+import { Button, Checkbox, Icon, IndowLogo, TextField } from '@/ds';
 import { navigate } from '@/lib/nav';
 import { toast } from '@/lib/toast';
 import { Screen, type ScreenState } from '../Screen';
@@ -97,6 +97,7 @@ export default class AdminLogin extends Screen {
               boxSizing: 'border-box',
             }}
           >
+            <IndowLogo height={36} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <h2 style={{ margin: '0', fontSize: '20px', lineHeight: '32px', fontWeight: '600' }}>ورود به پنل مدیریت</h2>
               <p style={{ margin: '0', fontSize: '14px', lineHeight: '24px', color: 'var(--text-secondary)' }}>با حساب مدیر indow وارد شوید.</p>

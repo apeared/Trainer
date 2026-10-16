@@ -1,6 +1,6 @@
 // Design: project/M34 Athlete Login.dc.html
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { forgotPassword, signIn as liveSignIn } from '../api/auth';
 import { LIVE } from '../api/config';
@@ -126,6 +126,13 @@ export function LoginScreen() {
               </Txt>
               {' را باز کن و رمز بساز.'}
             </Txt>
+          </View>
+          {/* The platform under the coach's own brand. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: 0.85 }} accessibilityLabel="ساخته‌شده با indow">
+            <Txt size={11} lh={16} color="#bdbdbd">
+              ساخته‌شده با
+            </Txt>
+            <Image source={require('../../assets/brand/wordmark-reversed.png')} style={{ width: 66, height: 16 }} resizeMode="contain" />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

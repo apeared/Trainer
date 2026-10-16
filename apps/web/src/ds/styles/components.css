@@ -774,3 +774,9 @@ svg[role="img"] text{unicode-bidi:plaintext}
 .bl-sidebar-toggle { flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); cursor: pointer; padding: 0; }
 .bl-sidebar-toggle:hover { background: var(--surface-sunken); color: var(--text-primary); }
 .bl-sidebar-toggle:focus-visible { outline: 2px solid var(--focus-ring, #FF9A1F); outline-offset: 2px; }
+
+/* indow logo: ink letters in light mode, white letters in dark mode */
+.bl-indow { display: inline-flex; align-items: center; }
+.bl-indow-dark { display: none !important; }
+[data-mode='dark'] .bl-indow-light { display: none !important; }
+[data-mode='dark'] .bl-indow-dark { display: block !important; }

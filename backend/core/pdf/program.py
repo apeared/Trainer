@@ -216,6 +216,7 @@ def context(athlete, today: date | None = None) -> dict:
         "nutrition": nutrition(plan),
         "recovery": recovery(rplan, plan.water_l if plan else None),
         "font_dir": FONTS.as_uri(),
+        "indow_logo": (Path(__file__).resolve().parent / "indow-wordmark.svg").as_uri(),
     }
 
 
