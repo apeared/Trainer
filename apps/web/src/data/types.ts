@@ -178,6 +178,8 @@ export interface NewAthlete {
   /** `email`: send the invite by email · `link`: coach shares the link manually · `false`: save only. */
   invite: 'email' | 'link' | false;
   sport?: string;
+  /** Admins only (#96): the coach the athlete joins. */
+  coach?: ID;
 }
 
 export interface ResetToken {
