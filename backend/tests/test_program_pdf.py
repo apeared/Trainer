@@ -92,3 +92,23 @@ def test_athlete_downloads_own_pdf_and_signed_link(planned, coach):
     r = Api().get(path)  # no token needed
     assert r.status_code == 200 and r.content.startswith(b"%PDF") and "inline" in r["Content-Disposition"]
     assert Api().get(path[:-3] + "xx/").status_code == 404
+
+
+def test_meals_are_grouped_into_parts_of_the_day():
+    from datetime import time
+    from types import SimpleNamespace as M
+
+    from core.pdf.program import part_of_day
+
+    assert part_of_day(M(time=time(7, 30), name="x"), None) == "morning"
+    assert part_of_day(M(time=time(13, 0), name="x"), None) == "noon"
+    assert part_of_day(M(time=time(16, 30), name="میان‌وعده"), None) == "afternoon"
+    assert part_of_day(M(time=time(21, 0), name="x"), None) == "night"
+    # without a time: by name, else the part of the meal before it
+    assert part_of_day(M(time=None, name="شام"), "noon") == "night"
+    assert part_of_day(M(time=None, name="میان‌وعده"), "noon") == "noon"
+
+
+def test_pdf_menu_has_day_parts(planned):
+    menus = context(planned)["nutrition"]["menus"]
+    assert [p["label"] for p in menus[1]["parts"]] == ["صبح", "شب"]  # breakfast 08:00, Friday dinner (by name)

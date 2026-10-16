@@ -43,6 +43,8 @@
   .num { white-space: nowrap; }
   .soft { color: #5b6270; }
   .note { background: #fdf8e6; border-radius: 6px; padding: 7px 10px; margin: 0 0 10px; font-size: 9pt; }
+  .part { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 6px; padding-bottom: 3px; border-bottom: 1.5px solid {{ primary }}; font-weight: 800; font-size: 11pt; color: {{ primary }}; page-break-after: avoid; }
+  .part-kcal { font-weight: 500; font-size: 8.5pt; color: #5b6270; }
   .day-total { background: {{ tint }}; border-radius: 8px; padding: 8px 12px; font-weight: 700; margin-bottom: 10px; }
   ul.list { margin: 0; padding: 0 18px 0 0; }
   ul.list li { margin: 3px 0; }
@@ -92,7 +94,9 @@
   <h2>۲. برنامه تغذیه</h2>
   {% for menu in nutrition.menus %}
     {% if nutrition.menus|length > 1 or menu.title != "منوی هر روز" %}<div class="sub">{{ menu.title }}</div>{% endif %}
-    {% for m in menu.meals %}
+    {% for part in menu.parts %}
+    <div class="part"><span>{{ part.label }}</span><span class="part-kcal">{{ part.kcal }} کالری</span></div>
+    {% for m in part.meals %}
     <div class="block">
       <div class="bhead">
         <h3>{{ m.name }}{% if m.time %} <span class="muted">{{ m.time }}</span>{% endif %}</h3>
@@ -107,6 +111,7 @@
         {% endfor %}
       </table>
     </div>
+    {% endfor %}
     {% endfor %}
     <div class="day-total">جمع روز: {{ menu.kcal }} کالری · {{ menu.protein }}g پروتئین <span class="soft" style="font-weight:400">— مقادیر تقریبی است.</span></div>
   {% empty %}

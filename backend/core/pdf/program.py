@@ -141,6 +141,34 @@ def _amount(f) -> tuple[str, str]:
     return num(f.grams, 1) + " گرم", grams
 
 
+PARTS = [("morning", "صبح"), ("noon", "ظهر"), ("afternoon", "عصر"), ("night", "شب")]
+PART_WORDS = {
+    "صبحانه": "morning",
+    "صبح": "morning",
+    "ناهار": "noon",
+    "نهار": "noon",
+    "ظهر": "noon",
+    "عصرانه": "afternoon",
+    "عصر": "afternoon",
+    "شام": "night",
+    "شب": "night",
+    "خواب": "night",
+}
+
+
+def part_of_day(meal, prev: str | None) -> str:
+    """صبح / ظهر / عصر / شب for a meal: by its time (before 11, 11–15, 15–19, after), else by words in its name
+    (صبحانه، ناهار، عصرانه، شام…), else the same part as the meal before it."""
+    if meal.time:
+        h = meal.time.hour + meal.time.minute / 60
+        return "morning" if h < 11 else "noon" if h < 15 else "afternoon" if h < 19 else "night"
+    name = meal.name.replace("\u200c", "")
+    for word, part in PART_WORDS.items():
+        if word in name:
+            return part
+    return prev or "morning"
+
+
 def nutrition(plan) -> dict:
     """Each distinct daily menu (days with the same meals share one), with per-meal and per-day totals."""
     if plan is None:
@@ -153,8 +181,9 @@ def nutrition(plan) -> dict:
     for ids, days in by_day.items():
         if not ids:
             continue
-        rows, day_kcal, day_p = [], 0.0, 0.0
+        rows, day_kcal, day_p, part = [], 0.0, 0.0, None
         for m in (m for m in meals if m.pk in ids):
+            part = part_of_day(m, part)
             foods = []
             mk = mp = 0.0
             for f in m.foods.all():
@@ -163,9 +192,24 @@ def nutrition(plan) -> dict:
                 mk, mp = mk + k, mp + p
                 foods.append({"name": f.name, "amount": amount, "grams": grams, "kcal": num(k), "protein": num(p)})
             day_kcal, day_p = day_kcal + mk, day_p + mp
-            rows.append({"name": m.name, "time": fa_digits(m.time.strftime("%H:%M")) if m.time else "", "foods": foods, "kcal": num(mk), "protein": num(mp)})
+            rows.append(
+                {
+                    "name": m.name,
+                    "part": part,
+                    "time": fa_digits(m.time.strftime("%H:%M")) if m.time else "",
+                    "foods": foods,
+                    "kcal": num(mk),
+                    "protein": num(mp),
+                    "kcal_raw": mk,
+                }
+            )
+        # Group the day's meals into صبح / ظهر / عصر / شب (in the day's order; a part with no meal is left out).
+        parts = [{"label": label, "meals": [r for r in rows if r["part"] == key]} for key, label in PARTS]
+        parts = [p for p in parts if p["meals"]]
+        for p in parts:
+            p["kcal"] = num(sum(r["kcal_raw"] for r in p["meals"]))
         title = "منوی هر روز" if len(days) == len(WEEK) else "منوی " + "، ".join(DAY_FA[w] for w in days)
-        menus.append({"title": title, "meals": rows, "kcal": num(day_kcal), "protein": num(day_p)})
+        menus.append({"title": title, "meals": rows, "parts": parts, "kcal": num(day_kcal), "protein": num(day_p)})
     return {
         "menus": menus,
         "targets": {"kcal": num(plan.kcal), "protein": num(plan.protein), "carbs": num(plan.carbs), "fat": num(plan.fat), "water": num(plan.water_l, 1)},
