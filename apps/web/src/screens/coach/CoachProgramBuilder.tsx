@@ -893,6 +893,7 @@ class CoachProgramBuilder extends Screen {
                           />
                           {d?.multi ? null : (
                             <select
+                              className="bl-native-select"
                               aria-label="زمان جلسه"
                               value={d?.time}
                               onChange={d?.setTime}
@@ -900,11 +901,9 @@ class CoachProgramBuilder extends Screen {
                               style={{
                                 alignSelf: 'flex-start',
                                 marginTop: '2px',
-                                border: '1px solid var(--border)',
+                                border: '1.5px solid ' + (d?.time || v.programTime ? 'var(--brand-primary)' : 'var(--border-strong, var(--border))'),
                                 borderRadius: '999px',
-                                background: d?.time || v.programTime ? 'var(--brand-primary-subtle)' : 'var(--surface)',
-                                color: d?.time || v.programTime ? 'var(--brand-primary-text)' : 'var(--text-muted)',
-                                font: "500 12px/18px 'Vazirmatn',sans-serif",
+                                font: "600 12px/18px 'Vazirmatn',sans-serif",
                                 padding: '1px 8px',
                                 cursor: 'pointer',
                               }}
@@ -938,175 +937,193 @@ class CoachProgramBuilder extends Screen {
                       </header>
                       <ol style={{ listStyle: 'none', margin: '0', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '64px' }}>
                         {(d?.sections || []).map((sec: any) => (
-                          <Fragment key={sec.key}>
-                            {d?.multi ? (
-                              <li
-                                onClick={sec.pick}
-                                onDragOver={sec.dragOver}
-                                onDrop={sec.drop}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  padding: '4px 2px 2px',
-                                  marginTop: '4px',
-                                  borderBottom: '1.5px solid ' + (sec.active ? 'var(--brand-primary)' : 'var(--border-subtle)'),
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <select
-                                  aria-label="زمان این بخش"
-                                  value={sec.time}
-                                  onClick={v.stop}
-                                  onChange={sec.retime}
+                          <li
+                            key={sec.key}
+                            style={
+                              d?.multi
+                                ? {
+                                    // #99: each time section is its own card under the day
+                                    listStyle: 'none',
+                                    border: '1.5px solid ' + (sec.active ? 'var(--brand-primary)' : 'var(--border-strong, var(--border))'),
+                                    borderRadius: 'var(--radius-md)',
+                                    background: 'var(--surface-sunken)',
+                                    padding: '6px 8px 8px',
+                                    boxShadow: sec.active ? 'var(--shadow-1)' : 'none',
+                                  }
+                                : { listStyle: 'none' }
+                            }
+                          >
+                            <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {d?.multi ? (
+                                <li
+                                  onClick={sec.pick}
+                                  onDragOver={sec.dragOver}
+                                  onDrop={sec.drop}
                                   style={{
-                                    border: 0,
-                                    background: 'transparent',
-                                    font: "700 13px/20px 'Vazirmatn',sans-serif",
-                                    color: sec.active ? 'var(--brand-primary-text)' : 'var(--text-secondary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '4px 2px 2px',
+                                    marginTop: '4px',
+                                    borderBottom: '1px solid var(--border)',
                                     cursor: 'pointer',
-                                    padding: 0,
                                   }}
                                 >
-                                  {sec.timeOpts.map(([k, label]: [string, string]) => (
-                                    <option key={k} value={k}>
-                                      {label}
-                                    </option>
-                                  ))}
-                                </select>
-                                <span style={{ flex: 1 }} />
-                                {sec.active ? <span style={{ fontSize: '11px', color: 'var(--brand-primary-text)' }}>افزودن به اینجا</span> : null}
-                                {sec.removable ? (
-                                  <button
-                                    type="button"
-                                    title="حذف بخش"
-                                    onClick={sec.remove}
-                                    style={{ border: 0, background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '14px' }}
-                                  >
-                                    ×
-                                  </button>
-                                ) : null}
-                              </li>
-                            ) : null}
-                            {d?.multi && !sec.idx.length ? (
-                              <li
-                                onDragOver={sec.dragOver}
-                                onDrop={sec.drop}
-                                onClick={sec.pick}
-                                style={{
-                                  padding: '10px 8px',
-                                  border: '1.5px dashed var(--border)',
-                                  borderRadius: 'var(--radius-sm)',
-                                  textAlign: 'center',
-                                  fontSize: '12px',
-                                  color: 'var(--text-muted)',
-                                }}
-                              >
-                                حرکت را اینجا رها کنید یا با + اضافه کنید
-                              </li>
-                            ) : null}
-                            {sec.idx
-                              .map((i: number) => (d?.ex || [])[i])
-                              .map((e: any, $index: number) => (
-                                <Fragment key={sec.key + $index}>
-                                  <li
-                                    className="hv-border-brand"
-                                    draggable="true"
-                                    onDragStart={e?.dragStart}
-                                    onDragEnd={v.dragEnd}
-                                    onDragOver={e?.dragOver}
-                                    onDrop={e?.drop}
-                                    onClick={e?.edit}
+                                  <select
+                                    className="bl-native-select"
+                                    aria-label="زمان این بخش"
+                                    value={sec.time}
+                                    onClick={v.stop}
+                                    onChange={sec.retime}
                                     style={{
-                                      display: 'flex',
-                                      gap: '8px',
-                                      alignItems: 'flex-start',
-                                      padding: '8px',
-                                      border: '1px solid var(--border-subtle)',
-                                      borderRadius: 'var(--radius-sm)',
-                                      background: 'var(--surface)',
-                                      cursor: 'grab',
-                                      minWidth: '0',
-                                      boxShadow: e?.dropLine,
-                                      opacity: e?.opacity,
+                                      border: 0,
+                                      background: 'transparent',
+                                      font: "700 13px/20px 'Vazirmatn',sans-serif",
+                                      color: 'var(--text-primary)',
+                                      cursor: 'pointer',
+                                      padding: 0,
                                     }}
                                   >
-                                    <span
-                                      style={{
-                                        width: '20px',
-                                        height: '20px',
-                                        flexShrink: '0',
-                                        borderRadius: '4px',
-                                        background: 'var(--brand-primary-subtle)',
-                                        color: 'var(--brand-primary-text)',
-                                        font: "600 11px/20px 'IBM Plex Mono',monospace",
-                                        textAlign: 'center',
-                                      }}
-                                    >
-                                      {e?.code}
-                                    </span>
-                                    {e?.img ? (
-                                      <img
-                                        src={e.img}
-                                        alt=""
-                                        loading="lazy"
-                                        style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
-                                      />
-                                    ) : null}
-                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
-                                      <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
-                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                                        {(e?.rxParts || []).map((r: any, $index: number) => (
-                                          <Fragment key={$index}>
-                                            <span
-                                              dir={r?.dir}
-                                              style={{
-                                                unicodeBidi: 'isolate',
-                                                fontSize: '11px',
-                                                lineHeight: '16px',
-                                                padding: '1px 6px',
-                                                borderRadius: '4px',
-                                                background: 'var(--surface-sunken)',
-                                                color: 'var(--text-secondary)',
-                                                whiteSpace: 'nowrap',
-                                              }}
-                                            >
-                                              {r?.t}
-                                            </span>
-                                          </Fragment>
-                                        ))}
-                                      </div>
-                                      {e?.hasNote ? (
-                                        <>
-                                          <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{e?.note}</span>
-                                        </>
-                                      ) : null}
-                                    </div>
+                                    {sec.timeOpts.map(([k, label]: [string, string]) => (
+                                      <option key={k} value={k}>
+                                        {label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <span style={{ flex: 1 }} />
+                                  {sec.active ? <span style={{ fontSize: '11px', color: 'var(--brand-primary-text)' }}>افزودن به اینجا</span> : null}
+                                  {sec.removable ? (
                                     <button
-                                      className="hv-danger"
                                       type="button"
-                                      onClick={e?.remove}
-                                      title="حذف حرکت"
-                                      aria-label="حذف حرکت"
-                                      style={{
-                                        width: '24px',
-                                        height: '24px',
-                                        flexShrink: '0',
-                                        border: '0',
-                                        borderRadius: '6px',
-                                        background: 'none',
-                                        color: 'var(--text-muted)',
-                                        cursor: 'pointer',
-                                        fontSize: '16px',
-                                        lineHeight: '1',
-                                      }}
+                                      title="حذف بخش"
+                                      onClick={sec.remove}
+                                      style={{ border: 0, background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '14px' }}
                                     >
                                       ×
                                     </button>
-                                  </li>
-                                </Fragment>
-                              ))}
-                          </Fragment>
+                                  ) : null}
+                                </li>
+                              ) : null}
+                              {d?.multi && !sec.idx.length ? (
+                                <li
+                                  onDragOver={sec.dragOver}
+                                  onDrop={sec.drop}
+                                  onClick={sec.pick}
+                                  style={{
+                                    padding: '10px 8px',
+                                    border: '1.5px dashed var(--border)',
+                                    borderRadius: 'var(--radius-sm)',
+                                    textAlign: 'center',
+                                    fontSize: '12px',
+                                    color: 'var(--text-muted)',
+                                  }}
+                                >
+                                  حرکت را اینجا رها کنید یا با + اضافه کنید
+                                </li>
+                              ) : null}
+                              {sec.idx
+                                .map((i: number) => (d?.ex || [])[i])
+                                .map((e: any, $index: number) => (
+                                  <Fragment key={sec.key + $index}>
+                                    <li
+                                      className="hv-border-brand"
+                                      draggable="true"
+                                      onDragStart={e?.dragStart}
+                                      onDragEnd={v.dragEnd}
+                                      onDragOver={e?.dragOver}
+                                      onDrop={e?.drop}
+                                      onClick={e?.edit}
+                                      style={{
+                                        display: 'flex',
+                                        gap: '8px',
+                                        alignItems: 'flex-start',
+                                        padding: '8px',
+                                        border: '1px solid var(--border-subtle)',
+                                        borderRadius: 'var(--radius-sm)',
+                                        background: 'var(--surface)',
+                                        cursor: 'grab',
+                                        minWidth: '0',
+                                        boxShadow: e?.dropLine,
+                                        opacity: e?.opacity,
+                                      }}
+                                    >
+                                      <span
+                                        style={{
+                                          width: '20px',
+                                          height: '20px',
+                                          flexShrink: '0',
+                                          borderRadius: '4px',
+                                          background: 'var(--brand-primary-subtle)',
+                                          color: 'var(--brand-primary-text)',
+                                          font: "600 11px/20px 'IBM Plex Mono',monospace",
+                                          textAlign: 'center',
+                                        }}
+                                      >
+                                        {e?.code}
+                                      </span>
+                                      {e?.img ? (
+                                        <img
+                                          src={e.img}
+                                          alt=""
+                                          loading="lazy"
+                                          style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
+                                        />
+                                      ) : null}
+                                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                                        <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                                          {(e?.rxParts || []).map((r: any, $index: number) => (
+                                            <Fragment key={$index}>
+                                              <span
+                                                dir={r?.dir}
+                                                style={{
+                                                  unicodeBidi: 'isolate',
+                                                  fontSize: '11px',
+                                                  lineHeight: '16px',
+                                                  padding: '1px 6px',
+                                                  borderRadius: '4px',
+                                                  background: 'var(--surface-sunken)',
+                                                  color: 'var(--text-secondary)',
+                                                  whiteSpace: 'nowrap',
+                                                }}
+                                              >
+                                                {r?.t}
+                                              </span>
+                                            </Fragment>
+                                          ))}
+                                        </div>
+                                        {e?.hasNote ? (
+                                          <>
+                                            <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{e?.note}</span>
+                                          </>
+                                        ) : null}
+                                      </div>
+                                      <button
+                                        className="hv-danger"
+                                        type="button"
+                                        onClick={e?.remove}
+                                        title="حذف حرکت"
+                                        aria-label="حذف حرکت"
+                                        style={{
+                                          width: '24px',
+                                          height: '24px',
+                                          flexShrink: '0',
+                                          border: '0',
+                                          borderRadius: '6px',
+                                          background: 'none',
+                                          color: 'var(--text-muted)',
+                                          cursor: 'pointer',
+                                          fontSize: '16px',
+                                          lineHeight: '1',
+                                        }}
+                                      >
+                                        ×
+                                      </button>
+                                    </li>
+                                  </Fragment>
+                                ))}
+                            </ol>
+                          </li>
                         ))}
                         {d?.empty && !d?.multi ? (
                           <>
@@ -1129,16 +1146,15 @@ class CoachProgramBuilder extends Screen {
                       {d?.addSecOpts?.length ? (
                         <div style={{ padding: '0 8px' }} onClick={v.stop}>
                           <select
+                            className="bl-native-select"
                             aria-label="افزودن بخش زمانی"
                             value=""
                             onChange={d.addSec}
                             style={{
                               width: '100%',
-                              border: '1px dashed var(--border)',
+                              border: '1.5px dashed var(--brand-primary)',
                               borderRadius: 'var(--radius-sm)',
-                              background: 'var(--surface)',
-                              color: 'var(--brand-primary-text)',
-                              font: "500 12px/18px 'Vazirmatn',sans-serif",
+                              font: "600 12px/18px 'Vazirmatn',sans-serif",
                               padding: '6px 8px',
                               cursor: 'pointer',
                             }}
