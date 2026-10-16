@@ -142,6 +142,9 @@ class WorkoutLog(models.Model):
     week = models.PositiveSmallIntegerField(null=True, blank=True)
     weekday = models.CharField(max_length=3, blank=True)
     focus = models.CharField(max_length=80, blank=True)
+    # The day's session when it has several (morning gym, night run…): morning · noon · afternoon · night;
+    # '' when the day is a single session. Each part is logged and finished on its own.
+    part = models.CharField(max_length=10, blank=True, default="")
     date = models.DateField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PLANNED)
     started_at = models.DateTimeField(null=True, blank=True)
@@ -166,7 +169,7 @@ class WorkoutLog(models.Model):
     class Meta:
         ordering = ["-date"]
         # One session per program per day (#74: a running and a gym program can both train today).
-        constraints = [models.UniqueConstraint(fields=["athlete", "date", "program"], name="one_workout_per_program_day")]
+        constraints = [models.UniqueConstraint(fields=["athlete", "date", "program", "part"], name="one_workout_per_program_day_part")]
 
     def __str__(self) -> str:
         return f"{self.athlete} {self.date}"

@@ -320,6 +320,7 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
             "week",
             "weekday",
             "focus",
+            "part",
             "date",
             "status",
             "started_at",

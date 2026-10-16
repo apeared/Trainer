@@ -780,3 +780,8 @@ svg[role="img"] text{unicode-bidi:plaintext}
 .bl-indow-dark { display: none !important; }
 [data-mode='dark'] .bl-indow-light { display: none !important; }
 [data-mode='dark'] .bl-indow-dark { display: block !important; }
+
+/* Native <select> in panels (#99): theme colours for the field and its option list, light and dark */
+.bl-native-select { color-scheme: light; background-color: var(--surface); color: var(--text-primary); }
+[data-mode='dark'] .bl-native-select { color-scheme: dark; }
+.bl-native-select option { background-color: var(--surface); color: var(--text-primary); }
