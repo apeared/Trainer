@@ -183,6 +183,7 @@ class CoachProgramBuilder extends Screen {
       this.setState((s) => ({ modal: { ...s.modal, draft: { ...s.modal.draft, exId: x.id, name: x.name, unit, load } } }));
       toast('جایگزین شد: «' + x.name + '»', 'ست‌ها و تکرارها همان ماند' + (unit === 'band' ? '؛ وزنه به شدت کش تبدیل شد.' : '.'));
     };
+    const imgOf = new Map(EX.map((x) => [x.id, x.imageSrc]));
     const nDaysTotal = weeks.reduce((a, wk) => a + wk.days.length, 0);
     return {
       brand: this.props.brand ?? 'brand',
@@ -251,6 +252,7 @@ class CoachProgramBuilder extends Screen {
         name: x.name,
         meta: [CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '),
         icon: x.video ? '▶' : '▢',
+        img: x.imageSrc || null,
         addTitle: 'افزودن به روز ' + fa(sel + 1),
         add: () => (week.days.length ? addTo(Math.min(sel, week.days.length - 1), x) : toast('روزی وجود ندارد', 'اول یک روز تمرین اضافه کنید.', 'error')),
         dragStart: (e) => {
@@ -318,6 +320,7 @@ class CoachProgramBuilder extends Screen {
           ex: d.ex.map((e, i) => ({
             code: String.fromCharCode(65 + i),
             name: e.name,
+            img: imgOf.get(e.exId) || null,
             rxParts: rx(e),
             note: e.note,
             hasNote: !!e.note,
@@ -628,6 +631,8 @@ class CoachProgramBuilder extends Screen {
                 alignSelf: 'flex-start',
                 position: 'sticky',
                 top: '16px',
+                // #94: never taller than the screen, so the day columns' side scroll is in view.
+                maxHeight: 'max(360px, calc(100vh - 250px))',
               }}
             >
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -649,7 +654,7 @@ class CoachProgramBuilder extends Screen {
                   </Fragment>
                 ))}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', maxHeight: '560px', overflow: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', minHeight: '160px', flex: '1 1 auto', overflow: 'auto' }}>
                 {(v.libItems || []).map((x: any, $index: number) => (
                   <Fragment key={$index}>
                     <div
@@ -661,8 +666,8 @@ class CoachProgramBuilder extends Screen {
                     >
                       <span
                         style={{
-                          width: '28px',
-                          height: '28px',
+                          width: '36px',
+                          height: '36px',
                           flexShrink: '0',
                           borderRadius: '6px',
                           background: 'var(--surface-sunken)',
@@ -671,9 +676,10 @@ class CoachProgramBuilder extends Screen {
                           justifyContent: 'center',
                           color: 'var(--text-muted)',
                           fontSize: '11px',
+                          overflow: 'hidden',
                         }}
                       >
-                        {x?.icon}
+                        {x?.img ? <img src={x.img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : x?.icon}
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
                         <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -711,7 +717,20 @@ class CoachProgramBuilder extends Screen {
               </div>
               <p style={{ margin: '0', fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)', textWrap: 'pretty' }}>{v.libHint}</p>
             </div>
-            <div style={{ flex: '1 1 0', minWidth: '0', overflowX: 'auto', paddingBottom: '4px' }}>
+            <div
+              className="bl-unstick-mobile"
+              style={{
+                flex: '1 1 0',
+                minWidth: '0',
+                paddingBottom: '4px',
+                alignSelf: 'flex-start',
+                // #94: the days scroll inside a screen-high box, so the side scrollbar is always in view.
+                overflow: 'auto',
+                maxHeight: 'max(360px, calc(100vh - 250px))',
+                position: 'sticky',
+                top: '16px',
+              }}
+            >
               <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(230px,1fr)', gap: '12px', alignItems: 'start' }}>
                 {(v.days || []).map((d: any, $index: number) => (
                   <Fragment key={$index}>
@@ -809,6 +828,14 @@ class CoachProgramBuilder extends Screen {
                               >
                                 {e?.code}
                               </span>
+                              {e?.img ? (
+                                <img
+                                  src={e.img}
+                                  alt=""
+                                  loading="lazy"
+                                  style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
+                                />
+                              ) : null}
                               <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
                                 <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
