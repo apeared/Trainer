@@ -82,6 +82,9 @@ class Program(models.Model):
     name = models.CharField(max_length=120)
     goal = models.CharField(max_length=60, blank=True)
     sport = models.CharField(max_length=20, default="fitness", help_text="fitness, running, swimming, cycling, …")
+    time = models.CharField(
+        max_length=10, blank=True, help_text="Default part of the day for its sessions: morning · noon · afternoon · night; a day's own `time` wins."
+    )
     description = models.TextField(blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEMPLATE)
     template = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="copies")
@@ -112,11 +115,15 @@ class Program(models.Model):
         self.exercises.set(self.exercise_ids())
 
     def day(self, week: int, weekday: str) -> dict | None:
-        """Prescription for a week (1-based, repeating the last week past the end) and weekday."""
+        """Prescription for a week (1-based, repeating the last week past the end) and weekday. Its `time`
+        is the day's own, else the program's."""
         if not self.weeks:
             return None
         wk = next((w for w in self.weeks if w.get("index") == week), None) or self.weeks[min(week, len(self.weeks)) - 1]
-        return next((d for d in wk.get("days", []) if d.get("weekday") == weekday), None)
+        day = next((d for d in wk.get("days", []) if d.get("weekday") == weekday), None)
+        if day is not None and not day.get("time") and self.time:
+            day = {**day, "time": self.time}
+        return day
 
 
 class WorkoutLog(models.Model):

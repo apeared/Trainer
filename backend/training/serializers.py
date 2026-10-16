@@ -174,6 +174,7 @@ class ProgramSerializer(serializers.ModelSerializer):
     assigned_count = serializers.IntegerField(read_only=True, default=None)
     main = serializers.SerializerMethodField(help_text="The athlete's main program (#74).")
     weeks = ProgramWeekSerializer(many=True, required=False)
+    time = serializers.ChoiceField(choices=["", "morning", "noon", "afternoon", "night"], required=False, allow_blank=True)
 
     class Meta:
         model = Program
@@ -183,6 +184,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             "name",
             "goal",
             "sport",
+            "time",
             "description",
             "kind",
             "template_id",

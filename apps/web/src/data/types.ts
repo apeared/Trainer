@@ -287,6 +287,8 @@ export interface Program {
   name: string;
   goal?: string;
   sport?: string;
+  /** Default time of day for its sessions; a day's own `time` wins. */
+  time?: DayTime;
   kind: 'template' | 'copy' | 'customized';
   /** For athlete copies: the template it came from. Edits never flow back to the template. */
   templateId?: ID;

@@ -228,7 +228,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, pk=None):
         src = self.get_object()
         dup = Program.objects.create(
-            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, sport=src.sport, description=src.description, kind=Program.Kind.TEMPLATE,
+            coach=src.coach, name=f"{src.name} (کپی)", goal=src.goal, sport=src.sport, time=src.time, description=src.description, kind=Program.Kind.TEMPLATE,
             duration_weeks=src.duration_weeks, sessions_per_week=src.sessions_per_week, weeks=src.weeks,
         )  # fmt: skip
         dup.sync_exercises()

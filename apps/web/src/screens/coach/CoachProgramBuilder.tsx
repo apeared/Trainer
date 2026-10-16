@@ -45,7 +45,16 @@ class CoachProgramBuilder extends Screen {
     if (p.program) {
       const pr = p.program;
       return {
-        meta: { id: pr.id, name: pr.name, goal: pr.goal, sport: pr.sport, kind: pr.kind === 'template' ? 'template' : 'one', athlete: pr.athleteName, version: 'v' + pr.version },
+        meta: {
+          id: pr.id,
+          name: pr.name,
+          goal: pr.goal,
+          sport: pr.sport,
+          time: pr.time || '',
+          kind: pr.kind === 'template' ? 'template' : 'one',
+          athlete: pr.athleteName,
+          version: 'v' + pr.version,
+        },
         weeks: toBuilderWeeks(pr.weeks, EXL),
         dirty: false,
         ret,
@@ -101,6 +110,7 @@ class CoachProgramBuilder extends Screen {
       name: meta.name,
       goal: meta.goal || '',
       ...(meta.sport ? { sport: meta.sport } : {}),
+      time: meta.time || '',
       durationWeeks: weeks.length,
       sessionsPerWeek: sessionsPerWeek(weeks),
       weeks: fromBuilderWeeks(weeks),
@@ -210,7 +220,8 @@ class CoachProgramBuilder extends Screen {
         this.setState({ weeks: hist[hist.length - 1], hist: hist.slice(0, -1), w: Math.min(w, hist[hist.length - 1].length - 1), dirty: true });
       },
       preview: () => this.setState({ preview: true }),
-      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness' } }),
+      programTime: (DAY_TIMES.find(([k]) => k && k === meta.time) || [])[1] || '',
+      openMeta: () => this.setState({ metaEdit: { name: meta.name, goal: meta.goal || '', sport: meta.sport || 'fitness', time: meta.time || '' } }),
       hasReturn: !!ret,
       returnLabel: ret ? 'ذخیره و ' + ret.label : '',
       saveReturn: async () => {
@@ -470,7 +481,7 @@ class CoachProgramBuilder extends Screen {
                 onPrimary={() => {
                   const m = this.state.metaEdit;
                   if (!m.name.trim()) return toast('نام برنامه خالی است', 'یک نام وارد کنید.', 'error');
-                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport }, metaEdit: null, dirty: true });
+                  this.setState({ meta: { ...this.state.meta, name: m.name.trim(), goal: m.goal.trim(), sport: m.sport, time: m.time }, metaEdit: null, dirty: true });
                 }}
                 onClose={() => this.setState({ metaEdit: null })}
               >
@@ -488,6 +499,13 @@ class CoachProgramBuilder extends Screen {
                     value={this.state.metaEdit.sport}
                     options={SPORTS.map(([value, label]) => ({ value, label }))}
                     onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, sport: x } })}
+                  />
+                  <Select
+                    label="زمان جلسات"
+                    hint="زمان پیش‌فرض همه روزهای این برنامه؛ هر روز می‌تواند زمان خودش را داشته باشد."
+                    value={this.state.metaEdit.time || 'none'}
+                    options={DAY_TIMES.map(([value, label]) => ({ value: value || 'none', label }))}
+                    onChange={(x) => this.setState({ metaEdit: { ...this.state.metaEdit, time: x === 'none' ? '' : x } })}
                   />
                 </div>
               </Modal>
@@ -781,8 +799,8 @@ class CoachProgramBuilder extends Screen {
                               marginTop: '2px',
                               border: '1px solid var(--border)',
                               borderRadius: '999px',
-                              background: d?.time ? 'var(--brand-primary-subtle)' : 'var(--surface)',
-                              color: d?.time ? 'var(--brand-primary-text)' : 'var(--text-muted)',
+                              background: d?.time || v.programTime ? 'var(--brand-primary-subtle)' : 'var(--surface)',
+                              color: d?.time || v.programTime ? 'var(--brand-primary-text)' : 'var(--text-muted)',
                               font: "500 12px/18px 'Vazirmatn',sans-serif",
                               padding: '1px 8px',
                               cursor: 'pointer',
@@ -790,7 +808,7 @@ class CoachProgramBuilder extends Screen {
                           >
                             {DAY_TIMES.map(([k, label]) => (
                               <option key={k} value={k}>
-                                {k ? 'زمان: ' + label : 'زمان جلسه: —'}
+                                {k ? 'زمان: ' + label : v.programTime ? 'زمان: ' + v.programTime + ' (برنامه)' : 'زمان جلسه: —'}
                               </option>
                             ))}
                           </select>

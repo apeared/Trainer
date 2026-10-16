@@ -22,6 +22,7 @@ def assign(template: Program, athletes: list[Athlete], start: date, replace: boo
             name=template.name,
             goal=template.goal,
             sport=template.sport,
+            time=template.time,
             description=template.description,
             kind=Program.Kind.COPY,
             template=template if template.kind == Program.Kind.TEMPLATE else template.template,

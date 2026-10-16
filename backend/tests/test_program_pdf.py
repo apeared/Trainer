@@ -137,3 +137,25 @@ def test_training_day_by_day_grouped_by_time(assigned, coach, bench, squat):
     today = [d for d in context(assigned)["training"]["days"] if not d["rest"]][0]
     assert [p["label"] for p in today["parts"]] == ["صبح", "عصر"]
     assert today["parts"][0]["sessions"][0]["focus"] == "دویدن"
+
+
+def test_program_time_is_the_default_for_its_days(coach, athlete, bench):
+    """The program's time applies to every day without its own; the athlete's copy keeps it."""
+    from training.models import Program
+    from training.services import assign
+
+    from .conftest import Api, week
+
+    c = Api().as_user(coach.user)
+    wk = week([bench.pk])
+    wk["days"][0]["time"] = "night"  # Saturday has its own time
+    r = c.post("/api/programs/", {"name": "دو", "durationWeeks": 4, "time": "morning", "weeks": [wk]}, format="json")
+    assert r.status_code == 201, r.content
+    tpl = Program.objects.get(pk=r.json()["id"])
+    assert tpl.time == "morning" and c.post("/api/programs/", {"name": "x", "time": "midnight"}, format="json").status_code == 400
+    [copy] = assign(tpl, [athlete], timezone.localdate())
+    assert copy.time == "morning"
+    assert copy.day(1, "sat")["time"] == "night" and copy.day(1, "sun")["time"] == "morning"
+    athlete.refresh_from_db()
+    labels = {p["label"] for d in context(athlete)["training"]["days"] for p in d["parts"]}
+    assert "صبح" in labels

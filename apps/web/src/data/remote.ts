@@ -132,6 +132,7 @@ export function toProgram(p: Json): Program & { athleteName?: string; assignedCo
     name: p.name,
     goal: str(p.goal),
     sport: str(p.sport),
+    time: p.time || '',
     description: str(p.description),
     kind: p.kind,
     templateId: str(p.templateId),
