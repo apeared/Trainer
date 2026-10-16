@@ -373,6 +373,7 @@ class TodayView(APIView):
             items.append(
                 {
                     "slot": i,
+                    "time": slot.get("time") or rx.get("time", ""),
                     "exercise": ExerciseSerializer(ex, context={"request": request}).data if ex else None,
                     "note": slot.get("note", ""),
                     "best_kg": best.get(slot["exercise_id"]),
@@ -459,6 +460,7 @@ class ScheduleView(APIView):
                         "unit": first.get("unit", "kg"),
                         "rest_sec": first.get("rest_sec"),
                         "note": slot.get("note", ""),
+                        "time": slot.get("time") or rx.get("time", ""),
                         "image_src": pics.get_image_src(ex) if ex else None,
                         "image_start_src": pics.get_image_start_src(ex) if ex else None,
                     }

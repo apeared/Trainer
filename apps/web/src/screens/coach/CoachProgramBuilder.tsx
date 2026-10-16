@@ -9,7 +9,7 @@ import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { DAY_TIMES, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { DAY_TIMES, daySections, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -157,8 +157,19 @@ class CoachProgramBuilder extends Screen {
         unit: x.unit || 'kg',
       };
     };
-    const addTo = (di, x) => {
-      commit((nw) => nw[w].days[di].ex.push(newEx(x)), { sel: di });
+    // A day can hold several sessions (صبح / عصر / شب…): each exercise has the time of its section;
+    // '' means it follows the day's time. New exercises go to the day's active section.
+    const secKey = (di) => w + '-' + di;
+    const effTime = (day, e) => e.time || day.time || '';
+    const norm = (day, t) => (t === (day.time || '') ? '' : t);
+    const activeSec = (di) => {
+      const secs = daySections(week.days[di], (this.state.extraSec || {})[secKey(di)]);
+      const want = (this.state.secSel || {})[secKey(di)];
+      return secs.includes(want) ? want : secs[secs.length - 1];
+    };
+    const exIn = (di, x, t?) => ({ ...newEx(x), time: norm(week.days[di], t ?? activeSec(di)) });
+    const addTo = (di, x, t?) => {
+      commit((nw) => nw[w].days[di].ex.push(exIn(di, x, t)), { sel: di });
       toast('«' + x.name + '» اضافه شد', week.days[di] ? 'به روز ' + fa(di + 1) + ' · ' + (week.days[di].focus || '') : '');
     };
     const dayNames = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
@@ -322,12 +333,102 @@ class CoachProgramBuilder extends Screen {
               commit(
                 (nw) => {
                   const [it] = nw[w].days[data.from].ex.splice(data.i, 1);
+                  it.time = norm(nw[w].days[di], activeSec(di));
                   nw[w].days[di].ex.push(it);
                 },
                 { sel: di },
               );
             }
           },
+          ...(() => {
+            const extra = (this.state.extraSec || {})[secKey(di)] || [];
+            const secs = daySections(d, extra);
+            const act = activeSec(di);
+            const label = (t) => (DAY_TIMES.find(([k]) => k === t) || [])[1] || '';
+            const progTime = label(meta.time || '') && meta.time ? label(meta.time) : '';
+            const setSec = (patch) => this.setState((st) => ({ secSel: { ...(st.secSel || {}), [secKey(di)]: patch } }));
+            return {
+              multi: secs.length > 1,
+              sections: secs.map((t) => ({
+                key: t || 'none',
+                time: t,
+                label: t ? label(t) : progTime ? progTime + ' (برنامه)' : 'بدون زمان',
+                active: t === act,
+                pick: (ev) => {
+                  ev.stopPropagation();
+                  setSec(t);
+                  if (sel !== di) this.setState({ sel: di });
+                },
+                // Change a section's time: its exercises (and the day, for the day's own section) move with it.
+                retime: (ev) => {
+                  const nt = ev.target.value;
+                  commit((nw) => {
+                    const day = nw[w].days[di];
+                    const base = day.time || '';
+                    day.ex.forEach((x) => {
+                      if ((x.time || base) === t) x.time = nt;
+                    });
+                    if (t === base) day.time = nt;
+                    day.ex.forEach((x) => {
+                      if (x.time === (day.time || '')) x.time = '';
+                    });
+                  });
+                  this.setState((st) => ({
+                    extraSec: { ...(st.extraSec || {}), [secKey(di)]: extra.map((x) => (x === t ? nt : x)) },
+                    secSel: { ...(st.secSel || {}), [secKey(di)]: nt },
+                  }));
+                },
+                timeOpts: DAY_TIMES.filter(([k]) => k === t || !secs.includes(k)).map(([k, l]) => [k, k ? l : progTime ? progTime + ' (برنامه)' : l]),
+                removable: !d.ex.some((x) => effTime(d, x) === t) && t !== (d.time || ''),
+                remove: (ev) => {
+                  ev.stopPropagation();
+                  this.setState((st) => ({ extraSec: { ...(st.extraSec || {}), [secKey(di)]: extra.filter((x) => x !== t) } }));
+                },
+                dragOver: (ev) => {
+                  ev.preventDefault();
+                  if (dropDay !== di) this.setState({ dropDay: di });
+                },
+                drop: (ev) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  this.setState({ dropDay: null, dropAt: null, dragging: null });
+                  let data;
+                  try {
+                    data = JSON.parse(ev.dataTransfer.getData('text/plain'));
+                  } catch (er) {
+                    return;
+                  }
+                  if (data.lib) {
+                    const x = EX.find((y) => y.id === data.lib);
+                    if (x) addTo(di, x, t);
+                  } else if (data.from != null) {
+                    commit(
+                      (nw) => {
+                        const [it] = nw[w].days[data.from].ex.splice(data.i, 1);
+                        it.time = norm(nw[w].days[di], t);
+                        nw[w].days[di].ex.push(it);
+                      },
+                      { sel: di },
+                    );
+                  }
+                },
+                idx: d.ex.map((x, i) => (effTime(d, x) === t ? i : -1)).filter((i) => i >= 0),
+              })),
+              addSecOpts: DAY_TIMES.filter(([k]) => k && !secs.includes(k)),
+              addSec: (ev) => {
+                const t = ev.target.value;
+                if (!t) return;
+                ev.target.value = '';
+                if (!d.time && !d.ex.length) {
+                  commit((nw) => (nw[w].days[di].time = t));
+                } else {
+                  this.setState((st) => ({ extraSec: { ...(st.extraSec || {}), [secKey(di)]: [...extra, t] } }));
+                }
+                setSec(t);
+                if (sel !== di) this.setState({ sel: di });
+              },
+            };
+          })(),
           empty: d.ex.length === 0,
           summary: d.ex.length ? fa(d.ex.length) + ' حرکت · ' + fa(totalSets(d)) + ' ست · حدود ' + fa(Math.round(totalSets(d) * 2.8)) + ' دقیقه' : 'بدون حرکت',
           ex: d.ex.map((e, i) => ({
@@ -372,7 +473,7 @@ class CoachProgramBuilder extends Screen {
               if (data.lib) {
                 const x = EX.find((y) => y.id === data.lib);
                 if (!x) return;
-                commit((nw) => nw[w].days[di].ex.splice(i, 0, newEx(x)), { sel: di });
+                commit((nw) => nw[w].days[di].ex.splice(i, 0, exIn(di, x, effTime(d, e))), { sel: di });
                 toast('«' + x.name + '» اضافه شد');
                 return;
               }
@@ -383,6 +484,7 @@ class CoachProgramBuilder extends Screen {
                   const [it] = src.splice(data.i, 1);
                   let at = i;
                   if (data.from === di && data.i < i) at = i - 1;
+                  it.time = norm(nw[w].days[di], effTime(d, e));
                   nw[w].days[di].ex.splice(at, 0, it);
                 },
                 { sel: di },
@@ -789,29 +891,31 @@ class CoachProgramBuilder extends Screen {
                               minWidth: '0',
                             }}
                           />
-                          <select
-                            aria-label="زمان جلسه"
-                            value={d?.time}
-                            onChange={d?.setTime}
-                            onClick={v.stop}
-                            style={{
-                              alignSelf: 'flex-start',
-                              marginTop: '2px',
-                              border: '1px solid var(--border)',
-                              borderRadius: '999px',
-                              background: d?.time || v.programTime ? 'var(--brand-primary-subtle)' : 'var(--surface)',
-                              color: d?.time || v.programTime ? 'var(--brand-primary-text)' : 'var(--text-muted)',
-                              font: "500 12px/18px 'Vazirmatn',sans-serif",
-                              padding: '1px 8px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {DAY_TIMES.map(([k, label]) => (
-                              <option key={k} value={k}>
-                                {k ? 'زمان: ' + label : v.programTime ? 'زمان: ' + v.programTime + ' (برنامه)' : 'زمان جلسه: —'}
-                              </option>
-                            ))}
-                          </select>
+                          {d?.multi ? null : (
+                            <select
+                              aria-label="زمان جلسه"
+                              value={d?.time}
+                              onChange={d?.setTime}
+                              onClick={v.stop}
+                              style={{
+                                alignSelf: 'flex-start',
+                                marginTop: '2px',
+                                border: '1px solid var(--border)',
+                                borderRadius: '999px',
+                                background: d?.time || v.programTime ? 'var(--brand-primary-subtle)' : 'var(--surface)',
+                                color: d?.time || v.programTime ? 'var(--brand-primary-text)' : 'var(--text-muted)',
+                                font: "500 12px/18px 'Vazirmatn',sans-serif",
+                                padding: '1px 8px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {DAY_TIMES.map(([k, label]) => (
+                                <option key={k} value={k}>
+                                  {k ? 'زمان: ' + label : v.programTime ? 'زمان: ' + v.programTime + ' (برنامه)' : 'زمان جلسه: —'}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </div>
                         <button
                           className="hv-sunken-text"
@@ -833,106 +937,178 @@ class CoachProgramBuilder extends Screen {
                         </button>
                       </header>
                       <ol style={{ listStyle: 'none', margin: '0', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '64px' }}>
-                        {(d?.ex || []).map((e: any, $index: number) => (
-                          <Fragment key={$index}>
-                            <li
-                              className="hv-border-brand"
-                              draggable="true"
-                              onDragStart={e?.dragStart}
-                              onDragEnd={v.dragEnd}
-                              onDragOver={e?.dragOver}
-                              onDrop={e?.drop}
-                              onClick={e?.edit}
-                              style={{
-                                display: 'flex',
-                                gap: '8px',
-                                alignItems: 'flex-start',
-                                padding: '8px',
-                                border: '1px solid var(--border-subtle)',
-                                borderRadius: 'var(--radius-sm)',
-                                background: 'var(--surface)',
-                                cursor: 'grab',
-                                minWidth: '0',
-                                boxShadow: e?.dropLine,
-                                opacity: e?.opacity,
-                              }}
-                            >
-                              <span
+                        {(d?.sections || []).map((sec: any) => (
+                          <Fragment key={sec.key}>
+                            {d?.multi ? (
+                              <li
+                                onClick={sec.pick}
+                                onDragOver={sec.dragOver}
+                                onDrop={sec.drop}
                                 style={{
-                                  width: '20px',
-                                  height: '20px',
-                                  flexShrink: '0',
-                                  borderRadius: '4px',
-                                  background: 'var(--brand-primary-subtle)',
-                                  color: 'var(--brand-primary-text)',
-                                  font: "600 11px/20px 'IBM Plex Mono',monospace",
-                                  textAlign: 'center',
-                                }}
-                              >
-                                {e?.code}
-                              </span>
-                              {e?.img ? (
-                                <img
-                                  src={e.img}
-                                  alt=""
-                                  loading="lazy"
-                                  style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
-                                />
-                              ) : null}
-                              <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
-                                <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                                  {(e?.rxParts || []).map((r: any, $index: number) => (
-                                    <Fragment key={$index}>
-                                      <span
-                                        dir={r?.dir}
-                                        style={{
-                                          unicodeBidi: 'isolate',
-                                          fontSize: '11px',
-                                          lineHeight: '16px',
-                                          padding: '1px 6px',
-                                          borderRadius: '4px',
-                                          background: 'var(--surface-sunken)',
-                                          color: 'var(--text-secondary)',
-                                          whiteSpace: 'nowrap',
-                                        }}
-                                      >
-                                        {r?.t}
-                                      </span>
-                                    </Fragment>
-                                  ))}
-                                </div>
-                                {e?.hasNote ? (
-                                  <>
-                                    <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{e?.note}</span>
-                                  </>
-                                ) : null}
-                              </div>
-                              <button
-                                className="hv-danger"
-                                type="button"
-                                onClick={e?.remove}
-                                title="حذف حرکت"
-                                aria-label="حذف حرکت"
-                                style={{
-                                  width: '24px',
-                                  height: '24px',
-                                  flexShrink: '0',
-                                  border: '0',
-                                  borderRadius: '6px',
-                                  background: 'none',
-                                  color: 'var(--text-muted)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '4px 2px 2px',
+                                  marginTop: '4px',
+                                  borderBottom: '1.5px solid ' + (sec.active ? 'var(--brand-primary)' : 'var(--border-subtle)'),
                                   cursor: 'pointer',
-                                  fontSize: '16px',
-                                  lineHeight: '1',
                                 }}
                               >
-                                ×
-                              </button>
-                            </li>
+                                <select
+                                  aria-label="زمان این بخش"
+                                  value={sec.time}
+                                  onClick={v.stop}
+                                  onChange={sec.retime}
+                                  style={{
+                                    border: 0,
+                                    background: 'transparent',
+                                    font: "700 13px/20px 'Vazirmatn',sans-serif",
+                                    color: sec.active ? 'var(--brand-primary-text)' : 'var(--text-secondary)',
+                                    cursor: 'pointer',
+                                    padding: 0,
+                                  }}
+                                >
+                                  {sec.timeOpts.map(([k, label]: [string, string]) => (
+                                    <option key={k} value={k}>
+                                      {label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <span style={{ flex: 1 }} />
+                                {sec.active ? <span style={{ fontSize: '11px', color: 'var(--brand-primary-text)' }}>افزودن به اینجا</span> : null}
+                                {sec.removable ? (
+                                  <button
+                                    type="button"
+                                    title="حذف بخش"
+                                    onClick={sec.remove}
+                                    style={{ border: 0, background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '14px' }}
+                                  >
+                                    ×
+                                  </button>
+                                ) : null}
+                              </li>
+                            ) : null}
+                            {d?.multi && !sec.idx.length ? (
+                              <li
+                                onDragOver={sec.dragOver}
+                                onDrop={sec.drop}
+                                onClick={sec.pick}
+                                style={{
+                                  padding: '10px 8px',
+                                  border: '1.5px dashed var(--border)',
+                                  borderRadius: 'var(--radius-sm)',
+                                  textAlign: 'center',
+                                  fontSize: '12px',
+                                  color: 'var(--text-muted)',
+                                }}
+                              >
+                                حرکت را اینجا رها کنید یا با + اضافه کنید
+                              </li>
+                            ) : null}
+                            {sec.idx
+                              .map((i: number) => (d?.ex || [])[i])
+                              .map((e: any, $index: number) => (
+                                <Fragment key={sec.key + $index}>
+                                  <li
+                                    className="hv-border-brand"
+                                    draggable="true"
+                                    onDragStart={e?.dragStart}
+                                    onDragEnd={v.dragEnd}
+                                    onDragOver={e?.dragOver}
+                                    onDrop={e?.drop}
+                                    onClick={e?.edit}
+                                    style={{
+                                      display: 'flex',
+                                      gap: '8px',
+                                      alignItems: 'flex-start',
+                                      padding: '8px',
+                                      border: '1px solid var(--border-subtle)',
+                                      borderRadius: 'var(--radius-sm)',
+                                      background: 'var(--surface)',
+                                      cursor: 'grab',
+                                      minWidth: '0',
+                                      boxShadow: e?.dropLine,
+                                      opacity: e?.opacity,
+                                    }}
+                                  >
+                                    <span
+                                      style={{
+                                        width: '20px',
+                                        height: '20px',
+                                        flexShrink: '0',
+                                        borderRadius: '4px',
+                                        background: 'var(--brand-primary-subtle)',
+                                        color: 'var(--brand-primary-text)',
+                                        font: "600 11px/20px 'IBM Plex Mono',monospace",
+                                        textAlign: 'center',
+                                      }}
+                                    >
+                                      {e?.code}
+                                    </span>
+                                    {e?.img ? (
+                                      <img
+                                        src={e.img}
+                                        alt=""
+                                        loading="lazy"
+                                        style={{ width: '32px', height: '32px', flexShrink: 0, borderRadius: '6px', background: 'var(--surface-sunken)', objectFit: 'contain' }}
+                                      />
+                                    ) : null}
+                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1' }}>
+                                      <span style={{ fontSize: '13px', lineHeight: '20px', fontWeight: '500' }}>{e?.name}</span>
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                                        {(e?.rxParts || []).map((r: any, $index: number) => (
+                                          <Fragment key={$index}>
+                                            <span
+                                              dir={r?.dir}
+                                              style={{
+                                                unicodeBidi: 'isolate',
+                                                fontSize: '11px',
+                                                lineHeight: '16px',
+                                                padding: '1px 6px',
+                                                borderRadius: '4px',
+                                                background: 'var(--surface-sunken)',
+                                                color: 'var(--text-secondary)',
+                                                whiteSpace: 'nowrap',
+                                              }}
+                                            >
+                                              {r?.t}
+                                            </span>
+                                          </Fragment>
+                                        ))}
+                                      </div>
+                                      {e?.hasNote ? (
+                                        <>
+                                          <span style={{ fontSize: '11px', lineHeight: '16px', color: 'var(--text-muted)' }}>{e?.note}</span>
+                                        </>
+                                      ) : null}
+                                    </div>
+                                    <button
+                                      className="hv-danger"
+                                      type="button"
+                                      onClick={e?.remove}
+                                      title="حذف حرکت"
+                                      aria-label="حذف حرکت"
+                                      style={{
+                                        width: '24px',
+                                        height: '24px',
+                                        flexShrink: '0',
+                                        border: '0',
+                                        borderRadius: '6px',
+                                        background: 'none',
+                                        color: 'var(--text-muted)',
+                                        cursor: 'pointer',
+                                        fontSize: '16px',
+                                        lineHeight: '1',
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  </li>
+                                </Fragment>
+                              ))}
                           </Fragment>
                         ))}
-                        {d?.empty ? (
+                        {d?.empty && !d?.multi ? (
                           <>
                             <li
                               style={{
@@ -950,6 +1126,32 @@ class CoachProgramBuilder extends Screen {
                           </>
                         ) : null}
                       </ol>
+                      {d?.addSecOpts?.length ? (
+                        <div style={{ padding: '0 8px' }} onClick={v.stop}>
+                          <select
+                            aria-label="افزودن بخش زمانی"
+                            value=""
+                            onChange={d.addSec}
+                            style={{
+                              width: '100%',
+                              border: '1px dashed var(--border)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--surface)',
+                              color: 'var(--brand-primary-text)',
+                              font: "500 12px/18px 'Vazirmatn',sans-serif",
+                              padding: '6px 8px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <option value="">+ بخش زمانی دیگر در همین روز (صبح / ظهر / عصر / شب)</option>
+                            {d.addSecOpts.map(([k, label]: [string, string]) => (
+                              <option key={k} value={k}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : null}
                       <footer style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px 12px' }}>
                         <span style={{ fontSize: '12px', lineHeight: '18px', color: 'var(--text-muted)' }}>{d?.summary}</span>
                         <span style={{ fontSize: '11px', lineHeight: '16px', fontWeight: '600', color: 'var(--brand-primary-text)' }}>{d?.selTag}</span>

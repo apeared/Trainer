@@ -87,6 +87,14 @@ TIME_ORDER = {"morning": 0, "noon": 1, "afternoon": 2, "night": 3, "": 4}
 TIME_FA = {"morning": "صبح", "noon": "ظهر", "afternoon": "عصر", "night": "شب", "": ""}
 
 
+def _by_time(day: dict) -> dict[str, list[dict]]:
+    """A day's exercises split by their part of the day (an exercise's own time, else the day's)."""
+    out: dict[str, list[dict]] = {}
+    for slot in day.get("exercises") or []:
+        out.setdefault(slot.get("time") or day.get("time") or "", []).append(slot)
+    return out
+
+
 def training(athlete, dates: list[date]) -> dict:
     """This week day by day: each day's sessions from every active program (main program first), grouped
     under صبح / ظهر / عصر / شب by the time the coach set on the day; days with nothing are rest days."""
@@ -115,13 +123,14 @@ def training(athlete, dates: list[date]) -> dict:
         sessions = sorted(
             (
                 {
-                    "time": day.get("time") or "",
+                    "time": t,
                     "program": program.name if len(programs) > 1 else "",
                     "focus": day.get("focus", ""),
                     "note": fa_digits(day.get("note", "") or ""),
-                    "rows": [_row(i, slot, names) for i, slot in enumerate(day.get("exercises") or [], 1)],
+                    "rows": [_row(i, slot, names) for i, slot in enumerate(slots, 1)],
                 }
                 for program, day in todays
+                for t, slots in _by_time(day).items()
             ),
             key=lambda x: TIME_ORDER.get(x["time"], 4),
         )

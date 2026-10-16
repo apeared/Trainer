@@ -27,6 +27,8 @@ export interface WorkoutExercise {
   video?: string | null;
   /** Load unit: kg, or `band` (the value is the band level 1–5), km, s… */
   unit?: string;
+  /** Part of the day of this exercise when the day has several sessions: morning · noon · afternoon · night. */
+  time?: string;
   /** Library picture: end pose (or the coach's own picture) and, for two-frame illustrations, the start pose. */
   image?: string | null;
   imageStart?: string | null;
@@ -36,6 +38,21 @@ export interface WorkoutExercise {
   musclesPrimary?: string[];
   musclesSecondary?: string[];
   issues?: string[];
+}
+
+export const TIME_LABEL: Record<string, string> = { morning: 'صبح', noon: 'ظهر', afternoon: 'عصر', night: 'شب' };
+
+/** Exercises split by part of the day, in day order (one group without a label when there's a single time). */
+export function byTime<T extends { time?: string }>(list: T[]): Array<{ label: string; items: Array<{ e: T; i: number }> }> {
+  const order = ['morning', 'noon', 'afternoon', 'night', ''];
+  const groups = new Map<string, Array<{ e: T; i: number }>>();
+  list.forEach((e, i) => {
+    const k = order.includes(e.time || '') ? e.time || '' : '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push({ e, i });
+  });
+  const keys = [...groups.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return keys.map((k) => ({ label: keys.length > 1 ? TIME_LABEL[k] || 'سایر' : '', items: groups.get(k)! }));
 }
 
 /** Band work is logged as a band level, not kilos (no volume, no kg records). */
@@ -317,6 +334,7 @@ export async function loadToday(): Promise<void> {
       note: it.note || '',
       video: it.exercise?.videoSrc || null,
       unit: first.unit || it.exercise?.unit || 'kg',
+      time: it.time || '',
       image: it.exercise?.imageSrc || null,
       imageStart: it.exercise?.imageStartSrc || null,
       illustrationMatch: it.exercise?.illustrationMatch || '',
