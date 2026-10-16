@@ -258,9 +258,10 @@ class WorkoutLogViewSet(AthleteScopedMixin, viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["post"], permission_classes=[IsAthlete])
     def start(self, request):
         """Open today's session (prefills every prescribed set as a target). Idempotent. With several
-        programs (#74) `program` picks which one; default: the main program."""
+        programs (#74) `program` picks which one; default: the main program. A day with several times
+        has a session per `part` (morning · noon · afternoon · night); default: the first not finished."""
         athlete = request.user.athlete
-        log = services.start_workout(athlete, timezone.localdate(), _athlete_program(athlete, request.data.get("program")))
+        log = services.start_workout(athlete, timezone.localdate(), _athlete_program(athlete, request.data.get("program")), request.data.get("part"))
         return Response(WorkoutLogSerializer(log, context={"request": request}).data)
 
     @extend_schema(request=FinishSerializer, responses={200: dict})
@@ -354,21 +355,32 @@ class TodayView(APIView):
         day = timezone.datetime.fromisoformat(day).date() if day else timezone.localdate()
         # Several programs (#74): every program's session today, and the chosen one (`?program=`;
         # default: the first that trains today, else the main program) in full.
+        # A day with several times has one session per part (morning, night…), each logged on its own.
         all_ = services.sessions_for(athlete, day)
-        logs = {x.program_id: x for x in WorkoutLog.objects.filter(athlete=athlete, date=day)}
+        logs = {(x.program_id, x.part): x for x in WorkoutLog.objects.filter(athlete=athlete, date=day)}
+        open_ = lambda x: any((x["program"].pk, p) not in logs for p in services.day_parts(x["day"]))  # noqa: E731 - a session not started yet
         chosen = _athlete_program(athlete, request.query_params.get("program"))
         s = next((x for x in all_ if chosen and x["program"] and x["program"].pk == chosen.pk), None)
-        s = s or next((x for x in all_ if services.trains(x) and x["program"] and logs.get(x["program"].pk, None) is None), None)
+        s = s or next((x for x in all_ if services.trains(x) and x["program"] and open_(x)), None)
         s = s or next((x for x in all_ if services.trains(x)), None) or all_[0]
         pid = s["program"].pk if s["program"] else None
-        log = WorkoutLog.objects.filter(athlete=athlete, date=day, program_id=pid).prefetch_related("sets").first()
+        parts = services.day_parts(s["day"])
+        part = request.query_params.get("part", None)
+        if part not in parts:  # default: the part under way, else the first not started yet
+            fresh = [p for p in parts if (pid, p) not in logs]
+            unfinished = [p for p in parts if (pid, p) in logs and not logs[(pid, p)].finished_at]
+            part = (unfinished or fresh or parts)[0]
+        log = WorkoutLog.objects.filter(athlete=athlete, date=day, program_id=pid, part=part).prefetch_related("sets").first()
         logged = {(x.slot, x.index): x for x in log.sets.all()} if log else {}
         rx = s["day"] or {}
         ex_ids = [slot["exercise_id"] for slot in rx.get("exercises", [])]
         exercises = {e.pk: e for e in Exercise.objects.filter(pk__in=ex_ids)}
         best = _best_loads(athlete, ex_ids)
         items = []
+        mine = set(services.part_slots(rx, part))
         for i, slot in enumerate(rx.get("exercises", [])):
+            if i not in mine:
+                continue
             ex = exercises.get(slot["exercise_id"])
             items.append(
                 {
@@ -391,20 +403,23 @@ class TodayView(APIView):
                 "weekday": s["weekday"],
                 "rest": bool(rx.get("rest")) or not items,
                 "focus": rx.get("focus", ""),
+                "part": part,
                 "exercises": items,
                 "log": WorkoutLogSerializer(log, context={"request": request}).data if log else None,
                 "sessions": [
                     {
                         "program_id": x["program"].pk,
+                        "part": p,
                         "name": x["program"].name,
                         "sport": x["program"].sport,
-                        "focus": (x["day"] or {}).get("focus", ""),
+                        "focus": " · ".join(y for y in [services.PART_FA.get(p, ""), (x["day"] or {}).get("focus", "")] if y),
                         "rest": not services.trains(x),
-                        "status": logs[x["program"].pk].status if x["program"].pk in logs else None,
-                        "selected": x["program"].pk == pid,
+                        "status": logs[(x["program"].pk, p)].status if (x["program"].pk, p) in logs else None,
+                        "selected": x["program"].pk == pid and p == part,
                     }
                     for x in all_
                     if x["program"]
+                    for p in services.day_parts(x["day"])
                 ],
             }
         )
@@ -436,6 +451,11 @@ class ScheduleView(APIView):
         other_ids = {p.pk for p in others}
         logs = {x.date: x for x in all_logs if x.program_id == athlete.program_id}
         logs.update({x.date: x for x in all_logs if x.date not in logs and x.program_id not in other_ids})
+        # A day with several sessions (#parts): the day's status combines them.
+        parts_of = {}
+        for x in all_logs:
+            if x.program_id == athlete.program_id:
+                parts_of.setdefault(x.date, []).append(x.status)
         plans = [services.session_for(athlete, d) for d in dates]
         extra = {d: [services.session_for(athlete, d, p) for p in others] for d in dates}
         ex_ids = {slot["exercise_id"] for p in plans for slot in ((p["day"] or {}).get("exercises") or [])}
@@ -468,7 +488,7 @@ class ScheduleView(APIView):
             log = logs.get(d)
             rest = bool(rx.get("rest")) or not exercises
             if log and (not rest or log.status in days.DONE):
-                status_ = log.status
+                status_ = _combine(parts_of.get(d) or [log.status], len(services.day_parts(p["day"])))
             elif d >= today:
                 status_ = None
             else:  # #89: a past rest day was done by resting; a past session with no log was missed
@@ -517,6 +537,17 @@ class ScheduleView(APIView):
                 ),
             }
         )
+
+
+def _combine(statuses: list[str], expected: int) -> str:
+    """One status for a day of several sessions: completed only when every one is."""
+    if len(statuses) == expected and all(s == "completed" for s in statuses):
+        return "completed"
+    if "in-progress" in statuses:
+        return "in-progress"
+    if any(s in ("completed", "partial") for s in statuses):
+        return "partial"
+    return statuses[0] if statuses else "planned"
 
 
 def _athlete_program(athlete, pid):

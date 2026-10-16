@@ -105,20 +105,50 @@ def sessions_for(athlete: Athlete, day: date) -> list[dict]:
     return [session_for(athlete, day, p) for p in progs] or [session_for(athlete, day)]
 
 
+PART_ORDER = ["morning", "noon", "afternoon", "night", ""]
+PART_FA = {"morning": "صبح", "noon": "ظهر", "afternoon": "عصر", "night": "شب", "": ""}
+
+
+def slot_part(day: dict, slot: dict) -> str:
+    return slot.get("time") or day.get("time") or ""
+
+
+def day_parts(day: dict | None) -> list[str]:
+    """The day's separately logged sessions: its distinct times in day order, or [''] for a single session."""
+    times = {slot_part(day, x) for x in (day or {}).get("exercises") or []}
+    return sorted(times, key=PART_ORDER.index) if len(times) > 1 else [""]
+
+
+def part_slots(day: dict | None, part: str) -> list[int]:
+    """Indexes of the day's exercises in `part` (all of them for a single-session day)."""
+    exercises = (day or {}).get("exercises") or []
+    if day_parts(day) == [""]:
+        return list(range(len(exercises)))
+    return [i for i, x in enumerate(exercises) if slot_part(day, x) == part]
+
+
 def trains(s: dict) -> bool:
     d = s["day"] or {}
     return bool(d) and not d.get("rest") and bool(d.get("exercises"))
 
 
 @transaction.atomic
-def start_workout(athlete: Athlete, day: date, program: Program | None = None) -> WorkoutLog:
-    """Open (or resume) a program's session for the day with every prescribed set prefilled as a target."""
+def start_workout(athlete: Athlete, day: date, program: Program | None = None, part: str | None = None) -> WorkoutLog:
+    """Open (or resume) a program's session for the day with every prescribed set prefilled as a target.
+    A day with several times (morning, night…) has one session per `part`; without one, the first part
+    not finished yet."""
     s = session_for(athlete, day, program)
+    parts = day_parts(s["day"])
+    if part not in parts:
+        done = set(WorkoutLog.objects.filter(athlete=athlete, date=day, program=s["program"], finished_at__isnull=False).values_list("part", flat=True))
+        part = next((x for x in parts if x not in done), parts[0])
+    focus = (s["day"] or {}).get("focus", "")
     log, created = WorkoutLog.objects.select_for_update().get_or_create(
         athlete=athlete,
         date=day,
         program=s["program"],
-        defaults={"week": s["week"], "weekday": s["weekday"], "focus": (s["day"] or {}).get("focus", "")},
+        part=part,
+        defaults={"week": s["week"], "weekday": s["weekday"], "focus": " · ".join(x for x in [focus, PART_FA.get(part, "")] if x)},
     )
     if log.status in (WorkoutLog.Status.PLANNED, WorkoutLog.Status.MISSED):
         log.status = WorkoutLog.Status.IN_PROGRESS
@@ -136,6 +166,7 @@ def start_workout(athlete: Athlete, day: date, program: Program | None = None) -
                 unit=st.get("unit", "kg"),
             )
             for i, slot in enumerate(s["day"].get("exercises", []))
+            if i in part_slots(s["day"], part)
             for j, st in enumerate(slot.get("sets", []))
         )
     athlete.last_active_at = timezone.now()

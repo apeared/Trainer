@@ -20,11 +20,13 @@ def training_status(sessions: list[dict], logs: list[WorkoutLog], d: date, today
     Logs on a day nothing is prescribed for (a session opened on a rest day and never used) don't make it
     «missed»."""
     trained = [s for s in sessions if services.trains(s)]
-    by_prog = {x.program_id: x for x in logs}
+    by_prog = {(x.program_id, x.part): x for x in logs}
     if not trained:
         done = [x for x in logs if x.status in DONE]
         return done[0].status if done else "rest"
-    statuses = [by_prog[s["program"].pk].status if s["program"] and s["program"].pk in by_prog else None for s in trained]
+    # every session of the day: each program, and each part of a day with several times
+    expected = [(s["program"].pk if s["program"] else None, p) for s in trained for p in services.day_parts(s["day"])]
+    statuses = [by_prog[k].status if k in by_prog else None for k in expected]
     if any(st in ("completed", "partial", "in-progress") for st in statuses):
         if all(st == "completed" for st in statuses):
             return "completed"

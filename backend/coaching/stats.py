@@ -38,8 +38,11 @@ def adherence_pct(athlete: Athlete, days: int = WINDOW, today: date | None = Non
     expected = expected_sessions(athlete, today - timedelta(days=days - 1), today - timedelta(days=1))
     if not expected:
         return None
-    logs = dict(athlete.workouts.filter(date__in=expected).values_list("date", "status"))
-    score = sum(1.0 if logs.get(d) == "completed" else 0.5 if logs.get(d) == "partial" else 0.0 for d in expected)
+    # A day with several sessions (morning / night…) scores the average of its sessions.
+    per_day: dict[date, list[float]] = {}
+    for d, st in athlete.workouts.filter(date__in=expected).values_list("date", "status"):
+        per_day.setdefault(d, []).append(1.0 if st == "completed" else 0.5 if st == "partial" else 0.0)
+    score = sum(sum(per_day[d]) / len(per_day[d]) if d in per_day else 0.0 for d in expected)
     return round(100 * score / len(expected))
 
 

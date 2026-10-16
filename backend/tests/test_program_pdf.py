@@ -182,5 +182,15 @@ def test_one_day_several_times(coach, athlete, bench, squat):
         ("صبح", [bench.name]),
         ("شب", [squat.name]),
     ]
-    today = Api().as_user(athlete.user).get("/api/me/today/").json()
-    assert [x["time"] for x in today["exercises"]] == ["morning", "night"]
+    # each part is its own session: started, logged and finished on its own
+    me = Api().as_user(athlete.user)
+    today = me.get("/api/me/today/").json()
+    assert today["part"] == "morning" and [x["exercise"]["name"] for x in today["exercises"]] == [bench.name]
+    assert [(x["part"], x["focus"].split(" · ")[0]) for x in today["sessions"]] == [("morning", "صبح"), ("night", "شب")]
+    w1 = me.post("/api/workouts/start/", {}, format="json").json()
+    assert w1["part"] == "morning" and {x["exerciseId"] for x in w1["sets"]} == {bench.pk}
+    me.post(f"/api/workouts/{w1['id']}/finish/", {}, format="json")
+    after = me.get("/api/me/today/").json()
+    assert after["part"] == "night" and [x["exercise"]["name"] for x in after["exercises"]] == [squat.name]
+    w2 = me.post("/api/workouts/start/", {"part": "night"}, format="json").json()
+    assert w2["id"] != w1["id"] and w2["part"] == "night" and {x["exerciseId"] for x in w2["sets"]} == {squat.pk}

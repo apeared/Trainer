@@ -42,7 +42,7 @@ class Command(BaseCommand):
 
         # 3. Sessions left open yesterday become partial (or missed when nothing was ticked). One opened on a
         # day that prescribed nothing and left untouched is dropped: that was a rest day, not a miss (#89).
-        from training.services import session_for, sessions_for, trains
+        from training.services import day_parts, session_for, sessions_for, trains
 
         closed = 0
         for log in WorkoutLog.objects.filter(date__lt=today, status__in=[WorkoutLog.Status.IN_PROGRESS, WorkoutLog.Status.PLANNED]).prefetch_related("sets"):
@@ -60,9 +60,12 @@ class Command(BaseCommand):
             # Each program the athlete follows (#74) has its own session.
             for sess in sessions_for(athlete, yesterday):
                 prog = sess["program"]
-                if prog and trains(sess) and not athlete.workouts.filter(date=yesterday, program=prog).exists():
-                    WorkoutLog.objects.create(athlete=athlete, program=prog, date=yesterday, status=WorkoutLog.Status.MISSED)
-                    missed += 1
+                if not (prog and trains(sess)):
+                    continue
+                for part in day_parts(sess["day"]):  # a day with several times: each part on its own
+                    if not athlete.workouts.filter(date=yesterday, program=prog, part=part).exists():
+                        WorkoutLog.objects.create(athlete=athlete, program=prog, date=yesterday, part=part, status=WorkoutLog.Status.MISSED)
+                        missed += 1
 
         # 5. Audit log retention (A08 › Security).
         from core.models import AuditEvent, PlatformSettings

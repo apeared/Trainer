@@ -29,6 +29,8 @@ export interface WorkoutExercise {
   unit?: string;
   /** Part of the day of this exercise when the day has several sessions: morning · noon · afternoon · night. */
   time?: string;
+  /** Live: the exercise's position in the program day (logged sets refer to it). */
+  slot?: number;
   /** Library picture: end pose (or the coach's own picture) and, for two-frame illustrations, the start pose. */
   image?: string | null;
   imageStart?: string | null;
@@ -71,11 +73,15 @@ export const SESSION = {
   rest: false,
   /** Live: the program this session belongs to (athletes can follow several, #74). */
   programId: null as number | null,
+  /** Live: the day's part this session is (several sessions a day are logged and finished one by one). */
+  part: '',
 };
 
 /** Today's session of each program the athlete follows (#74); the Workout tab switches between them. */
 export interface TodaySession {
   programId: number;
+  /** The day's part when it has several sessions (morning, night…); '' for a single session. */
+  part: string;
   name: string;
   sport: string;
   focus: string;
@@ -286,6 +292,7 @@ const firstInt = (reps: string) =>
 
 /** The program session the athlete picked on the Workout tab (null: the server's default). */
 let chosenProgram: number | null = null;
+let chosenPart: string | null = null;
 /** Set saves / finishes in flight: a refresh then would briefly show the server's older state. */
 let inflight = 0;
 const track = async <T>(p: Promise<T>): Promise<T> => {
@@ -298,8 +305,9 @@ const track = async <T>(p: Promise<T>): Promise<T> => {
 };
 
 /** Switch the Workout tab to another program's session today (#74). */
-export async function selectSession(programId: number): Promise<void> {
+export async function selectSession(programId: number, part: string | null = null): Promise<void> {
   chosenProgram = programId;
+  chosenPart = part;
   workout.set({ loaded: false });
   await loadToday();
 }
@@ -312,7 +320,8 @@ export async function refreshToday(): Promise<void> {
 
 /** `GET /me/today` → today's session, exercises (targets as prefill) and what's been logged. */
 export async function loadToday(): Promise<void> {
-  const t = await http.get<Json>('/me/today/' + (chosenProgram ? '?program=' + chosenProgram : ''));
+  const q = [chosenProgram ? 'program=' + chosenProgram : '', chosenPart ? 'part=' + chosenPart : ''].filter(Boolean).join('&');
+  const t = await http.get<Json>('/me/today/' + (q ? '?' + q : ''));
   todaySessions.set({ list: t.sessions || [] });
   const items: Json[] = t.exercises || [];
   const ex: WorkoutExercise[] = items.map((it) => {
@@ -335,6 +344,7 @@ export async function loadToday(): Promise<void> {
       video: it.exercise?.videoSrc || null,
       unit: first.unit || it.exercise?.unit || 'kg',
       time: it.time || '',
+      slot: it.slot,
       image: it.exercise?.imageSrc || null,
       imageStart: it.exercise?.imageStartSrc || null,
       illustrationMatch: it.exercise?.illustrationMatch || '',
@@ -360,6 +370,7 @@ export async function loadToday(): Promise<void> {
         .join(' · ') || 'یادداشتی برای امروز ثبت نشده.',
     rest: !!t.rest,
     programId: t.program?.id ?? null,
+    part: t.part || '',
   });
   const log = t.log;
   const logs: SetLog[][] = [];
@@ -380,10 +391,15 @@ export async function loadToday(): Promise<void> {
 /** Opens today's server log (prefilled sets) on the first ticked set. */
 async function ensureStarted(): Promise<void> {
   if (workout.get().logId && workout.get().setIds?.some((x) => x.length)) return;
-  const log = await http.post<Json>('/workouts/start/', SESSION.programId ? { program: SESSION.programId } : {});
+  const log = await http.post<Json>('/workouts/start/', { ...(SESSION.programId ? { program: SESSION.programId } : {}), part: SESSION.part });
+  // Stay on this session while it's under way (refreshes otherwise jump to the next one not started).
+  chosenProgram = log.programId ?? SESSION.programId;
+  chosenPart = log.part ?? SESSION.part;
   const setIds: number[][] = EXERCISES.map(() => []);
   (log.sets as Json[]).forEach((x) => {
-    (setIds[x.slot] ||= [])[x.index] = x.id;
+    // A part holds some of the day's exercises: map the day slot to its place in this session's list.
+    const i = EXERCISES.findIndex((e) => (e.slot ?? -1) === x.slot);
+    if (i >= 0) (setIds[i] ||= [])[x.index] = x.id;
   });
   workout.set({ logId: log.id, setIds });
 }
@@ -442,6 +458,9 @@ export async function finishLive(rpe: number | null, note = '', cardio: CardioIn
     if (!id) return;
     const extra = Object.fromEntries(Object.entries(cardio).filter(([, v]) => v != null));
     const r = await http.post<Json>(`/workouts/${id}/finish/`, { rpe, note, ...extra });
+    // Done with this session: the Workout tab moves on to the day's next one (e.g. tonight's part).
+    chosenProgram = null;
+    chosenPart = null;
     workout.set({ summaryPrs: (r.prs || []).map((p: Json) => ({ ex: p.exerciseName, w: p.value, r: parseInt(p.type, 10) || 0, prev: p.previous || 0 })) });
   } catch (err) {
     toast('پایان تمرین ذخیره نشد', faError(err), 'error');

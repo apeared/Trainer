@@ -12,11 +12,11 @@ export function SessionPicker() {
   return (
     <View style={{ gap: 6 }}>
       <Txt size={12} lh={18} w={600} color="text-muted">
-        برنامه‌های امروز
+        جلسه‌های امروز
       </Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {list.map((s) => (
-          <Tag key={s.programId} selected={s.selected} onPress={s.selected ? undefined : () => void selectSession(s.programId)}>
+          <Tag key={s.programId + ':' + s.part} selected={s.selected} onPress={s.selected ? undefined : () => void selectSession(s.programId, s.part)}>
             {faJoin([s.name, s.rest ? 'استراحت' : s.focus]) + (s.status && STATUS[s.status] ? ' ' + STATUS[s.status] : '')}
           </Tag>
         ))}
