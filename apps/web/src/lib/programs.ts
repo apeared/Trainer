@@ -20,6 +20,8 @@ export interface BuilderExercise {
   note?: string;
   /** Unit of `load`: kg / lb (weight), km / m (distance), s / min (time). */
   unit?: string;
+  /** Session of the day this exercise belongs to ('' = the day's time). */
+  time?: DayTime;
 }
 
 /** How the «load» of an exercise is labelled in the builder, by its unit. */
@@ -59,6 +61,15 @@ export const DAY_TIMES: Array<[DayTime, string]> = [
   ['afternoon', 'عصر'],
   ['night', 'شب'],
 ];
+
+const TIME_RANK: Record<string, number> = { '': -1, morning: 0, noon: 1, afternoon: 2, night: 3 };
+
+/** The day's sessions (parts of the day) in order: the day's own time, every exercise's, and empty ones the coach added. */
+export function daySections(day: { time?: DayTime; ex: BuilderExercise[] }, extra: DayTime[] = []): DayTime[] {
+  const base = (day.time || '') as DayTime;
+  const all = new Set<DayTime>([base, ...day.ex.map((e) => (e.time || base) as DayTime), ...extra]);
+  return [...all].sort((a, b) => TIME_RANK[a] - TIME_RANK[b]);
+}
 
 export interface BuilderWeek {
   days: Array<{ focus: string; time?: DayTime; ex: BuilderExercise[] }>;
@@ -103,6 +114,7 @@ export function toBuilderWeeks(weeks: ProgramWeek[] | undefined, exercises: Exer
               rest: first.restSec != null ? toFa(first.restSec) : '',
               rpe: first.rpe != null ? toFa(first.rpe) : '',
               note: slot.note || '',
+              time: slot.time || '',
             };
           }),
         };
@@ -123,6 +135,7 @@ export function fromBuilderWeeks(weeks: BuilderWeek[]): ProgramWeek[] {
         id: e.uid,
         exerciseId: e.exId,
         note: e.note || undefined,
+        time: e.time || '',
         sets: Array.from({ length: Math.max(1, +e.sets || 1) }, () => ({
           reps: toEn(e.reps || '').trim() || '—',
           value: num(e.load),

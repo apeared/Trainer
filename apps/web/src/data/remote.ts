@@ -106,7 +106,7 @@ function toWeeks(weeks: Json[] | undefined): ProgramWeek[] | undefined {
       focus: d.focus || undefined,
       time: d.time || '',
       rest: !!d.rest,
-      exercises: (d.exercises || []).map((x: Json) => ({ id: x.id || 's' + ++slotSeq, exerciseId: String(x.exerciseId), note: x.note || undefined, sets: x.sets })),
+      exercises: (d.exercises || []).map((x: Json) => ({ id: x.id || 's' + ++slotSeq, exerciseId: String(x.exerciseId), note: x.note || undefined, time: x.time || '', sets: x.sets })),
     })),
   }));
 }
@@ -120,7 +120,7 @@ export function fromWeeks(weeks: ProgramWeek[]): Json[] {
       focus: d.focus || '',
       time: d.time || '',
       rest: d.rest,
-      exercises: d.exercises.map((x) => ({ id: x.id, exerciseId: Number(x.exerciseId), note: x.note || '', sets: x.sets })),
+      exercises: d.exercises.map((x) => ({ id: x.id, exerciseId: Number(x.exerciseId), note: x.note || '', time: x.time || '', sets: x.sets })),
     })),
   }));
 }

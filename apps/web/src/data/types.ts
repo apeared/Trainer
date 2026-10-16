@@ -262,6 +262,8 @@ export interface ExerciseSlot {
   exerciseId: ID;
   sets: SetPrescription[];
   note?: string;
+  /** Part of the day of this exercise when a day has several sessions ('' = the day's time). */
+  time?: DayTime;
 }
 
 /** Saturday-first Persian week; Friday is a valid training day. */

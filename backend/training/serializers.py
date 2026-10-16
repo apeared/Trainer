@@ -141,6 +141,9 @@ class ExerciseSlotSerializer(serializers.Serializer):
     id = serializers.CharField(max_length=40, required=False, allow_blank=True)
     exercise_id = serializers.IntegerField()
     note = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    # A day can have several sessions (morning gym, evening run…): each exercise's part of the day;
+    # empty = the day's (or the program's) time.
+    time = serializers.ChoiceField(choices=["", "morning", "noon", "afternoon", "night"], required=False, default="")
     sets = SetPrescriptionSerializer(many=True, max_length=20)
 
 

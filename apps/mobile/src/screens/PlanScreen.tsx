@@ -4,6 +4,7 @@ import { bandLabel, faDigits, faJoin, faNumber, JALALI_MONTHS, toJalali } from '
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { http } from '../api/http';
+import { byTime } from '../data/workout';
 import { useNav } from '../navigation/types';
 import { useTheme } from '../theme';
 import { Badge, Button, EmptyState, ExerciseImage, Icon, MobileHeader, Screen, Surface, toast, Txt } from '../ui';
@@ -187,25 +188,34 @@ export function PlanScreen() {
                 </Pressable>
                 {isOpen && !d.rest ? (
                   <View style={{ paddingHorizontal: 14, paddingBottom: 12, gap: 8 }}>
-                    {d.exercises.map((e: Json, i: number) => (
-                      <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingTop: 8, borderTopWidth: 1, borderTopColor: c['border-subtle'] }}>
-                        <Txt size={12} lh={20} w={600} color="text-muted" style={{ width: 18 }}>
-                          {faDigits(i + 1)}
-                        </Txt>
-                        <ExerciseImage src={e.imageSrc} start={e.imageStartSrc} name={e.name} size={48} radius={6} />
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Txt size={14} lh={22} w={500}>
-                            {e.name}
+                    {byTime(d.exercises as Json[]).map((g) => (
+                      <View key={g.label || 'all'} style={{ gap: 8 }}>
+                        {g.label ? (
+                          <Txt size={13} lh={20} w={700} color="brand-primary-text" style={{ paddingTop: 6 }}>
+                            {g.label}
                           </Txt>
-                          <Txt size={12} lh={18} color="text-secondary">
-                            {setsText(e)}
-                          </Txt>
-                          {e.note ? (
-                            <Txt size={12} lh={18} color="text-muted">
-                              {e.note}
+                        ) : null}
+                        {g.items.map(({ e, i }) => (
+                          <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingTop: 8, borderTopWidth: 1, borderTopColor: c['border-subtle'] }}>
+                            <Txt size={12} lh={20} w={600} color="text-muted" style={{ width: 18 }}>
+                              {faDigits(i + 1)}
                             </Txt>
-                          ) : null}
-                        </View>
+                            <ExerciseImage src={e.imageSrc} start={e.imageStartSrc} name={e.name} size={48} radius={6} />
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Txt size={14} lh={22} w={500}>
+                                {e.name}
+                              </Txt>
+                              <Txt size={12} lh={18} color="text-secondary">
+                                {setsText(e)}
+                              </Txt>
+                              {e.note ? (
+                                <Txt size={12} lh={18} color="text-muted">
+                                  {e.note}
+                                </Txt>
+                              ) : null}
+                            </View>
+                          </View>
+                        ))}
                       </View>
                     ))}
                     {d.today ? (

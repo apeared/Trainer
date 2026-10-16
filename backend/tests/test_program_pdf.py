@@ -159,3 +159,28 @@ def test_program_time_is_the_default_for_its_days(coach, athlete, bench):
     athlete.refresh_from_db()
     labels = {p["label"] for d in context(athlete)["training"]["days"] for p in d["parts"]}
     assert "صبح" in labels
+
+
+def test_one_day_several_times(coach, athlete, bench, squat):
+    """A day can hold a morning and a night session in the same program."""
+    from training.models import Program
+    from training.services import assign
+
+    from .conftest import Api, week
+
+    wk = week([bench.pk, squat.pk])
+    for d in wk["days"]:
+        d["time"] = "morning"
+        d["exercises"][1]["time"] = "night"
+    r = Api().as_user(coach.user).post("/api/programs/", {"name": "دو نوبت", "durationWeeks": 4, "weeks": [wk]}, format="json")
+    assert r.status_code == 201, r.content
+    assert r.json()["weeks"][0]["days"][0]["exercises"][1]["time"] == "night"
+    assign(Program.objects.get(pk=r.json()["id"]), [athlete], timezone.localdate())
+    athlete.refresh_from_db()
+    day = [d for d in context(athlete)["training"]["days"] if not d["rest"]][0]
+    assert [(p["label"], [r["name"] for s in p["sessions"] for r in s["rows"]]) for p in day["parts"]] == [
+        ("صبح", [bench.name]),
+        ("شب", [squat.name]),
+    ]
+    today = Api().as_user(athlete.user).get("/api/me/today/").json()
+    assert [x["time"] for x in today["exercises"]] == ["morning", "night"]

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../theme';
 import { LIVE } from '../api/config';
-import { EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
+import { byTime, EXERCISES, finishWorkout, SESSION, stats, workout } from '../data/workout';
 import { useNav } from '../navigation/types';
 import { SessionPicker } from './SessionPicker';
 import { useTrainingRefresh } from './useTrainingRefresh';
@@ -206,50 +206,59 @@ export function WorkoutScreen() {
           <Txt size={12} lh={18} w={600} color="text-muted">
             حرکات · برای ثبت ست روی هر حرکت بزن
           </Txt>
-          <ListGroup>
-            {EXERCISES.map((e, i) => {
-              const n = (w.logs[i] || []).length;
-              const full = n >= e.sets;
-              return (
-                <ListRow
-                  key={e.id}
-                  icon={full ? 'check-circle' : n ? 'circle-half' : 'circle'}
-                  iconColor={full ? 'success' : n ? 'brand-primary-text' : undefined}
-                  thumb={
-                    <View>
-                      <ExerciseImage src={e.image} name={e.name} size={56} />
-                      {n ? (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            bottom: -4,
-                            end: -4,
-                            width: 22,
-                            height: 22,
-                            borderRadius: 11,
-                            backgroundColor: c.surface,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Icon name={full ? 'check-circle' : 'circle-half'} size={18} color={full ? 'success' : 'brand-primary-text'} />
+          {byTime(EXERCISES).map((g) => (
+            <View key={g.label || 'all'} style={{ gap: 6 }}>
+              {g.label ? (
+                <Txt size={14} lh={20} w={700} color="brand-primary-text" accessibilityRole="header">
+                  {g.label}
+                </Txt>
+              ) : null}
+              <ListGroup>
+                {g.items.map(({ e, i }) => {
+                  const n = (w.logs[i] || []).length;
+                  const full = n >= e.sets;
+                  return (
+                    <ListRow
+                      key={e.id}
+                      icon={full ? 'check-circle' : n ? 'circle-half' : 'circle'}
+                      iconColor={full ? 'success' : n ? 'brand-primary-text' : undefined}
+                      thumb={
+                        <View>
+                          <ExerciseImage src={e.image} name={e.name} size={56} />
+                          {n ? (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                bottom: -4,
+                                end: -4,
+                                width: 22,
+                                height: 22,
+                                borderRadius: 11,
+                                backgroundColor: c.surface,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Icon name={full ? 'check-circle' : 'circle-half'} size={18} color={full ? 'success' : 'brand-primary-text'} />
+                            </View>
+                          ) : null}
                         </View>
-                      ) : null}
-                    </View>
-                  }
-                  title={e.name}
-                  subtitle={faJoin([
-                    faDigits(e.sets) + ' × ' + e.reps,
-                    e.unit === 'band' ? bandLabel(e.w) : faNumber(e.w) + ' kg',
-                    'استراحت ' + faDigits(e.rest) + ' ثانیه',
-                    n > 0 && !full && 'در حال انجام',
-                  ])}
-                  value={faDigits(n) + '/' + faDigits(e.sets)}
-                  onPress={() => open(i)}
-                />
-              );
-            })}
-          </ListGroup>
+                      }
+                      title={e.name}
+                      subtitle={faJoin([
+                        faDigits(e.sets) + ' × ' + e.reps,
+                        e.unit === 'band' ? bandLabel(e.w) : faNumber(e.w) + ' kg',
+                        'استراحت ' + faDigits(e.rest) + ' ثانیه',
+                        n > 0 && !full && 'در حال انجام',
+                      ])}
+                      value={faDigits(n) + '/' + faDigits(e.sets)}
+                      onPress={() => open(i)}
+                    />
+                  );
+                })}
+              </ListGroup>
+            </View>
+          ))}
         </View>
         <Surface padding={14} gap={6}>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
