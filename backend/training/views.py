@@ -477,6 +477,7 @@ class ScheduleView(APIView):
                     "weekday": p["weekday"],
                     "week": p["week"],
                     "focus": rx.get("focus", ""),
+                    "time": rx.get("time", ""),
                     "rest": rest,
                     "exercises": exercises,
                     "status": status_,
@@ -488,6 +489,7 @@ class ScheduleView(APIView):
                             "program_id": x["program"].pk,
                             "name": x["program"].name,
                             "focus": (x["day"] or {}).get("focus", ""),
+                            "time": (x["day"] or {}).get("time", ""),
                             "exercises": len((x["day"] or {}).get("exercises") or []),
                             "status": next((g.status for g in all_logs if g.date == d and g.program_id == x["program"].pk), None if d >= today else "missed"),
                         }

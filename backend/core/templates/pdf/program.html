@@ -45,6 +45,8 @@
   .note { background: #fdf8e6; border-radius: 6px; padding: 7px 10px; margin: 0 0 10px; font-size: 9pt; }
   .part { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 6px; padding-bottom: 3px; border-bottom: 1.5px solid {{ primary }}; font-weight: 800; font-size: 11pt; color: {{ primary }}; page-break-after: avoid; }
   .part-kcal { font-weight: 500; font-size: 8.5pt; color: #5b6270; }
+  .tday { margin-bottom: 12px; }
+  .tday-head { font-weight: 800; font-size: 11.5pt; padding: 4px 10px; margin: 10px 0 4px; background: {{ tint }}; border-radius: 6px; page-break-after: avoid; }
   .day-total { background: {{ tint }}; border-radius: 8px; padding: 8px 12px; font-weight: 700; margin-bottom: 10px; }
   ul.list { margin: 0; padding: 0 18px 0 0; }
   ul.list li { margin: 3px 0; }
@@ -72,24 +74,30 @@
   {% endif %}{% endwith %}
 
   <h2>۱. برنامه تمرین</h2>
-  {% for p in training.programs %}
-    {% if training.programs|length > 1 %}<div class="sub">{{ p.name }}</div>{% endif %}
-    {% for s in p.sessions %}
-    <div class="block">
-      <div class="bhead plain"><b>{{ s.label }} ({{ s.days }})</b>{% if s.focus %} <span class="muted">· {{ s.focus }}</span>{% endif %}</div>
-      <table>
-        <tr><th>#</th><th>حرکت</th><th>ست</th><th>تکرار</th><th>استراحت</th><th>توضیح</th></tr>
-        {% for r in s.rows %}
-        <tr><td class="n">{{ r.i }}</td><td>{{ r.name }}</td><td class="num">{{ r.sets }}</td><td class="num">{{ r.reps }}</td><td class="num">{{ r.rest }}</td><td class="soft">{{ r.note }}</td></tr>
-        {% endfor %}
-      </table>
-    </div>
-    {% if s.note %}<div class="note">{{ s.note }}</div>{% endif %}
+  {% if training.any %}
+  {% for day in training.days %}
+  <div class="tday">
+    <div class="tday-head">{{ day.title }}{% if day.rest %} <span class="muted">· استراحت</span>{% endif %}</div>
+    {% for part in day.parts %}
+      {% if part.label %}<div class="part">{{ part.label }}</div>{% endif %}
+      {% for s in part.sessions %}
+      <div class="block">
+        <div class="bhead plain"><b>{{ s.focus|default:"جلسه تمرین" }}</b>{% if s.program %} <span class="muted">· {{ s.program }}</span>{% endif %}</div>
+        <table>
+          <tr><th>#</th><th>حرکت</th><th>ست</th><th>تکرار</th><th>استراحت</th><th>توضیح</th></tr>
+          {% for r in s.rows %}
+          <tr><td class="n">{{ r.i }}</td><td>{{ r.name }}</td><td class="num">{{ r.sets }}</td><td class="num">{{ r.reps }}</td><td class="num">{{ r.rest }}</td><td class="soft">{{ r.note }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% if s.note %}<div class="note">{{ s.note }}</div>{% endif %}
+      {% endfor %}
     {% endfor %}
-  {% empty %}
-    <p class="empty">این هفته جلسه تمرینی برنامه‌ریزی نشده است.</p>
+  </div>
   {% endfor %}
-  {% if training.programs and training.rest_days %}<div class="note">روزهای استراحت: {{ training.rest_days }}</div>{% endif %}
+  {% else %}
+    <p class="empty">این هفته جلسه تمرینی برنامه‌ریزی نشده است.</p>
+  {% endif %}
 
   <h2>۲. برنامه تغذیه</h2>
   {% for menu in nutrition.menus %}

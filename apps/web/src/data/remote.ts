@@ -104,6 +104,7 @@ function toWeeks(weeks: Json[] | undefined): ProgramWeek[] | undefined {
     days: w.days.map((d: Json) => ({
       weekday: d.weekday,
       focus: d.focus || undefined,
+      time: d.time || '',
       rest: !!d.rest,
       exercises: (d.exercises || []).map((x: Json) => ({ id: x.id || 's' + ++slotSeq, exerciseId: String(x.exerciseId), note: x.note || undefined, sets: x.sets })),
     })),
@@ -117,6 +118,7 @@ export function fromWeeks(weeks: ProgramWeek[]): Json[] {
     days: w.days.map((d) => ({
       weekday: d.weekday,
       focus: d.focus || '',
+      time: d.time || '',
       rest: d.rest,
       exercises: d.exercises.map((x) => ({ id: x.id, exerciseId: Number(x.exerciseId), note: x.note || '', sets: x.sets })),
     })),

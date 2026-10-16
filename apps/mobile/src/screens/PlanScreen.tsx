@@ -19,6 +19,7 @@ const STATUS: Record<string, [string, 'success' | 'warning' | 'error' | 'info']>
   'in-progress': ['در حال انجام', 'info'],
   rest: ['استراحت ✓', 'success'], // a past day with nothing prescribed counts as done (#89)
 };
+const TIME: Record<string, string> = { morning: 'صبح', noon: 'ظهر', afternoon: 'عصر', night: 'شب' };
 const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dayMonth = (s: string) => {
   const j = toJalali(new Date(s + 'T12:00:00'));
@@ -158,7 +159,7 @@ export function PlanScreen() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt size={14} lh={22} w={d.rest ? 400 : 600} color={d.rest ? 'text-muted' : 'text-primary'} numberOfLines={1}>
-                      {d.rest ? 'استراحت' : d.focus || 'جلسه تمرین'}
+                      {d.rest ? 'استراحت' : (TIME[d.time] ? TIME[d.time] + ' · ' : '') + (d.focus || 'جلسه تمرین')}
                     </Txt>
                     {!d.rest ? (
                       <Txt size={12} lh={18} color="text-muted">
@@ -168,7 +169,12 @@ export function PlanScreen() {
                     {(d.also || []).map((x: Json) => (
                       // The same day in the athlete's other programs (#74).
                       <Txt key={x.programId} size={12} lh={18} w={500} color="brand-primary-text" numberOfLines={1}>
-                        {'+ ' + (x.focus || 'جلسه تمرین') + ' · ' + x.name + (x.status === 'completed' ? ' ✓' : x.status === 'missed' ? ' · انجام نشد' : '')}
+                        {'+ ' +
+                          (TIME[x.time] ? TIME[x.time] + ' · ' : '') +
+                          (x.focus || 'جلسه تمرین') +
+                          ' · ' +
+                          x.name +
+                          (x.status === 'completed' ? ' ✓' : x.status === 'missed' ? ' · انجام نشد' : '')}
                       </Txt>
                     ))}
                   </View>

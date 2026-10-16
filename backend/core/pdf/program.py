@@ -3,7 +3,6 @@ header → macro targets → each training session of the week (every active pro
 menu with amounts in household units → supplements → recovery. Rendered with WeasyPrint."""
 
 import base64
-import json
 import mimetypes
 from datetime import date, timedelta
 from pathlib import Path
@@ -17,7 +16,6 @@ from core.text import fa_digits
 FONTS = Path(__file__).resolve().parent / "fonts"
 WEEK = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
 DAY_FA = {"sat": "شنبه", "sun": "یکشنبه", "mon": "دوشنبه", "tue": "سه‌شنبه", "wed": "چهارشنبه", "thu": "پنجشنبه", "fri": "جمعه"}
-LETTERS = "ABCDEFG"
 
 
 def week_dates(today: date) -> list[date]:
@@ -85,8 +83,13 @@ def _row(i: int, slot: dict, exercises: dict) -> dict:
     }
 
 
+TIME_ORDER = {"morning": 0, "noon": 1, "afternoon": 2, "night": 3, "": 4}
+TIME_FA = {"morning": "صبح", "noon": "ظهر", "afternoon": "عصر", "night": "شب", "": ""}
+
+
 def training(athlete, dates: list[date]) -> dict:
-    """Every active program's distinct sessions this week («روز A (شنبه / سه‌شنبه)»), main program first."""
+    """This week day by day: each day's sessions from every active program (main program first), grouped
+    under صبح / ظهر / عصر / شب by the time the coach set on the day; days with nothing are rest days."""
     from training import services
     from training.models import Exercise
 
@@ -94,40 +97,45 @@ def training(athlete, dates: list[date]) -> dict:
     if athlete.program_id and all(p.pk != athlete.program_id for p in programs):
         programs.insert(0, athlete.program)
     programs.sort(key=lambda p: p.pk != athlete.program_id)
-    out, train_days, week_no, weeks_total = [], set(), None, None
-    for program in programs:
-        groups: dict[str, dict] = {}
-        for d in dates:
+    week_no, weeks_total = None, None
+    per_day: list[tuple[date, list[tuple[object, dict]]]] = []
+    for d in dates:
+        todays = []
+        for program in programs:
             s = services.session_for(athlete, d, program)
             if program.pk == athlete.program_id and s["week"] is not None and week_no is None:
                 week_no, weeks_total = s["week"], program.duration_weeks
-            if not services.trains(s):
-                continue
-            train_days.add(s["weekday"])
-            key = json.dumps({k: v for k, v in s["day"].items() if k != "weekday"}, sort_keys=True, ensure_ascii=False)
-            groups.setdefault(key, {"day": s["day"], "weekdays": []})["weekdays"].append(s["weekday"])
-        if not groups:
-            continue
-        ids = {slot.get("exercise_id") for g in groups.values() for slot in g["day"].get("exercises") or []}
-        names = {e.pk: e for e in Exercise.objects.filter(pk__in=ids)}
-        sessions = []
-        for n, g in enumerate(groups.values()):
-            day = g["day"]
-            sessions.append(
+            if services.trains(s):
+                todays.append((program, s["day"]))
+        per_day.append((d, todays))
+    ids = {slot.get("exercise_id") for _, todays in per_day for _, day in todays for slot in day.get("exercises") or []}
+    names = {e.pk: e for e in Exercise.objects.filter(pk__in=ids)}
+    days = []
+    for d, todays in per_day:
+        sessions = sorted(
+            (
                 {
-                    "label": "روز " + LETTERS[n % len(LETTERS)],
-                    "days": " / ".join(DAY_FA[w] for w in g["weekdays"]),
+                    "time": day.get("time") or "",
+                    "program": program.name if len(programs) > 1 else "",
                     "focus": day.get("focus", ""),
                     "note": fa_digits(day.get("note", "") or ""),
                     "rows": [_row(i, slot, names) for i, slot in enumerate(day.get("exercises") or [], 1)],
                 }
-            )
-        out.append({"name": program.name, "sessions": sessions})
+                for program, day in todays
+            ),
+            key=lambda x: TIME_ORDER.get(x["time"], 4),
+        )
+        parts: list[dict] = []
+        for x in sessions:
+            if not parts or parts[-1]["time"] != x["time"]:
+                parts.append({"time": x["time"], "label": TIME_FA.get(x["time"], ""), "sessions": []})
+            parts[-1]["sessions"].append(x)
+        days.append({"title": DAY_FA[WEEK[(d.weekday() + 2) % 7]] + " " + fa_date(d, year=False), "rest": not sessions, "parts": parts})
     if week_no is None and athlete.program_id:
         weeks_total = athlete.program.duration_weeks
     return {
-        "programs": out,
-        "rest_days": "، ".join(DAY_FA[w] for w in WEEK if w not in train_days),
+        "days": days,
+        "any": any(not x["rest"] for x in days),
         "week": week_no,
         "weeks_total": weeks_total,
     }

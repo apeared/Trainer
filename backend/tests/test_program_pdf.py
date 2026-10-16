@@ -43,11 +43,14 @@ def test_context_has_training_menus_supplements_and_recovery(planned):
     c = context(planned)
     assert planned.name in c["athlete"] and "مربی:" in c["meta"] and "هفته ۱ از ۸" in c["meta"]
     assert c["nutrition"]["targets"]["kcal"] == "۱۸۰۰"
-    # the program (started today) trains every day with one prescription → one session for the rest of the week
-    [prog] = c["training"]["programs"]
-    [session] = prog["sessions"]
+    # day by day: the program started today, so the days before it are rest days and the rest train
+    days = c["training"]["days"]
     today = timezone.localdate()
-    assert len(session["days"].split(" / ")) == 7 - week_dates(today).index(today) and session["rows"][0]["sets"] == "۳" and session["rows"][0]["reps"] == "۸"
+    trained = [d for d in days if not d["rest"]]
+    assert len(days) == 7 and len(trained) == 7 - week_dates(today).index(today)
+    [part] = trained[0]["parts"]
+    [session] = part["sessions"]
+    assert part["label"] == "" and session["rows"][0]["sets"] == "۳" and session["rows"][0]["reps"] == "۸"
     # Saturday–Thursday share a menu; Friday adds its own meal
     menus = c["nutrition"]["menus"]
     assert [len(m["meals"]) for m in menus] == [1, 2] and menus[1]["title"] == "منوی جمعه"
@@ -112,3 +115,25 @@ def test_meals_are_grouped_into_parts_of_the_day():
 def test_pdf_menu_has_day_parts(planned):
     menus = context(planned)["nutrition"]["menus"]
     assert [p["label"] for p in menus[1]["parts"]] == ["صبح", "شب"]  # breakfast 08:00, Friday dinner (by name)
+
+
+def test_training_day_by_day_grouped_by_time(assigned, coach, bench, squat):
+    """Two programs the same day: the evening gym session comes after the morning run, under صبح / عصر."""
+    from training.models import Program
+    from training.services import assign
+
+    from .conftest import week
+
+    gym = assigned.program
+    for w in gym.weeks:
+        for d in w["days"]:
+            d["time"] = "afternoon"
+    gym.save()
+    run_weeks = [week([squat.pk])]
+    for d in run_weeks[0]["days"]:
+        d["time"], d["focus"] = "morning", "دویدن"
+    run = Program.objects.create(coach=coach, name="دو", duration_weeks=4, weeks=run_weeks)
+    assign(run, [assigned], timezone.localdate(), replace=False)
+    today = [d for d in context(assigned)["training"]["days"] if not d["rest"]][0]
+    assert [p["label"] for p in today["parts"]] == ["صبح", "عصر"]
+    assert today["parts"][0]["sessions"][0]["focus"] == "دویدن"

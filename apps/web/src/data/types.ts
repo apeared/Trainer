@@ -265,9 +265,13 @@ export interface ExerciseSlot {
 /** Saturday-first Persian week; Friday is a valid training day. */
 export type Weekday = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
 
+export type DayTime = '' | 'morning' | 'noon' | 'afternoon' | 'night';
+
 export interface ProgramDay {
   weekday: Weekday;
   focus?: string;
+  /** Part of the day: morning · noon · afternoon · night ('' = not set). */
+  time?: DayTime;
   rest: boolean;
   exercises: ExerciseSlot[];
 }

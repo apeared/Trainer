@@ -9,7 +9,7 @@ import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { DAY_TIMES, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
 import { Screen } from '../Screen';
 
@@ -232,7 +232,7 @@ class CoachProgramBuilder extends Screen {
         commit((nw) => nw.splice(w + 1, 0, clone(nw[w])), { w: w + 1 });
         toast('هفته کپی شد', 'هفته ' + fa(w + 2) + ' از روی هفته ' + fa(w + 1) + ' ساخته شد.');
       },
-      addWeek: () => commit((nw) => nw.push({ days: nw[nw.length - 1].days.map((d) => ({ focus: d.focus, ex: [] })) }), { w: weeks.length }),
+      addWeek: () => commit((nw) => nw.push({ days: nw[nw.length - 1].days.map((d) => ({ focus: d.focus, time: d.time, ex: [] })) }), { w: weeks.length }),
       oneWeek: weeks.length <= 1,
       removeWeek: () => {
         if (weeks.length <= 1) return;
@@ -269,6 +269,8 @@ class CoachProgramBuilder extends Screen {
         return {
           label: dayNames[di] + ' · روز ' + fa(di + 1),
           focus: d.focus || '',
+          time: d.time || '',
+          setTime: (e) => commit((nw) => (nw[w].days[di].time = e.target.value)),
           border: drop ? '2px dashed var(--brand-primary)' : on ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
           shadow: on ? 'var(--shadow-1)' : 'none',
           selTag: on ? 'انتخاب‌شده' : '',
@@ -769,6 +771,29 @@ class CoachProgramBuilder extends Screen {
                               minWidth: '0',
                             }}
                           />
+                          <select
+                            aria-label="زمان جلسه"
+                            value={d?.time}
+                            onChange={d?.setTime}
+                            onClick={v.stop}
+                            style={{
+                              alignSelf: 'flex-start',
+                              marginTop: '2px',
+                              border: '1px solid var(--border)',
+                              borderRadius: '999px',
+                              background: d?.time ? 'var(--brand-primary-subtle)' : 'var(--surface)',
+                              color: d?.time ? 'var(--brand-primary-text)' : 'var(--text-muted)',
+                              font: "500 12px/18px 'Vazirmatn',sans-serif",
+                              padding: '1px 8px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {DAY_TIMES.map(([k, label]) => (
+                              <option key={k} value={k}>
+                                {k ? 'زمان: ' + label : 'زمان جلسه: —'}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <button
                           className="hv-sunken-text"
