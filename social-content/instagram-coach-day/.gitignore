@@ -5,3 +5,5 @@ public/audio/
 audio/stems/
 # raw full-height captures (public/app/*.jpg are the ones used)
 assets/
+
+audio/voice/*.wav

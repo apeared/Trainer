@@ -5,7 +5,7 @@ Reads scene/narration timing from src/timeline.json and writes:
   public/audio/bed.wav    – music + SFX mix (used by the Remotion composition)
   audio/stems/music.wav   – music only
   audio/stems/sfx.wav     – sound effects only
-Music is ducked ~9 dB inside every narration window so a voice recorded on top sits clearly.
+Music is ducked ~11 dB inside every narration window so a voice recorded on top sits clearly.
 
   python3 audio/make_audio.py
 """
@@ -276,7 +276,7 @@ tw0, tw1 = SC['twist']
 place(sfx, zap(0.5), tw0)
 place(music, pad([40, 47, 52], tw1 - tw0 - 2.0, 0.09, 500), tw0 + 2.0)
 place(sfx, impact(0.35), tw0 + 2.1)  # soft thud under «من درباره‌ی گوریل…»
-place(sfx, rewind(1.5, 0.28), tw0 + 3.55)
+place(sfx, rewind(1.5, 0.16), tw0 + 3.55)
 
 # reveal: full major groove + build + sonic logo
 rv0, rv1 = SC['reveal']
@@ -297,10 +297,10 @@ def S(name, local_frame):
 # hook: notification burst accelerating into the bass hit
 for k in range(16):
     at = 0.0 + 0.75 * (1 - (1 - k / 16) ** 1.6)
-    place(sfx, ping(k, 0.32), at, 1.0, rng.uniform(-0.8, 0.8))
-place(sfx, buzz(0.7, 0.35), 0.0)
-place(sfx, impact(1.0), 23 / 30)
-place(sfx, whoosh(0.4, False, 0.45), 13 / 30)
+    place(sfx, ping(k, 0.05), at, 1.0, rng.uniform(-0.8, 0.8))
+place(sfx, buzz(0.7, 0.06), 0.0)
+place(sfx, lp(impact(1.0), 160) * 1.3, 23 / 30)  # sub only: keeps the hit, leaves room for the first line
+place(sfx, whoosh(0.4, False, 0.1), 13 / 30)
 # morning
 place(sfx, whoosh(0.35, True, 0.4), S('morning', 0) - 0.15)
 for k in range(4):
@@ -353,15 +353,15 @@ duck = np.ones(N)
 for l in TL['narration']:
     a, b = l['start'] - 0.12, l['end'] + 0.1
     ia, ib = int(a * SR), int(b * SR)
-    duck[ia:ib] = 10 ** (-9 / 20)
+    duck[ia:ib] = 10 ** (-11 / 20)
 duck = signal.lfilter([0.002], [1, -0.998], duck)  # ~10 ms smoothing
-duck = np.clip(duck, 10 ** (-9 / 20), 1)
+duck = np.clip(duck, 10 ** (-11 / 20), 1)
 music *= duck[:, None]
 music = lp(music, 14000)
 sfx = hp(sfx, 30)
 
 # keep notification/impact peaks out of the voice's way a little too
-sfx_duck = 1 - (1 - duck) * 0.4
+sfx_duck = 1 - (1 - duck) * 0.7
 sfx *= sfx_duck[:, None]
 
 
