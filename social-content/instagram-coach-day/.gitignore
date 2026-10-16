@@ -7,3 +7,4 @@ audio/stems/
 assets/
 
 audio/voice/*.wav
+out/cover.png
