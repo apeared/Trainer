@@ -152,3 +152,18 @@ export function fromBuilderWeeks(weeks: BuilderWeek[]): ProgramWeek[] {
 export function sessionsPerWeek(weeks: BuilderWeek[]): number {
   return Math.max(0, ...weeks.map((w) => w.days.filter((d) => d.ex.length).length));
 }
+
+/** #103: copy one time section of a day (e.g. Saturday morning) into a section of another day. `replace`
+ * clears what the target section had; the target day takes the section's time if it was empty. */
+export function copySection(weeks: BuilderWeek[], from: { w: number; d: number; t: DayTime }, to: { w: number; d: number; t: DayTime }, mode: 'replace' | 'append'): BuilderWeek[] {
+  const out: BuilderWeek[] = JSON.parse(JSON.stringify(weeks));
+  const src = weeks[from.w].days[from.d];
+  const base = src.time || '';
+  const items = src.ex.filter((e) => (e.time || base) === from.t).map((e) => ({ ...e, uid: Math.random().toString(36).slice(2) }));
+  const day = out[to.w].days[to.d];
+  if (!day.ex.length && !day.time) day.time = to.t;
+  const tbase = day.time || '';
+  if (mode === 'replace') day.ex = day.ex.filter((e) => (e.time || tbase) !== to.t);
+  day.ex.push(...items.map((e) => ({ ...e, time: (to.t === tbase ? '' : to.t) as DayTime })));
+  return out;
+}

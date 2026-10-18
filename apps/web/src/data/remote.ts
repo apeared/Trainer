@@ -106,7 +106,13 @@ function toWeeks(weeks: Json[] | undefined): ProgramWeek[] | undefined {
       focus: d.focus || undefined,
       time: d.time || '',
       rest: !!d.rest,
-      exercises: (d.exercises || []).map((x: Json) => ({ id: x.id || 's' + ++slotSeq, exerciseId: String(x.exerciseId), note: x.note || undefined, time: x.time || '', sets: x.sets })),
+      exercises: (d.exercises || []).map((x: Json) => ({
+        id: x.id || 's' + ++slotSeq,
+        exerciseId: String(x.exerciseId),
+        note: x.note || undefined,
+        time: x.time || '',
+        sets: x.sets,
+      })),
     })),
   }));
 }
@@ -168,6 +174,10 @@ export const remoteApi = {
     setStatus: async (id: ID, status: AccountStatus): Promise<Coach> => toCoach(await mutate(http.post<Json>(`/coaches/${id}/status/`, { status }))),
     /** Branding / limits. Pass FormData to upload a logo. */
     update: async (id: ID, data: Json | FormData): Promise<Coach> => toCoach(await mutate(http.patch<Json>(`/coaches/${id}/`, data))),
+    /** For good, with their athletes and every record and file (#102). */
+    remove: async (id: ID): Promise<void> => {
+      await mutate(http.del(`/coaches/${id}/`));
+    },
   },
 
   athletes: {
