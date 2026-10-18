@@ -17,7 +17,7 @@ from accounts.serializers import LinkRequestSerializer, LinkSerializer
 from core.models import audit
 from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_can, is_admin, is_coach
 
-from . import analytics, stats
+from . import analytics, purge, stats
 from .models import AccountStatus, Athlete, Coach, CoachDocument, HealthProfile, TestDefinition
 from .overview import athlete_overview, athlete_progress
 from .serializers import (
@@ -59,7 +59,9 @@ def filter_effective_status(qs, value: str | None):
 
 
 @extend_schema(parameters=[OpenApiParameter("status", str, description="active · inactive (incl. expired) · invited · draft · paused · expiring (≤ 7 days)")])
-class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class CoachViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
+):
     """Coach workspaces (A03–A05, A07). Any admin with `cm` or `br` reads; `cm` creates, extends and changes
     status; branding fields need `br`."""
 
@@ -68,7 +70,7 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
     search_fields = ["user__name", "user__email", "app_name"]
     ordering_fields = ["created_at", "expires_at", "user__name", "user__last_login"]
     filterset_fields = ["sport"]
-    http_method_names = ["get", "post", "patch"]
+    http_method_names = ["get", "post", "patch", "delete"]
 
     def get_permissions(self):
         # Any admin with `cm` or `br` gets in; each action then checks the key it needs.
@@ -76,6 +78,15 @@ class CoachViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
 
     def get_queryset(self):
         return filter_effective_status(super().get_queryset(), self.request.query_params.get("status"))
+
+    def destroy(self, request, pk=None):
+        """Delete a coach for good (#102): their athletes with all their data, programs, library, foods,
+        groups, files and account. Admins with `cm`."""
+        coach = self.get_object()
+        name, cid = coach.user.name, coach.pk
+        n = purge.delete_coach(coach)
+        audit(request.user, "coach.delete", None, coach=cid, name=name, athletes=n)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def get_serializer_class(self):
         return CoachCreateSerializer if self.action == "create" else CoachSerializer
@@ -342,16 +353,11 @@ class AthleteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 
     def destroy(self, request, pk=None):
         """Delete an athlete for good (#77): their programs, workouts, measurements, nutrition, recovery,
-        chat and invites go too, and their app account is signed out and removed. Coach only."""
-        self.coach_only()
+        chat, invites and uploaded files go too, and their app account is signed out and removed. Their
+        coach, or an admin with `ath` (#102)."""
         athlete = self.get_object()
-        user = athlete.user
         name, aid = athlete.name, athlete.pk
-        with transaction.atomic():
-            athlete.delete()
-            if user is not None and user.role == "athlete":
-                user.notify_sessions_ended()
-                user.delete()
+        purge.delete_athlete(athlete)
         audit(request.user, "athlete.delete", None, athlete=aid, name=name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

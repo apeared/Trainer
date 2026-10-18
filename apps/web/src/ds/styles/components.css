@@ -785,3 +785,8 @@ svg[role="img"] text{unicode-bidi:plaintext}
 .bl-native-select { color-scheme: light; background-color: var(--surface); color: var(--text-primary); }
 [data-mode='dark'] .bl-native-select { color-scheme: dark; }
 .bl-native-select option { background-color: var(--surface); color: var(--text-primary); }
+
+/* The row ⋯ menu stays in view when a wide table scrolls sideways on a phone (#102). */
+.bl-table .bl-td-actions { position: sticky; inset-inline-end: 0; z-index: 1; }
+.bl-table td.bl-td-actions { background: var(--surface); }
+.bl-table td.bl-td-actions:focus-within { z-index: 3; } /* its open menu sits over the rows below */

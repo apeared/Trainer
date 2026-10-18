@@ -11,6 +11,7 @@ import type { Athlete, Coach, Program } from '@/data/types';
 import { faDigits, faLastActive, yearsSince } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { deleteAthlete } from '@/lib/deletions';
 import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -91,6 +92,8 @@ class AdminAthletes extends Screen {
               destructive: true,
               onClick: () => api.athletes.setStatus([a.id], 'inactive').then(() => toast('حساب غیرفعال شد', a.name)),
             },
+        // #102: gone for good, with every record and file
+        { label: 'حذف برای همیشه', icon: 'trash', destructive: true, onClick: () => void deleteAthlete({ id: a.id, name: a.name }) },
       ];
       return { id: a.id, a: person(a), c: coachName(a.coachId), p: program(a), s: a.status, l: faLastActive(a.lastActiveAt), x: '', muted: a.status === 'inactive', actions };
     });

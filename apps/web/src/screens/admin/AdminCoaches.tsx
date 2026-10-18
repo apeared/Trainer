@@ -11,6 +11,7 @@ import type { Coach } from '@/data/types';
 import { daysUntil, faDate, faDayMonth, faDigits, faLastSeen } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { toast } from '@/lib/toast';
+import { deleteCoach } from '@/lib/deletions';
 import { downloadCsv } from '@/lib/csv';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
@@ -101,6 +102,8 @@ class AdminCoaches extends Screen {
               destructive: true,
               onClick: () => api.coaches.setStatus(c.id, 'inactive').then(() => toast('حساب غیرفعال شد', c.name + ' و ورزشکارانش دیگر نمی‌توانند وارد شوند.')),
             },
+        // #102
+        { label: 'حذف برای همیشه', icon: 'trash', destructive: true, onClick: () => void deleteCoach({ id: c.id, name: c.name, athletes: c.athleteCount }) },
       );
       return {
         id: c.id,

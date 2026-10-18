@@ -12,7 +12,8 @@ import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
 import type { Athlete, Coach } from '@/data/types';
 import { faDate, faDayMonth, faDigits, faLastActive, faLastSeen, faTime } from '@/lib/format';
-import { param } from '@/lib/nav';
+import { go, param } from '@/lib/nav';
+import { deleteCoach } from '@/lib/deletions';
 import { panelUser } from '@/data/session';
 import { Screen, type ScreenState } from '../Screen';
 
@@ -133,6 +134,9 @@ class AdminCoachDetails extends Screen {
         }
         toast(act ? 'مربی غیرفعال شد' : 'مربی دوباره فعال شد', act ? 'داده‌های مربی و ورزشکارانش حفظ شد.' : 'دسترسی مربی بازگردانده شد.');
       },
+      remove: async () => {
+        if (await deleteCoach({ id: L.c.id, name: L.name, athletes: L.c.athleteCount })) go('admin:coaches');
+      },
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'سینا توکلی', role: 'مدیر ارشد' }),
       crumbs: [{ label: 'مربیان', to: 'admin:coaches' }, L.name],
@@ -188,6 +192,9 @@ class AdminCoachDetails extends Screen {
                 {v.deactLabel}
               </Button>
             )}
+            <Button variant="secondary" icon="trash" onClick={v.remove}>
+              حذف برای همیشه
+            </Button>
             <Button variant="primary" icon="edit" to={'admin:branding?id=' + v.L.c.id}>
               ویرایش مربی
             </Button>

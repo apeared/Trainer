@@ -341,7 +341,7 @@ export function DataTable(p: DataTableProps) {
             <th
               key={c.key}
               scope="col"
-              className={cx(c.align === 'right' && 'is-right')}
+              className={cx(c.align === 'right' && 'is-right', c.type === 'actions' && 'bl-td-actions')}
               style={c.width ? ({ width: c.width } as CSSProperties) : undefined}
               aria-sort={on ? (sort.dir === 'desc' ? 'descending' : 'ascending') : undefined}
             >
@@ -450,7 +450,7 @@ export function DataTable(p: DataTableProps) {
                 </td>
               ) : null}
               {cols.map((c) => (
-                <td key={c.key} className={cx(c.align === 'right' && 'is-right')}>
+                <td key={c.key} className={cx(c.align === 'right' && 'is-right', c.type === 'actions' && 'bl-td-actions')}>
                   {Cell(c, r)}
                 </td>
               ))}
