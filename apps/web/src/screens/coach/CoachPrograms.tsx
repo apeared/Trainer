@@ -11,6 +11,8 @@ import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
 import { faDayMonth, faDigits } from '@/lib/format';
 import { panelUser } from '@/data/session';
+import { clearDraft, draftAge, readDraft } from '@/lib/builderDraft';
+import { go } from '@/lib/nav';
 import { Screen, type ScreenState } from '../Screen';
 
 const GOAL_KEY: Record<string, string> = { عضله‌سازی: 'gain', 'کاهش چربی': 'loss', قدرت: 'str', 'آمادگی عمومی': 'gen' };
@@ -78,7 +80,26 @@ class CoachPrograms extends Screen {
     const n = (f) => list.filter(f).length;
     const tmplN = n((p) => p.kind === 'template' && p.st === 'active'),
       copyN = n((p) => p.kind !== 'template' && p.st !== 'archived');
+    // A program left unsaved in the builder on this device (lib/builderDraft).
+    const draft = readDraft();
     return {
+      draft: draft
+        ? {
+            text: 'برنامهٔ ذخیره‌نشده: «' + (draft.meta?.name || 'برنامه') + '» · آخرین تغییر ' + draftAge(draft),
+            resume: () => {
+              try {
+                sessionStorage.setItem('bl-builder-resume', '1');
+              } catch {
+                /* storage unavailable: the builder asks instead */
+              }
+              go('coach:program-builder' + (draft.id ? '?id=' + draft.id : ''));
+            },
+            discard: () => {
+              clearDraft();
+              this.setState({ draftGone: Date.now() });
+            },
+          }
+        : null,
       brand: this.props.brand ?? 'brand',
       user: panelUser({ name: 'علی احمدی', role: 'سرمربی' }),
       crumbs: [{ label: 'داشبورد', to: 'coach:dashboard' }, 'برنامه‌ها'],
@@ -186,6 +207,29 @@ class CoachPrograms extends Screen {
               ایجاد برنامه
             </Button>
           </PageHeader>
+          {v.draft ? (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                gap: '12px',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                padding: '12px 16px',
+                border: '1.5px solid var(--brand-primary)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--brand-primary-subtle)',
+              }}
+            >
+              <span style={{ flex: '1 1 240px', fontSize: '14px', lineHeight: '22px', fontWeight: 600, color: 'var(--text-primary)' }}>{v.draft.text}</span>
+              <Button variant="primary" size="sm" icon="edit" onClick={v.draft.resume}>
+                ادامه بده
+              </Button>
+              <Button variant="secondary" size="sm" onClick={v.draft.discard}>
+                از نو شروع کن
+              </Button>
+            </div>
+          ) : null}
           <Tabs value="t" tabs={v.tabs} onChange={v.setTab} />
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ width: '300px' }}>

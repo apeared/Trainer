@@ -4,13 +4,15 @@ import { Button, IconButton, Modal, PageHeader, SearchField, Select, Sidebar, Ta
 import { PanelLayout } from '@/app/PanelLayout';
 import { go, href, param } from '@/lib/nav';
 import { toast } from '@/lib/toast';
-import { BAND_LEVELS, categoriesFor, EX_CATS, EX_EQUIP, SPORTS } from '@/data/exercises';
+import { BAND_LEVELS, categoriesFor, EX_CATS, EX_EQUIP, SPORT_LABEL, SPORTS } from '@/data/exercises';
+import { QuickExerciseModal } from './QuickExerciseModal';
 import { BuilderPreview } from './BuilderPreview';
 import { api, faError } from '@/data/api';
 import { pending } from '@/app/pending';
 import { useQuery } from '@/data/hooks';
-import { DAY_TIMES, daySections, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
+import { copySection, DAY_TIMES, daySections, fromBuilderWeeks, loadLabel, loadText, sessionsPerWeek, toBuilderWeeks } from '@/lib/programs';
 import { panelUser } from '@/data/session';
+import { clearDraft, draftAge, draftFor, readDraft, writeDraft } from '@/lib/builderDraft';
 import { Screen } from '../Screen';
 
 const toFa = (v: string | number) => String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -30,6 +32,54 @@ class CoachProgramBuilder extends Screen {
   constructor(p) {
     super(p);
     this.state = { ...this.liveInit(p), w: 0, sel: 0, hist: [], libQ: '', libCats: [], modal: null, dropDay: null, saving: false };
+    // An unsaved draft of this program on this device: continue it or start over. «ادامه» on the programs
+    // page asks for it straight away; a program just made in C18 starts fresh.
+    const draft = readDraft();
+    let fresh = false,
+      resume = false;
+    try {
+      fresh = !!sessionStorage.getItem('bl-new-program');
+      resume = sessionStorage.getItem('bl-builder-resume') === '1';
+    } catch {
+      /* storage unavailable */
+    }
+    if (!fresh && draftFor(draft, p.program?.id || '')) {
+      this.state = { ...this.state, ...(resume ? this.fromDraft(draft) : { draftAsk: draft }) };
+    }
+  }
+  draftTimer: ReturnType<typeof setTimeout> | null = null;
+
+  fromDraft(d) {
+    return { meta: d.meta, weeks: d.weeks, extraSec: d.extraSec || {}, w: Math.min(d.w || 0, d.weeks.length - 1), sel: d.sel || 0, dirty: true, hist: [], draftAsk: null };
+  }
+
+  /** Keep every edit in this browser until it is saved (lib/builderDraft). */
+  componentDidUpdate(_pp, ps) {
+    const { meta, weeks, extraSec, w, sel, dirty, draftAsk } = this.state;
+    if (draftAsk) return;
+    if (!dirty) {
+      if (ps.dirty) clearDraft();
+      return;
+    }
+    if (ps.weeks === weeks && ps.meta === meta && ps.extraSec === extraSec) return;
+    if (this.draftTimer) clearTimeout(this.draftTimer);
+    this.draftTimer = setTimeout(() => writeDraft({ id: meta.id ? String(meta.id) : null, meta, weeks, extraSec, w, sel }), 300);
+  }
+
+  warnLeave = (e: BeforeUnloadEvent) => {
+    if (!this.state.dirty) return;
+    e.preventDefault();
+    e.returnValue = '';
+  };
+
+  componentWillUnmount() {
+    window.removeEventListener('beforeunload', this.warnLeave);
+    // Flush a pending write: leaving for the library right after an edit must not lose it.
+    if (this.draftTimer) {
+      clearTimeout(this.draftTimer);
+      const { meta, weeks, extraSec, w, sel, dirty, draftAsk } = this.state;
+      if (dirty && !draftAsk) writeDraft({ id: meta.id ? String(meta.id) : null, meta, weeks, extraSec, w, sel });
+    }
   }
   /** Start: an existing program, a new one from C18 (optionally copied from another), or blank. */
   liveInit(p) {
@@ -87,8 +137,10 @@ class CoachProgramBuilder extends Screen {
   }
 
   async componentDidMount() {
+    window.addEventListener('beforeunload', this.warnLeave);
     try {
       sessionStorage.removeItem('bl-new-program');
+      sessionStorage.removeItem('bl-builder-resume');
     } catch {
       /* storage unavailable */
     }
@@ -118,6 +170,8 @@ class CoachProgramBuilder extends Screen {
     this.setState({ saving: true });
     try {
       const saved = meta.id ? await api.programs.update(meta.id, body) : await api.programs.create({ ...body, ...(meta.athleteId ? { forAthlete: meta.athleteId } : {}) });
+      if (this.draftTimer) clearTimeout(this.draftTimer);
+      clearDraft();
       this.setState({ meta: { ...meta, id: saved.id, isNew: false, src: null, version: 'v' + saved.version }, dirty: false, saving: false });
       window.history.replaceState(null, '', '?id=' + saved.id);
       return true;
@@ -126,6 +180,70 @@ class CoachProgramBuilder extends Screen {
       toast('برنامه ذخیره نشد', faError(e), 'error');
       return false;
     }
+  }
+
+  /** #103: copy a day's section (صبح / شب…) to a section of another day. */
+  openCopy(d: number, t: string) {
+    const { w, weeks } = this.state;
+    const n = weeks[w].days.length;
+    this.setState({ copySec: { w, d, t, tw: w, td: d + 1 < n ? d + 1 : Math.max(0, d - 1), tt: t, mode: 'replace' } });
+  }
+
+  renderCopy() {
+    const c = this.state.copySec;
+    if (!c) return null;
+    const { weeks } = this.state;
+    const fa = (n) => String(n).replace(/\d/g, (x) => '۰۱۲۳۴۵۶۷۸۹'[x]);
+    const names = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const tl = (t) => (DAY_TIMES.find(([k]) => k === t) || [])[1] || 'بدون زمان';
+    const src = weeks[c.w].days[c.d];
+    const count = src.ex.filter((e) => (e.time || src.time || '') === c.t).length;
+    const set = (patch) => this.setState({ copySec: { ...c, ...patch } });
+    const dayLabel = (i, d) => names[i] + ' · ' + (d.focus || 'روز ' + fa(i + 1));
+    return (
+      <Modal
+        title="کپی بخش تمرین"
+        description={'بخش «' + tl(c.t) + '» از ' + dayLabel(c.d, src) + (weeks.length > 1 ? ' (هفته ' + fa(c.w + 1) + ')' : '') + ' · ' + fa(count) + ' حرکت'}
+        primaryLabel="کپی کن"
+        secondaryLabel="انصراف"
+        primaryDisabled={!count || (c.tw === c.w && c.td === c.d && c.tt === c.t)}
+        onSecondary={() => this.setState({ copySec: null })}
+        onClose={() => this.setState({ copySec: null })}
+        onPrimary={() => {
+          const nw = copySection(weeks, { w: c.w, d: c.d, t: c.t }, { w: c.tw, d: c.td, t: c.tt }, c.mode);
+          this.setState({ weeks: nw, hist: [...this.state.hist.slice(-29), weeks], dirty: true, copySec: null, w: c.tw, sel: c.td });
+          toast('بخش کپی شد', fa(count) + ' حرکت به ' + dayLabel(c.td, nw[c.tw].days[c.td]) + ' · ' + tl(c.tt) + ' رفت.');
+        }}
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: '12px' }}>
+          {weeks.length > 1 ? (
+            <Select
+              label="هفته"
+              value={String(c.tw)}
+              options={weeks.map((_, i) => ({ value: String(i), label: 'هفته ' + fa(i + 1) }))}
+              onChange={(v) => set({ tw: +v, td: Math.min(c.td, weeks[+v].days.length - 1) })}
+            />
+          ) : null}
+          <Select
+            key={'d' + c.tw}
+            label="به روز"
+            value={String(c.td)}
+            options={weeks[c.tw].days.map((d, i) => ({ value: String(i), label: dayLabel(i, d) }))}
+            onChange={(v) => set({ td: +v })}
+          />
+          <Select label="بخش" value={c.tt || 'none'} options={DAY_TIMES.map(([k, l]) => ({ value: k || 'none', label: l }))} onChange={(v) => set({ tt: v === 'none' ? '' : v })} />
+          <Select
+            label="اگر آن بخش حرکت دارد"
+            value={c.mode}
+            options={[
+              { value: 'replace', label: 'جایگزین شود' },
+              { value: 'append', label: 'به انتهایش اضافه شود' },
+            ]}
+            onChange={(v) => set({ mode: v })}
+          />
+        </div>
+      </Modal>
+    );
   }
 
   renderVals() {
@@ -180,13 +298,15 @@ class CoachProgramBuilder extends Screen {
         e.rest ? { t: 'استراحت ' + e.rest + ' ث', dir: 'rtl' } : null,
         e.rpe ? { t: 'RPE ' + fa(e.rpe), dir: 'ltr' } : null,
       ].filter(Boolean);
-    // The library shows the program's sport: its own categories plus strength (#75).
+    // The chips are the program's sport: its own categories plus strength (#75). A search looks in every
+    // sport (#101) — one program can mix gym work with a run or intervals.
     const sportCats = categoriesFor(meta.sport);
     const libOn = libCats.filter((k) => sportCats.includes(k));
+    const q = libQ.trim();
     const lib = EX.filter(
-      (x) =>
-        (!(x.cat in CATS) || sportCats.includes(x.cat)) && (!libOn.length || libOn.includes(x.cat)) && (!libQ.trim() || (x.name + ' ' + (CATS[x.cat] || '')).includes(libQ.trim())),
+      (x) => (q || !(x.cat in CATS) || sportCats.includes(x.cat)) && (!libOn.length || libOn.includes(x.cat)) && (!q || (x.name + ' ' + (CATS[x.cat] || '')).includes(q)),
     );
+    const ownSport = meta.sport || 'fitness';
     const totalSets = (d) => d.ex.reduce((a, e) => a + (+e.sets || 0), 0);
     const m = modal && week.days[modal.d] && week.days[modal.d].ex[modal.i] ? { ...week.days[modal.d].ex[modal.i], ...modal.draft } : null;
     // Library v2: swap for a band or no-equipment alternative, keeping sets and reps; kilos become a band level.
@@ -272,7 +392,7 @@ class CoachProgramBuilder extends Screen {
       libEmpty: lib.length === 0,
       libItems: lib.map((x) => ({
         name: x.name,
-        meta: [CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '),
+        meta: [(x.sport || 'fitness') !== ownSport ? SPORT_LABEL[x.sport || 'fitness'] : '', CATS[x.cat], EQ[x.equip]].filter(Boolean).join(' · '),
         icon: x.video ? '▶' : '▢',
         img: x.imageSrc || null,
         addTitle: 'افزودن به روز ' + fa(sel + 1),
@@ -282,6 +402,19 @@ class CoachProgramBuilder extends Screen {
           e.dataTransfer.effectAllowed = 'copy';
         },
       })),
+      quickTarget: week.days.length
+        ? (() => {
+            const di = Math.min(sel, week.days.length - 1);
+            const t = activeSec(di);
+            const tl = (DAY_TIMES.find(([k]) => k && k === t) || [])[1];
+            return dayNames[di] + ' (روز ' + fa(di + 1) + ')' + (tl ? ' · بخش ' + tl : '');
+          })()
+        : '',
+      openQuick: () => (week.days.length ? this.setState({ quickEx: true }) : toast('روزی وجود ندارد', 'اول یک روز تمرین اضافه کنید.', 'error')),
+      quickAdd: (x) => {
+        this.setState({ quickEx: false });
+        addTo(Math.min(sel, week.days.length - 1), x);
+      },
       libHint: 'حرکت را روی یک روز بکشید، یا + بزنید تا به روز انتخاب‌شده (روز ' + fa(sel + 1) + ') اضافه شود.',
       dragEnd: () => this.setState({ dropDay: null, dropAt: null, dragging: null }),
       stop: (e) => e.stopPropagation(),
@@ -353,7 +486,12 @@ class CoachProgramBuilder extends Screen {
                 key: t || 'none',
                 time: t,
                 label: t ? label(t) : progTime ? progTime + ' (برنامه)' : 'بدون زمان',
-                active: t === act,
+                // «افزودن به اینجا» only on the selected day's section (#103)
+                active: on && t === act,
+                copy: (ev) => {
+                  ev.stopPropagation();
+                  this.openCopy(di, t);
+                },
                 pick: (ev) => {
                   ev.stopPropagation();
                   setSec(t);
@@ -429,6 +567,10 @@ class CoachProgramBuilder extends Screen {
               },
             };
           })(),
+          copyDay: (ev) => {
+            ev.stopPropagation();
+            this.openCopy(di, (d.time || '') as string);
+          },
           empty: d.ex.length === 0,
           summary: d.ex.length ? fa(d.ex.length) + ' حرکت · ' + fa(totalSets(d)) + ' ست · حدود ' + fa(Math.round(totalSets(d) * 2.8)) + ' دقیقه' : 'بدون حرکت',
           ex: d.ex.map((e, i) => ({
@@ -573,6 +715,30 @@ class CoachProgramBuilder extends Screen {
                 onDay={(wk, d) => this.setState({ w: wk, sel: d })}
                 onClose={() => this.setState({ preview: false })}
               />
+            ) : null}
+            {this.renderCopy()}
+            {this.state.quickEx ? (
+              <QuickExerciseModal sport={this.state.meta.sport} target={v.quickTarget} onCreated={v.quickAdd} onClose={() => this.setState({ quickEx: false })} />
+            ) : null}
+            {this.state.draftAsk ? (
+              <Modal
+                title="برنامهٔ ذخیره‌نشده"
+                description={
+                  '«' + (this.state.draftAsk.meta?.name || 'برنامه') + '» را ذخیره نکرده بودید · آخرین تغییر ' + draftAge(this.state.draftAsk) + '. از همان‌جا ادامه می‌دهید؟'
+                }
+                primaryLabel="ادامه بده"
+                secondaryLabel="از نو شروع کن"
+                onPrimary={() => this.setState(this.fromDraft(this.state.draftAsk))}
+                onSecondary={() => {
+                  clearDraft();
+                  this.setState({ draftAsk: null });
+                }}
+                onClose={() => this.setState(this.fromDraft(this.state.draftAsk))}
+              >
+                <p style={{ margin: 0, fontSize: '13px', lineHeight: '22px', color: 'var(--text-secondary)' }}>
+                  پیش‌نویس فقط روی همین دستگاه نگه داشته می‌شود تا «ذخیره» را بزنید؛ با خروج از حساب یا ۳ ساعت بدون تغییر پاک می‌شود.
+                </p>
+              </Modal>
             ) : null}
             {this.state.metaEdit ? (
               <Modal
@@ -754,18 +920,23 @@ class CoachProgramBuilder extends Screen {
                 position: 'sticky',
                 top: '16px',
                 // #94: never taller than the screen, so the day columns' side scroll is in view.
-                maxHeight: 'max(360px, calc(100vh - 250px))',
+                // #101: a fixed height (also on phones) — the list scrolls inside and nothing spills out.
+                height: 'max(360px, calc(100vh - 250px))',
+                overflow: 'hidden',
               }}
             >
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <h3 style={{ margin: '0', fontSize: '16px', lineHeight: '24px', fontWeight: '600' }}>کتابخانه</h3>
                 <div style={{ flex: '1' }}></div>
+                <Button variant="secondary" size="sm" icon="plus" onClick={v.openQuick}>
+                  حرکت جدید
+                </Button>
                 <a href={v.libHref} style={{ fontSize: '12px', lineHeight: '18px', fontWeight: '500' }}>
                   مدیریت
                 </a>
               </div>
               <SearchField placeholder={v.libPh} size="sm" onChange={v.setLibQ} />
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', maxHeight: '96px', overflowY: 'auto', flexShrink: 0 }}>
                 {(v.catChips || []).map((c: any, $index: number) => (
                   <Fragment key={$index}>
                     <div onClick={c?.toggle} style={{ display: 'flex', cursor: 'pointer' }}>
@@ -776,7 +947,7 @@ class CoachProgramBuilder extends Screen {
                   </Fragment>
                 ))}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', minHeight: '160px', flex: '1 1 auto', overflow: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', minHeight: '120px', flex: '1 1 0', overflow: 'auto' }}>
                 {(v.libItems || []).map((x: any, $index: number) => (
                   <Fragment key={$index}>
                     <div
@@ -916,6 +1087,25 @@ class CoachProgramBuilder extends Screen {
                             </select>
                           )}
                         </div>
+                        {!d?.multi && !d?.empty ? (
+                          <button
+                            className="hv-sunken-text"
+                            type="button"
+                            onClick={d?.copyDay}
+                            title="کپی حرکات این روز به روز دیگر"
+                            style={{
+                              height: '28px',
+                              border: '0',
+                              borderRadius: '6px',
+                              background: 'none',
+                              color: 'var(--text-secondary)',
+                              cursor: 'pointer',
+                              font: "600 11px/16px 'Vazirmatn',sans-serif",
+                            }}
+                          >
+                            کپی
+                          </button>
+                        ) : null}
                         <button
                           className="hv-sunken-text"
                           type="button"
@@ -992,6 +1182,24 @@ class CoachProgramBuilder extends Screen {
                                   </select>
                                   <span style={{ flex: 1 }} />
                                   {sec.active ? <span style={{ fontSize: '11px', color: 'var(--brand-primary-text)' }}>افزودن به اینجا</span> : null}
+                                  {sec.idx.length ? (
+                                    <button
+                                      type="button"
+                                      className="hv-sunken-text"
+                                      title="کپی این بخش به روز دیگر"
+                                      onClick={sec.copy}
+                                      style={{
+                                        border: 0,
+                                        background: 'none',
+                                        color: 'var(--text-secondary)',
+                                        cursor: 'pointer',
+                                        font: "600 11px/16px 'Vazirmatn',sans-serif",
+                                        padding: '2px 4px',
+                                      }}
+                                    >
+                                      کپی
+                                    </button>
+                                  ) : null}
                                   {sec.removable ? (
                                     <button
                                       type="button"

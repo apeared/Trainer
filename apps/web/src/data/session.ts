@@ -166,6 +166,15 @@ export async function refreshUser(): Promise<SessionUser | null> {
 export async function logout(): Promise<void> {
   const s = current;
   write(null);
+  // Unsaved program drafts (lib/builderDraft) stay on this device only until sign-out.
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('bl-builder-draft:')) localStorage.removeItem(k);
+    }
+  } catch {
+    /* storage unavailable */
+  }
   if (s) await http.post('/auth/logout/', { refresh: s.refresh }, { anonymous: true }).catch(() => {});
 }
 
