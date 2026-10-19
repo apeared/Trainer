@@ -1,16 +1,32 @@
 # indow landing page
 
-A static page (one HTML file, self-hosted Vazirmatn FD fonts, brand SVGs). No build step: serve the folder.
+A static, scroll-driven page: one HTML file, self-hosted Vazirmatn FD fonts, brand SVGs and a bundled 3D scene.
+Serve the folder as it is; nothing is built on the server.
 
-- Preview locally: `cd landing && python3 -m http.server 8090`, then open http://127.0.0.1:8090/
+- Preview: `cd landing && python3 -m http.server 8090`, then open http://127.0.0.1:8090/
 - Contact buttons: set `CONTACT` (telegram / phone / email) at the top of the script in `index.html`;
   a button stays hidden until its value is set.
 - Links assume the panel runs on the same domain: `/coach/login`, `/download/`, `/privacy`.
-  If the page goes on its own domain, prefix those with the panel's address.
 
-## The monkey guide
-A fixed guide in the corner (inline SVG at the end of `<main>`). Each `<section>` has `data-mood` and `data-tip`:
-the mood picks the face, arm and extras from `MOODS` in the script (calm, hello, point, yum, focus, wow, wink,
-cheer), the tip is what the bubble says while that section is on screen. The bubble steps aside after 9 s; a click
-on the monkey brings it back, «بعدی» scrolls to the next section. Elements with `data-seq` inside a `.seq`
-section light up in order as the section is read. With reduced motion everything is shown at once and nothing bobs.
+## The experience
+The page is one training day. Each `<section class="act">` is taller than the screen and its `.stage` stays on screen
+(sticky) while its story plays; scrolling moves through the day: dawn (hero), your app, the builder, food, the
+athlete's steps, the sports at sunset, the rest at dusk, night at the end. `data-sky` gives the sky colours of each
+act, `data-tone` the colour of its words, `data-dark` how night-lit the 3D scene is.
+
+- `data-in="0.2"` on an element: it comes forward out of the depth when the act is 20 % through (`data-out` to leave).
+- Story pieces (`pieces()` in the script): the phone turning and its sets ticking, the week board standing up and the
+  night session copied to Tuesday/Thursday, the meals swapping in depth with calories adding up, the runner on the
+  track with the stopwatch, the sport names flying out of the depth.
+- The monkey sits on a podium at the start and the end (placed at the podium's projected screen position) and is the
+  guide in the corner in between: `data-mood` picks its face, `data-tip` what it says.
+
+## The 3D scene
+`src/scene.js` (Three.js, procedural objects, no model files) is bundled with esbuild into `assets/scene.js`
+(~145 KB gzipped, tree-shaken). It loads after the page is up; without WebGL the page still works with the sky and
+words changing as you scroll.
+
+    cd landing && npm install && npm run build   # after changing src/scene.js; commit assets/scene.js
+
+Phones, portrait tablets and reduced motion get a flowing one-column page (no sticky stages); with reduced motion
+everything is shown in its final state and the camera does not drift.
