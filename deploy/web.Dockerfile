@@ -18,3 +18,6 @@ FROM caddy:2
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/apps/web/dist /srv/coach
 COPY --from=build /src/apps/mobile/dist-web /srv/athlete
+# The landing page on the bare domain (static, nothing to build: landing/README.md).
+COPY landing/index.html /srv/landing/index.html
+COPY landing/site /srv/landing/site

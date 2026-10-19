@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>indow — اپ تمرینی با اسم باشگاه خودتان</title>
+<meta name="description" content="پنل برنامه‌نویسی مربی و اپ ورزشکار با اسم، لوگو و رنگ خود مربی: برنامهٔ تمرین، تغذیه با غذاهای ایرانی، ریکاوری، گفتگو و گزارش.">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="site/fonts/Vazirmatn-FD-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/Vazirmatn-FD-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="site/scene.js">
+<style>
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 400; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 500; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Medium.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 700; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Bold.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 800; font-display: swap; src: url("site/fonts/Vazirmatn-FD-ExtraBold.woff2") format("woff2"); }
+
+  :root {
+    /* brand/README.md */
+    --ink: #0A0A0A;
+    --orange: #FF9A1F;
+    --white: #FFFFFF;
+    --rubber: #1C1D20;
+    --line-d: rgba(255,255,255,.16);
+    --line-l: rgba(10,10,10,.14);
+    /* the sky of the training day; the script walks it from dawn to night */
+    --sky1: #0A0A0A;
+    --sky2: #2A1606;
+    /* the visitor's own brand in the phone */
+    --club: #2C4BC7;
+    --on-club: #FFFFFF;
+    --f: "Vazirmatn FD", Vazirmatn, Tahoma, sans-serif;
+    --gutter: clamp(16px, 4vw, 48px);
+    --measure: 33rem;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body { margin: 0; background: var(--ink); color: var(--white); font: 400 17px/1.85 var(--f); overflow-x: clip; }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { width: min(1240px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.012em; text-wrap: balance; }
+  p { margin: 0; }
+
+  /* ---------- the world behind everything ---------- */
+  .sky { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg, var(--sky1) 0%, var(--sky1) 35%, var(--sky2) 100%); }
+  #world { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 1.1s ease; }
+  #world.on { opacity: 1; }
+  main, footer { position: relative; z-index: 2; }
+
+  /* ---------- tones: each act sets the colour of its words ---------- */
+  .act { --fg: #FFFFFF; --fg2: #C9CBD0; --rule: var(--line-d); color: var(--fg); }
+  .act[data-tone="light"] { --fg: #0A0A0A; --fg2: #3D4148; --rule: var(--line-l); }
+  .act[data-tone="sun"] { --fg: #0A0A0A; --fg2: #3A230A; --rule: rgba(10,10,10,.22); }
+
+  /* ---------- header ---------- */
+  .top { position: fixed; inset: 0 0 auto 0; z-index: 30; transition: background-color .4s ease, color .4s ease; color: var(--white); }
+  .top .wrap { display: flex; align-items: center; gap: 24px; min-height: 68px; }
+  .top .logo { position: relative; width: 126px; height: 28px; }
+  .top .logo img { position: absolute; inset: 0; height: 28px; width: auto; transition: opacity .4s ease; }
+  .top .logo .on-light { opacity: 0; }
+  .top nav { display: flex; gap: 22px; margin-inline-start: auto; font-weight: 500; font-size: .95rem; }
+  .top nav a { text-decoration: none; opacity: .78; }
+  .top nav a:hover { opacity: 1; }
+  .top .btn { min-height: 40px; padding: 0 18px; font-size: .92rem; }
+  body[data-tone="light"] .top, body[data-tone="sun"] .top { color: var(--ink); }
+  body[data-tone="light"] .top .logo .on-light, body[data-tone="sun"] .top .logo .on-light { opacity: 1; }
+  body[data-tone="light"] .top .logo .on-dark, body[data-tone="sun"] .top .logo .on-dark { opacity: 0; }
+  body.scrolled .top { background: color-mix(in srgb, var(--sky1) 86%, transparent); }
+  @media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-inline-start: auto; } }
+
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 31; pointer-events: none; }
+  .progress b { display: block; height: 100%; width: calc(var(--read, 0) * 100%); margin-inline-start: auto; background: var(--orange); }
+
+  /* ---------- buttons ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px;
+         font: 700 1rem/1 var(--f); text-decoration: none; border: 2px solid transparent; cursor: pointer; color: inherit; background: none; }
+  .btn-go { background: var(--orange); color: var(--ink); }
+  .btn-go:hover { background: #FFAD47; }
+  .btn-line { border-color: currentColor; }
+  .btn-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+
+  /* ---------- acts: a tall section whose stage stays on screen while its story plays ---------- */
+  .act { position: relative; height: calc(var(--len, 2) * 100vh); }
+  .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; align-items: center; perspective: 1100px; padding-top: 56px; }
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .copy { max-width: var(--measure); }
+  @media (min-width: 1100px) { .duo { padding-left: 120px; } } /* the monkey's lane on the left */
+  .copy h2 { font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.28; }
+  .copy .lede { margin-top: 18px; font-size: 1.1rem; color: var(--fg2); }
+  .copy .lede b { color: var(--fg); }
+  .js [data-in] { opacity: var(--t, 0); transform: translate3d(0, calc((1 - var(--t, 0)) * 34px), calc((1 - var(--t, 0)) * -150px)); }
+
+  .facts { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; }
+  .facts li { position: relative; padding-inline-start: 26px; color: var(--fg2); }
+  .facts li::before { content: ""; position: absolute; inset-inline-start: 0; top: .7em; width: 14px; height: 5px; border-radius: 3px; background: var(--orange); transform: skewX(-12deg); }
+  .facts b { color: var(--fg); }
+
+  /* ---------- 1 · hero: the gate ---------- */
+  .hero { --len: 2.3; }
+  .hero .copy { max-width: 36rem; }
+  .hero h1 { font-size: clamp(2.6rem, 5.6vw, 5rem); line-height: 1.16; }
+  .hero h1 .ln { display: block; overflow: hidden; padding-bottom: .06em; }
+  .hero h1 .ln > span { display: inline-block; }
+  .hero .lede { color: #D6D7DB; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .cue { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+         font-size: .85rem; color: #BFC1C6; text-decoration: none; }
+  .cue i { display: block; width: 26px; height: 5px; border-radius: 3px; background: var(--orange); transform: skewX(-12deg); }
+  .cue i:nth-child(2) { width: 20px; opacity: .7; } .cue i:nth-child(3) { width: 14px; opacity: .45; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .hero h1 .ln > span { animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+    .js .hero h1 .ln:nth-child(2) > span { animation-delay: .12s; }
+    .js .hero h1 .ln:nth-child(3) > span { animation-delay: .24s; }
+    .cue span { animation: nudge 2.4s ease-in-out infinite; }
+    @keyframes rise { from { transform: translateY(105%); } }
+    @keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
+  }
+
+  /* ---------- 2 · your app ---------- */
+  .app { --len: 2; }
+  .phone3d { display: grid; place-items: center; perspective: 1400px; }
+  .phone { position: relative; width: min(300px, 78vw); border-radius: 38px; background: #000; padding: 10px; transform-style: preserve-3d;
+           transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)) translateZ(var(--tz, 0px));
+           box-shadow: 0 0 0 1.5px #2E2F33, 0 50px 90px -30px rgba(0,0,0,.85); }
+  .screen { border-radius: 30px; overflow: hidden; background: #F5F6F8; color: #151A22; min-height: 560px; display: flex; flex-direction: column; }
+  .bar { background: var(--club); color: var(--on-club); padding: 30px 18px 20px; transition: background-color .35s ease, color .35s ease; }
+  .bar .who { display: flex; align-items: center; gap: 10px; }
+  .badge { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--on-club); color: var(--club); transition: inherit; }
+  .bar .club { font-weight: 800; font-size: 1.02rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .bar .coach { font-size: .78rem; opacity: .85; }
+  .bar .hi { margin-top: 16px; font-size: .86rem; opacity: .9; }
+  .bar .today { font-size: 1.3rem; font-weight: 800; line-height: 1.4; }
+  .sess { padding: 14px 14px 0; display: grid; gap: 10px; }
+  .meter { height: 6px; border-radius: 999px; background: #E3E5EA; overflow: hidden; margin: 2px 4px 4px; }
+  .meter b { display: block; height: 100%; width: var(--done, 0%); background: var(--club); transition: width .3s ease, background-color .35s ease; }
+  .meter-cap { display: flex; justify-content: space-between; font-size: .76rem; color: #5B6270; padding: 0 4px; }
+  .ex { background: #fff; border-radius: 14px; padding: 11px 14px; box-shadow: 0 1px 0 #E3E5EA; }
+  .ex h3 { font-size: .93rem; line-height: 1.5; }
+  .ex .rx { font-size: .78rem; color: #5B6270; }
+  .sets { display: flex; gap: 6px; margin-top: 8px; }
+  .sets span { flex: 1; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: .74rem; font-weight: 700; background: #EEF0F3; color: #5B6270; transition: background-color .25s ease, color .25s ease; }
+  .sets span.on { background: var(--club); color: var(--on-club); }
+  .finish { margin: auto 14px 12px; min-height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: .95rem; background: var(--club); color: var(--on-club); transition: background-color .35s ease, color .35s ease; }
+  .made { text-align: center; font-size: .66rem; color: #8A8F98; padding-bottom: 12px; }
+  .made img { display: inline-block; height: 9px; width: auto; vertical-align: -1px; filter: invert(1) brightness(.55); }
+
+  .make { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--rule); }
+  .make h3 { font-size: 1.05rem; font-weight: 700; }
+  .make p { color: var(--fg2); font-size: .93rem; }
+  .make .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 14px; }
+  .make input[type=text] { flex: 1 1 200px; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #3A3B40; background: #141518; color: var(--white); font: 500 1rem var(--f); }
+  .make input[type=text]:focus { border-color: var(--orange); outline: none; }
+  .swatches { display: flex; gap: 10px; margin: 0; padding: 0; border: 0; }
+  .swatches label { position: relative; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .swatches input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .swatches label:has(input:checked) { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--white); }
+  .swatches label:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 5px; }
+  .swatches .custom { background: conic-gradient(#e64545, #f2c94c, #3bb273, #2c9fd9, #7b5cd6, #e64545); }
+
+  /* ---------- 3 · builder: the week board stands up ---------- */
+  .builder { --len: 2.7; }
+  .board3d { perspective: 1300px; display: grid; place-items: center; }
+  .board { position: relative; width: min(560px, 100%); transform-style: preserve-3d; transform-origin: 50% 85%;
+           transform: rotateX(calc((1 - var(--b, 1)) * 58deg)) rotateZ(calc((1 - var(--b, 1)) * -9deg)) translateZ(calc((1 - var(--b, 1)) * -120px)); }
+  .week { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .week li { position: relative; text-align: center; padding: 8px 0 10px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line-l); font-weight: 700; font-size: .86rem; color: #0A0A0A; }
+  .week li small { display: block; font-weight: 500; font-size: .7rem; color: #5E636B; }
+  .week li.sel { background: #0A0A0A; color: #fff; border-color: #0A0A0A; }
+  .week li.sel small { color: #C9CBD0; }
+  .week li .got { position: absolute; inset-inline: 6px; bottom: -9px; height: 16px; border-radius: 999px; background: var(--orange); color: #0A0A0A; font-size: .62rem; line-height: 16px;
+                  transform: scale(var(--g, 0)); transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .day { background: #fff; color: #0A0A0A; border-radius: 18px; padding: 16px; box-shadow: 0 40px 70px -40px rgba(10,10,10,.45), 0 0 0 1.5px var(--line-l); }
+  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #E5E7E3; }
+  .day-head h3 { font-size: 1.15rem; }
+  .day-head span { color: #5E636B; font-size: .86rem; }
+  .part { margin-top: 12px; border: 1.5px solid #C9CCC7; border-radius: 14px; padding: 9px 11px 11px; background: #F6F7F4; }
+  .part.am { border-color: #0A0A0A; }
+  .part-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .96rem; }
+  .part-head small { margin-inline-start: auto; font-weight: 500; font-size: .78rem; color: #5E636B; }
+  .slot { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; background: #fff; border: 1px solid #E2E4E0; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .slot .k { width: 30px; height: 30px; border-radius: 8px; background: #0A0A0A; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .8rem; }
+  .slot .n { font-weight: 700; font-size: .93rem; line-height: 1.45; }
+  .slot .m { font-size: .78rem; color: #5E636B; }
+  .slot .t { font-size: .82rem; font-weight: 700; white-space: nowrap; }
+  .copy-row { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .84rem; color: #5E636B; }
+  .chip { border: 1.5px solid #0A0A0A; border-radius: 999px; padding: 1px 12px; font-weight: 700; color: #0A0A0A; background: #fff; transition: background-color .3s ease, color .3s ease; }
+  .copy-row.go .chip { background: #0A0A0A; color: #fff; }
+  .flyer { position: absolute; z-index: 3; pointer-events: none; opacity: 0; border-radius: 12px; background: var(--orange); color: #0A0A0A; font-weight: 800; font-size: .9rem;
+           display: grid; place-items: center; box-shadow: 0 16px 30px -12px rgba(10,10,10,.5); }
+
+  /* ---------- 4 · food: two meals swap in depth ---------- */
+  .food { --len: 2.5; }
+  .meals3d { position: relative; perspective: 1200px; height: 460px; }
+  .meal { position: absolute; inset: 0 0 auto 0; margin-inline: auto; width: min(520px, 100%); background: #fff; color: #0A0A0A; border-radius: 18px; overflow: hidden;
+          box-shadow: 0 40px 80px -40px rgba(10,10,10,.5), 0 0 0 1.5px var(--line-l); transform-style: preserve-3d; }
+  .meal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #E8EAE6; }
+  .meal-head h3 { font-size: 1.08rem; }
+  .meal-head span { font-size: .85rem; color: #5E636B; }
+  .meal-head output { font-weight: 800; color: #0A0A0A; font-size: 1rem; }
+  .meal table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  .meal td { padding: 10px 18px; border-top: 1px solid #EEF0EC; transition: opacity .3s ease, background-color .3s ease; }
+  .meal tr:first-child td { border-top: 0; }
+  .meal td.q { font-weight: 700; white-space: nowrap; }
+  .meal td.g, .meal td.k { color: #5E636B; white-space: nowrap; text-align: left; }
+  .js .meal tr:not(.lit) td { opacity: .2; }
+  .meal tr.lit:last-of-type td, .meal tr.now td { background: #FFF3E3; }
+
+  /* ---------- 5 · athlete: four steps on a track ---------- */
+  .athlete { --len: 2.6; }
+  .track3d { perspective: 900px; display: grid; place-items: center; }
+  .track { width: min(560px, 100%); transform: rotateX(56deg) rotateZ(-8deg); transform-style: preserve-3d; }
+  .track svg { width: 100%; height: auto; overflow: visible; }
+  .track .lane { fill: none; stroke: #0A0A0A; stroke-width: 34; stroke-linecap: round; opacity: .9; }
+  .track .lane2 { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 10 12; opacity: .6; }
+  .track .done { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; }
+  .track .mark circle { fill: #fff; stroke: #0A0A0A; stroke-width: 4; transition: fill .3s ease; }
+  .track .mark text { font: 800 22px var(--f); fill: #0A0A0A; text-anchor: middle; dominant-baseline: central; }
+  .track .mark.lit circle { fill: var(--orange); }
+  .track .runner { fill: var(--club); stroke: #fff; stroke-width: 5; transition: fill .35s ease; }
+  .steps { list-style: none; counter-reset: s; margin: 26px 0 0; padding: 0; display: grid; gap: 6px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--rule);
+              opacity: .38; transition: opacity .35s ease; }
+  .steps li::before { content: counter(s, persian); grid-row: span 2; font-weight: 800; font-size: 2rem; line-height: 1; color: var(--fg); }
+  .steps li.now { opacity: 1; }
+  .steps li.now::before { color: var(--orange); }
+  .steps h3 { font-size: 1.08rem; line-height: 1.5; }
+  .steps p { color: var(--fg2); font-size: .95rem; }
+  .install { margin-top: 18px; color: var(--fg2); font-size: .95rem; }
+  .install a { color: var(--fg); font-weight: 700; }
+
+  /* ---------- 6 · sports: names fly out of the depth ---------- */
+  .sports { --len: 2.2; }
+  .sports .stage { justify-content: center; text-align: center; }
+  .sports .cap { position: absolute; top: 15vh; inset-inline: 0; font-weight: 700; font-size: 1.1rem; color: var(--fg2); }
+  .fly { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+  .fly span { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-weight: 800; font-size: clamp(3.4rem, 11vw, 10rem); line-height: 1; color: #0A0A0A;
+              transform: translate(-50%, -50%) translateZ(var(--z, -2000px)); opacity: var(--o, 0); }
+  .sport-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 0; max-width: 980px; margin-inline: auto;
+                font-weight: 800; font-size: clamp(1.8rem, 4.6vw, 3.6rem); line-height: 1.45; }
+  .sport-list li:not(:last-child)::after { content: "،"; margin-inline-end: .32em; opacity: .55; }
+
+  /* ---------- 7 · the rest of the panel ---------- */
+  .more { --len: 1.8; }
+  .more h2 { font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.28; max-width: 18ch; }
+  .feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 48px; margin-top: 40px; max-width: 980px; }
+  .feats > div { border-top: 2px solid var(--orange); padding-top: 14px; }
+  .feats h3 { font-size: 1.08rem; }
+  .feats p { color: var(--fg2); font-size: .95rem; margin-top: 4px; }
+  .more .wrap { display: grid; justify-items: start; }
+
+  /* ---------- 8 · the end ---------- */
+  .close { --len: 1.5; }
+  .close .lede { color: #D6D7DB; }
+
+  footer { background: var(--ink); color: #A3A3A3; border-top: 1px solid #222326; font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; min-height: 84px; padding-block: 18px; }
+  footer img { height: 22px; width: auto; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-inline-start: auto; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--white); }
+
+  /* ---------- the monkey ---------- */
+  .mk-btn { position: fixed; left: 0; top: 0; z-index: 40; width: 140px; height: 140px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+            transform-origin: 0 0; will-change: transform; }
+  .mk-btn svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 16px rgba(0,0,0,.3)); }
+  .mk-btn .badge-bg { transition: opacity .25s ease; }
+  .mk-btn.bob svg { animation: bob .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bob { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(4px) scale(1.04, .94); } 70% { transform: translateY(-6px) scale(.98, 1.03); } }
+  .mk-btn .blink { animation: blink 5.5s infinite; transform-origin: center 82px; transform-box: view-box; }
+  @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .mk-btn .arm-wave { animation: wave 1.6s ease-in-out infinite; transform-origin: 154px 140px; transform-box: view-box; }
+  @keyframes wave { 0%, 100% { rotate: 0deg; } 50% { rotate: -14deg; } }
+  .mk-btn .zz { animation: float 3.2s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { translate: 0 0; opacity: .9; } 50% { translate: 0 -6px; opacity: .5; } }
+
+  .bubble { position: fixed; left: 14px; bottom: 156px; z-index: 39; direction: rtl; width: max-content; max-width: 280px; padding: 12px 14px 10px; border-radius: 16px; background: #fff; color: #0A0A0A;
+            border: 2px solid #0A0A0A; box-shadow: 0 14px 30px -12px rgba(0,0,0,.35); font-size: .92rem; line-height: 1.75; transition: opacity .25s ease, transform .25s ease; transform-origin: left bottom; }
+  .bubble::after { content: ""; position: absolute; left: 58px; bottom: -9px; width: 14px; height: 14px; background: #fff; border-left: 2px solid #0A0A0A; border-bottom: 2px solid #0A0A0A; transform: rotate(-45deg); }
+  .bubble[data-off] { opacity: 0; transform: scale(.85); pointer-events: none; }
+  .bubble p { text-wrap: pretty; }
+  .bubble .bar2 { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bubble .next { border: 0; background: #0A0A0A; color: #fff; border-radius: 999px; padding: 4px 14px; font: 700 .82rem/1.7 var(--f); cursor: pointer; }
+  .bubble .shut { margin-inline-start: auto; border: 0; background: none; color: #5E636B; font: 500 .8rem var(--f); cursor: pointer; padding: 4px; }
+  .bubble .dots { display: flex; gap: 4px; }
+  .bubble .dots i { width: 6px; height: 6px; border-radius: 50%; background: #D3D5D1; }
+  .bubble .dots i.on { background: var(--orange); }
+
+  /* ---------- phones, tablets in portrait, reduced motion: one column, the page flows ---------- */
+  @media (max-width: 860px), (prefers-reduced-motion: reduce) {
+    .act { height: auto; }
+    .stage { position: relative; height: auto; min-height: 0; overflow: visible; padding: 120px 0 90px; perspective: none; }
+    .duo { grid-template-columns: minmax(0, 1fr); }
+    .duo > .visual { order: 2; }
+    .hero .stage { min-height: 100svh; align-items: flex-start; padding-bottom: 50svh; }
+    .cue { display: none; }
+    .sports .stage { padding-top: 140px; }
+    .sports .cap { position: static; margin-bottom: 18px; }
+    .fly { display: none; }
+    .meals3d { height: auto; display: grid; gap: 16px; perspective: none; }
+    .meal { position: relative; transform: none !important; opacity: 1 !important; }
+    .feats { grid-template-columns: 1fr 1fr; }
+    .close .stage { min-height: 100svh; padding-bottom: 46svh; }
+  }
+  @media (max-width: 560px) {
+    .feats { grid-template-columns: 1fr; }
+    .meal td.g { display: none; }
+    .meal td { padding-inline: 12px; }
+    .week li { font-size: .74rem; }
+    .week li small { display: none; }
+    .bubble { left: 8px; bottom: 104px; max-width: min(300px, calc(100vw - 24px)); font-size: .84rem; padding: 10px 12px 8px; }
+    .bubble::after { left: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js [data-in] { opacity: 1; transform: none; }
+    .mk-btn.bob svg, .mk-btn .blink, .mk-btn .arm-wave, .mk-btn .zz { animation: none; }
+    #world { transition: none; }
+  }
+</style>
+</head>
+<body data-tone="dark">
+<div class="sky" aria-hidden="true"></div>
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="progress" aria-hidden="true"><b></b></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="./" aria-label="indow، صفحهٔ اصلی">
+      <img class="on-dark" src="site/brand/indow-primary-reversed.svg" alt="" width="126" height="28">
+      <img class="on-light" src="site/brand/indow-primary-color.svg" alt="" width="126" height="28">
+    </a>
+    <nav aria-label="بخش‌های صفحه">
+      <a href="#builder">برنامه‌نویسی</a>
+      <a href="#food">تغذیه</a>
+      <a href="#athlete">اپ ورزشکار</a>
+      <a href="#account">حساب مربی</a>
+    </nav>
+    <a class="btn btn-line" href="/coach/login">ورود مربی</a>
+  </div>
+</header>
+
+<main>
+  <section class="act hero" id="top" aria-labelledby="hero-title" data-tone="dark" data-sky="#0A0A0A #3A1C04" data-dark="1" data-mood="hello"
+           data-tip="سلام! من راهنمای indow هستم. از این‌جا با هم یک روز تمرین را از صبح تا شب می‌گذرانیم.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy" data-in="0" data-out=".2">
+          <h1 id="hero-title"><span class="ln"><span>شاگردت</span></span><span class="ln"><span>اسم باشگاه تو را</span></span><span class="ln"><span>روی گوشی‌اش می‌بیند.</span></span></h1>
+          <p class="lede">indow پنل برنامه‌نویسی مربی و اپ ورزشکار است. برنامهٔ تمرین، تغذیه و ریکاوری را در پنل می‌نویسید و شاگرد در اپی که اسم، لوگو و رنگ شما را دارد اجرا و ثبت می‌کند.</p>
+          <div class="actions">
+            <a class="btn btn-go" href="#account">درخواست حساب مربی</a>
+            <a class="btn btn-line" href="#app">از نزدیک ببینید</a>
+          </div>
+        </div>
+        <div class="visual" aria-hidden="true"></div>
+      </div>
+      <a class="cue" href="#app" data-in="0" data-out=".06"><span>اسکرول کنید و وارد شوید</span><i></i><i></i><i></i></a>
+    </div>
+  </section>
+
+  <section class="act app" id="app" aria-labelledby="app-title" data-tone="dark" data-sky="#120B05 #4A2306" data-dark="1" data-mood="point"
+           data-tip="اسم باشگاهت را بنویس و یک رنگ بزن. گوشی و حتی وسایل دور و برت رنگ تو را می‌گیرند.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy">
+          <h2 id="app-title" data-in="0">اپ با اسم و رنگ خودت، روی گوشی شاگرد.</h2>
+          <p class="lede" data-in=".04">شاگرد یک اپ «indow» نمی‌بیند؛ اپ باشگاه شما را می‌بیند. اسم، لوگو و رنگ را همین‌جا امتحان کنید.</p>
+          <form class="make" id="make" aria-labelledby="make-title" onsubmit="return false" data-in=".1">
+            <h3 id="make-title">اپ خودتان را بسازید</h3>
+            <p>اسم باشگاه را بنویسید و رنگش را انتخاب کنید.</p>
+            <div class="row">
+              <label class="sr" for="club-name">اسم باشگاه</label>
+              <input type="text" id="club-name" value="باشگاه آرمان" maxlength="28" autocomplete="off">
+              <fieldset class="swatches">
+                <legend class="sr">رنگ باشگاه</legend>
+                <label style="--c:#2C4BC7"><input type="radio" name="c" value="#2C4BC7" checked aria-label="آبی"></label>
+                <label style="--c:#0F8A5F"><input type="radio" name="c" value="#0F8A5F" aria-label="سبز"></label>
+                <label style="--c:#D2343F"><input type="radio" name="c" value="#D2343F" aria-label="قرمز"></label>
+                <label style="--c:#6D3FC0"><input type="radio" name="c" value="#6D3FC0" aria-label="بنفش"></label>
+                <label style="--c:#FF9A1F"><input type="radio" name="c" value="#FF9A1F" aria-label="نارنجی"></label>
+                <label class="custom" title="رنگ دلخواه"><input type="color" id="club-color" value="#14A3B8" aria-label="رنگ دلخواه"></label>
+              </fieldset>
+            </div>
+          </form>
+        </div>
+        <div class="visual phone3d">
+          <div class="phone" role="img" aria-label="پیش‌نمایش اپ ورزشکار با اسم و رنگ باشگاه شما">
+          <div class="screen" aria-hidden="true">
+            <div class="bar">
+              <div class="who">
+                <span class="badge" id="club-badge">آ</span>
+                <div>
+                  <div class="club" id="club-label">باشگاه آرمان</div>
+                  <div class="coach">مربی: مهدی کریمی</div>
+                </div>
+              </div>
+              <div class="hi">سلام سارا، جلسهٔ صبح امروز</div>
+              <div class="today">پایین‌تنه، هفتهٔ ۳</div>
+            </div>
+            <div class="sess">
+              <div>
+                <div class="meter"><b id="meter"></b></div>
+                <div class="meter-cap"><span id="meter-text">۰ از ۱۰ ست</span><span>حدود ۴۵ دقیقه</span></div>
+              </div>
+              <div class="ex">
+                <h3>اسکوات هالتر</h3>
+                <div class="rx">۴ ست، ۸ تکرار، ۸۰ کیلو</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span><span>۴</span></div>
+              </div>
+              <div class="ex">
+                <h3>لانج راه‌رفتنی با دمبل</h3>
+                <div class="rx">۳ ست، ۱۰ تکرار هر پا، ۱۴ کیلو</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span></div>
+              </div>
+              <div class="ex">
+                <h3>پل باسن با کش</h3>
+                <div class="rx">۳ ست، ۱۵ تکرار، کش متوسط</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span></div>
+              </div>
+            </div>
+            <div class="finish">پایان جلسه</div>
+            <div class="made">ساخته‌شده با <img src="site/brand/indow-primary-reversed.svg" alt="indow" width="41" height="9"></div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="act builder" id="builder" aria-labelledby="builder-title" data-tone="light" data-sky="#EEF0EC #D9DDD6" data-dark="0" data-mood="point"
+           data-tip="این برنامه‌ساز است. هر روز می‌تواند نوبت صبح و شب جدا داشته باشد. ببین: نوبت شب شنبه با «کپی» به سه‌شنبه و پنجشنبه می‌رود.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy">
+          <h2 id="builder-title" data-in="0">یک روز، دو نوبت. یک برنامه، چند ورزش.</h2>
+          <p class="lede" data-in=".04">برنامه را هفته‌به‌هفته و روزبه‌روز بچینید. اگر شاگرد صبح وزنه می‌زند و شب می‌دود، هر نوبت جدا نوشته می‌شود و شاگرد هر کدام را جدا ثبت و تمام می‌کند.</p>
+          <ul class="facts">
+            <li data-in=".2"><b>۶۶۳ حرکت آماده</b> با تصویر شروع و پایان، شرح اجرا و عضلات درگیر</li>
+            <li data-in=".32"><b>جایگزین با کش یا بدون وسیله</b> برای شاگردی که در خانه تمرین می‌کند</li>
+            <li data-in=".44"><b>دویدن، شنا و دوچرخه</b> با مسافت، پیس در هر کیلومتر و اینتروال</li>
+            <li data-in=".6"><b>کپی هفته و کپی نوبت</b>؛ نوبت شب شنبه با یک کلیک برای سه‌شنبه هم</li>
+            <li data-in=".8"><b>نوشته‌هایتان گم نمی‌شود</b>؛ وسط کار سراغ کتابخانه بروید، برنامه منتظرتان است</li>
+          </ul>
+        </div>
+        <div class="visual board3d">
+          <div class="board" id="board" aria-label="نمونهٔ یک هفته در برنامه‌ساز">
+            <ol class="week">
+              <li class="sel">ش<small>پایین‌تنه</small></li>
+              <li>ی<small>استراحت</small></li>
+              <li>د<small>بالاتنه</small></li>
+              <li data-copy-to>س<small>پایین‌تنه</small><span class="got" aria-hidden="true">شب</span></li>
+              <li>چ<small>استراحت</small></li>
+              <li data-copy-to>پ<small>تمام بدن</small><span class="got" aria-hidden="true">شب</span></li>
+              <li>ج<small>استراحت</small></li>
+            </ol>
+            <div class="day">
+              <div class="day-head"><h3>شنبه، پایین‌تنه</h3><span>۴ حرکت، ۱۴ ست</span></div>
+              <div class="part am" data-in=".1">
+                <div class="part-head">صبح <small>باشگاه</small></div>
+                <div class="slot" data-in=".16"><span class="k">A</span><div><div class="n">اسکوات هالتر</div><div class="m">استراحت ۱۲۰ ثانیه، RPE ۸</div></div><span class="t">۴ × ۸</span></div>
+                <div class="slot" data-in=".24"><span class="k">B</span><div><div class="n">لانج راه‌رفتنی با دمبل</div><div class="m">۱۴ کیلو</div></div><span class="t">۳ × ۱۰</span></div>
+                <div class="slot" data-in=".32"><span class="k">C</span><div><div class="n">پل باسن با کش</div><div class="m">کش متوسط</div></div><span class="t">۳ × ۱۵</span></div>
+              </div>
+              <div class="part" id="night" data-in=".44">
+                <div class="part-head">شب <small>پارک</small></div>
+                <div class="slot"><span class="k">D</span><div><div class="n">دویدن آرام</div><div class="m">پیس ۶:۳۰ در هر کیلومتر</div></div><span class="t">۵ کیلومتر</span></div>
+              </div>
+              <div class="copy-row" id="copy-row" data-in=".54">کپی نوبت شب به <span class="chip">سه‌شنبه</span><span class="chip">پنجشنبه</span></div>
+            </div>
+            <div class="flyer" aria-hidden="true">شب</div>
+            <div class="flyer" aria-hidden="true">شب</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="act food" id="food" aria-labelledby="food-title" data-tone="light" data-sky="#F2F2EE #FFD9A8" data-dark="0" data-mood="yum"
+           data-tip="به شاگرد نگو «۹۹ گرم سفیده»؛ بگو «۳ عدد». واحدها آشپزخانه‌ای‌اند و کالری هر وعده خودش جمع می‌شود.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy">
+          <h2 id="food-title" data-in="0">تغذیه به زبان آشپزخانه، نه جدول گرم.</h2>
+          <p class="lede" data-in=".04">بانک <b>۴۴۰ غذای ایرانی</b> با واحدهایی که شاگرد واقعاً با آن‌ها غذا می‌کشد: عدد، قاشق، کفگیر، لیوان و کف دست.</p>
+          <ul class="facts">
+            <li data-in=".18"><b>منوی هفتگی</b>؛ روزهای تمرین، استراحت یا جمعه‌ها منوی خودشان را دارند</li>
+            <li data-in=".4"><b>مکمل‌ها</b> با مقدار و زمان مصرف، و غذاهای خودتان در بانک</li>
+            <li data-in=".7"><b>PDF برنامهٔ هفتگی</b> با تمرین روزبه‌روز و وعده‌ها، با لوگوی شما، داخل گفتگو</li>
+          </ul>
+        </div>
+        <div class="visual meals3d" aria-label="نمونهٔ دو وعده در برنامهٔ تغذیه">
+          <article class="meal" id="meal-1">
+            <div class="meal-head"><h3>صبحانه، ساعت ۸</h3><span><output data-sum>۴۰۳</output> کالری</span></div>
+            <table>
+              <tr data-kcal="52"><td>سفیدهٔ تخم‌مرغ</td><td class="q">۳ عدد</td><td class="g">۹۹ گرم</td><td class="k">۵۲ کالری</td></tr>
+              <tr data-kcal="72"><td>تخم‌مرغ کامل</td><td class="q">۱ عدد</td><td class="g">۵۰ گرم</td><td class="k">۷۲ کالری</td></tr>
+              <tr data-kcal="164"><td>نان سنگک</td><td class="q">۱ کف دست</td><td class="g">۶۰ گرم</td><td class="k">۱۶۴ کالری</td></tr>
+              <tr data-kcal="90"><td>پنیر لیقوان</td><td class="q">۱ قوطی کبریت</td><td class="g">۳۰ گرم</td><td class="k">۹۰ کالری</td></tr>
+              <tr data-kcal="25"><td>خیار و گوجه</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۲۵ کالری</td></tr>
+            </table>
+          </article>
+          <article class="meal" id="meal-2">
+            <div class="meal-head"><h3>ناهار، ساعت ۱۴</h3><span><output data-sum>۵۲۸</output> کالری</span></div>
+            <table>
+              <tr data-kcal="156"><td>برنج کته</td><td class="q">۴ قاشق غذاخوری</td><td class="g">۱۲۰ گرم</td><td class="k">۱۵۶ کالری</td></tr>
+              <tr data-kcal="248"><td>سینهٔ مرغ گریل</td><td class="q">۱ کف دست</td><td class="g">۱۵۰ گرم</td><td class="k">۲۴۸ کالری</td></tr>
+              <tr data-kcal="84"><td>ماست کم‌چرب</td><td class="q">۱ کاسه کوچک</td><td class="g">۱۵۰ گرم</td><td class="k">۸۴ کالری</td></tr>
+              <tr data-kcal="40"><td>سالاد شیرازی</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۴۰ کالری</td></tr>
+            </table>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="act athlete" id="athlete" aria-labelledby="athlete-title" data-tone="light" data-sky="#F1EEE8 #F4B66A" data-dark="0" data-mood="focus"
+           data-tip="کار شاگرد چهار قدم است؛ ببین چطور جلو می‌رود. تو فقط تقویم را نگاه می‌کنی و می‌بینی چه کسی تمرین کرد و چه کسی جا ماند.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy">
+          <h2 id="athlete-title" data-in="0">کار شاگرد ساده است. کار شما ساده‌تر.</h2>
+          <ol class="steps" id="steps">
+            <li><h3>جلسهٔ امروز را باز می‌کند</h3><p>اپ می‌داند امروز چه روزی از برنامه است و کدام نوبت مانده.</p></li>
+            <li><h3>ست‌ها را ثبت می‌کند</h3><p>وزنه، تکرار، شدت کش، مسافت یا زمان؛ رکوردهای تازه خودشان ثبت می‌شوند.</p></li>
+            <li><h3>جلسه را تمام می‌کند</h3><p>غذا، آب، خواب و حال بدنش را هم همان روز علامت می‌زند.</p></li>
+            <li><h3>شما در تقویم می‌بینید</h3><p>چه کسی تمرین کرد، چه کسی جا ماند و دقیقاً چه چیزی ثبت نشد.</p></li>
+          </ol>
+          <p class="install" data-in=".75">اپ اندروید را از <a href="/download/">صفحهٔ دانلود</a> بگیرید؛ روی آیفون از مرورگر به صفحهٔ اصلی اضافه می‌شود.</p>
+        </div>
+        <div class="visual track3d" aria-hidden="true">
+          <div class="track">
+            <svg viewBox="0 0 560 420">
+              <path id="lane" class="lane" d="M500 380 C 380 380, 420 250, 290 240 S 120 180, 150 90 S 300 30, 80 40"/>
+              <path class="lane2" d="M500 380 C 380 380, 420 250, 290 240 S 120 180, 150 90 S 300 30, 80 40"/>
+              <path id="lane-done" class="done" d="M500 380 C 380 380, 420 250, 290 240 S 120 180, 150 90 S 300 30, 80 40"/>
+              <g id="marks"></g>
+              <circle id="runner" class="runner" r="16" cx="500" cy="380"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="act sports" id="sports" aria-labelledby="sports-title" data-tone="sun" data-sky="#FFB14A #F07F10" data-dark="0.15" data-mood="wow"
+           data-tip="دونده‌ای؟ شناگری؟ رزمی‌کاری؟ هر رشته دسته‌بندی و واحد خودش را دارد؛ پیس، مسافت، زمان یا وزنه.">
+    <div class="stage">
+      <p class="cap" id="sports-title" data-in="0">برای مربی هر رشته‌ای که برنامه می‌نویسد</p>
+      <div class="fly" aria-hidden="true"></div>
+      <div class="wrap">
+        <ul class="sport-list" data-in=".82">
+          <li>بدنسازی</li><li>کراس‌فیت</li><li>دویدن</li><li>شنا</li><li>دوچرخه</li><li>سه‌گانه</li><li>رزمی</li><li>فوتبال</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="act more" id="more" aria-labelledby="more-title" data-tone="dark" data-sky="#1E1820 #4A2410" data-dark="0.85" data-mood="wink"
+           data-tip="گفتگو، ریکاوری، اندازه‌گیری و نمودار پیشرفت هم همین‌جاست. لازم نیست شاگردت چند اپ جدا نصب کند.">
+    <div class="stage">
+      <div class="wrap">
+        <h2 id="more-title" data-in="0">بقیهٔ چیزهایی که هر روز لازم دارید</h2>
+        <div class="feats">
+          <div data-in=".08"><h3>گفتگو</h3><p>پیام، عکس و ویدیوی فرم اجرا؛ گروه برای پیام به چند شاگرد با هم.</p></div>
+          <div data-in=".16"><h3>ریکاوری</h3><p>چک‌این روزانهٔ خواب، کوفتگی و انرژی، با سؤال‌هایی که خودتان طرح می‌کنید.</p></div>
+          <div data-in=".24"><h3>اندازه‌گیری</h3><p>وزن و دورها هر هفته یا هر ماه، با یادآوری خودکار به شاگرد.</p></div>
+          <div data-in=".32"><h3>تحلیل پیشرفت</h3><p>نمودار قدرت، حجم تمرین، پایبندی به برنامه و آزمون‌هایی که خودتان تعریف می‌کنید.</p></div>
+          <div data-in=".4"><h3>شاگرد جدید در دو دقیقه</h3><p>لینک دعوت با اسم شما؛ شاگرد رمز می‌گذارد و برنامه‌اش آماده است.</p></div>
+          <div data-in=".48"><h3>امنیت</h3><p>ورود دومرحله‌ای، و فهرست دستگاه‌هایی که با حساب شما وارد شده‌اند.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="act close" id="account" aria-labelledby="account-title" data-tone="dark" data-sky="#050507 #10131C" data-dark="1" data-mood="cheer"
+           data-tip="آماده‌ای؟ حساب مربی را ما برایت می‌سازیم؛ اسم و لوگو و رنگ اپت را هم خودمان تنظیم می‌کنیم.">
+    <div class="stage">
+      <div class="wrap duo">
+        <div class="copy">
+          <h2 id="account-title" data-in="0">حساب مربی را ما برایتان می‌سازیم.</h2>
+          <p class="lede" data-in=".04">ثبت‌نام عمومی نداریم. حساب هر مربی را تیم indow می‌سازد، اسم و لوگو و رنگ اپ را تنظیم می‌کند و لینک ورود را برایتان می‌فرستد.</p>
+          <div class="actions" data-in=".08">
+            <a class="btn btn-go" data-contact="telegram" hidden>پیام در تلگرام</a>
+            <a class="btn btn-line" data-contact="phone" hidden>تماس: <span dir="ltr">۰۹۰۳ ۵۸۵ ۸۱۳۴</span></a>
+            <a class="btn btn-line" data-contact="instagram" hidden>اینستاگرام</a>
+            <a class="btn btn-line" data-contact="email" hidden>ایمیل</a>
+            <a class="btn btn-line" href="/coach/login">حساب دارم، ورود مربی</a>
+          </div>
+        </div>
+        <div class="visual" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="site/brand/indow-primary-reversed.svg" alt="indow" width="100" height="22">
+    <span>indow.ir</span>
+    <nav aria-label="پیوندهای پایانی">
+      <a href="/coach/login">ورود مربی</a>
+      <a href="/download/">دانلود اپ ورزشکار</a>
+      <a href="/privacy">حریم خصوصی</a>
+      <a data-contact="telegram" hidden>تلگرام</a>
+      <a data-contact="instagram" hidden>اینستاگرام</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="bubble" id="bubble" role="note" data-off>
+  <p id="tip">سلام!</p>
+  <div class="bar2">
+    <span class="dots" id="dots" aria-hidden="true"></span>
+    <button type="button" class="next" id="tip-next">بعدی</button>
+    <button type="button" class="shut" id="tip-shut">بستن</button>
+  </div>
+</div>
+<button type="button" class="mk-btn" id="mk" aria-label="راهنما را باز یا بسته کن" aria-controls="bubble">
+  <svg viewBox="0 0 220 220" aria-hidden="true" stroke="#26272B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- the round badge he sits in (from the original artwork) -->
+      <circle class="badge-bg" fill="#FFF4E6" stroke="#FF9A1F" stroke-width="5" cx="110" cy="118" r="100"/>
+      <!-- headband tails, behind the head -->
+      <path fill="#FF9A1F" d="M150 50 C170 40 186 32 204 30 C198 40 196 46 200 54 C186 54 170 58 154 64 Z"/>
+      <path fill="#FF9A1F" d="M152 60 C168 62 182 70 194 82 C182 84 176 86 172 94 C164 82 158 74 150 70 Z"/>
+      <!-- body -->
+      <path fill="#45474E" d="M58 204 C48 160 66 120 110 120 C154 120 172 160 162 204 Z"/>
+      <ellipse fill="#5A5D65" stroke="none" cx="110" cy="168" rx="30" ry="27"/>
+      <!-- crossed legs and feet -->
+      <ellipse fill="#3A3C42" cx="80" cy="203" rx="34" ry="13"/>
+      <ellipse fill="#3A3C42" cx="140" cy="203" rx="34" ry="13"/>
+      <ellipse fill="#FF9A1F" cx="94" cy="200" rx="12" ry="7"/>
+      <ellipse fill="#FF9A1F" cx="126" cy="200" rx="12" ry="7"/>
+      <!-- left arm: always resting in the lap -->
+      <path fill="none" stroke="#26272B" stroke-width="24" d="M70 138 C58 162 70 184 98 186"/>
+      <path fill="none" stroke="#45474E" stroke-width="15" d="M70 138 C58 162 70 184 98 186"/>
+      <ellipse fill="#FF9A1F" cx="100" cy="186" rx="11" ry="8"/>
+      <!-- right arm: one of four poses -->
+      <g data-part="arm:lap">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C162 162 150 184 122 186"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C162 162 150 184 122 186"/>
+        <ellipse fill="#FF9A1F" cx="120" cy="186" rx="11" ry="8"/>
+      </g>
+      <g data-part="arm:wave" class="arm-wave">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C168 126 178 108 182 84"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C168 126 178 108 182 84"/>
+        <ellipse fill="#FF9A1F" cx="183" cy="74" rx="13" ry="14"/>
+        <path fill="none" stroke-width="3" d="M177 66 L176 60 M184 64 L184 57 M190 66 L192 60"/>
+      </g>
+      <g data-part="arm:point">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C170 132 182 120 190 112"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C170 132 182 120 190 112"/>
+        <rect fill="#FF9A1F" x="198" y="99" width="24" height="9" rx="4.5"/>
+        <circle fill="#FF9A1F" cx="196" cy="108" r="11"/>
+      </g>
+      <g data-part="arm:flex">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C172 140 190 132 190 112 L186 94"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C172 140 190 132 190 112 L186 94"/>
+        <path fill="#45474E" stroke-width="4" d="M164 130 Q172 116 182 126"/>
+        <circle fill="#FF9A1F" cx="186" cy="88" r="12"/>
+        <path fill="none" stroke-width="3" d="M180 84 L192 84 M180 90 L192 90"/>
+      </g>
+      <g data-part="arm:thumb">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C170 134 182 122 186 108"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C170 134 182 122 186 108"/>
+        <rect fill="#FF9A1F" x="182" y="78" width="10" height="22" rx="5"/>
+        <rect fill="#FF9A1F" x="174" y="94" width="26" height="20" rx="8"/>
+      </g>
+      <!-- head -->
+      <circle fill="#45474E" cx="56" cy="82" r="17"/>
+      <circle fill="#45474E" cx="164" cy="82" r="17"/>
+      <circle fill="#FF9A1F" stroke="none" cx="56" cy="82" r="8"/>
+      <circle fill="#FF9A1F" stroke="none" cx="164" cy="82" r="8"/>
+      <circle fill="#45474E" cx="110" cy="74" r="54"/>
+      <ellipse fill="#9EA1A9" cx="102" cy="24" rx="20" ry="7"/>
+      <path fill="#FF9A1F" d="M60 54 Q110 28 160 54 L157 67 Q110 44 63 67 Z"/>
+      <!-- the face: outline first, then the fill over the inner lines -->
+      <g fill="#FF9A1F" stroke-width="10">
+        <circle cx="91" cy="82" r="21"/><circle cx="129" cy="82" r="21"/><ellipse cx="110" cy="104" rx="32" ry="23"/>
+      </g>
+      <g fill="#FF9A1F" stroke="none">
+        <circle cx="91" cy="82" r="21"/><circle cx="129" cy="82" r="21"/><ellipse cx="110" cy="104" rx="32" ry="23"/>
+      </g>
+      <circle fill="#26272B" stroke="none" cx="110" cy="70" r="4"/>
+      <circle fill="#26272B" stroke="none" cx="105" cy="99" r="2.2"/>
+      <circle fill="#26272B" stroke="none" cx="115" cy="99" r="2.2"/>
+      <!-- eyes -->
+      <g data-part="eyes:closed" fill="none" stroke-width="4"><path d="M82 82 Q91 90 100 82"/><path d="M120 82 Q129 90 138 82"/></g>
+      <g data-part="eyes:open" class="blink" fill="#26272B" stroke="none">
+        <ellipse cx="91" cy="83" rx="5.5" ry="7"/><ellipse cx="129" cy="83" rx="5.5" ry="7"/>
+        <circle fill="#fff" cx="93" cy="80" r="2"/><circle fill="#fff" cx="131" cy="80" r="2"/>
+      </g>
+      <g data-part="eyes:look" class="blink" fill="#26272B" stroke="none">
+        <ellipse cx="94" cy="80" rx="5.5" ry="7"/><ellipse cx="132" cy="80" rx="5.5" ry="7"/>
+        <circle fill="#fff" cx="96" cy="77" r="2"/><circle fill="#fff" cx="134" cy="77" r="2"/>
+      </g>
+      <g data-part="eyes:happy" fill="none" stroke-width="4"><path d="M82 86 Q91 76 100 86"/><path d="M120 86 Q129 76 138 86"/></g>
+      <g data-part="eyes:wide">
+        <circle fill="#fff" stroke-width="3" cx="91" cy="82" r="9"/><circle fill="#fff" stroke-width="3" cx="129" cy="82" r="9"/>
+        <circle fill="#26272B" stroke="none" cx="91" cy="83" r="4.5"/><circle fill="#26272B" stroke="none" cx="129" cy="83" r="4.5"/>
+      </g>
+      <g data-part="eyes:wink">
+        <ellipse fill="#26272B" stroke="none" cx="91" cy="83" rx="5.5" ry="7"/><circle fill="#fff" stroke="none" cx="93" cy="80" r="2"/>
+        <path fill="none" stroke-width="4" d="M120 84 Q129 78 138 84"/>
+      </g>
+      <!-- brows -->
+      <g data-part="brows:raised" fill="none" stroke-width="4"><path d="M120 64 Q130 58 140 63"/></g>
+      <g data-part="brows:set" fill="none" stroke-width="4.5"><path d="M80 68 L100 73"/><path d="M140 68 L120 73"/></g>
+      <!-- mouths -->
+      <path data-part="mouth:smile" fill="none" stroke-width="4" d="M99 110 Q110 119 121 110"/>
+      <g data-part="mouth:grin"><path fill="#26272B" stroke-width="3" d="M97 108 Q110 128 123 108 Z"/><path fill="#E9564A" stroke="none" d="M103 117 Q110 112 117 117 Q110 124 103 117 Z"/></g>
+      <ellipse data-part="mouth:talk" fill="#26272B" stroke="none" cx="110" cy="113" rx="7" ry="4.5"/>
+      <ellipse data-part="mouth:o" fill="#26272B" stroke="none" cx="110" cy="114" rx="5.5" ry="7"/>
+      <g data-part="mouth:yum"><path fill="none" stroke-width="4" d="M99 110 Q110 119 121 110"/><path fill="#E9564A" stroke-width="2.5" d="M113 114 Q114 124 120 123 Q124 120 121 112 Z"/></g>
+      <g data-part="mouth:teeth"><rect fill="#fff" stroke-width="3" x="98" y="107" width="24" height="11" rx="4"/><path fill="none" stroke-width="2" d="M98 112.5 L122 112.5"/></g>
+      <!-- extras -->
+      <g data-part="fx:zz" class="zz" fill="none" stroke="#9EA1A9" stroke-width="3"><path d="M30 40 h10 l-10 10 h10"/><path d="M14 22 h7 l-7 7 h7"/></g>
+      <path data-part="fx:sweat" fill="#8FD3FF" stroke-width="3" d="M168 40 Q176 52 172 58 Q166 62 162 56 Q160 50 168 40 Z"/>
+      <g data-part="fx:spark" fill="#FF9A1F" stroke-width="2.5">
+        <path d="M30 60 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4 Z"/><path d="M190 140 l3 6 l6 3 l-6 3 l-3 6 l-3 -6 l-6 -3 l6 -3 Z"/>
+      </g>
+    </svg>
+</button>
+
+<script>
+  // Contact buttons stay hidden until a value is set here.
+  const CONTACT = { telegram: '@indow_trainer', phone: '+989035858134', instagram: '@indow.trainer', email: '' };
+
+  document.documentElement.classList.add('js');
+  const LINK = {
+    telegram: (v) => 'https://t.me/' + v.replace(/^@/, ''),
+    instagram: (v) => 'https://instagram.com/' + v.replace(/^@/, ''),
+    phone: (v) => 'tel:' + v,
+    email: (v) => 'mailto:' + v,
+  };
+  document.querySelectorAll('[data-contact]').forEach((a) => {
+    const v = CONTACT[a.dataset.contact];
+    if (!v) return;
+    a.href = LINK[a.dataset.contact](v);
+    a.hidden = false;
+    if (a.href.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener'; }
+  });
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => '#' + hex(a).map((x, i) => Math.round(lerp(x, hex(b)[i], t)).toString(16).padStart(2, '0')).join('');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flowMQ = matchMedia('(max-width: 860px), (prefers-reduced-motion: reduce)');
+  const root = document.documentElement.style;
+
+  /* ---------- your app: name and colour drive the phone (and the 3D pieces) ---------- */
+  const nameIn = $('#club-name'), label = $('#club-label'), badge = $('#club-badge');
+  let club = '#2C4BC7';
+  const lum = (h) => {
+    const c = hex(h).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const setColor = (h) => {
+    club = h;
+    root.setProperty('--club', h);
+    root.setProperty('--on-club', 1.05 / (lum(h) + 0.05) >= (lum(h) + 0.05) / 0.0533 ? '#FFFFFF' : '#0A0A0A');
+    world && world.setClub(h);
+  };
+  const setName = () => {
+    const v = nameIn.value.trim() || 'باشگاه شما';
+    label.textContent = v;
+    badge.textContent = v.replace(/^باشگاه\s+/, '').charAt(0) || 'ب';
+  };
+  nameIn.addEventListener('input', setName);
+  $$('.swatches input[type=radio]').forEach((r) => r.addEventListener('change', () => setColor(r.value)));
+  const custom = $('#club-color');
+  custom.addEventListener('input', () => { $$('.swatches input[type=radio]').forEach((r) => (r.checked = false)); setColor(custom.value); });
+  setName();
+
+  /* ---------- the monkey ---------- */
+  const MOODS = {
+    calm:  { eyes: 'closed', mouth: 'smile', arm: 'lap',   brows: '',       fx: 'zz' },
+    hello: { eyes: 'open',   mouth: 'grin',  arm: 'wave',  brows: '',       fx: '' },
+    point: { eyes: 'look',   mouth: 'talk',  arm: 'point', brows: 'raised', fx: '' },
+    yum:   { eyes: 'happy',  mouth: 'yum',   arm: 'lap',   brows: '',       fx: '' },
+    focus: { eyes: 'open',   mouth: 'teeth', arm: 'flex',  brows: 'set',    fx: 'sweat' },
+    wow:   { eyes: 'wide',   mouth: 'o',     arm: 'wave',  brows: '',       fx: 'spark' },
+    wink:  { eyes: 'wink',   mouth: 'smile', arm: 'thumb', brows: '',       fx: '' },
+    cheer: { eyes: 'happy',  mouth: 'grin',  arm: 'thumb', brows: '',       fx: 'spark' },
+  };
+  const mk = $('#mk');
+  const parts = $$('[data-part]', mk);
+  const badgeBg = $('.badge-bg', mk);
+  let mood = '';
+  const setMood = (m) => {
+    if (m === mood) return;
+    mood = m;
+    const want = MOODS[m];
+    parts.forEach((el) => { const [k, v] = el.dataset.part.split(':'); el.style.display = want[k] === v ? '' : 'none'; });
+    if (!still) { mk.classList.remove('bob'); void mk.offsetWidth; mk.classList.add('bob'); }
+  };
+
+  const acts = $$('main > .act');
+  const bubble = $('#bubble'), tip = $('#tip'), dots = $('#dots'), nextBtn = $('#tip-next');
+  dots.innerHTML = acts.map(() => '<i></i>').join('');
+  let closed = false, hushed = false, quiet = 0, override = 0, at = -1;
+  const showBubble = (on) => { if (on && !closed && !hushed) bubble.removeAttribute('data-off'); else bubble.setAttribute('data-off', ''); };
+  const hushLater = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { if (!bubble.matches(':hover, :focus-within')) { hushed = true; showBubble(false); } }, vw < 560 ? 5000 : 9000);
+  };
+  bubble.addEventListener('mouseleave', hushLater);
+  const goTo = (i) => {
+    at = i; hushed = false; hushLater();
+    tip.textContent = acts[i].dataset.tip;
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
+    nextBtn.hidden = i === acts.length - 1;
+  };
+  nextBtn.addEventListener('click', () => {
+    const next = acts[at + 1];
+    if (next) scrollTo({ top: next.getBoundingClientRect().top + scrollY + (flow ? -60 : next.offsetHeight * 0.22), behavior: still ? 'auto' : 'smooth' });
+  });
+  $('#tip-shut').addEventListener('click', () => { closed = true; showBubble(false); });
+  let onStage = 1;
+  mk.addEventListener('click', () => {
+    if (onStage > 0.5) { react(mood === 'calm' ? 'هوم؟ بیدارم کردی! اسکرول کن تا با هم راه بیفتیم.' : 'هورا! حالا نوبت توست.'); return; }
+    const open = !bubble.hasAttribute('data-off');
+    closed = open; hushed = false;
+    if (open) return showBubble(false);
+    if (at < 0) goTo(0);
+    showBubble(true); hushLater();
+  });
+  const react = (text) => {
+    clearTimeout(override);
+    setMood('wow'); tip.textContent = text; hushed = false; showBubble(true); hushLater();
+    override = setTimeout(() => { override = 0; mood = ''; at = -1; }, 3500);
+  };
+  nameIn.addEventListener('change', () => react('«' + label.textContent + '»؛ اسم قشنگی است! شاگردهایت همین را بالای اپ می‌بینند.'));
+  $$('.swatches input').forEach((r) => r.addEventListener('change', () => react('رنگ عوض شد؛ دکمه‌ها، نوار اپ و حتی وزنه‌های پشت گوشی رنگ تو را گرفتند.')));
+
+  /* ---------- per-act pieces ---------- */
+  const sets = $$('.sets span'), meter = $('#meter'), meterText = $('#meter-text');
+  const phone = $('.phone');
+  const board = $('#board'), night = $('#night'), copyRow = $('#copy-row'), flyers = $$('.flyer'), copyTo = $$('[data-copy-to]');
+  const meal1 = $('#meal-1'), meal2 = $('#meal-2');
+  const steps = $$('#steps li');
+  const lane = $('#lane'), laneDone = $('#lane-done'), runner = $('#runner'), marks = $('#marks');
+  const SPORTS = $$('.sport-list li').map((li) => li.textContent);
+  const fly = $('.fly');
+  fly.innerHTML = SPORTS.map((s) => '<span>' + s + '</span>').join('');
+  const flyWords = [...fly.children];
+  const laneLen = lane.getTotalLength();
+  laneDone.style.strokeDasharray = laneLen;
+  const STOPS = [0.04, 0.36, 0.66, 0.97];
+  marks.innerHTML = STOPS.map((f, i) => { const p = lane.getPointAtLength(f * laneLen); return '<g class="mark"><circle cx="' + p.x + '" cy="' + p.y + '" r="24"/><text x="' + p.x + '" y="' + p.y + '">' + fa(i + 1) + '</text></g>'; }).join('');
+  const markEls = [...marks.children];
+
+  /* ---------- layout (measured on resize, never per frame) ---------- */
+  let vh = innerHeight, vw = innerWidth, flow = flowMQ.matches, M = [], flyFrom = null;
+  function measure() {
+    vh = innerHeight; vw = innerWidth; flow = flowMQ.matches;
+    M = acts.map((a) => {
+      const top = a.getBoundingClientRect().top + scrollY;
+      const h = a.offsetHeight;
+      return { a, top, h, range: flow ? h + vh * 0.4 : Math.max(1, h - vh), sky: a.dataset.sky.split(' '), dark: +a.dataset.dark, tone: a.dataset.tone, ins: $$('[data-in]', a).map((el) => ({ el, a: +el.dataset.in, b: el.dataset.out ? +el.dataset.out : 2, t: -1 })) };
+    });
+    // where the copied night session flies to (layout offsets are not affected by the 3D tilt)
+    const o = { x: night.offsetLeft, y: night.offsetTop + night.parentNode.offsetTop, w: night.offsetWidth, h: 34 };
+    flyFrom = o;
+    flyers.forEach((f, i) => {
+      const li = copyTo[i];
+      Object.assign(f.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px' });
+      f.dataset.dx = li.offsetLeft + li.offsetWidth / 2 - (o.x + o.w / 2);
+      f.dataset.dy = li.offsetTop + li.offsetHeight - (o.y + o.h / 2);
+      f.dataset.sx = (li.offsetWidth - 10) / o.w;
+    });
+    if (world) {
+      world.resize(vw, vh);
+      const at = (i, f) => M[i].top + f * M[i].range - (flow ? vh * 0.7 : 0);
+      const names = ['app', 'builder', 'food', 'athlete', 'sports', 'more'];
+      const path = [{ name: 'hero0', y: 0 }, { name: 'hero1', y: at(0, 0.12) }, { name: 'portal', y: at(0, 0.78) }];
+      names.forEach((n, j) => path.push({ name: n + '0', y: at(j + 1, 0.06) }, { name: n + '1', y: at(j + 1, 0.86) }));
+      path.push({ name: 'close0', y: at(7, flow ? 0.1 : 0.3) });
+      // keep the story's order: on short (phone) sections a later stop must never come before an earlier one
+      let prev = -1;
+      world.setPath(path.map((p) => ({ ...p, y: (prev = Math.max(prev + 1, p.y, 0)) })));
+    }
+    tick(true);
+  }
+
+  // progress through an act: sticky acts by their own scroll range, flowing ones by their position on screen
+  const progress = (m, y) => (still ? 1 : clamp((y - m.top + (flow ? vh * 0.75 : 0)) / m.range));
+
+  /* ---------- the 3D world, loaded after the page is up ---------- */
+  let world = null;
+  const canvas = $('#world');
+  async function startWorld() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+      if (!gl) return;
+      const { createWorld } = await import('./site/scene.js');
+      world = createWorld(canvas, { still, small: vw < 860 || (navigator.hardwareConcurrency || 8) <= 4 });
+      world.setClub(club);
+      measure();
+      requestAnimationFrame(() => canvas.classList.add('on'));
+    } catch (e) {
+      world = null; // the page works without it: the sky and the words still change as you scroll
+    }
+  }
+
+  /* ---------- every frame ---------- */
+  let lastY = -1, lastW = -1;
+  const setT = (o, t) => { if (Math.abs(o.t - t) > 0.002) { o.t = t; o.el.style.setProperty('--t', t.toFixed(3)); } };
+  function tick(force) {
+    const y = scrollY;
+    const changed = force || y !== lastY;
+    lastY = y;
+    if (changed) {
+      document.body.classList.toggle('scrolled', y > 30);
+      const max = document.documentElement.scrollHeight - vh;
+      root.setProperty('--read', max > 0 ? (y / max).toFixed(4) : 0);
+    }
+
+    // which act fills the screen, and the sky between two acts
+    let i = 0;
+    while (i < M.length - 1 && y + vh * 0.5 >= M[i + 1].top) i++;
+    const cur = M[i], nxt = M[i + 1];
+    const blend = nxt ? ease(clamp((y + vh - nxt.top) / vh)) : 0;
+    const sky1 = nxt ? mix(cur.sky[0], nxt.sky[0], blend) : cur.sky[0];
+    const sky2 = nxt ? mix(cur.sky[1], nxt.sky[1], blend) : cur.sky[1];
+    const dark = nxt ? lerp(cur.dark, nxt.dark, blend) : cur.dark;
+    if (changed) {
+      root.setProperty('--sky1', sky1);
+      root.setProperty('--sky2', sky2);
+      document.body.dataset.tone = cur.tone;
+    }
+
+    const P = M.map((m) => progress(m, y));
+    if (changed) {
+      if (flow && !still) {
+        const tops = M.map((m) => m.ins.map((o) => o.el.getBoundingClientRect().top));
+        M.forEach((m, k) => m.ins.forEach((o, j) => setT(o, o.a <= 0 ? 1 : clamp((vh * 0.94 - tops[k][j]) / (vh * 0.2)))));
+      } else {
+        M.forEach((m, k) => m.ins.forEach((o) => {
+          const p = P[k];
+          const tin = o.a <= 0 ? 1 : clamp((p - o.a) / 0.1);
+          const tout = still ? 1 : 1 - clamp((p - o.b) / 0.12);
+          setT(o, still ? 1 : tin * tout);
+        }));
+      }
+      acts.forEach((a, k) => (a.dataset.p = P[k]));
+      pieces(P);
+    }
+
+    // the monkey: on the podium at the start and at the end, otherwise in the corner as the guide
+    const hero = P[0], end = P[7];
+    const endTop = M[7] ? M[7].top - y : 1e9;
+    const s0 = still ? (y < vh * 0.5 ? 1 : 0) : flow ? 1 - ease(clamp((y - vh * 0.12) / (vh * 0.3))) : 1 - ease(clamp((hero - 0.1) / 0.2));
+    const s1 = still ? (i === 7 ? 1 : 0) : flow ? ease(clamp((vh * 0.55 - endTop) / (vh * 0.3))) : ease(clamp((end - 0.12) / 0.25));
+    onStage = Math.max(s0, s1);
+    const size = vw < 560 ? 96 : 140, stageSize = vw < 560 ? 160 : 210;
+    let sx = 0, sy = 0;
+    if (onStage > 0.001) {
+      let p;
+      if (world) p = world.project(s1 > s0 ? 1 : 0, vw, vh);
+      if (!p || !p.on) p = { x: vw * (flow ? 0.5 : 0.27), y: vh * (flow ? 0.88 : 0.74) };
+      sx = p.x; sy = p.y;
+    }
+    const cornerX = 10 + size / 2, cornerY = vh - 8 - size * 0.05;
+    const k = ease(onStage);
+    const jump = Math.sin(Math.PI * onStage) * (still ? 0 : 110);
+    const mx = lerp(cornerX, sx, k), my = lerp(cornerY, sy, k) - jump;
+    const sc = lerp(size, stageSize, k) / 140;
+    mk.style.transform = 'translate3d(' + (mx - 70 * sc).toFixed(1) + 'px,' + (my - 133 * sc).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+    if (badgeBg) badgeBg.style.opacity = (1 - k).toFixed(2);
+
+    if (!override) {
+      if (onStage > 0.5) {
+        setMood(s1 > s0 ? 'cheer' : hero < 0.04 ? 'calm' : 'hello');
+        showBubble(false);
+      } else {
+        if (i !== at) goTo(i);
+        setMood(acts[i].dataset.mood);
+        showBubble(true);
+      }
+    }
+
+    if (world && (changed || !still || vw !== lastW)) {
+      lastW = vw;
+      world.frame(performance.now(), y, { fogColor: sky2, dark, night: clamp((P[7] - 0) * 2) * (M[7] ? 1 : 0), watch: P[4] });
+    }
+  }
+
+  function pieces(P) {
+    // your app: the phone turns to face you and today's sets get ticked
+    const pa = P[1];
+    const turn = ease(clamp(pa / 0.45));
+    phone.style.setProperty('--ry', lerp(flow ? 18 : 34, flow ? 3 : 8, turn).toFixed(2) + 'deg');
+    phone.style.setProperty('--rx', lerp(10, 2, turn).toFixed(2) + 'deg');
+    phone.style.setProperty('--tz', lerp(-160, 0, turn).toFixed(1) + 'px');
+    const n = Math.round(clamp((pa - 0.25) / 0.5) * sets.length);
+    sets.forEach((s, j) => s.classList.toggle('on', j < n));
+    meter.style.setProperty('--done', (n / sets.length) * 100 + '%');
+    meterText.textContent = fa(n) + ' از ' + fa(sets.length) + ' ست';
+
+    // builder: the board stands up, then the night session is copied to Tuesday and Thursday
+    const pb = P[2];
+    board.style.setProperty('--b', ease(clamp(pb / 0.18)).toFixed(3));
+    const c = clamp((pb - 0.62) / 0.16);
+    copyRow.classList.toggle('go', c > 0);
+    flyers.forEach((f) => {
+      const e = ease(c);
+      f.style.opacity = c > 0 && c < 1 ? 1 : 0;
+      f.style.transform = 'translate(' + (f.dataset.dx * e).toFixed(1) + 'px,' + (f.dataset.dy * e).toFixed(1) + 'px) scale(' + lerp(1, +f.dataset.sx, e).toFixed(3) + ',' + lerp(1, 0.47, e).toFixed(3) + ')';
+    });
+    copyTo.forEach((li) => li.style.setProperty('--g', c >= 1 ? 1 : 0));
+
+    // food: rows of the first meal light up, then the meals swap places in depth
+    const pf = P[3];
+    const s = flow ? 0 : ease(clamp((pf - 0.48) / 0.14));
+    meal1.style.transform = 'translate3d(0,' + (s * -46).toFixed(1) + 'px,' + (s * -260).toFixed(1) + 'px) rotateX(' + (s * 9).toFixed(2) + 'deg)';
+    meal1.style.opacity = (1 - s * 0.62).toFixed(3);
+    meal2.style.transform = 'translate3d(0,' + ((1 - s) * -46).toFixed(1) + 'px,' + ((1 - s) * -260).toFixed(1) + 'px) rotateX(' + ((1 - s) * 9).toFixed(2) + 'deg)';
+    meal2.style.opacity = (0.38 + s * 0.62).toFixed(3);
+    meal1.style.zIndex = s > 0.5 ? 1 : 2;
+    meal2.style.zIndex = s > 0.5 ? 2 : 1;
+    const fill = (meal, from, to) => {
+      const rows = $$('tr', meal);
+      const lit = Math.round(clamp((pf - from) / (to - from)) * rows.length);
+      let sum = 0;
+      rows.forEach((r, j) => { r.classList.toggle('lit', j < lit); r.classList.toggle('now', j === lit - 1); if (j < lit) sum += +r.dataset.kcal; });
+      $('[data-sum]', meal).textContent = fa(sum);
+    };
+    fill(meal1, 0.08, 0.42);
+    fill(meal2, flow ? 0.3 : 0.64, flow ? 0.6 : 0.92);
+
+    // athlete: the runner moves along the track; the step it reached is the one in focus
+    const pt = P[4];
+    const run = clamp((pt - 0.05) / 0.8);
+    const pnt = lane.getPointAtLength(run * laneLen);
+    runner.setAttribute('cx', pnt.x.toFixed(1));
+    runner.setAttribute('cy', pnt.y.toFixed(1));
+    laneDone.style.strokeDashoffset = (laneLen * (1 - run)).toFixed(1);
+    let k = 0;
+    STOPS.forEach((f, j) => { if (run >= f - 0.01) k = j; markEls[j].classList.toggle('lit', run >= f - 0.01); });
+    steps.forEach((li, j) => li.classList.toggle('now', j === k));
+
+    // sports: the names fly out of the depth one after another
+    const ps = P[5];
+    const T = ps * (flyWords.length + 1.4) / 0.84;
+    flyWords.forEach((w, j) => {
+      const u = clamp((T - j) / 1.4);
+      w.style.setProperty('--z', lerp(-2400, 700, u).toFixed(0) + 'px');
+      w.style.setProperty('--o', (u <= 0 || u >= 1 ? 0 : Math.min(1, Math.sin(Math.PI * u) * 1.6)).toFixed(3));
+    });
+  }
+
+  /* ---------- run ---------- */
+  setColor('#2C4BC7');
+  setMood('calm');
+  measure();
+  let ticking = false;
+  const loop = () => { tick(false); requestAnimationFrame(loop); };
+  if (still) {
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; tick(false); }); } }, { passive: true });
+  } else {
+    requestAnimationFrame(loop);
+  }
+  addEventListener('resize', () => { measure(); });
+  flowMQ.addEventListener('change', measure);
+  document.fonts && document.fonts.ready.then(measure);
+  const boot = () => startWorld();
+  if (document.readyState === 'complete') setTimeout(boot, 50);
+  else addEventListener('load', () => setTimeout(boot, 50));
+</script>
+</body>
+</html>

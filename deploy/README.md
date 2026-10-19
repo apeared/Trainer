@@ -4,7 +4,9 @@
 
 | آدرس | چه چیزی |
 |---|---|
-| `https://DOMAIN` | پنل مربی و ادمین (`/admin/login`) |
+| `https://DOMAIN` | صفحهٔ معرفی (لندینگ، پوشهٔ `landing/`) |
+| `https://DOMAIN/coach/login` | پنل مربی |
+| `https://DOMAIN/admin/login` | پنل ادمین |
 | `https://DOMAIN/api` | API (و چت زنده روی `/ws/`) |
 | `https://DOMAIN/download/` | صفحه دریافت اپ: APK اندروید و راهنمای آیفون |
 | `https://APP_DOMAIN` | اپ وب ورزشکار (روی آیفون با Add to Home Screen نصب می‌شود) |
