@@ -236,6 +236,63 @@
   .close .mark { position: absolute; inset-inline-end: var(--gutter); bottom: -40px; width: 300px; opacity: .08; }
   @media (max-width: 700px) { .close .mark { display: none; } }
 
+
+  /* ---------- scroll: progress stripe ---------- */
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 30; pointer-events: none; }
+  .progress b { display: block; height: 100%; width: calc(var(--read, 0) * 100%); margin-inline-start: auto; background: var(--orange);
+                border-radius: 0 0 0 4px; }
+
+  /* ---------- scroll: parts of the page fill in as you read ---------- */
+  .js .seq [data-seq] { transition: opacity .35s ease, transform .35s ease, background-color .35s ease; }
+  .js .seq [data-seq]:not(.lit) { opacity: .22; transform: translateX(-10px); }
+  .js .meal tr[data-seq]:not(.lit) { transform: none; }
+  .js .copy-to .chip { transition: background-color .3s ease, color .3s ease; }
+  .js .copy-to.lit .chip { background: var(--ink); color: var(--white); }
+  .js .steps li[data-seq]:not(.lit) { transform: none; }
+  .js .steps li.now::before { color: var(--orange); -webkit-text-stroke: 1.5px var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .js .seq [data-seq]:not(.lit) { opacity: 1; transform: none; }
+  }
+
+  /* ---------- the monkey guide ---------- */
+  .guide { position: fixed; left: 12px; bottom: 10px; z-index: 40; display: flex; align-items: flex-end; gap: 2px; direction: ltr;
+           flex-direction: row-reverse; pointer-events: none; }
+  .guide > * { pointer-events: auto; }
+  .mk-btn { width: 140px; height: 140px; padding: 0; border: 0; background: none; cursor: pointer; flex: none; border-radius: 50%; }
+  .mk-btn svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0,0,0,.28)); }
+  .mk-btn.bob svg { animation: bob .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bob { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(4px) scale(1.04, .94); } 70% { transform: translateY(-6px) scale(.98, 1.03); } }
+  .mk-btn .blink { animation: blink 5.5s infinite; transform-origin: center 82px; transform-box: view-box; }
+  @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .mk-btn .arm-wave { animation: wave 1.6s ease-in-out infinite; transform-origin: 154px 140px; transform-box: view-box; }
+  @keyframes wave { 0%, 100% { rotate: 0deg; } 50% { rotate: -14deg; } }
+  .mk-btn .zz { animation: float 3.2s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { translate: 0 0; opacity: .9; } 50% { translate: 0 -6px; opacity: .5; } }
+
+  .bubble { direction: rtl; position: relative; max-width: 310px; margin-bottom: 84px; padding: 12px 14px 10px; border-radius: 16px; background: var(--white); color: var(--ink);
+            border: 2px solid var(--ink); box-shadow: 0 14px 30px -12px rgba(0,0,0,.35); font-size: .92rem; line-height: 1.75;
+            transition: opacity .25s ease, transform .25s ease; transform-origin: left bottom; }
+  .bubble::after { content: ""; position: absolute; left: -9px; bottom: 18px; width: 14px; height: 14px; background: var(--white);
+                   border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); }
+  .bubble[data-off] { opacity: 0; transform: scale(.85); pointer-events: none; }
+  .bubble p { margin: 0; text-wrap: pretty; }
+  .bubble .bar2 { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bubble .next { border: 0; background: var(--ink); color: var(--white); border-radius: 999px; padding: 4px 14px; font: 700 .82rem/1.7 var(--f); cursor: pointer; }
+  .bubble .next:hover { background: #2A2B30; }
+  .bubble .shut { margin-inline-start: auto; border: 0; background: none; color: var(--steel); font: 500 .8rem var(--f); cursor: pointer; padding: 4px; }
+  .bubble .dots { display: flex; gap: 4px; }
+  .bubble .dots i { width: 6px; height: 6px; border-radius: 50%; background: #D3D5D1; }
+  .bubble .dots i.on { background: var(--orange); }
+  @media (max-width: 640px) {
+    .guide { left: 8px; bottom: 8px; }
+    .mk-btn { width: 86px; height: 86px; }
+    .bubble { max-width: calc(100vw - 110px); margin-bottom: 50px; font-size: .84rem; padding: 10px 12px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mk-btn.bob svg, .mk-btn .blink, .mk-btn .arm-wave, .mk-btn .zz { animation: none; }
+    .bubble { transition: none; }
+  }
+
   footer { background: var(--ink); color: var(--mist); border-top: 1px solid #222326; font-size: .9rem; }
   footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; min-height: 84px; padding-block: 18px; }
   footer img { height: 22px; width: auto; }
@@ -260,7 +317,7 @@
 </header>
 
 <main>
-  <section class="hero" aria-labelledby="hero-title">
+  <section class="hero" aria-labelledby="hero-title" data-mood="hello" data-tip="سلام! من راهنمای indow هستم. اسم باشگاهت را بنویس و یک رنگ بزن؛ کنارش ببین اپ شاگردت چه شکلی می‌شود.">
     <div class="wrap">
       <div>
         <h1 id="hero-title">شاگردت اسم باشگاه تو را روی گوشی‌اش می‌بیند.</h1>
@@ -333,7 +390,7 @@
     </div>
   </section>
 
-  <section class="band" id="builder" aria-labelledby="builder-title">
+  <section class="band seq" id="builder" aria-labelledby="builder-title" data-mood="point" data-tip="این برنامه‌ساز است. هر روز می‌تواند نوبت صبح و شب جدا داشته باشد. پایین را نگاه کن: نوبت شب با «کپی» به روزهای دیگر هم می‌رود.">
     <div class="wrap split">
       <div>
         <h2 id="builder-title">یک روز، دو نوبت. یک برنامه، چند ورزش.</h2>
@@ -351,20 +408,20 @@
         <div class="day-head"><h3>شنبه، پایین‌تنه</h3><span>۴ حرکت، ۱۴ ست</span></div>
         <div class="part now">
           <div class="part-head">صبح <small>باشگاه</small></div>
-          <div class="slot"><span class="k">A</span><div><div class="n">اسکوات هالتر</div><div class="m">استراحت ۱۲۰ ثانیه، RPE ۸</div></div><span class="t">۴ × ۸</span></div>
-          <div class="slot"><span class="k">B</span><div><div class="n">لانج راه‌رفتنی با دمبل</div><div class="m">۱۴ کیلو</div></div><span class="t">۳ × ۱۰</span></div>
-          <div class="slot"><span class="k">C</span><div><div class="n">پل باسن با کش</div><div class="m">کش متوسط</div></div><span class="t">۳ × ۱۵</span></div>
+          <div class="slot" data-seq><span class="k">A</span><div><div class="n">اسکوات هالتر</div><div class="m">استراحت ۱۲۰ ثانیه، RPE ۸</div></div><span class="t">۴ × ۸</span></div>
+          <div class="slot" data-seq><span class="k">B</span><div><div class="n">لانج راه‌رفتنی با دمبل</div><div class="m">۱۴ کیلو</div></div><span class="t">۳ × ۱۰</span></div>
+          <div class="slot" data-seq><span class="k">C</span><div><div class="n">پل باسن با کش</div><div class="m">کش متوسط</div></div><span class="t">۳ × ۱۵</span></div>
         </div>
         <div class="part">
           <div class="part-head">شب <small>پارک</small></div>
-          <div class="slot"><span class="k">D</span><div><div class="n">دویدن آرام</div><div class="m">پیس ۶:۳۰ در هر کیلومتر</div></div><span class="t">۵ کیلومتر</span></div>
+          <div class="slot" data-seq><span class="k">D</span><div><div class="n">دویدن آرام</div><div class="m">پیس ۶:۳۰ در هر کیلومتر</div></div><span class="t">۵ کیلومتر</span></div>
         </div>
-        <div class="copy-to">کپی نوبت شب به <span class="chip">سه‌شنبه</span><span class="chip">پنجشنبه</span></div>
+        <div class="copy-to" data-seq>کپی نوبت شب به <span class="chip">سه‌شنبه</span><span class="chip">پنجشنبه</span></div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="food" aria-labelledby="food-title" style="padding-top:0">
+  <section class="band seq" id="food" aria-labelledby="food-title" style="padding-top:0" data-mood="yum" data-tip="به شاگرد نگو «۹۹ گرم سفیده»؛ بگو «۳ عدد». واحدها آشپزخانه‌ای‌اند و کالری هر وعده خودش جمع می‌شود.">
     <div class="wrap split">
       <div>
         <h2 id="food-title">تغذیه به زبان آشپزخانه، نه جدول گرم.</h2>
@@ -378,42 +435,42 @@
       </div>
       <div aria-label="نمونهٔ دو وعده در برنامهٔ تغذیه">
         <div class="meal">
-          <div class="meal-head"><h3>صبحانه، ساعت ۸</h3><span>۴۲۰ کالری، ۳۲ گرم پروتئین</span></div>
+          <div class="meal-head"><h3>صبحانه، ساعت ۸</h3><span><output data-sum>۴۰۳</output> کالری تا این‌جا</span></div>
           <table>
-            <tr><td>سفیدهٔ تخم‌مرغ</td><td class="q">۳ عدد</td><td class="g">۹۹ گرم</td><td class="k">۵۲ کالری</td></tr>
-            <tr><td>تخم‌مرغ کامل</td><td class="q">۱ عدد</td><td class="g">۵۰ گرم</td><td class="k">۷۲ کالری</td></tr>
-            <tr><td>نان سنگک</td><td class="q">۱ کف دست</td><td class="g">۶۰ گرم</td><td class="k">۱۶۴ کالری</td></tr>
-            <tr><td>پنیر لیقوان</td><td class="q">۱ قوطی کبریت</td><td class="g">۳۰ گرم</td><td class="k">۹۰ کالری</td></tr>
-            <tr><td>خیار و گوجه</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۲۵ کالری</td></tr>
+            <tr data-seq data-kcal="52"><td>سفیدهٔ تخم‌مرغ</td><td class="q">۳ عدد</td><td class="g">۹۹ گرم</td><td class="k">۵۲ کالری</td></tr>
+            <tr data-seq data-kcal="72"><td>تخم‌مرغ کامل</td><td class="q">۱ عدد</td><td class="g">۵۰ گرم</td><td class="k">۷۲ کالری</td></tr>
+            <tr data-seq data-kcal="164"><td>نان سنگک</td><td class="q">۱ کف دست</td><td class="g">۶۰ گرم</td><td class="k">۱۶۴ کالری</td></tr>
+            <tr data-seq data-kcal="90"><td>پنیر لیقوان</td><td class="q">۱ قوطی کبریت</td><td class="g">۳۰ گرم</td><td class="k">۹۰ کالری</td></tr>
+            <tr data-seq data-kcal="25"><td>خیار و گوجه</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۲۵ کالری</td></tr>
           </table>
         </div>
         <div class="meal">
-          <div class="meal-head"><h3>ناهار، ساعت ۱۴</h3><span>۶۱۰ کالری، ۴۸ گرم پروتئین</span></div>
+          <div class="meal-head"><h3>ناهار، ساعت ۱۴</h3><span><output data-sum>۵۲۸</output> کالری تا این‌جا</span></div>
           <table>
-            <tr><td>برنج کته</td><td class="q">۴ قاشق غذاخوری</td><td class="g">۱۲۰ گرم</td><td class="k">۱۵۶ کالری</td></tr>
-            <tr><td>سینهٔ مرغ گریل</td><td class="q">۱ کف دست</td><td class="g">۱۵۰ گرم</td><td class="k">۲۴۸ کالری</td></tr>
-            <tr><td>ماست کم‌چرب</td><td class="q">۱ کاسه کوچک</td><td class="g">۱۵۰ گرم</td><td class="k">۸۴ کالری</td></tr>
-            <tr><td>سالاد شیرازی</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۴۰ کالری</td></tr>
+            <tr data-seq data-kcal="156"><td>برنج کته</td><td class="q">۴ قاشق غذاخوری</td><td class="g">۱۲۰ گرم</td><td class="k">۱۵۶ کالری</td></tr>
+            <tr data-seq data-kcal="248"><td>سینهٔ مرغ گریل</td><td class="q">۱ کف دست</td><td class="g">۱۵۰ گرم</td><td class="k">۲۴۸ کالری</td></tr>
+            <tr data-seq data-kcal="84"><td>ماست کم‌چرب</td><td class="q">۱ کاسه کوچک</td><td class="g">۱۵۰ گرم</td><td class="k">۸۴ کالری</td></tr>
+            <tr data-seq data-kcal="40"><td>سالاد شیرازی</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۴۰ کالری</td></tr>
           </table>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band steps-band" id="athlete" aria-labelledby="athlete-title">
+  <section class="band steps-band seq" id="athlete" aria-labelledby="athlete-title" data-mood="focus" data-tip="کار شاگرد چهار قدم است. تو فقط تقویم را نگاه می‌کنی و می‌بینی چه کسی تمرین کرد و چه کسی جا ماند.">
     <div class="wrap">
       <h2 id="athlete-title">کار شاگرد ساده است. کار شما ساده‌تر.</h2>
       <ol class="steps">
-        <li><h3>جلسهٔ امروز را باز می‌کند</h3><p>اپ می‌داند امروز چه روزی از برنامه است و کدام نوبت مانده.</p></li>
-        <li><h3>ست‌ها را ثبت می‌کند</h3><p>وزنه، تکرار، شدت کش، مسافت یا زمان؛ رکوردهای تازه خودشان ثبت می‌شوند.</p></li>
-        <li><h3>جلسه را تمام می‌کند</h3><p>غذا، آب، خواب و حال بدنش را هم همان روز علامت می‌زند.</p></li>
-        <li><h3>شما در تقویم می‌بینید</h3><p>چه کسی تمرین کرد، چه کسی جا ماند و دقیقاً چه چیزی ثبت نشد.</p></li>
+        <li data-seq><h3>جلسهٔ امروز را باز می‌کند</h3><p>اپ می‌داند امروز چه روزی از برنامه است و کدام نوبت مانده.</p></li>
+        <li data-seq><h3>ست‌ها را ثبت می‌کند</h3><p>وزنه، تکرار، شدت کش، مسافت یا زمان؛ رکوردهای تازه خودشان ثبت می‌شوند.</p></li>
+        <li data-seq><h3>جلسه را تمام می‌کند</h3><p>غذا، آب، خواب و حال بدنش را هم همان روز علامت می‌زند.</p></li>
+        <li data-seq><h3>شما در تقویم می‌بینید</h3><p>چه کسی تمرین کرد، چه کسی جا ماند و دقیقاً چه چیزی ثبت نشد.</p></li>
       </ol>
       <p class="install">اپ اندروید را از <a href="/download/">صفحهٔ دانلود</a> بگیرید؛ روی آیفون از مرورگر به صفحهٔ اصلی اضافه می‌شود.</p>
     </div>
   </section>
 
-  <section class="sports" aria-labelledby="sports-title">
+  <section class="sports" aria-labelledby="sports-title" data-mood="wow" data-tip="دونده‌ای؟ شناگری؟ رزمی‌کاری؟ هر رشته دسته‌بندی و واحد خودش را دارد؛ پیس، مسافت، زمان یا وزنه.">
     <div class="wrap">
       <p class="lead" id="sports-title">برای مربی هر رشته‌ای که برنامه می‌نویسد</p>
       <ul>
@@ -422,7 +479,7 @@
     </div>
   </section>
 
-  <section class="band" aria-labelledby="more-title" style="padding-top:0">
+  <section class="band" aria-labelledby="more-title" style="padding-top:0" data-mood="wink" data-tip="گفتگو، ریکاوری، اندازه‌گیری و نمودار پیشرفت هم همین‌جاست. لازم نیست شاگردت چند اپ جدا نصب کند.">
     <div class="wrap">
       <h2 id="more-title">بقیهٔ چیزهایی که هر روز لازم دارید</h2>
       <div class="more">
@@ -436,7 +493,7 @@
     </div>
   </section>
 
-  <section class="close" id="account" aria-labelledby="account-title">
+  <section class="close" id="account" aria-labelledby="account-title" data-mood="cheer" data-tip="آماده‌ای؟ حساب مربی را ما برایت می‌سازیم؛ اسم و لوگو و رنگ اپت را هم خودمان تنظیم می‌کنیم.">
     <img class="mark" src="assets/brand/indow-speed-stripes-white.svg" alt="" aria-hidden="true">
     <div class="wrap">
       <h2 id="account-title">حساب مربی را ما برایتان می‌سازیم.</h2>
@@ -450,6 +507,124 @@
     </div>
   </section>
 </main>
+
+<div class="progress" aria-hidden="true"><b></b></div>
+
+<aside class="guide" aria-label="راهنمای صفحه">
+  <div class="bubble" id="bubble" data-off>
+    <p id="tip">سلام!</p>
+    <div class="bar2">
+      <span class="dots" id="dots" aria-hidden="true"></span>
+      <button type="button" class="next" id="tip-next">بعدی</button>
+      <button type="button" class="shut" id="tip-shut">بستن</button>
+    </div>
+  </div>
+  <button type="button" class="mk-btn" id="mk" aria-label="راهنما را باز یا بسته کن" aria-controls="bubble">
+    <svg viewBox="0 0 220 220" aria-hidden="true" stroke="#26272B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- the round badge he sits in (from the original artwork) -->
+      <circle fill="#FFF4E6" stroke="#FF9A1F" stroke-width="5" cx="110" cy="118" r="100"/>
+      <!-- headband tails, behind the head -->
+      <path fill="#FF9A1F" d="M150 50 C170 40 186 32 204 30 C198 40 196 46 200 54 C186 54 170 58 154 64 Z"/>
+      <path fill="#FF9A1F" d="M152 60 C168 62 182 70 194 82 C182 84 176 86 172 94 C164 82 158 74 150 70 Z"/>
+      <!-- body -->
+      <path fill="#45474E" d="M58 204 C48 160 66 120 110 120 C154 120 172 160 162 204 Z"/>
+      <ellipse fill="#5A5D65" stroke="none" cx="110" cy="168" rx="30" ry="27"/>
+      <!-- crossed legs and feet -->
+      <ellipse fill="#3A3C42" cx="80" cy="203" rx="34" ry="13"/>
+      <ellipse fill="#3A3C42" cx="140" cy="203" rx="34" ry="13"/>
+      <ellipse fill="#FF9A1F" cx="94" cy="200" rx="12" ry="7"/>
+      <ellipse fill="#FF9A1F" cx="126" cy="200" rx="12" ry="7"/>
+      <!-- left arm: always resting in the lap -->
+      <path fill="none" stroke="#26272B" stroke-width="24" d="M70 138 C58 162 70 184 98 186"/>
+      <path fill="none" stroke="#45474E" stroke-width="15" d="M70 138 C58 162 70 184 98 186"/>
+      <ellipse fill="#FF9A1F" cx="100" cy="186" rx="11" ry="8"/>
+      <!-- right arm: one of four poses -->
+      <g data-part="arm:lap">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C162 162 150 184 122 186"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C162 162 150 184 122 186"/>
+        <ellipse fill="#FF9A1F" cx="120" cy="186" rx="11" ry="8"/>
+      </g>
+      <g data-part="arm:wave" class="arm-wave">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C168 126 178 108 182 84"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C168 126 178 108 182 84"/>
+        <ellipse fill="#FF9A1F" cx="183" cy="74" rx="13" ry="14"/>
+        <path fill="none" stroke-width="3" d="M177 66 L176 60 M184 64 L184 57 M190 66 L192 60"/>
+      </g>
+      <g data-part="arm:point">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C170 132 182 120 190 112"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C170 132 182 120 190 112"/>
+        <rect fill="#FF9A1F" x="198" y="99" width="24" height="9" rx="4.5"/>
+        <circle fill="#FF9A1F" cx="196" cy="108" r="11"/>
+      </g>
+      <g data-part="arm:flex">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C172 140 190 132 190 112 L186 94"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C172 140 190 132 190 112 L186 94"/>
+        <path fill="#45474E" stroke-width="4" d="M164 130 Q172 116 182 126"/>
+        <circle fill="#FF9A1F" cx="186" cy="88" r="12"/>
+        <path fill="none" stroke-width="3" d="M180 84 L192 84 M180 90 L192 90"/>
+      </g>
+      <g data-part="arm:thumb">
+        <path fill="none" stroke="#26272B" stroke-width="24" d="M150 138 C170 134 182 122 186 108"/>
+        <path fill="none" stroke="#45474E" stroke-width="15" d="M150 138 C170 134 182 122 186 108"/>
+        <rect fill="#FF9A1F" x="182" y="78" width="10" height="22" rx="5"/>
+        <rect fill="#FF9A1F" x="174" y="94" width="26" height="20" rx="8"/>
+      </g>
+      <!-- head -->
+      <circle fill="#45474E" cx="56" cy="82" r="17"/>
+      <circle fill="#45474E" cx="164" cy="82" r="17"/>
+      <circle fill="#FF9A1F" stroke="none" cx="56" cy="82" r="8"/>
+      <circle fill="#FF9A1F" stroke="none" cx="164" cy="82" r="8"/>
+      <circle fill="#45474E" cx="110" cy="74" r="54"/>
+      <ellipse fill="#9EA1A9" cx="102" cy="24" rx="20" ry="7"/>
+      <path fill="#FF9A1F" d="M60 54 Q110 28 160 54 L157 67 Q110 44 63 67 Z"/>
+      <!-- the face: outline first, then the fill over the inner lines -->
+      <g fill="#FF9A1F" stroke-width="10">
+        <circle cx="91" cy="82" r="21"/><circle cx="129" cy="82" r="21"/><ellipse cx="110" cy="104" rx="32" ry="23"/>
+      </g>
+      <g fill="#FF9A1F" stroke="none">
+        <circle cx="91" cy="82" r="21"/><circle cx="129" cy="82" r="21"/><ellipse cx="110" cy="104" rx="32" ry="23"/>
+      </g>
+      <circle fill="#26272B" stroke="none" cx="110" cy="70" r="4"/>
+      <circle fill="#26272B" stroke="none" cx="105" cy="99" r="2.2"/>
+      <circle fill="#26272B" stroke="none" cx="115" cy="99" r="2.2"/>
+      <!-- eyes -->
+      <g data-part="eyes:closed" fill="none" stroke-width="4"><path d="M82 82 Q91 90 100 82"/><path d="M120 82 Q129 90 138 82"/></g>
+      <g data-part="eyes:open" class="blink" fill="#26272B" stroke="none">
+        <ellipse cx="91" cy="83" rx="5.5" ry="7"/><ellipse cx="129" cy="83" rx="5.5" ry="7"/>
+        <circle fill="#fff" cx="93" cy="80" r="2"/><circle fill="#fff" cx="131" cy="80" r="2"/>
+      </g>
+      <g data-part="eyes:look" class="blink" fill="#26272B" stroke="none">
+        <ellipse cx="94" cy="80" rx="5.5" ry="7"/><ellipse cx="132" cy="80" rx="5.5" ry="7"/>
+        <circle fill="#fff" cx="96" cy="77" r="2"/><circle fill="#fff" cx="134" cy="77" r="2"/>
+      </g>
+      <g data-part="eyes:happy" fill="none" stroke-width="4"><path d="M82 86 Q91 76 100 86"/><path d="M120 86 Q129 76 138 86"/></g>
+      <g data-part="eyes:wide">
+        <circle fill="#fff" stroke-width="3" cx="91" cy="82" r="9"/><circle fill="#fff" stroke-width="3" cx="129" cy="82" r="9"/>
+        <circle fill="#26272B" stroke="none" cx="91" cy="83" r="4.5"/><circle fill="#26272B" stroke="none" cx="129" cy="83" r="4.5"/>
+      </g>
+      <g data-part="eyes:wink">
+        <ellipse fill="#26272B" stroke="none" cx="91" cy="83" rx="5.5" ry="7"/><circle fill="#fff" stroke="none" cx="93" cy="80" r="2"/>
+        <path fill="none" stroke-width="4" d="M120 84 Q129 78 138 84"/>
+      </g>
+      <!-- brows -->
+      <g data-part="brows:raised" fill="none" stroke-width="4"><path d="M120 64 Q130 58 140 63"/></g>
+      <g data-part="brows:set" fill="none" stroke-width="4.5"><path d="M80 68 L100 73"/><path d="M140 68 L120 73"/></g>
+      <!-- mouths -->
+      <path data-part="mouth:smile" fill="none" stroke-width="4" d="M99 110 Q110 119 121 110"/>
+      <g data-part="mouth:grin"><path fill="#26272B" stroke-width="3" d="M97 108 Q110 128 123 108 Z"/><path fill="#E9564A" stroke="none" d="M103 117 Q110 112 117 117 Q110 124 103 117 Z"/></g>
+      <ellipse data-part="mouth:talk" fill="#26272B" stroke="none" cx="110" cy="113" rx="7" ry="4.5"/>
+      <ellipse data-part="mouth:o" fill="#26272B" stroke="none" cx="110" cy="114" rx="5.5" ry="7"/>
+      <g data-part="mouth:yum"><path fill="none" stroke-width="4" d="M99 110 Q110 119 121 110"/><path fill="#E9564A" stroke-width="2.5" d="M113 114 Q114 124 120 123 Q124 120 121 112 Z"/></g>
+      <g data-part="mouth:teeth"><rect fill="#fff" stroke-width="3" x="98" y="107" width="24" height="11" rx="4"/><path fill="none" stroke-width="2" d="M98 112.5 L122 112.5"/></g>
+      <!-- extras -->
+      <g data-part="fx:zz" class="zz" fill="none" stroke="#9EA1A9" stroke-width="3"><path d="M30 40 h10 l-10 10 h10"/><path d="M14 22 h7 l-7 7 h7"/></g>
+      <path data-part="fx:sweat" fill="#8FD3FF" stroke-width="3" d="M168 40 Q176 52 172 58 Q166 62 162 56 Q160 50 168 40 Z"/>
+      <g data-part="fx:spark" fill="#FF9A1F" stroke-width="2.5">
+        <path d="M30 60 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4 Z"/><path d="M190 140 l3 6 l6 3 l-6 3 l-3 6 l-3 -6 l-6 -3 l6 -3 Z"/>
+      </g>
+    </svg>
+  </button>
+</aside>
 
 <footer>
   <div class="wrap">
@@ -517,6 +692,121 @@
   };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) show(DONE);
   else { let n = 0; setTimeout(function tick() { show(++n); if (n < DONE) setTimeout(tick, 420); }, 1100); }
+
+  // ---------- the monkey guide and the page that changes as you scroll ----------
+  const MOODS = {
+    calm:  { eyes: 'closed', mouth: 'smile', arm: 'lap',   brows: '',       fx: 'zz' },
+    hello: { eyes: 'open',   mouth: 'grin',  arm: 'wave',  brows: '',       fx: '' },
+    point: { eyes: 'look',   mouth: 'talk',  arm: 'point', brows: 'raised', fx: '' },
+    yum:   { eyes: 'happy',  mouth: 'yum',   arm: 'lap',   brows: '',       fx: '' },
+    focus: { eyes: 'open',   mouth: 'teeth', arm: 'flex',  brows: 'set',    fx: 'sweat' },
+    wow:   { eyes: 'wide',   mouth: 'o',     arm: 'wave',  brows: '',       fx: 'spark' },
+    wink:  { eyes: 'wink',   mouth: 'smile', arm: 'thumb', brows: '',       fx: '' },
+    cheer: { eyes: 'happy',  mouth: 'grin',  arm: 'thumb', brows: '',       fx: 'spark' },
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mk = document.getElementById('mk');
+  const parts = [...mk.querySelectorAll('[data-part]')];
+  let mood = '';
+  const setMood = (m) => {
+    if (m === mood) return;
+    mood = m;
+    const want = MOODS[m];
+    parts.forEach((el) => {
+      const [k, v] = el.dataset.part.split(':');
+      el.style.display = want[k] === v ? '' : 'none';
+    });
+    if (!still) { mk.classList.remove('bob'); void mk.offsetWidth; mk.classList.add('bob'); }
+  };
+
+  const bubble = document.getElementById('bubble');
+  const tip = document.getElementById('tip');
+  const dots = document.getElementById('dots');
+  const nextBtn = document.getElementById('tip-next');
+  const stops = [...document.querySelectorAll('main > section[data-tip]')];
+  dots.innerHTML = stops.map(() => '<i></i>').join('');
+  let closed = false, at = -1, override = 0;
+  const say = (text) => { tip.textContent = text; };
+  // A line stays up for a while, then the bubble steps aside so it doesn't cover the page (hover keeps it).
+  let quiet = 0, hushed = false;
+  const showBubble = (on) => {
+    if (on && !closed && !hushed) bubble.removeAttribute('data-off');
+    else bubble.setAttribute('data-off', '');
+  };
+  const hushLater = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { if (!bubble.matches(':hover, :focus-within')) { hushed = true; showBubble(false); } }, 9000);
+  };
+  bubble.addEventListener('mouseleave', hushLater);
+  const goTo = (i) => {
+    at = i;
+    hushed = false;
+    hushLater();
+    const sec = stops[i];
+    setMood(sec.dataset.mood);
+    say(sec.dataset.tip);
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
+    nextBtn.hidden = i === stops.length - 1;
+  };
+  nextBtn.addEventListener('click', () => {
+    const next = stops[at + 1];
+    if (next) next.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  });
+  document.getElementById('tip-shut').addEventListener('click', () => { closed = true; showBubble(false); });
+  mk.addEventListener('click', () => {
+    const open = !bubble.hasAttribute('data-off');
+    closed = open;
+    hushed = false;
+    if (open) return showBubble(false);
+    if (at < 0) goTo(0);
+    showBubble(true);
+    hushLater();
+  });
+
+  // the visitor plays with the preview: the monkey reacts for a moment
+  const react = (text) => {
+    clearTimeout(override);
+    setMood('wow'); say(text); hushed = false; showBubble(true); hushLater();
+    override = setTimeout(() => { override = 0; mood = ''; update(); }, 3500);
+  };
+  nameIn.addEventListener('change', () => react('«' + label.textContent + '»؛ اسم قشنگی است! شاگردهایت همین را بالای اپ می‌بینند.'));
+  document.querySelectorAll('.swatches input').forEach((r) => r.addEventListener('change', () => react('رنگ عوض شد؛ دکمه‌ها و نوار بالای اپ هم با آن عوض می‌شوند.')));
+
+  // scroll: which section the reader is in, and how far through each sequenced section they are
+  const seqs = [...document.querySelectorAll('.seq')].map((sec) => ({ sec, items: [...sec.querySelectorAll('[data-seq]')] }));
+  const progress = document.querySelector('.progress');
+  const faNum = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  function update() {
+    const vh = innerHeight;
+    const max = document.documentElement.scrollHeight - vh;
+    progress.style.setProperty('--read', max > 0 ? Math.min(1, scrollY / max) : 0);
+
+    seqs.forEach(({ sec, items }) => {
+      const r = sec.getBoundingClientRect();
+      const p = still ? 1 : Math.max(0, Math.min(1, (vh * 0.8 - r.top) / (r.height * 0.6)));
+      const n = Math.round(p * items.length);
+      items.forEach((el, i) => el.classList.toggle('lit', i < n));
+      const steps = items.filter((el) => el.matches('.steps li'));
+      steps.forEach((el, i) => el.classList.toggle('now', el.classList.contains('lit') && !(steps[i + 1] && steps[i + 1].classList.contains('lit'))));
+      sec.querySelectorAll('.meal').forEach((meal) => {
+        const lit = [...meal.querySelectorAll('tr.lit')];
+        meal.querySelector('[data-sum]').textContent = faNum(lit.reduce((a, tr) => a + +tr.dataset.kcal, 0));
+      });
+    });
+
+    if (override) return;
+    if (scrollY < 40) { if (at !== -1) { setMood('calm'); showBubble(false); at = -1; } return; }
+    let i = 0;
+    stops.forEach((sec, j) => { if (sec.getBoundingClientRect().top < vh * 0.45) i = j; });
+    if (scrollY + vh >= document.documentElement.scrollHeight - 4) i = stops.length - 1;
+    if (i !== at) goTo(i);
+    showBubble(true);
+  }
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } }, { passive: true });
+  addEventListener('resize', update);
+  setMood('calm');
+  update();
 </script>
 </body>
 </html>
