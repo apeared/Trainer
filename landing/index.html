@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>indow — اپ تمرینی با اسم باشگاه خودتان</title>
+<meta name="description" content="پنل برنامه‌نویسی مربی و اپ ورزشکار با اسم، لوگو و رنگ خود مربی: برنامهٔ تمرین، تغذیه با غذاهای ایرانی، ریکاوری، گفتگو و گزارش.">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Vazirmatn-FD-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Vazirmatn-FD-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 400; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 500; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Medium.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 700; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Bold.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 800; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-ExtraBold.woff2") format("woff2"); }
+
+  :root {
+    /* brand/README.md */
+    --ink: #0A0A0A;
+    --orange: #FF9A1F;
+    --chalk: #F3F4F2;     /* page ground: gym chalk, cool not cream */
+    --rubber: #1C1D20;    /* raised surfaces on ink */
+    --steel: #5E636B;     /* secondary text on chalk (6.1:1) */
+    --mist: #A3A3A3;      /* secondary text on ink */
+    --line: #DADCD8;
+    --white: #FFFFFF;
+    /* the visitor's own brand in the phone (set by the script) */
+    --club: #2C4BC7;
+    --on-club: #FFFFFF;
+
+    --f: "Vazirmatn FD", Vazirmatn, Tahoma, sans-serif;
+    --measure: 34rem;
+    --gutter: clamp(16px, 4vw, 40px);
+    --r-s: 8px;
+    --r-m: 14px;
+    --r-phone: 38px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--chalk); color: var(--ink); font: 400 17px/1.85 var(--f); }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(1180px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- type scale (1.25 minor third, 17px base) ---------- */
+  h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  h1 { font-size: clamp(2.3rem, 5.6vw, 4.1rem); line-height: 1.22; }
+  h2 { font-size: clamp(1.75rem, 3.4vw, 2.6rem); line-height: 1.3; }
+  h3 { font-size: 1.15rem; line-height: 1.5; }
+  p { margin: 0; }
+  .lede { font-size: 1.12rem; max-width: var(--measure); }
+
+  /* ---------- buttons ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
+         border-radius: 999px; font: 700 1rem/1 var(--f); text-decoration: none; border: 2px solid transparent; cursor: pointer; }
+  .btn-go { background: var(--orange); color: var(--ink); }
+  .btn-go:hover { background: #FFAD47; }
+  .btn-line { border-color: currentColor; }
+  .btn-line:hover { background: rgba(255,255,255,.08); }
+  .on-chalk .btn-line:hover { background: rgba(10,10,10,.05); }
+
+  /* ---------- header ---------- */
+  .top { background: var(--ink); color: var(--white); }
+  .top .wrap { display: flex; align-items: center; gap: 24px; min-height: 72px; }
+  .top .logo img { height: 30px; width: auto; }
+  .top nav { display: flex; gap: 22px; margin-inline-start: auto; font-weight: 500; font-size: .95rem; }
+  .top nav a { text-decoration: none; color: var(--mist); }
+  .top nav a:hover { color: var(--white); }
+  .top .btn { min-height: 40px; padding: 0 18px; font-size: .92rem; }
+  @media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-inline-start: auto; } }
+
+  /* ---------- hero ---------- */
+  .hero { background: var(--ink); color: var(--white); overflow: hidden; padding: clamp(40px, 7vw, 88px) 0 clamp(56px, 8vw, 104px); }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .hero h1 { max-width: 15ch; }
+  .hero .lede { color: #D4D4D4; margin-top: 22px; }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+  /* the white-label controls */
+  .make { margin-top: 44px; padding-top: 26px; border-top: 1px solid #2A2B2F; max-width: var(--measure); }
+  .make h2 { font-size: 1.05rem; line-height: 1.6; font-weight: 700; }
+  .make p { color: var(--mist); font-size: .93rem; margin-top: 2px; }
+  .make .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 16px; }
+  .make input[type=text] { flex: 1 1 200px; min-height: 48px; padding: 0 16px; border-radius: var(--r-s); border: 1.5px solid #3A3B40;
+         background: var(--rubber); color: var(--white); font: 500 1rem var(--f); }
+  .make input[type=text]:focus { border-color: var(--orange); outline: none; }
+  .swatches { display: flex; gap: 10px; margin: 0; padding: 0; border: 0; }
+  .swatches label { position: relative; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .swatches input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .swatches label:has(input:checked) { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--white); }
+  .swatches label:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 5px; }
+  .swatches .custom { background: conic-gradient(#e64545, #f2c94c, #3bb273, #2c9fd9, #7b5cd6, #e64545); }
+
+  /* phone + speed stripes */
+  .stage { position: relative; display: grid; place-items: center; min-height: 600px; }
+  .stripes { position: absolute; left: -12%; right: 38%; top: 50%; translate: 0 -50%; display: grid; gap: 26px; justify-items: start; pointer-events: none; }
+  .stripes i { display: block; height: 58px; border-radius: 999px; background: var(--orange); transform: skewX(-12deg); }
+  .stripes i:nth-child(1) { width: 100%; }
+  .stripes i:nth-child(2) { width: 84%; opacity: .9; }
+  .stripes i:nth-child(3) { width: 68%; opacity: .8; }
+  .phone { position: relative; width: min(318px, 86vw); border-radius: var(--r-phone); background: #000; padding: 10px;
+           box-shadow: 0 0 0 1.5px #2E2F33, 0 40px 80px -30px rgba(0,0,0,.8); }
+  .screen { border-radius: 30px; overflow: hidden; background: #F5F6F8; color: #151A22; min-height: 600px; display: flex; flex-direction: column; }
+  .bar { background: var(--club); color: var(--on-club); padding: 34px 18px 22px; transition: background-color .35s ease, color .35s ease; }
+  .bar .who { display: flex; align-items: center; gap: 10px; }
+  .badge { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 1rem;
+           background: var(--on-club); color: var(--club); transition: inherit; }
+  .bar .club { font-weight: 800; font-size: 1.02rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .bar .coach { font-size: .78rem; opacity: .85; }
+  .bar .hi { margin-top: 18px; font-size: .86rem; opacity: .9; }
+  .bar .today { font-size: 1.32rem; font-weight: 800; line-height: 1.4; }
+  .sess { padding: 14px 14px 0; display: grid; gap: 10px; }
+  .meter { height: 6px; border-radius: 999px; background: #E3E5EA; overflow: hidden; margin: 2px 4px 4px; }
+  .meter b { display: block; height: 100%; width: var(--done, 0%); background: var(--club); transition: width .4s ease, background-color .35s ease; }
+  .meter-cap { display: flex; justify-content: space-between; font-size: .76rem; color: #5B6270; padding: 0 4px; }
+  .ex { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 0 #E3E5EA; }
+  .ex h3 { font-size: .93rem; line-height: 1.5; }
+  .ex .rx { font-size: .78rem; color: #5B6270; }
+  .sets { display: flex; gap: 6px; margin-top: 8px; }
+  .sets span { flex: 1; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: .74rem; font-weight: 700;
+               background: #EEF0F3; color: #5B6270; transition: background-color .3s ease, color .3s ease; }
+  .sets span.on { background: var(--club); color: var(--on-club); }
+  .finish { margin: auto 14px 12px; min-height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: .95rem;
+            background: var(--club); color: var(--on-club); transition: background-color .35s ease, color .35s ease; }
+  .made { text-align: center; font-size: .66rem; color: #8A8F98; padding-bottom: 12px; }
+  .made img { display: inline-block; height: 9px; width: auto; vertical-align: -1px; filter: invert(1) brightness(.55); }
+
+  /* one orchestrated moment on load */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .stripes i { animation: dash .9s cubic-bezier(.2,.8,.2,1) both; }
+    .js .stripes i:nth-child(2) { animation-delay: .12s; }
+    .js .stripes i:nth-child(3) { animation-delay: .24s; }
+    .js .phone { animation: lift .8s .2s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes dash { from { transform: translateX(-60%) skewX(-12deg); opacity: 0; } }
+    @keyframes lift { from { transform: translateY(24px); opacity: 0; } }
+  }
+
+  @media (max-width: 900px) {
+    .hero .wrap { grid-template-columns: 1fr; }
+    .stage { min-height: 0; padding-top: 12px; }
+    .stage { overflow: hidden; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .stripes { left: 0; gap: 18px; }
+    .stripes i { height: 40px; }
+  }
+
+  /* ---------- sections on chalk ---------- */
+  section.band { padding: clamp(64px, 9vw, 120px) 0; }
+  .split { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 88px); align-items: start; }
+  .split > div:first-child { position: sticky; top: 32px; }
+  .split .lede { margin-top: 18px; color: #2D3036; }
+  .facts { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; max-width: var(--measure); }
+  .facts li { padding-inline-start: 22px; position: relative; color: #2D3036; }
+  .facts li::before { content: ""; position: absolute; inset-inline-start: 0; top: .72em; width: 10px; height: 4px; border-radius: 2px; background: var(--ink); transform: skewX(-12deg); }
+  .facts b { font-weight: 700; color: var(--ink); }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } .split > div:first-child { position: static; } }
+  @media (max-width: 520px) { .meal td.g { display: none; } .meal td { padding-inline: 12px; } }
+
+  /* builder replica: a day with two sessions */
+  .day { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-m); padding: 18px; }
+  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .day-head h3 { font-size: 1.2rem; }
+  .day-head span { color: var(--steel); font-size: .88rem; }
+  .part { margin-top: 14px; border: 1.5px solid #C9CCC7; border-radius: 12px; padding: 10px 12px 12px; background: #F7F8F6; }
+  .part.now { border-color: var(--ink); }
+  .part-head { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: .98rem; }
+  .part-head small { margin-inline-start: auto; font-weight: 500; font-size: .8rem; color: var(--steel); }
+  .slot { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; background: var(--white); border: 1px solid var(--line);
+          border-radius: 10px; padding: 9px 10px; margin-top: 8px; }
+  .slot .k { width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: var(--white); display: grid; place-items: center; font-weight: 800; font-size: .8rem; }
+  .slot .n { font-weight: 700; font-size: .95rem; line-height: 1.45; }
+  .slot .m { font-size: .8rem; color: var(--steel); }
+  .slot .t { font-size: .82rem; font-weight: 700; white-space: nowrap; }
+  .copy-to { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .86rem; color: var(--steel); }
+  .copy-to b { color: var(--ink); }
+  .chip { border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-weight: 700; color: var(--ink); background: var(--white); }
+
+  /* nutrition replica */
+  .meal { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+  .meal + .meal { margin-top: 14px; }
+  .meal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .meal-head h3 { font-size: 1.08rem; }
+  .meal-head span { font-size: .85rem; color: var(--steel); }
+  .meal table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  .meal td { padding: 10px 18px; border-top: 1px solid #EEF0EC; }
+  .meal tr:first-child td { border-top: 0; }
+  .meal td.q { font-weight: 700; white-space: nowrap; }
+  .meal td.g, .meal td.k { color: var(--steel); white-space: nowrap; text-align: left; }
+
+  /* athlete steps: a real sequence, so numbered */
+  .steps-band { background: var(--white); border-block: 1px solid var(--line); }
+  .steps-band h2 { max-width: 24ch; }
+  .steps { list-style: none; counter-reset: s; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .steps li { counter-increment: s; padding: 0 0 0 24px; position: relative; }
+  .steps li + li { border-inline-start: 1px solid var(--line); padding-inline-start: 24px; }
+  .steps li::before { content: counter(s, persian); display: block; font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--ink);
+                      margin-bottom: 14px; }
+  .steps h3 { font-size: 1.05rem; }
+  .steps p { color: #3A3E45; font-size: .95rem; margin-top: 6px; }
+  .install { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 10px 28px; color: var(--steel); font-size: .95rem; }
+  .install a { color: var(--ink); font-weight: 700; }
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+    .steps li:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+  }
+  @media (max-width: 560px) {
+    .steps { grid-template-columns: 1fr; }
+    .steps li, .steps li + li { border: 0; padding: 0; }
+  }
+
+  /* sports line */
+  .sports { padding: clamp(48px, 7vw, 88px) 0; }
+  .sports p.lead { color: var(--steel); }
+  .sports ul { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0;
+               font-weight: 800; font-size: clamp(1.5rem, 4vw, 2.8rem); line-height: 1.5; }
+  .sports li:not(:last-child)::after { content: "،"; margin-inline-end: .35em; color: var(--steel); }
+
+  /* the rest of the panel */
+  .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 48px; margin-top: 40px; }
+  .more h3 { font-size: 1.05rem; }
+  .more p { color: #3A3E45; font-size: .95rem; margin-top: 4px; }
+  @media (max-width: 900px) { .more { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .more { grid-template-columns: 1fr; } }
+
+  /* closing call */
+  .close { background: var(--ink); color: var(--white); padding: clamp(64px, 9vw, 120px) 0; position: relative; overflow: hidden; }
+  .close h2 { max-width: 16ch; }
+  .close .lede { color: #D4D4D4; margin-top: 18px; }
+  .close .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .close .mark { position: absolute; inset-inline-end: var(--gutter); bottom: -40px; width: 300px; opacity: .08; }
+  @media (max-width: 700px) { .close .mark { display: none; } }
+
+  footer { background: var(--ink); color: var(--mist); border-top: 1px solid #222326; font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; min-height: 84px; padding-block: 18px; }
+  footer img { height: 22px; width: auto; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-inline-start: auto; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--white); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="./" aria-label="indow، صفحهٔ اصلی"><img src="assets/brand/indow-primary-reversed.svg" alt="indow" width="136" height="30"></a>
+    <nav aria-label="بخش‌های صفحه">
+      <a href="#builder">برنامه‌نویسی</a>
+      <a href="#food">تغذیه</a>
+      <a href="#athlete">اپ ورزشکار</a>
+      <a href="#account">حساب مربی</a>
+    </nav>
+    <a class="btn btn-line" href="/coach/login">ورود مربی</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div>
+        <h1 id="hero-title">شاگردت اسم باشگاه تو را روی گوشی‌اش می‌بیند.</h1>
+        <p class="lede">indow پنل برنامه‌نویسی مربی و اپ ورزشکار است. برنامهٔ تمرین، تغذیه و ریکاوری را در پنل می‌نویسید و شاگرد در اپی که اسم، لوگو و رنگ شما را دارد اجرا و ثبت می‌کند.</p>
+        <div class="actions">
+          <a class="btn btn-go" href="#account">درخواست حساب مربی</a>
+          <a class="btn btn-line" href="#builder">پنل را ببینید</a>
+        </div>
+
+        <form class="make" id="make" aria-labelledby="make-title" onsubmit="return false">
+          <h2 id="make-title">اپ خودتان را همین‌جا ببینید</h2>
+          <p>اسم باشگاه را بنویسید و رنگش را انتخاب کنید.</p>
+          <div class="row">
+            <label class="sr" for="club-name">اسم باشگاه</label>
+            <input type="text" id="club-name" value="باشگاه آرمان" maxlength="28" autocomplete="off">
+            <fieldset class="swatches">
+              <legend class="sr">رنگ باشگاه</legend>
+              <label style="--c:#2C4BC7"><input type="radio" name="c" value="#2C4BC7" checked aria-label="آبی"></label>
+              <label style="--c:#0F8A5F"><input type="radio" name="c" value="#0F8A5F" aria-label="سبز"></label>
+              <label style="--c:#D2343F"><input type="radio" name="c" value="#D2343F" aria-label="قرمز"></label>
+              <label style="--c:#6D3FC0"><input type="radio" name="c" value="#6D3FC0" aria-label="بنفش"></label>
+              <label style="--c:#FF9A1F"><input type="radio" name="c" value="#FF9A1F" aria-label="نارنجی"></label>
+              <label class="custom" title="رنگ دلخواه"><input type="color" id="club-color" value="#14A3B8" aria-label="رنگ دلخواه"></label>
+            </fieldset>
+          </div>
+        </form>
+      </div>
+
+      <div class="stage">
+        <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="phone" role="img" aria-label="پیش‌نمایش اپ ورزشکار با اسم و رنگ باشگاه شما">
+          <div class="screen" aria-hidden="true">
+            <div class="bar">
+              <div class="who">
+                <span class="badge" id="club-badge">آ</span>
+                <div>
+                  <div class="club" id="club-label">باشگاه آرمان</div>
+                  <div class="coach">مربی: مهدی کریمی</div>
+                </div>
+              </div>
+              <div class="hi">سلام سارا، جلسهٔ صبح امروز</div>
+              <div class="today">پایین‌تنه، هفتهٔ ۳</div>
+            </div>
+            <div class="sess">
+              <div>
+                <div class="meter"><b id="meter"></b></div>
+                <div class="meter-cap"><span id="meter-text">۰ از ۱۰ ست</span><span>حدود ۴۵ دقیقه</span></div>
+              </div>
+              <div class="ex">
+                <h3>اسکوات هالتر</h3>
+                <div class="rx">۴ ست، ۸ تکرار، ۸۰ کیلو</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span><span>۴</span></div>
+              </div>
+              <div class="ex">
+                <h3>لانج راه‌رفتنی با دمبل</h3>
+                <div class="rx">۳ ست، ۱۰ تکرار هر پا، ۱۴ کیلو</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span></div>
+              </div>
+              <div class="ex">
+                <h3>پل باسن با کش</h3>
+                <div class="rx">۳ ست، ۱۵ تکرار، کش متوسط</div>
+                <div class="sets"><span>۱</span><span>۲</span><span>۳</span></div>
+              </div>
+            </div>
+            <div class="finish">پایان جلسه</div>
+            <div class="made">ساخته‌شده با <img src="assets/brand/indow-primary-reversed.svg" alt="indow" width="41" height="9"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="builder" aria-labelledby="builder-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="builder-title">یک روز، دو نوبت. یک برنامه، چند ورزش.</h2>
+        <p class="lede">برنامه را هفته‌به‌هفته و روزبه‌روز بچینید. اگر شاگرد صبح وزنه می‌زند و شب می‌دود، هر نوبت جدا نوشته می‌شود و شاگرد هر کدام را جدا ثبت و تمام می‌کند.</p>
+        <ul class="facts">
+          <li><b>۶۶۳ حرکت آماده</b> با تصویر شروع و پایان حرکت، شرح اجرا و عضلات درگیر</li>
+          <li><b>جایگزین با کش یا بدون وسیله</b> برای شاگردی که در خانه تمرین می‌کند؛ وزنه به شدت کش تبدیل می‌شود</li>
+          <li><b>دویدن، شنا و دوچرخه</b> با مسافت، پیس در هر کیلومتر و اینتروال</li>
+          <li><b>کپی هفته و کپی نوبت</b>؛ نوبت صبح شنبه را با یک کلیک برای سه‌شنبه هم بگذارید</li>
+          <li><b>نوشته‌هایتان گم نمی‌شود</b>؛ اگر وسط کار سراغ کتابخانه بروید، برنامه همان‌جا منتظرتان است</li>
+        </ul>
+      </div>
+
+      <div class="day" aria-label="نمونهٔ یک روز در برنامه‌ساز">
+        <div class="day-head"><h3>شنبه، پایین‌تنه</h3><span>۴ حرکت، ۱۴ ست</span></div>
+        <div class="part now">
+          <div class="part-head">صبح <small>باشگاه</small></div>
+          <div class="slot"><span class="k">A</span><div><div class="n">اسکوات هالتر</div><div class="m">استراحت ۱۲۰ ثانیه، RPE ۸</div></div><span class="t">۴ × ۸</span></div>
+          <div class="slot"><span class="k">B</span><div><div class="n">لانج راه‌رفتنی با دمبل</div><div class="m">۱۴ کیلو</div></div><span class="t">۳ × ۱۰</span></div>
+          <div class="slot"><span class="k">C</span><div><div class="n">پل باسن با کش</div><div class="m">کش متوسط</div></div><span class="t">۳ × ۱۵</span></div>
+        </div>
+        <div class="part">
+          <div class="part-head">شب <small>پارک</small></div>
+          <div class="slot"><span class="k">D</span><div><div class="n">دویدن آرام</div><div class="m">پیس ۶:۳۰ در هر کیلومتر</div></div><span class="t">۵ کیلومتر</span></div>
+        </div>
+        <div class="copy-to">کپی نوبت شب به <span class="chip">سه‌شنبه</span><span class="chip">پنجشنبه</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="food" aria-labelledby="food-title" style="padding-top:0">
+    <div class="wrap split">
+      <div>
+        <h2 id="food-title">تغذیه به زبان آشپزخانه، نه جدول گرم.</h2>
+        <p class="lede">بانک ۴۴۰ غذای ایرانی با واحدهایی که شاگرد واقعاً با آن‌ها غذا می‌کشد: عدد، قاشق، کفگیر، لیوان و کف دست. کالری و پروتئین هر وعده خودش حساب می‌شود.</p>
+        <ul class="facts">
+          <li><b>منوی هفتگی</b>؛ روزهای تمرین و استراحت یا جمعه‌ها منوی خودشان را دارند</li>
+          <li><b>مکمل‌ها</b> با مقدار و زمان مصرف</li>
+          <li><b>غذاهای خودتان</b> را هم به بانک اضافه کنید</li>
+          <li><b>PDF برنامهٔ هفتگی</b> با تمرین روزبه‌روز و وعده‌های صبح تا شب، با لوگوی شما، داخل گفتگو برای شاگرد فرستاده می‌شود</li>
+        </ul>
+      </div>
+      <div aria-label="نمونهٔ دو وعده در برنامهٔ تغذیه">
+        <div class="meal">
+          <div class="meal-head"><h3>صبحانه، ساعت ۸</h3><span>۴۲۰ کالری، ۳۲ گرم پروتئین</span></div>
+          <table>
+            <tr><td>سفیدهٔ تخم‌مرغ</td><td class="q">۳ عدد</td><td class="g">۹۹ گرم</td><td class="k">۵۲ کالری</td></tr>
+            <tr><td>تخم‌مرغ کامل</td><td class="q">۱ عدد</td><td class="g">۵۰ گرم</td><td class="k">۷۲ کالری</td></tr>
+            <tr><td>نان سنگک</td><td class="q">۱ کف دست</td><td class="g">۶۰ گرم</td><td class="k">۱۶۴ کالری</td></tr>
+            <tr><td>پنیر لیقوان</td><td class="q">۱ قوطی کبریت</td><td class="g">۳۰ گرم</td><td class="k">۹۰ کالری</td></tr>
+            <tr><td>خیار و گوجه</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۲۵ کالری</td></tr>
+          </table>
+        </div>
+        <div class="meal">
+          <div class="meal-head"><h3>ناهار، ساعت ۱۴</h3><span>۶۱۰ کالری، ۴۸ گرم پروتئین</span></div>
+          <table>
+            <tr><td>برنج کته</td><td class="q">۴ قاشق غذاخوری</td><td class="g">۱۲۰ گرم</td><td class="k">۱۵۶ کالری</td></tr>
+            <tr><td>سینهٔ مرغ گریل</td><td class="q">۱ کف دست</td><td class="g">۱۵۰ گرم</td><td class="k">۲۴۸ کالری</td></tr>
+            <tr><td>ماست کم‌چرب</td><td class="q">۱ کاسه کوچک</td><td class="g">۱۵۰ گرم</td><td class="k">۸۴ کالری</td></tr>
+            <tr><td>سالاد شیرازی</td><td class="q">۱ پیش‌دستی</td><td class="g">۱۵۰ گرم</td><td class="k">۴۰ کالری</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band steps-band" id="athlete" aria-labelledby="athlete-title">
+    <div class="wrap">
+      <h2 id="athlete-title">کار شاگرد ساده است. کار شما ساده‌تر.</h2>
+      <ol class="steps">
+        <li><h3>جلسهٔ امروز را باز می‌کند</h3><p>اپ می‌داند امروز چه روزی از برنامه است و کدام نوبت مانده.</p></li>
+        <li><h3>ست‌ها را ثبت می‌کند</h3><p>وزنه، تکرار، شدت کش، مسافت یا زمان؛ رکوردهای تازه خودشان ثبت می‌شوند.</p></li>
+        <li><h3>جلسه را تمام می‌کند</h3><p>غذا، آب، خواب و حال بدنش را هم همان روز علامت می‌زند.</p></li>
+        <li><h3>شما در تقویم می‌بینید</h3><p>چه کسی تمرین کرد، چه کسی جا ماند و دقیقاً چه چیزی ثبت نشد.</p></li>
+      </ol>
+      <p class="install">اپ اندروید را از <a href="/download/">صفحهٔ دانلود</a> بگیرید؛ روی آیفون از مرورگر به صفحهٔ اصلی اضافه می‌شود.</p>
+    </div>
+  </section>
+
+  <section class="sports" aria-labelledby="sports-title">
+    <div class="wrap">
+      <p class="lead" id="sports-title">برای مربی هر رشته‌ای که برنامه می‌نویسد</p>
+      <ul>
+        <li>بدنسازی</li><li>کراس‌فیت</li><li>دویدن</li><li>شنا</li><li>دوچرخه</li><li>سه‌گانه</li><li>رزمی</li><li>فوتبال</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="more-title" style="padding-top:0">
+    <div class="wrap">
+      <h2 id="more-title">بقیهٔ چیزهایی که هر روز لازم دارید</h2>
+      <div class="more">
+        <div><h3>گفتگو</h3><p>پیام، عکس و ویدیوی فرم اجرا؛ گروه برای پیام به چند شاگرد با هم.</p></div>
+        <div><h3>ریکاوری</h3><p>چک‌این روزانهٔ خواب، کوفتگی و انرژی، با سؤال‌هایی که خودتان طرح می‌کنید.</p></div>
+        <div><h3>اندازه‌گیری</h3><p>وزن و دورها هر هفته یا هر ماه، با یادآوری خودکار به شاگرد.</p></div>
+        <div><h3>تحلیل پیشرفت</h3><p>نمودار قدرت، حجم تمرین، پایبندی به برنامه و آزمون‌هایی که خودتان تعریف می‌کنید.</p></div>
+        <div><h3>شاگرد جدید در دو دقیقه</h3><p>لینک دعوت با اسم شما؛ شاگرد رمز می‌گذارد و برنامه‌اش آماده است.</p></div>
+        <div><h3>امنیت</h3><p>ورود دومرحله‌ای، و فهرست دستگاه‌هایی که با حساب شما وارد شده‌اند.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" id="account" aria-labelledby="account-title">
+    <img class="mark" src="assets/brand/indow-speed-stripes-white.svg" alt="" aria-hidden="true">
+    <div class="wrap">
+      <h2 id="account-title">حساب مربی را ما برایتان می‌سازیم.</h2>
+      <p class="lede">ثبت‌نام عمومی نداریم. حساب هر مربی را تیم indow می‌سازد، اسم و لوگو و رنگ اپ را تنظیم می‌کند و لینک ورود را برایتان می‌فرستد.</p>
+      <div class="actions">
+        <a class="btn btn-go" data-contact="telegram" hidden>پیام در تلگرام</a>
+        <a class="btn btn-line" data-contact="phone" hidden>تماس تلفنی</a>
+        <a class="btn btn-line" data-contact="email" hidden>ایمیل</a>
+        <a class="btn btn-line" href="/coach/login">حساب دارم، ورود مربی</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/brand/indow-primary-reversed.svg" alt="indow" width="100" height="22">
+    <span>indow.ir</span>
+    <nav aria-label="پیوندهای پایانی">
+      <a href="/coach/login">ورود مربی</a>
+      <a href="/download/">دانلود اپ ورزشکار</a>
+      <a href="/privacy">حریم خصوصی</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // Contact buttons stay hidden until a value is set here.
+  const CONTACT = { telegram: '', phone: '', email: '' };
+
+  document.documentElement.classList.add('js');
+  const LINK = { telegram: (v) => 'https://t.me/' + v.replace(/^@/, ''), phone: (v) => 'tel:' + v, email: (v) => 'mailto:' + v };
+  document.querySelectorAll('[data-contact]').forEach((a) => {
+    const v = CONTACT[a.dataset.contact];
+    if (v) { a.href = LINK[a.dataset.contact](v); a.hidden = false; }
+  });
+
+  // The white-label preview: the visitor's club name and colour drive the phone.
+  const root = document.documentElement.style;
+  const nameIn = document.getElementById('club-name');
+  const label = document.getElementById('club-label');
+  const badge = document.getElementById('club-badge');
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const setColor = (hex) => {
+    root.setProperty('--club', hex);
+    // white text where it reads at least as well as ink (WCAG contrast of each)
+    root.setProperty('--on-club', 1.05 / (lum(hex) + 0.05) >= (lum(hex) + 0.05) / 0.0533 ? '#FFFFFF' : '#0A0A0A');
+  };
+  const setName = () => {
+    const v = nameIn.value.trim() || 'باشگاه شما';
+    label.textContent = v;
+    const word = v.replace(/^باشگاه\s+/, '');
+    badge.textContent = word.charAt(0) || 'ب';
+  };
+  nameIn.addEventListener('input', setName);
+  document.querySelectorAll('.swatches input[type=radio]').forEach((r) => r.addEventListener('change', () => setColor(r.value)));
+  const custom = document.getElementById('club-color');
+  custom.addEventListener('input', () => {
+    document.querySelectorAll('.swatches input[type=radio]').forEach((r) => (r.checked = false));
+    setColor(custom.value);
+  });
+  setColor('#2C4BC7');
+  setName();
+
+  // One load sequence: the sets of today's session tick off one by one.
+  const sets = [...document.querySelectorAll('.sets span')];
+  const meter = document.getElementById('meter');
+  const meterText = document.getElementById('meter-text');
+  const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  const DONE = 6;
+  const show = (n) => {
+    sets.forEach((s, i) => s.classList.toggle('on', i < n));
+    meter.style.setProperty('--done', (n / sets.length) * 100 + '%');
+    meterText.textContent = fa(n) + ' از ' + fa(sets.length) + ' ست';
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) show(DONE);
+  else { let n = 0; setTimeout(function tick() { show(++n); if (n < DONE) setTimeout(tick, 420); }, 1100); }
+</script>
+</body>
+</html>
