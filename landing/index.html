@@ -9,14 +9,14 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/Vazirmatn-FD-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/Vazirmatn-FD-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/scene.js">
+<link rel="preload" href="site/fonts/Vazirmatn-FD-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/Vazirmatn-FD-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="site/scene.js">
 <style>
-  @font-face { font-family: "Vazirmatn FD"; font-weight: 400; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Regular.woff2") format("woff2"); }
-  @font-face { font-family: "Vazirmatn FD"; font-weight: 500; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Medium.woff2") format("woff2"); }
-  @font-face { font-family: "Vazirmatn FD"; font-weight: 700; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-Bold.woff2") format("woff2"); }
-  @font-face { font-family: "Vazirmatn FD"; font-weight: 800; font-display: swap; src: url("assets/fonts/Vazirmatn-FD-ExtraBold.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 400; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 500; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Medium.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 700; font-display: swap; src: url("site/fonts/Vazirmatn-FD-Bold.woff2") format("woff2"); }
+  @font-face { font-family: "Vazirmatn FD"; font-weight: 800; font-display: swap; src: url("site/fonts/Vazirmatn-FD-ExtraBold.woff2") format("woff2"); }
 
   :root {
     /* brand/README.md */
@@ -332,8 +332,8 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="./" aria-label="indow، صفحهٔ اصلی">
-      <img class="on-dark" src="assets/brand/indow-primary-reversed.svg" alt="" width="126" height="28">
-      <img class="on-light" src="assets/brand/indow-primary-color.svg" alt="" width="126" height="28">
+      <img class="on-dark" src="site/brand/indow-primary-reversed.svg" alt="" width="126" height="28">
+      <img class="on-light" src="site/brand/indow-primary-color.svg" alt="" width="126" height="28">
     </a>
     <nav aria-label="بخش‌های صفحه">
       <a href="#builder">برنامه‌نویسی</a>
@@ -425,7 +425,7 @@
               </div>
             </div>
             <div class="finish">پایان جلسه</div>
-            <div class="made">ساخته‌شده با <img src="assets/brand/indow-primary-reversed.svg" alt="indow" width="41" height="9"></div>
+            <div class="made">ساخته‌شده با <img src="site/brand/indow-primary-reversed.svg" alt="indow" width="41" height="9"></div>
           </div>
         </div>
         </div>
@@ -600,7 +600,7 @@
 
 <footer>
   <div class="wrap">
-    <img src="assets/brand/indow-primary-reversed.svg" alt="indow" width="100" height="22">
+    <img src="site/brand/indow-primary-reversed.svg" alt="indow" width="100" height="22">
     <span>indow.ir</span>
     <nav aria-label="پیوندهای پایانی">
       <a href="/coach/login">ورود مربی</a>
@@ -890,7 +890,7 @@
     try {
       const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
       if (!gl) return;
-      const { createWorld } = await import('./assets/scene.js');
+      const { createWorld } = await import('./site/scene.js');
       world = createWorld(canvas, { still, small: vw < 860 || (navigator.hardwareConcurrency || 8) <= 4 });
       world.setClub(club);
       measure();

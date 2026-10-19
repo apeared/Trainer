@@ -13,7 +13,7 @@ www.{$DOMAIN} {
 	redir https://{$DOMAIN}{uri} permanent
 }
 
-# Coach / admin panel, the API, uploads and the app download page.
+# The landing page, the coach / admin panel, the API, uploads and the app download page.
 {$DOMAIN} {
 	encode zstd gzip
 
@@ -46,6 +46,19 @@ www.{$DOMAIN} {
 	handle_path /download/* {
 		root * /srv/download
 		header /*.apk Content-Type application/vnd.android.package-archive
+		file_server
+	}
+	# The landing page (landing/) answers the bare domain; the panel keeps /coach, /admin and its other pages.
+	# Its files are revalidated on every visit (cheap 304s), so an update shows up at once.
+	handle / {
+		root * /srv/landing
+		header Cache-Control "no-cache"
+		rewrite * /index.html
+		file_server
+	}
+	handle /site/* {
+		root * /srv/landing
+		header Cache-Control "no-cache"
 		file_server
 	}
 	# Built JS/CSS have the content hash in their name: cache them for good, and answer a file from an

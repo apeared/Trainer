@@ -22,11 +22,11 @@ act, `data-tone` the colour of its words, `data-dark` how night-lit the 3D scene
   guide in the corner in between: `data-mood` picks its face, `data-tip` what it says.
 
 ## The 3D scene
-`src/scene.js` (Three.js, procedural objects, no model files) is bundled with esbuild into `assets/scene.js`
+`src/scene.js` (Three.js, procedural objects, no model files) is bundled with esbuild into `site/scene.js`
 (~145 KB gzipped, tree-shaken). It loads after the page is up; without WebGL the page still works with the sky and
 words changing as you scroll.
 
-    cd landing && npm install && npm run build   # after changing src/scene.js; commit assets/scene.js
+    cd landing && npm install && npm run build   # after changing src/scene.js; commit site/scene.js
 
 Phones, portrait tablets and reduced motion get a flowing one-column page (no sticky stages); with reduced motion
 everything is shown in its final state and the camera does not drift.
