@@ -587,7 +587,8 @@
           <p class="lede" data-in=".04">ثبت‌نام عمومی نداریم. حساب هر مربی را تیم indow می‌سازد، اسم و لوگو و رنگ اپ را تنظیم می‌کند و لینک ورود را برایتان می‌فرستد.</p>
           <div class="actions" data-in=".08">
             <a class="btn btn-go" data-contact="telegram" hidden>پیام در تلگرام</a>
-            <a class="btn btn-line" data-contact="phone" hidden>تماس تلفنی</a>
+            <a class="btn btn-line" data-contact="phone" hidden>تماس: <span dir="ltr">۰۹۰۳ ۵۸۵ ۸۱۳۴</span></a>
+            <a class="btn btn-line" data-contact="instagram" hidden>اینستاگرام</a>
             <a class="btn btn-line" data-contact="email" hidden>ایمیل</a>
             <a class="btn btn-line" href="/coach/login">حساب دارم، ورود مربی</a>
           </div>
@@ -606,6 +607,8 @@
       <a href="/coach/login">ورود مربی</a>
       <a href="/download/">دانلود اپ ورزشکار</a>
       <a href="/privacy">حریم خصوصی</a>
+      <a data-contact="telegram" hidden>تلگرام</a>
+      <a data-contact="instagram" hidden>اینستاگرام</a>
     </nav>
   </div>
 </footer>
@@ -726,13 +729,21 @@
 
 <script>
   // Contact buttons stay hidden until a value is set here.
-  const CONTACT = { telegram: '', phone: '', email: '' };
+  const CONTACT = { telegram: '@indow_trainer', phone: '+989035858134', instagram: '@indow.trainer', email: '' };
 
   document.documentElement.classList.add('js');
-  const LINK = { telegram: (v) => 'https://t.me/' + v.replace(/^@/, ''), phone: (v) => 'tel:' + v, email: (v) => 'mailto:' + v };
+  const LINK = {
+    telegram: (v) => 'https://t.me/' + v.replace(/^@/, ''),
+    instagram: (v) => 'https://instagram.com/' + v.replace(/^@/, ''),
+    phone: (v) => 'tel:' + v,
+    email: (v) => 'mailto:' + v,
+  };
   document.querySelectorAll('[data-contact]').forEach((a) => {
     const v = CONTACT[a.dataset.contact];
-    if (v) { a.href = LINK[a.dataset.contact](v); a.hidden = false; }
+    if (!v) return;
+    a.href = LINK[a.dataset.contact](v);
+    a.hidden = false;
+    if (a.href.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener'; }
   });
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -875,7 +886,9 @@
       const path = [{ name: 'hero0', y: 0 }, { name: 'hero1', y: at(0, 0.12) }, { name: 'portal', y: at(0, 0.78) }];
       names.forEach((n, j) => path.push({ name: n + '0', y: at(j + 1, 0.06) }, { name: n + '1', y: at(j + 1, 0.86) }));
       path.push({ name: 'close0', y: at(7, flow ? 0.1 : 0.3) });
-      world.setPath(path.map((p) => ({ ...p, y: Math.max(0, p.y) })).sort((a, b) => a.y - b.y));
+      // keep the story's order: on short (phone) sections a later stop must never come before an earlier one
+      let prev = -1;
+      world.setPath(path.map((p) => ({ ...p, y: (prev = Math.max(prev + 1, p.y, 0)) })));
     }
     tick(true);
   }

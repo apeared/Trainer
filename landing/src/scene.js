@@ -266,7 +266,7 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
     if (o.rot) obj.rotation.set(...o.rot);
     if (o.scale) obj.scale.setScalar(o.scale);
     scene.add(obj);
-    things.push({ obj, base: new Vector3(x, y, z), size: o.scale || 1, rot: obj.rotation.toArray().slice(0, 3), spin: o.spin || [0, 0, 0], bob: o.bob ?? 0.08, phase: Math.random() * 6 });
+    things.push({ obj, base: new Vector3(x, y, z), size: o.scale || 1, pin: !!o.pin, rot: obj.rotation.toArray().slice(0, 3), spin: o.spin || [0, 0, 0], bob: o.bob ?? 0.08, phase: Math.random() * 6 });
     return obj;
   };
   const shadowTex = shadowTexture();
@@ -289,7 +289,7 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
       g.add(p);
     }
     shadow(g, 4.2);
-    add(g, x, y, z, { bob: 0 });
+    add(g, x, y, z, { bob: 0, pin: true }); // the monkey sits on it: never scaled, only shown or hidden
     return new Vector3(x, y + h, z);
   };
 
@@ -432,9 +432,14 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
     const t = still ? 0 : now / 1000;
     const xs = portrait ? 0.62 : 1;
     for (const th of things) {
-      const { obj, base, size, rot, spin, bob, phase } = th;
+      const { obj, base, size, pin, rot, spin, bob, phase } = th;
       // pieces grow into view as the camera comes near, so the next station never shows behind the words
-      const near = ease(Math.max(0, Math.min(1, (19 - (camPos.z - base.z)) / 5)));
+      const d = camPos.z - base.z;
+      if (pin) {
+        obj.visible = d < 17;
+        continue;
+      }
+      const near = ease(Math.max(0, Math.min(1, (19 - d) / 5)));
       obj.visible = near > 0.01;
       if (!obj.visible) continue;
       obj.scale.setScalar(size * (0.35 + 0.65 * near));

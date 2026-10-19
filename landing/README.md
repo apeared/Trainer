@@ -4,7 +4,7 @@ A static, scroll-driven page: one HTML file, self-hosted Vazirmatn FD fonts, bra
 Serve the folder as it is; nothing is built on the server.
 
 - Preview: `cd landing && python3 -m http.server 8090`, then open http://127.0.0.1:8090/
-- Contact buttons: set `CONTACT` (telegram / phone / email) at the top of the script in `index.html`;
+- Contact buttons: set `CONTACT` (telegram / phone / instagram / email) at the top of the script in `index.html`;
   a button stays hidden until its value is set.
 - Links assume the panel runs on the same domain: `/coach/login`, `/download/`, `/privacy`.
 
