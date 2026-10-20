@@ -55,7 +55,10 @@ const mat = {
 };
 
 /* ---------- objects ---------- */
-const lathe = (pts, seg = 64) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg);
+// Geometry detail: full on desktops, about half on phones (set by createWorld before anything is built).
+let Q = 1;
+const sg = (n) => Math.max(6, Math.round(n * Q));
+const lathe = (pts, seg = 64) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), sg(seg));
 
 /** A bumper plate lying flat (axis Y): rubber body, chrome hub ring, optional orange face stripe. */
 function plate(R, r, w, body = mat.rubber, stripe = true) {
@@ -66,12 +69,12 @@ function plate(R, r, w, body = mat.rubber, stripe = true) {
     [R, h * 0.55], [R * 0.985, h * 0.9], [R * 0.9, h], [R * 0.8, h * 0.86], [r * 1.2, h * 0.86], [r, h * 0.7], [r, -h * 0.7],
   ];
   g.add(new Mesh(lathe(pts, 72), body));
-  const hub = new Mesh(new TorusGeometry(r * 1.06, Math.max(0.025, w * 0.11), 12, 56), mat.chrome);
+  const hub = new Mesh(new TorusGeometry(r * 1.06, Math.max(0.025, w * 0.11), sg(12), sg(56)), mat.chrome);
   hub.rotation.x = PI / 2;
   g.add(hub);
   if (stripe) {
     for (const s of [1, -1]) {
-      const t = new Mesh(new TorusGeometry(R * 0.86, R * 0.018, 8, 72), mat.orange);
+      const t = new Mesh(new TorusGeometry(R * 0.86, R * 0.018, sg(8), sg(72)), mat.orange);
       t.rotation.x = PI / 2;
       t.position.y = s * h * 0.9;
       g.add(t);
@@ -82,15 +85,15 @@ function plate(R, r, w, body = mat.rubber, stripe = true) {
 
 function dumbbell(len = 1.5, head = mat.rubber) {
   const g = new Group();
-  const bar = new Mesh(new CylinderGeometry(0.07, 0.07, len, 20), mat.chrome);
+  const bar = new Mesh(new CylinderGeometry(0.07, 0.07, len, sg(20)), mat.chrome);
   bar.rotation.z = PI / 2;
   g.add(bar);
   for (const s of [1, -1]) {
-    const hx = new Mesh(new CylinderGeometry(0.34, 0.34, 0.38, 6), head);
+    const hx = new Mesh(new CylinderGeometry(0.34, 0.34, 0.38, sg(6)), head);
     hx.rotation.z = PI / 2;
     hx.position.x = s * (len / 2 - 0.12);
     g.add(hx);
-    const collar = new Mesh(new CylinderGeometry(0.12, 0.12, 0.08, 20), mat.chrome);
+    const collar = new Mesh(new CylinderGeometry(0.12, 0.12, 0.08, sg(20)), mat.chrome);
     collar.rotation.z = PI / 2;
     collar.position.x = s * (len / 2 - 0.35);
     g.add(collar);
@@ -100,20 +103,20 @@ function dumbbell(len = 1.5, head = mat.rubber) {
 
 function kettlebell(body = mat.orange) {
   const g = new Group();
-  const ball = new Mesh(new SphereGeometry(0.62, 48, 32), body);
+  const ball = new Mesh(new SphereGeometry(0.62, sg(48), sg(32)), body);
   ball.scale.set(1, 0.92, 1);
   g.add(ball);
-  const handle = new Mesh(new TorusGeometry(0.36, 0.085, 16, 40, PI), mat.rubber);
+  const handle = new Mesh(new TorusGeometry(0.36, 0.085, sg(16), sg(40), PI), mat.rubber);
   handle.position.y = 0.5;
   g.add(handle);
-  const base = new Mesh(new CylinderGeometry(0.36, 0.4, 0.06, 32), mat.rubber);
+  const base = new Mesh(new CylinderGeometry(0.36, 0.4, 0.06, sg(32)), mat.rubber);
   base.position.y = -0.56;
   g.add(base);
   return g;
 }
 
 function egg() {
-  const m = new Mesh(new SphereGeometry(0.3, 40, 28), mat.egg);
+  const m = new Mesh(new SphereGeometry(0.3, sg(40), sg(28)), mat.egg);
   m.scale.set(1, 1.32, 1);
   return m;
 }
@@ -121,11 +124,11 @@ function egg() {
 function bowl() {
   const g = new Group();
   g.add(new Mesh(lathe([[0, 0], [0.48, 0], [0.62, 0.06], [0.95, 0.46], [0.9, 0.48], [0.56, 0.13], [0, 0.11]], 64), mat.ceramic));
-  const rice = new Mesh(new SphereGeometry(0.82, 40, 20, 0, 2 * PI, 0, PI / 2), mat.rice);
+  const rice = new Mesh(new SphereGeometry(0.82, sg(40), sg(20), 0, 2 * PI, 0, PI / 2), mat.rice);
   rice.scale.set(1, 0.32, 1);
   rice.position.y = 0.32;
   g.add(rice);
-  const band = new Mesh(new TorusGeometry(0.94, 0.025, 8, 64), mat.orange);
+  const band = new Mesh(new TorusGeometry(0.94, 0.025, sg(8), sg(64)), mat.orange);
   band.rotation.x = PI / 2;
   band.position.y = 0.46;
   g.add(band);
@@ -135,13 +138,13 @@ function bowl() {
 /** A stopwatch facing +Z; `hand` turns with the athlete section. */
 function stopwatch() {
   const g = new Group();
-  const body = new Mesh(new CylinderGeometry(1, 1, 0.34, 64), mat.rubber);
+  const body = new Mesh(new CylinderGeometry(1, 1, 0.34, sg(64)), mat.rubber);
   body.rotation.x = PI / 2;
   g.add(body);
-  const rim = new Mesh(new TorusGeometry(1, 0.09, 16, 72), mat.chrome);
+  const rim = new Mesh(new TorusGeometry(1, 0.09, sg(16), sg(72)), mat.chrome);
   rim.position.z = 0.17;
   g.add(rim);
-  const face = new Mesh(new CylinderGeometry(0.86, 0.86, 0.02, 64), mat.chalk);
+  const face = new Mesh(new CylinderGeometry(0.86, 0.86, 0.02, sg(64)), mat.chalk);
   face.rotation.x = PI / 2;
   face.position.z = 0.18;
   g.add(face);
@@ -156,15 +159,15 @@ function stopwatch() {
   const needle = new Mesh(new BoxGeometry(0.05, 0.7, 0.02), mat.orange);
   needle.position.y = 0.3;
   hand.add(needle);
-  const pin = new Mesh(new CylinderGeometry(0.07, 0.07, 0.04, 20), mat.orange);
+  const pin = new Mesh(new CylinderGeometry(0.07, 0.07, 0.04, sg(20)), mat.orange);
   pin.rotation.x = PI / 2;
   hand.add(pin);
   hand.position.z = 0.22;
   g.add(hand);
-  const crown = new Mesh(new CylinderGeometry(0.13, 0.13, 0.26, 24), mat.chrome);
+  const crown = new Mesh(new CylinderGeometry(0.13, 0.13, 0.26, sg(24)), mat.chrome);
   crown.position.y = 1.18;
   g.add(crown);
-  const loop = new Mesh(new TorusGeometry(0.16, 0.04, 10, 28), mat.chrome);
+  const loop = new Mesh(new TorusGeometry(0.16, 0.04, sg(10), sg(28)), mat.chrome);
   loop.position.y = 1.42;
   g.add(loop);
   g.userData.hand = hand;
@@ -181,13 +184,13 @@ function ball() {
 
 function wheel() {
   const g = new Group();
-  g.add(new Mesh(new TorusGeometry(1.1, 0.085, 14, 80), mat.rubber));
-  g.add(new Mesh(new TorusGeometry(1.0, 0.03, 8, 80), mat.chrome));
-  const hub = new Mesh(new CylinderGeometry(0.09, 0.09, 0.24, 20), mat.orange);
+  g.add(new Mesh(new TorusGeometry(1.1, 0.085, sg(14), sg(80)), mat.rubber));
+  g.add(new Mesh(new TorusGeometry(1.0, 0.03, sg(8), sg(80)), mat.chrome));
+  const hub = new Mesh(new CylinderGeometry(0.09, 0.09, 0.24, sg(20)), mat.orange);
   hub.rotation.x = PI / 2;
   g.add(hub);
   for (let i = 0; i < 16; i++) {
-    const s = new Mesh(new CylinderGeometry(0.008, 0.008, 1, 4), mat.chrome);
+    const s = new Mesh(new CylinderGeometry(0.008, 0.008, 1, sg(4)), mat.chrome);
     const a = (i / 16) * 2 * PI;
     s.position.set(Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0);
     s.rotation.z = -a;
@@ -199,7 +202,7 @@ function wheel() {
 function buoy() {
   const g = new Group();
   for (let i = 0; i < 8; i++) {
-    const part = new Mesh(new TorusGeometry(0.75, 0.24, 18, 16, PI / 4), i % 2 ? mat.chalk : mat.orange);
+    const part = new Mesh(new TorusGeometry(0.75, 0.24, sg(18), sg(16), PI / 4), i % 2 ? mat.chalk : mat.orange);
     part.rotation.z = (i * PI) / 4;
     g.add(part);
   }
@@ -208,9 +211,9 @@ function buoy() {
 
 function medball() {
   const g = new Group();
-  g.add(new Mesh(new SphereGeometry(0.62, 40, 28), mat.rubber2));
+  g.add(new Mesh(new SphereGeometry(0.62, sg(40), sg(28)), mat.rubber2));
   for (const r of [0, PI / 2]) {
-    const band = new Mesh(new TorusGeometry(0.625, 0.035, 8, 64), mat.orange);
+    const band = new Mesh(new TorusGeometry(0.625, 0.035, sg(8), sg(64)), mat.orange);
     band.rotation.y = r;
     g.add(band);
   }
@@ -218,7 +221,7 @@ function medball() {
 }
 
 function roller() {
-  const m = new Mesh(new CylinderGeometry(0.32, 0.32, 1.7, 40), mat.foam);
+  const m = new Mesh(new CylinderGeometry(0.32, 0.32, 1.7, sg(40)), mat.foam);
   m.rotation.z = PI / 2;
   const g = new Group();
   g.add(m);
@@ -239,8 +242,11 @@ function shadowTexture() {
 
 /* ---------- the world ---------- */
 export function createWorld(canvas, { still = false, small = false } = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: !small, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75));
+  // Phones: lighter geometry, fewer pixels, no idle motion (a frame is drawn only when something moves).
+  Q = small ? 0.55 : 1;
+  const idle = !still && !small;
+  const renderer = new WebGLRenderer({ canvas, antialias: !small, alpha: true, powerPreference: small ? 'default' : 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.25 : 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -340,7 +346,7 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
 
   // chalk dust along the corridor (depth cue), and stars over the night at the end
   const dust = (() => {
-    const n = small ? 220 : 420;
+    const n = small ? 120 : 420;
     const pos = [];
     for (let i = 0; i < n; i++) pos.push((Math.random() - 0.5) * 18, Math.random() * 8 - 3.2, 12 - Math.random() * 115);
     const g = new BufferGeometry();
@@ -363,10 +369,13 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
   // Each station: where the camera is and what it looks at. The page tells us at which scroll position
   // each one is reached; in between the camera eases from one to the next.
   let portrait = false;
+  let heroFit = 0.86; // where the top of the podium should be on a portrait screen (0 top … 1 bottom)
   const STATIONS = () => {
     const px = portrait ? -2.4 : 0; // phones: frame the gate and the podium in the middle
+    // camera height that puts the podium's top (y -1.36, 13.3 ahead) at `heroFit` of the screen height (fov 52°)
+    const hy = -1.36 + (heroFit - 0.5) * 2 * 13.3 * Math.tan((26 * PI) / 180);
     return {
-      hero0: { pos: [px, portrait ? 3.6 : 0.25, portrait ? 15 : 10], look: [portrait ? -2.4 : -0.7, portrait ? 3.3 : -0.15, 0] },
+      hero0: { pos: [px, portrait ? hy + 0.3 : 0.25, portrait ? 15 : 10], look: [portrait ? -2.4 : -0.7, portrait ? hy : -0.15, 0] },
       hero1: { pos: [px * 0.8, portrait ? 0.8 : 0.3, portrait ? 12.5 : 8.6], look: [-1.2, 0.1, 0] },
       portal: { pos: [-2.4, 0.45, -0.4], look: [-2.4, 0.45, -8] },
       app0: { pos: [0, 0, -4], look: [0, -0.2, -14] },
@@ -429,7 +438,7 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
     dust.material.opacity = lerp(0.22, 0.5, dark);
     stars.material.opacity = night * 0.9;
 
-    const t = still ? 0 : now / 1000;
+    const t = idle ? now / 1000 : 0;
     const xs = portrait ? 0.62 : 1;
     for (const th of things) {
       const { obj, base, size, pin, rot, spin, bob, phase } = th;
@@ -448,6 +457,8 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
     }
     watch.userData.hand.rotation.z = -w * 2 * PI;
     renderer.render(scene, camera);
+    // still travelling towards the target? (the page keeps drawing frames until it arrives)
+    return idle || camPos.distanceToSquared(tPos) > 1e-5 || camLook.distanceToSquared(tLook) > 1e-5;
   }
 
   function resize(w, h) {
@@ -477,6 +488,11 @@ export function createWorld(canvas, { still = false, small = false } = {}) {
     },
     setClub(hex) {
       mat.club.color.set(hex);
+    },
+    setHeroFit(f) {
+      heroFit = f;
+      stations = STATIONS();
+      first = true;
     },
   };
 }

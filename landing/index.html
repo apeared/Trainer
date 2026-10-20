@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>indow — اپ تمرینی با اسم باشگاه خودتان</title>
+<title>indow — برند و پلتفرم تمرینی اختصاصی خودتان</title>
 <meta name="description" content="پنل برنامه‌نویسی مربی و اپ ورزشکار با اسم، لوگو و رنگ خود مربی: برنامهٔ تمرین، تغذیه با غذاهای ایرانی، ریکاوری، گفتگو و گزارش.">
 <meta name="theme-color" content="#0A0A0A">
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -69,11 +69,15 @@
   .top nav a { text-decoration: none; opacity: .78; }
   .top nav a:hover { opacity: 1; }
   .top .btn { min-height: 40px; padding: 0 18px; font-size: .92rem; }
+  .top-act { display: flex; gap: 10px; }
+  .top .btn-dl { background: var(--white); color: var(--ink); }
+  .top .btn-dl:hover { background: #E9EAEC; }
+  body[data-tone="light"] .top .btn-dl, body[data-tone="sun"] .top .btn-dl { background: var(--ink); color: var(--white); }
   body[data-tone="light"] .top, body[data-tone="sun"] .top { color: var(--ink); }
   body[data-tone="light"] .top .logo .on-light, body[data-tone="sun"] .top .logo .on-light { opacity: 1; }
   body[data-tone="light"] .top .logo .on-dark, body[data-tone="sun"] .top .logo .on-dark { opacity: 0; }
   body.scrolled .top { background: color-mix(in srgb, var(--sky1) 86%, transparent); }
-  @media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-inline-start: auto; } }
+  @media (max-width: 760px) { .top nav { display: none; } .top-act { margin-inline-start: auto; gap: 8px; } .top .btn { min-height: 36px; padding: 0 13px; font-size: .82rem; } }
 
   .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 31; pointer-events: none; }
   .progress b { display: block; height: 100%; width: calc(var(--read, 0) * 100%); margin-inline-start: auto; background: var(--orange); }
@@ -93,6 +97,7 @@
   .copy { max-width: var(--measure); }
   @media (min-width: 1100px) { .duo { padding-left: 120px; } } /* the monkey's lane on the left */
   .copy h2 { font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.28; }
+  .copy h2 .l { display: block; }
   .copy .lede { margin-top: 18px; font-size: 1.1rem; color: var(--fg2); }
   .copy .lede b { color: var(--fg); }
   .js [data-in] { opacity: var(--t, 0); transform: translate3d(0, calc((1 - var(--t, 0)) * 34px), calc((1 - var(--t, 0)) * -150px)); }
@@ -105,7 +110,8 @@
   /* ---------- 1 · hero: the gate ---------- */
   .hero { --len: 2.3; }
   .hero .copy { max-width: 36rem; }
-  .hero h1 { font-size: clamp(2.6rem, 5.6vw, 5rem); line-height: 1.16; }
+  .hero h1 { font-size: clamp(2.4rem, 4.7vw, 4.5rem); line-height: 1.16; }
+  @media (min-width: 861px) { .hero h1 .ln { white-space: nowrap; } }
   .hero h1 .ln { display: block; overflow: hidden; padding-bottom: .06em; }
   .hero h1 .ln > span { display: inline-block; }
   .hero .lede { color: #D6D7DB; }
@@ -155,7 +161,9 @@
   .make h3 { font-size: 1.05rem; font-weight: 700; }
   .make p { color: var(--fg2); font-size: .93rem; }
   .make .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 14px; }
-  .make input[type=text] { flex: 1 1 200px; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #3A3B40; background: #141518; color: var(--white); font: 500 1rem var(--f); }
+  .fld { flex: 1 1 180px; display: grid; gap: 4px; font-size: .8rem; color: var(--fg2); }
+  .swatches { flex-basis: 100%; }
+  .make input[type=text] { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #3A3B40; background: #141518; color: var(--white); font: 500 1rem var(--f); }
   .make input[type=text]:focus { border-color: var(--orange); outline: none; }
   .swatches { display: flex; gap: 10px; margin: 0; padding: 0; border: 0; }
   .swatches label { position: relative; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
@@ -280,7 +288,7 @@
   .mk-btn .zz { animation: float 3.2s ease-in-out infinite; }
   @keyframes float { 0%, 100% { translate: 0 0; opacity: .9; } 50% { translate: 0 -6px; opacity: .5; } }
 
-  .bubble { position: fixed; left: 14px; bottom: 156px; z-index: 39; direction: rtl; width: max-content; max-width: 280px; padding: 12px 14px 10px; border-radius: 16px; background: #fff; color: #0A0A0A;
+  .bubble { position: fixed; left: 14px; bottom: 156px; z-index: 41; direction: rtl; width: max-content; max-width: 280px; padding: 12px 14px 10px; border-radius: 16px; background: #fff; color: #0A0A0A;
             border: 2px solid #0A0A0A; box-shadow: 0 14px 30px -12px rgba(0,0,0,.35); font-size: .92rem; line-height: 1.75; transition: opacity .25s ease, transform .25s ease; transform-origin: left bottom; }
   .bubble::after { content: ""; position: absolute; left: 58px; bottom: -9px; width: 14px; height: 14px; background: #fff; border-left: 2px solid #0A0A0A; border-bottom: 2px solid #0A0A0A; transform: rotate(-45deg); }
   .bubble[data-off] { opacity: 0; transform: scale(.85); pointer-events: none; }
@@ -298,7 +306,11 @@
     .stage { position: relative; height: auto; min-height: 0; overflow: visible; padding: 120px 0 90px; perspective: none; }
     .duo { grid-template-columns: minmax(0, 1fr); }
     .duo > .visual { order: 2; }
-    .hero .stage { min-height: 100svh; align-items: flex-start; padding-bottom: 50svh; }
+    .hero .stage { min-height: 100svh; align-items: flex-start; padding: 92px 0 40svh; }
+    .hero h1 { font-size: clamp(2rem, 9vw, 2.7rem); }
+    .hero .lede { font-size: .98rem; margin-top: 12px; }
+    .hero .actions { margin-top: 20px; }
+    .hero .btn { min-height: 48px; padding: 0 20px; }
     .cue { display: none; }
     .sports .stage { padding-top: 140px; }
     .sports .cap { position: static; margin-bottom: 18px; }
@@ -341,7 +353,10 @@
       <a href="#athlete">اپ ورزشکار</a>
       <a href="#account">حساب مربی</a>
     </nav>
-    <a class="btn btn-line" href="/coach/login">ورود مربی</a>
+    <div class="top-act">
+      <a class="btn btn-dl" href="/download/">دانلود اپ</a>
+      <a class="btn btn-go" href="/coach/login">ورود مربی</a>
+    </div>
   </div>
 </header>
 
@@ -351,7 +366,7 @@
     <div class="stage">
       <div class="wrap duo">
         <div class="copy" data-in="0" data-out=".2">
-          <h1 id="hero-title"><span class="ln"><span>شاگردت</span></span><span class="ln"><span>اسم باشگاه تو را</span></span><span class="ln"><span>روی گوشی‌اش می‌بیند.</span></span></h1>
+          <h1 id="hero-title"><span class="ln"><span>برند و پلتفرم</span></span><span class="ln"><span>اختصاصی خودت را</span></span><span class="ln"><span>بساز.</span></span></h1>
           <p class="lede">indow پنل برنامه‌نویسی مربی و اپ ورزشکار است. برنامهٔ تمرین، تغذیه و ریکاوری را در پنل می‌نویسید و شاگرد در اپی که اسم، لوگو و رنگ شما را دارد اجرا و ثبت می‌کند.</p>
           <div class="actions">
             <a class="btn btn-go" href="#account">درخواست حساب مربی</a>
@@ -365,18 +380,18 @@
   </section>
 
   <section class="act app" id="app" aria-labelledby="app-title" data-tone="dark" data-sky="#120B05 #4A2306" data-dark="1" data-mood="point"
-           data-tip="اسم باشگاهت را بنویس و یک رنگ بزن. گوشی و حتی وسایل دور و برت رنگ تو را می‌گیرند.">
+           data-tip="اسم باشگاه و اسم خودت را بنویس و یک رنگ بزن؛ گوشی و حتی وسایل دور و برت رنگ تو را می‌گیرند. بقیهٔ شخصی‌سازی با ماست.">
     <div class="stage">
       <div class="wrap duo">
         <div class="copy">
-          <h2 id="app-title" data-in="0">اپ با اسم و رنگ خودت، روی گوشی شاگرد.</h2>
-          <p class="lede" data-in=".04">شاگرد یک اپ «indow» نمی‌بیند؛ اپ باشگاه شما را می‌بیند. اسم، لوگو و رنگ را همین‌جا امتحان کنید.</p>
+          <h2 id="app-title" data-in="0">شخصی‌سازی پلتفرم شما، کار ماست.</h2>
+          <p class="lede" data-in=".04">اسم، لوگو و رنگ اپ را تیم indow برایتان تنظیم می‌کند؛ شاگرد اپ باشگاه شما را می‌بیند، نه indow را. همین‌جا امتحانش کنید.</p>
           <form class="make" id="make" aria-labelledby="make-title" onsubmit="return false" data-in=".1">
-            <h3 id="make-title">اپ خودتان را بسازید</h3>
-            <p>اسم باشگاه را بنویسید و رنگش را انتخاب کنید.</p>
+            <h3 id="make-title">پیش‌نمایش اپ خودتان</h3>
+            <p>اسم باشگاه و مربی را بنویسید و رنگ را انتخاب کنید.</p>
             <div class="row">
-              <label class="sr" for="club-name">اسم باشگاه</label>
-              <input type="text" id="club-name" value="باشگاه آرمان" maxlength="28" autocomplete="off">
+              <label class="fld"><span>اسم باشگاه</span><input type="text" id="club-name" value="باشگاه آرمان" maxlength="28" autocomplete="off"></label>
+              <label class="fld"><span>اسم مربی</span><input type="text" id="coach-name" value="مهدی کریمی" maxlength="28" autocomplete="off"></label>
               <fieldset class="swatches">
                 <legend class="sr">رنگ باشگاه</legend>
                 <label style="--c:#2C4BC7"><input type="radio" name="c" value="#2C4BC7" checked aria-label="آبی"></label>
@@ -397,7 +412,7 @@
                 <span class="badge" id="club-badge">آ</span>
                 <div>
                   <div class="club" id="club-label">باشگاه آرمان</div>
-                  <div class="coach">مربی: مهدی کریمی</div>
+                  <div class="coach" id="coach-label">مربی: مهدی کریمی</div>
                 </div>
               </div>
               <div class="hi">سلام سارا، جلسهٔ صبح امروز</div>
@@ -438,10 +453,10 @@
     <div class="stage">
       <div class="wrap duo">
         <div class="copy">
-          <h2 id="builder-title" data-in="0">یک روز، دو نوبت. یک برنامه، چند ورزش.</h2>
+          <h2 id="builder-title" data-in="0"><span class="l">یک روز؛ دو نوبت.</span><span class="l">یک برنامه؛ چند ورزش.</span></h2>
           <p class="lede" data-in=".04">برنامه را هفته‌به‌هفته و روزبه‌روز بچینید. اگر شاگرد صبح وزنه می‌زند و شب می‌دود، هر نوبت جدا نوشته می‌شود و شاگرد هر کدام را جدا ثبت و تمام می‌کند.</p>
           <ul class="facts">
-            <li data-in=".2"><b>۶۶۳ حرکت آماده</b> با تصویر شروع و پایان، شرح اجرا و عضلات درگیر</li>
+            <li data-in=".2"><b>۶۶۳ حرکت آماده</b> با تصویر شروع و پایان، شرح اجرا و عضلات درگیر؛ حرکات را ویرایش کنید، فیلم خودتان را بگذارید و هر حرکتی خواستید اضافه کنید</li>
             <li data-in=".32"><b>جایگزین با کش یا بدون وسیله</b> برای شاگردی که در خانه تمرین می‌کند</li>
             <li data-in=".44"><b>دویدن، شنا و دوچرخه</b> با مسافت، پیس در هر کیلومتر و اینتروال</li>
             <li data-in=".6"><b>کپی هفته و کپی نوبت</b>؛ نوبت شب شنبه با یک کلیک برای سه‌شنبه هم</li>
@@ -769,7 +784,7 @@
     club = h;
     root.setProperty('--club', h);
     root.setProperty('--on-club', 1.05 / (lum(h) + 0.05) >= (lum(h) + 0.05) / 0.0533 ? '#FFFFFF' : '#0A0A0A');
-    world && world.setClub(h);
+    if (world) { world.setClub(h); moving = true; }
   };
   const setName = () => {
     const v = nameIn.value.trim() || 'باشگاه شما';
@@ -777,6 +792,8 @@
     badge.textContent = v.replace(/^باشگاه\s+/, '').charAt(0) || 'ب';
   };
   nameIn.addEventListener('input', setName);
+  const coachIn = $('#coach-name'), coachLabel = $('#coach-label');
+  coachIn.addEventListener('input', () => (coachLabel.textContent = 'مربی: ' + (coachIn.value.trim() || 'شما')));
   $$('.swatches input[type=radio]').forEach((r) => r.addEventListener('change', () => setColor(r.value)));
   const custom = $('#club-color');
   custom.addEventListener('input', () => { $$('.swatches input[type=radio]').forEach((r) => (r.checked = false)); setColor(custom.value); });
@@ -821,9 +838,25 @@
     [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
     nextBtn.hidden = i === acts.length - 1;
   };
+  let glideId = 0;
+  const glide = (to) => {
+    const from = scrollY, dist = to - from;
+    if (still || Math.abs(dist) < 2) return scrollTo(0, to);
+    const dur = clamp(900 + Math.abs(dist) * 0.6, 1700, 3400);
+    const id = ++glideId, t0 = performance.now();
+    const step = (now) => {
+      if (id !== glideId) return;
+      const u = clamp((now - t0) / dur);
+      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      scrollTo(0, from + dist * e);
+      if (u < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  ['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, () => glideId++, { passive: true }));
   nextBtn.addEventListener('click', () => {
     const next = acts[at + 1];
-    if (next) scrollTo({ top: next.getBoundingClientRect().top + scrollY + (flow ? -60 : next.offsetHeight * 0.22), behavior: still ? 'auto' : 'smooth' });
+    if (next) glide(next.getBoundingClientRect().top + scrollY + (flow ? -60 : next.offsetHeight * 0.22));
   });
   $('#tip-shut').addEventListener('click', () => { closed = true; showBubble(false); });
   let onStage = 1;
@@ -841,6 +874,7 @@
     override = setTimeout(() => { override = 0; mood = ''; at = -1; }, 3500);
   };
   nameIn.addEventListener('change', () => react('«' + label.textContent + '»؛ اسم قشنگی است! شاگردهایت همین را بالای اپ می‌بینند.'));
+  coachIn.addEventListener('change', () => react('سلام ' + (coachIn.value.trim() || 'مربی') + '! اسمت زیر اسم باشگاه، توی اپ شاگردها می‌آید.'));
   $$('.swatches input').forEach((r) => r.addEventListener('change', () => react('رنگ عوض شد؛ دکمه‌ها، نوار اپ و حتی وزنه‌های پشت گوشی رنگ تو را گرفتند.')));
 
   /* ---------- per-act pieces ---------- */
@@ -861,7 +895,7 @@
   const markEls = [...marks.children];
 
   /* ---------- layout (measured on resize, never per frame) ---------- */
-  let vh = innerHeight, vw = innerWidth, flow = flowMQ.matches, M = [], flyFrom = null;
+  let vh = innerHeight, vw = innerWidth, flow = flowMQ.matches, M = [], flyFrom = null, heroStage = 160, moving = true;
   function measure() {
     vh = innerHeight; vw = innerWidth; flow = flowMQ.matches;
     M = acts.map((a) => {
@@ -879,11 +913,19 @@
       f.dataset.dy = li.offsetTop + li.offsetHeight - (o.y + o.h / 2);
       f.dataset.sx = (li.offsetWidth - 10) / o.w;
     });
+    if (flow) {
+      const bottom = $('.hero .copy').getBoundingClientRect().bottom + scrollY;
+      heroStage = clamp(vh * 0.93 - bottom - 14, 96, 160);
+      world && world.setHeroFit(clamp((bottom + 14 + heroStage) / vh, 0.6, 0.93));
+    }
     if (world) {
       world.resize(vw, vh);
+      moving = true;
       const at = (i, f) => M[i].top + f * M[i].range - (flow ? vh * 0.7 : 0);
       const names = ['app', 'builder', 'food', 'athlete', 'sports', 'more'];
-      const path = [{ name: 'hero0', y: 0 }, { name: 'hero1', y: at(0, 0.12) }, { name: 'portal', y: at(0, 0.78) }];
+      const path = flow
+        ? [{ name: 'hero0', y: 0 }, { name: 'hero0', y: vh * 0.45 }, { name: 'portal', y: M[0].top + M[0].h - vh * 0.15 }]
+        : [{ name: 'hero0', y: 0 }, { name: 'hero1', y: at(0, 0.12) }, { name: 'portal', y: at(0, 0.78) }];
       names.forEach((n, j) => path.push({ name: n + '0', y: at(j + 1, 0.06) }, { name: n + '1', y: at(j + 1, 0.86) }));
       path.push({ name: 'close0', y: at(7, flow ? 0.1 : 0.3) });
       // keep the story's order: on short (phone) sections a later stop must never come before an earlier one
@@ -963,7 +1005,7 @@
     const s0 = still ? (y < vh * 0.5 ? 1 : 0) : flow ? 1 - ease(clamp((y - vh * 0.12) / (vh * 0.3))) : 1 - ease(clamp((hero - 0.1) / 0.2));
     const s1 = still ? (i === 7 ? 1 : 0) : flow ? ease(clamp((vh * 0.55 - endTop) / (vh * 0.3))) : ease(clamp((end - 0.12) / 0.25));
     onStage = Math.max(s0, s1);
-    const size = vw < 560 ? 96 : 140, stageSize = vw < 560 ? 160 : 210;
+    const size = vw < 560 ? 96 : 140, stageSize = vw < 560 ? (s0 >= s1 ? heroStage : 160) : 210;
     let sx = 0, sy = 0;
     if (onStage > 0.001) {
       let p;
@@ -980,8 +1022,8 @@
     if (badgeBg) badgeBg.style.opacity = (1 - k).toFixed(2);
 
     if (!override) {
-      if (onStage > 0.5) {
-        setMood(s1 > s0 ? 'cheer' : hero < 0.04 ? 'calm' : 'hello');
+      if (onStage > 0.04) {
+        setMood(s1 > s0 ? 'cheer' : (flow ? y < 24 : hero < 0.04) ? 'calm' : 'hello');
         showBubble(false);
       } else {
         if (i !== at) goTo(i);
@@ -990,9 +1032,9 @@
       }
     }
 
-    if (world && (changed || !still || vw !== lastW)) {
+    if (world && (changed || moving || vw !== lastW)) {
       lastW = vw;
-      world.frame(performance.now(), y, { fogColor: sky2, dark, night: clamp((P[7] - 0) * 2) * (M[7] ? 1 : 0), watch: P[4] });
+      moving = world.frame(performance.now(), y, { fogColor: sky2, dark, night: clamp(P[7] * 2), watch: P[4] });
     }
   }
 
