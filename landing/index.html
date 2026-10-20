@@ -312,7 +312,8 @@
     .hero .actions { margin-top: 20px; }
     .hero .btn { min-height: 48px; padding: 0 20px; }
     .cue { display: none; }
-    .sports .stage { padding-top: 140px; }
+    .sports .stage { padding-top: 140px; flex-direction: column; }
+    .sports .wrap { width: 100%; }
     .sports .cap { position: static; margin-bottom: 18px; }
     .fly { display: none; }
     .meals3d { height: auto; display: grid; gap: 16px; perspective: none; }
@@ -379,7 +380,7 @@
     </div>
   </section>
 
-  <section class="act app" id="app" aria-labelledby="app-title" data-tone="dark" data-sky="#120B05 #4A2306" data-dark="1" data-mood="point"
+  <section class="act app" data-full=".8" id="app" aria-labelledby="app-title" data-tone="dark" data-sky="#120B05 #4A2306" data-dark="1" data-mood="point"
            data-tip="اسم باشگاه و اسم خودت را بنویس و یک رنگ بزن؛ گوشی و حتی وسایل دور و برت رنگ تو را می‌گیرند. بقیهٔ شخصی‌سازی با ماست.">
     <div class="stage">
       <div class="wrap duo">
@@ -448,7 +449,7 @@
     </div>
   </section>
 
-  <section class="act builder" id="builder" aria-labelledby="builder-title" data-tone="light" data-sky="#EEF0EC #D9DDD6" data-dark="0" data-mood="point"
+  <section class="act builder" data-full=".92" id="builder" aria-labelledby="builder-title" data-tone="light" data-sky="#EEF0EC #D9DDD6" data-dark="0" data-mood="point"
            data-tip="این برنامه‌ساز است. هر روز می‌تواند نوبت صبح و شب جدا داشته باشد. ببین: نوبت شب شنبه با «کپی» به سه‌شنبه و پنجشنبه می‌رود.">
     <div class="stage">
       <div class="wrap duo">
@@ -496,7 +497,7 @@
     </div>
   </section>
 
-  <section class="act food" id="food" aria-labelledby="food-title" data-tone="light" data-sky="#F2F2EE #FFD9A8" data-dark="0" data-mood="yum"
+  <section class="act food" data-full=".95" id="food" aria-labelledby="food-title" data-tone="light" data-sky="#F2F2EE #FFD9A8" data-dark="0" data-mood="yum"
            data-tip="به شاگرد نگو «۹۹ گرم سفیده»؛ بگو «۳ عدد». واحدها آشپزخانه‌ای‌اند و کالری هر وعده خودش جمع می‌شود.">
     <div class="stage">
       <div class="wrap duo">
@@ -534,7 +535,7 @@
     </div>
   </section>
 
-  <section class="act athlete" id="athlete" aria-labelledby="athlete-title" data-tone="light" data-sky="#F1EEE8 #F4B66A" data-dark="0" data-mood="focus"
+  <section class="act athlete" data-full=".92" id="athlete" aria-labelledby="athlete-title" data-tone="light" data-sky="#F1EEE8 #F4B66A" data-dark="0" data-mood="focus"
            data-tip="کار شاگرد چهار قدم است؛ ببین چطور جلو می‌رود. تو فقط تقویم را نگاه می‌کنی و می‌بینی چه کسی تمرین کرد و چه کسی جا ماند.">
     <div class="stage">
       <div class="wrap duo">
@@ -563,7 +564,7 @@
     </div>
   </section>
 
-  <section class="act sports" id="sports" aria-labelledby="sports-title" data-tone="sun" data-sky="#FFB14A #F07F10" data-dark="0.15" data-mood="wow"
+  <section class="act sports" data-full=".95" id="sports" aria-labelledby="sports-title" data-tone="sun" data-sky="#FFB14A #F07F10" data-dark="0.15" data-mood="wow"
            data-tip="دونده‌ای؟ شناگری؟ رزمی‌کاری؟ هر رشته دسته‌بندی و واحد خودش را دارد؛ پیس، مسافت، زمان یا وزنه.">
     <div class="stage">
       <p class="cap" id="sports-title" data-in="0">برای مربی هر رشته‌ای که برنامه می‌نویسد</p>
@@ -576,7 +577,7 @@
     </div>
   </section>
 
-  <section class="act more" id="more" aria-labelledby="more-title" data-tone="dark" data-sky="#1E1820 #4A2410" data-dark="0.85" data-mood="wink"
+  <section class="act more" data-full=".66" id="more" aria-labelledby="more-title" data-tone="dark" data-sky="#1E1820 #4A2410" data-dark="0.85" data-mood="wink"
            data-tip="گفتگو، ریکاوری، اندازه‌گیری و نمودار پیشرفت هم همین‌جاست. لازم نیست شاگردت چند اپ جدا نصب کند.">
     <div class="stage">
       <div class="wrap">
@@ -593,7 +594,7 @@
     </div>
   </section>
 
-  <section class="act close" id="account" aria-labelledby="account-title" data-tone="dark" data-sky="#050507 #10131C" data-dark="1" data-mood="cheer"
+  <section class="act close" data-full=".4" id="account" aria-labelledby="account-title" data-tone="dark" data-sky="#050507 #10131C" data-dark="1" data-mood="cheer"
            data-tip="آماده‌ای؟ حساب مربی را ما برایت می‌سازیم؛ اسم و لوگو و رنگ اپت را هم خودمان تنظیم می‌کنیم.">
     <div class="stage">
       <div class="wrap duo">
@@ -856,7 +857,10 @@
   ['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, () => glideId++, { passive: true }));
   nextBtn.addEventListener('click', () => {
     const next = acts[at + 1];
-    if (next) glide(next.getBoundingClientRect().top + scrollY + (flow ? -60 : next.offsetHeight * 0.22));
+    if (!next) return;
+    // land where the next part is complete: its story plays out during the glide
+    const top = next.getBoundingClientRect().top + scrollY;
+    glide(flow ? top - 60 : top + (+next.dataset.full || 0.9) * Math.max(0, next.offsetHeight - vh));
   });
   $('#tip-shut').addEventListener('click', () => { closed = true; showBubble(false); });
   let onStage = 1;
@@ -936,7 +940,7 @@
   }
 
   // progress through an act: sticky acts by their own scroll range, flowing ones by their position on screen
-  const progress = (m, y) => (still ? 1 : clamp((y - m.top + (flow ? vh * 0.75 : 0)) / m.range));
+  const progress = (m, y) => (still ? 1 : flow ? clamp((y - m.top + vh * 0.9) / (vh * 0.85)) : clamp((y - m.top) / m.range));
 
   /* ---------- the 3D world, loaded after the page is up ---------- */
   let world = null;
