@@ -93,6 +93,14 @@ export default class CoachLogin extends Screen {
         if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
         this.setState({ loading: false, err: stepError(r) });
       },
+      guestSignIn: async () => {
+        this.setState({ loading: true, err: null });
+        const r = await submitPassword("guest@gmail.com", "guest123", 'coach', this.state.remember);
+        if ('done' in r) return navigate(landingPath(r.done));
+        if ('mfaToken' in r) return this.setState({ loading: false, mfaToken: r.mfaToken, otp: '' });
+        this.setState({ loading: false, err: stepError(r) });
+      },
+
     };
   }
 
@@ -180,9 +188,18 @@ export default class CoachLogin extends Screen {
                   رمز عبور را فراموش کرده‌اید؟
                 </a>
               </div>
-              <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
-                ورود
-              </Button>
+              <div style={{ display: 'flex', flexDirection: "column" ,gap: '12px' }}>
+                <div style={{ flex: 1 }}>
+                  <Button variant="primary" size="lg" fullWidth loading={v.loading} type="submit">
+                    ورود
+                  </Button>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <Button variant="secondary" size="lg" fullWidth loading={v.loading} type="button" onClick={v.guestSignIn}>
+                    ورود به عنوان مهمان
+                  </Button>
+                </div>
+              </div>
             </form>
           )}
         </div>
