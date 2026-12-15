@@ -8,12 +8,14 @@ from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts import services
-from accounts.serializers import LinkRequestSerializer, LinkSerializer
+from accounts.serializers import LinkRequestSerializer, LinkSerializer, TokenPairSerializer, token_response
+from accounts.views import AuthThrottled
 from core.models import audit
 from core.permissions import AdminAnyPerm, AdminPerm, IsAthlete, IsCoach, admin_can, is_admin, is_coach
 
@@ -27,6 +29,7 @@ from .serializers import (
     CoachDocumentSerializer,
     CoachProfileSerializer,
     CoachSerializer,
+    CoachSignupSerializer,
     HealthProfileSerializer,
     NoteSerializer,
     TestDefinitionSerializer,
@@ -59,6 +62,27 @@ def filter_effective_status(qs, value: str | None):
 
 
 @extend_schema(parameters=[OpenApiParameter("status", str, description="active · inactive (incl. expired) · invited · draft · paused · expiring (≤ 7 days)")])
+class CoachSignupView(APIView):
+    """Public self-service coach account: creates the user and workspace, activates it and signs the coach in
+    (same token pair as `auth/login/`). Throttled per IP (`signup` scope); 404 when `COACH_SIGNUP_ENABLED` is off."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = AuthThrottled.throttle_classes
+    throttle_scope = "signup"
+    get_authenticate_header = AuthThrottled.get_authenticate_header
+
+    @extend_schema(request=CoachSignupSerializer, responses={201: TokenPairSerializer})
+    def post(self, request):
+        if not settings.COACH_SIGNUP_ENABLED:
+            raise NotFound()
+        s = CoachSignupSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        coach = s.save()
+        audit(coach.user, "coach.signup", coach)
+        return Response(token_response(coach.user, {"request": request}), status=status.HTTP_201_CREATED)
+
+
 class CoachViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
 ):

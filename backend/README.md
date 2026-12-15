@@ -47,6 +47,14 @@ production set `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`
 e.g. `daphne -b 0.0.0.0 -p 8000 config.asgi:application`, and set `REDIS_URL` when running more than one
 process. `.env.example` lists every setting (S3, Redis, Expo push, HTTPS).
 
+### Coach self-signup
+
+`POST /api/auth/coach-signup/` (`{name, email, password, appName?, phone?}`) creates a coach workspace, activates it and
+returns the same token pair as login. The «ساخت حساب مربی» buttons (landing, coach login) lead to `/coach/signup`.
+Settings: `COACH_SIGNUP_ENABLED` (default true; false → 404), `COACH_SIGNUP_TRIAL_DAYS` (default 14, 0 = unlimited),
+`COACH_SIGNUP_ATHLETE_CAP` (default 5, 0 = unlimited), `COACH_SIGNUP_RATE` (per IP, default `5/hour`).
+The email is not verified before the account works.
+
 ### Email
 
 Without `EMAIL_HOST` nothing is delivered: every email (invites, new passwords, reset links) is only printed in the

@@ -199,6 +199,11 @@ export default class CoachLogin extends Screen {
                     ورود به عنوان مهمان
                   </Button>
                 </div>
+                <div style={{ flex: 1 }}>
+                  <Button variant="secondary" size="lg" fullWidth type="button" onClick={() => navigate('/coach/signup')}>
+                    ساخت حساب مربی
+                  </Button>
+                </div>
               </div>
             </form>
           )}
