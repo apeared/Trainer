@@ -140,6 +140,22 @@ export async function login(email: string, password: string, role: Role, keep = 
   return { ok: true, user: r.user };
 }
 
+export interface CoachSignupInput {
+  name: string;
+  email: string;
+  password: string;
+  appName?: string;
+  phone?: string;
+}
+
+/** Self-service coach account: creates it on the server and signs in right away. */
+export async function signupCoach(input: CoachSignupInput, keep = true): Promise<SessionUser> {
+  const r = await http.post<TokenResponse>('/auth/coach-signup/', { ...input, email: input.email.trim(), name: input.name.trim() }, { anonymous: true });
+  remember = keep;
+  signIn(r);
+  return r.user;
+}
+
 export async function verifyMfa(mfaToken: string, otp: string): Promise<SessionUser> {
   const r = await http.post<TokenResponse>('/auth/2fa/verify/', { mfaToken, otp }, { anonymous: true });
   signIn(r);

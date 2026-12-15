@@ -43,6 +43,7 @@ router.register("chat-groups", messaging_groups.ChatGroupViewSet, basename="chat
 api = [
     # auth
     path("auth/login/", accounts.LoginView.as_view(), name="login"),
+    path("auth/coach-signup/", coaching.CoachSignupView.as_view(), name="coach-signup"),
     path("auth/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("auth/logout/", accounts.LogoutView.as_view(), name="logout"),
     path("auth/me/", accounts.MeView.as_view(), name="me"),

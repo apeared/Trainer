@@ -1,10 +1,12 @@
+from django.conf import settings
+from django.contrib.auth import password_validation
 from django.db import transaction
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.models import User
-from accounts.serializers import BrandingSerializer
+from accounts.serializers import BrandingSerializer, NewPasswordField
 
 from . import stats
 from .models import AccountStatus, Athlete, AthleteNote, Coach, CoachDocument, HealthProfile, TestDefinition
@@ -128,6 +130,54 @@ class CoachCreateSerializer(serializers.Serializer):
             status=AccountStatus.INVITED if data["send_invite"] else AccountStatus.DRAFT,
         )
         library.install(coach)  # every new coach starts with the standard exercise library (#39)
+        return coach
+
+
+class CoachSignupSerializer(serializers.Serializer):
+    """Public «ساخت حساب مربی»: the coach picks their own password and the workspace starts active right away
+    (trial length and athlete cap come from `COACH_SIGNUP_*` settings; 0 = unlimited)."""
+
+    name = serializers.CharField(max_length=120)
+    email = serializers.EmailField()
+    password = NewPasswordField()
+    app_name = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("This field may not be blank.", code="blank")
+        return value
+
+    def validate_email(self, value):
+        if User.objects.filter(email=value.lower()).exists():
+            raise serializers.ValidationError("Email already in use.", code="conflict")
+        return value.lower()
+
+    def validate_phone(self, value):
+        digits = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(" ", "")
+        if digits and not (len(digits) == 11 and digits.startswith("09") and digits.isdigit()):
+            raise serializers.ValidationError("Use the 09xxxxxxxxx format.")
+        return digits
+
+    def validate(self, attrs):
+        password_validation.validate_password(attrs["password"], User(email=attrs["email"], name=attrs["name"]))
+        return attrs
+
+    @transaction.atomic
+    def create(self, data):
+        from training import library
+
+        user = User.objects.create_user(data["email"], data["password"], name=data["name"], role=User.Role.COACH, phone=data["phone"])
+        coach = Coach(
+            user=user,
+            app_name=data["app_name"].strip() or data["name"],
+            athlete_cap=settings.COACH_SIGNUP_ATHLETE_CAP or None,
+            validity_days=settings.COACH_SIGNUP_TRIAL_DAYS or None,
+        )
+        coach.activate()  # starts the trial window now
+        coach.save()
+        library.install(coach)  # same starting exercise library as admin-created coaches (#39)
         return coach
 
 

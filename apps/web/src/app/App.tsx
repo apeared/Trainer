@@ -9,6 +9,7 @@ import { RequireAuth } from './auth';
 import { screenRoutes } from './routes';
 
 const AccountSecurity = lazy(() => import('@/screens/auth/AccountSecurity'));
+const CoachSignup = lazy(() => import('@/screens/auth/CoachSignup'));
 const AcceptInvite = lazy(() => import('@/screens/auth/AcceptInvite'));
 const ResetPassword = lazy(() => import('@/screens/auth/ResetPassword'));
 const HelpPage = lazy(() => import('@/app/public/PublicPages').then((m) => ({ default: m.HelpPage })));
@@ -105,6 +106,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       ...screenRoutes().map(({ path, Page }) => ({ path, element: guard(path, <Page />) })),
       { path: '/account', element: <AccountSecurity /> },
+      { path: '/coach/signup', element: <CoachSignup /> },
       { path: '/invite/:token', element: <AcceptInvite /> },
       { path: '/reset/:token', element: <ResetPassword /> },
       { path: '/help', element: <HelpPage /> },

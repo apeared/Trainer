@@ -162,7 +162,7 @@ REST_FRAMEWORK = {
         "djangorestframework_camel_case.parser.CamelCaseFormParser",
     ],
     "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
-    "DEFAULT_THROTTLE_RATES": {"auth": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"auth": "20/min", "signup": env("COACH_SIGNUP_RATE", "5/hour")},
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 
@@ -206,6 +206,13 @@ CORS_ALLOW_HEADERS = (*default_headers, "x-client")
 
 # --- Links & email ---
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+# Coach self-signup (POST /api/auth/coach-signup/, the «ساخت حساب مربی» button). Switch off with
+# COACH_SIGNUP_ENABLED=false. Trial length / athlete cap of the new workspace; 0 = unlimited. The throttle is per IP
+# (COACH_SIGNUP_RATE, default 5/hour).
+COACH_SIGNUP_ENABLED = env_bool("COACH_SIGNUP_ENABLED", True)
+COACH_SIGNUP_TRIAL_DAYS = int(env("COACH_SIGNUP_TRIAL_DAYS", "14"))
+COACH_SIGNUP_ATHLETE_CAP = int(env("COACH_SIGNUP_ATHLETE_CAP", "5"))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "indow <no-reply@indow.ir>")
 # Shown on the admin dashboard (A02 › پلتفرم).
 PLATFORM_VERSION = env("PLATFORM_VERSION", "indow 2.4.0")
