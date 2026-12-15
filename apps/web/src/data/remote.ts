@@ -437,6 +437,8 @@ export const remote = {
   saveNutritionPlan: (athleteId: ID, plan: Json) => mutate(http.put<Json>(`/nutrition-plans/${athleteId}/`, plan)),
   /** Food bank: shared Persian foods + the coach's own (with household units). */
   foods: (q: string) => http.get<BankFood[]>(`/foods/?q=${encodeURIComponent(q)}`),
+  foodsByCategory: (category: string) => http.get<BankFood[]>(`/foods/?category=${encodeURIComponent(category)}`),
+  foodCategories: () => http.get<Array<{ category: string; count: number }>>('/foods/categories/'),
   createFood: (food: Omit<BankFood, 'id' | 'mine'>) => http.post<BankFood>('/foods/', food),
   /** The athlete's weekly program (training, nutrition, supplements, recovery) as a PDF. */
   programPdf: (athleteId: ID) => http.get<Blob>(`/athletes/${athleteId}/program.pdf`, { blob: true }),

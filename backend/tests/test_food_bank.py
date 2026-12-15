@@ -111,3 +111,16 @@ def test_deleting_a_food_keeps_planned_items(coach, athlete):
     c.delete(f"/api/foods/{food['id']}/")
     item = FoodItem.objects.get()
     assert item.food is None and item.name == "کیک خانگی" and item.grams == 120 and item.unit == "برش" and item.quantity == 2
+
+
+def test_categories_for_the_card_browser_and_whole_category_listing(coach):
+    c = as_(coach.user)
+    cats = c.get("/api/foods/categories/").json()
+    assert cats and all({"category", "count"} <= set(x) for x in cats)
+    assert all(x["category"] for x in cats)
+    assert [x["count"] for x in cats] == sorted((x["count"] for x in cats), reverse=True)
+    top = cats[0]
+    # a category is returned whole (not cut off at the search limit)
+    rows = c.get(f"/api/foods/?category={top['category']}").json()
+    assert len(rows) == top["count"]
+    assert {r["category"] for r in rows} == {top["category"]}
