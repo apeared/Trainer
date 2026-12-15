@@ -94,9 +94,19 @@ class FoodViewSet(viewsets.ModelViewSet):
             # Compare on names with the zero-width joiner removed, e.g. «تخممرغ» and «تخم‌مرغ».
             qs = qs.annotate(flat=Replace("name", Value("\u200c"), Value(""))).filter(flat__icontains=q)
             rows = sorted(qs, key=lambda f: (not f.flat.startswith(q), len(f.name), f.name))[: self.LIMIT]
+        elif request.query_params.get("category"):
+            rows = list(qs)  # a whole category (the card browser) is never cut off
         else:
             rows = list(qs[: self.LIMIT])
         return Response(self.get_serializer(rows, many=True).data)
+
+    @action(detail=False, methods=["get"])
+    def categories(self, request):
+        """Food-bank categories with their food counts (the browser's cards)."""
+        from django.db.models import Count
+
+        rows = visible_foods(request.user.coach).exclude(category="").values("category").annotate(count=Count("id")).order_by("-count")
+        return Response(list(rows))
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user.coach)
